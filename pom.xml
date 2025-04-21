@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>2.3.9.RELEASE</version>
+        <relativePath/> <!-- lookup parent from repository -->
+    </parent>
+
+    <groupId>com.vire.code</groupId>
+    <artifactId>ewx-server</artifactId>
+    <version>1.0-SNAPSHOT</version>
+
+    <packaging>pom</packaging>
+
+    <modules>
+        <module>Vire-generate</module>
+        <module>Vire-work-service</module>
+        <module>Vire-starter</module>
+    </modules>
+
+    <properties>
+        <!-- 配置项 -->
+        <!-- 跳过单元测试 -->
+        <skipTests>true</skipTests>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <maven.compiler.source>1.8</maven.compiler.source>
+        <maven.compiler.target>1.8</maven.compiler.target>
+
+        <!-- 统一依赖版本号管理 -->
+        <!--        <spring-boot>2.3.9.RELEASE</spring-boot>-->
+        <!--        <spring-boot.version>2.3.9.RELEASE</spring-boot.version>-->
+
+        <spring-cloud-dependencies.version>Hoxton.SR10</spring-cloud-dependencies.version>
+        <!--        <spring-cloud-starter.version>2.2.7.RELEASE</spring-cloud-starter.version>-->
+
+        <springfox-swagger.version>3.0.0</springfox-swagger.version>
+        <mapstruct.version>1.4.2.Final</mapstruct.version>
+        <mybatis-plus-boot-starter.version>3.4.2</mybatis-plus-boot-starter.version>
+        <docker-maven-plugin.version>1.0.0</docker-maven-plugin.version>
+        <maven-compiler-plugin.version>3.8.1</maven-compiler-plugin.version>
+        <jetcache-starter-redis.version>2.7.0.M2</jetcache-starter-redis.version>
+        <jedis.version>4.2.3</jedis.version>
+        <org-json.version>20211205</org-json.version>
+        <DmJdbcDriver18.version>8.1.1.193</DmJdbcDriver18.version>
+        <openjdk.jmh.version>1.34</openjdk.jmh.version>
+        <knife4j.version>3.0.3</knife4j.version>
+        <shiro-spring-boot>1.4.0</shiro-spring-boot>
+        <shiro-spring-boot-web.version>1.4.0</shiro-spring-boot-web.version>
+        <jwt.auth0.version>4.0.0</jwt.auth0.version>
+        <kingbase8.version>8.6.0</kingbase8.version>
+        <feign-okhttp.version>10.10.1</feign-okhttp.version>
+        <alibaba.cloud.version>2.2.5.RELEASE</alibaba.cloud.version>
+        <spring-cloud-openfeign-core.version>2.2.7.RELEASE</spring-cloud-openfeign-core.version>
+        <feign-core.version>10.10.1</feign-core.version>
+        <easyexcel.version>3.3.4</easyexcel.version>
+        <ehcache.version>3.9.9</ehcache.version>
+        <jna.version>5.8.0</jna.version>
+
+        <!-- 统一业务依赖版本号管理 -->
+        <!-- 通用公共模块 -->
+        <vire.communal.web.version>2.0-SNAPSHOT</vire.communal.web.version>
+        <vire.communal.core.version>2.0-SNAPSHOT</vire.communal.core.version>
+        <!-- 远程调用公共模块 -->
+        <vire.minio-interface.version>1.0-SNAPSHOT</vire.minio-interface.version>
+        <vire.equipment-interface.version>1.0-SNAPSHOT</vire.equipment-interface.version>
+        <redission.version>3.15.2</redission.version>
+
+
+        <spring.active/>
+        <docker.imageSuffix/>
+
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-dependencies</artifactId>
+                <version>${spring-cloud-dependencies.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>com.google.protobuf</groupId>
+                <artifactId>protobuf-java</artifactId>
+                <version>3.17.3</version>
+            </dependency>
+            <dependency>
+                <groupId>com.google.protobuf</groupId>
+                <artifactId>protobuf-java-util</artifactId>
+                <version>3.17.3</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <distributionManagement>
+        <repository>
+            <id>JFrog</id>
+            <name>releases</name>
+            <url>http://192.168.1.125:8081/artifactory/MavenEnv</url>
+        </repository>
+        <snapshotRepository>
+            <id>JFrog</id>
+            <name>snapshots</name>
+            <url>http://192.168.1.125:8081/artifactory/MavenEnv</url>
+        </snapshotRepository>
+    </distributionManagement>
+
+    <profiles>
+        <profile>
+            <id>dev</id>
+            <properties>
+                <spring.active>dev</spring.active>
+                <skiptestconf>true</skiptestconf>
+            </properties>
+        </profile>
+        <profile>
+            <id>docker</id>
+            <properties>
+                <spring.active>docker</spring.active>
+                <skiptestconf>true</skiptestconf>
+            </properties>
+        </profile>
+
+    </profiles>
+
+</project>

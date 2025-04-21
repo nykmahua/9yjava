@@ -1,0 +1,46 @@
+package com.vire.code.scenario.module.service.impl;
+
+import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.util.ZipUtil;
+import org.junit.Test;
+
+import java.io.File;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
+
+public class ModelLibraryServiceImplTest {
+
+    /**
+     * 测试拉取模型库至本地, 存在localPath时: 应该拉取到指定的localPath中
+     */
+    @Test
+    public void getModuleLibraryLocalPath() {
+
+        String localPath = "D:\\workspace_lhr\\tmp\\test\\vire_model_lj_1";
+        // localPath不为空, 只是文件不存在, 则路径使用以前的
+        File oldFile = new File(localPath);
+        String oldParentPath = oldFile.getParentFile().getAbsoluteFile().toString();
+        File oldParentDir = FileUtil.file(oldParentPath);
+        System.out.println("oldParentPath:" + oldParentPath);
+
+        File file = new File("D:\\workspace_lhr\\EWX上云\\模型库\\vire_model_lj_withdb.zip");
+        File unzip;
+        try {
+            unzip = ZipUtil.unzip(file, oldParentDir, Charset.forName("GBK"));
+        } catch (Exception e) {
+            unzip = ZipUtil.unzip(file, oldParentDir, StandardCharsets.UTF_8);
+        }
+        System.out.println("解压缩目录:" + unzip.getAbsolutePath());
+
+        String[] list = oldParentDir.list();
+        assert list != null;
+        String rootName = list[0];
+        String tmpFilePath = oldParentDir.getAbsolutePath() + "/" + rootName;
+        String oldRootName = oldFile.getName();
+        if (!rootName.equals(oldRootName)) {
+            // 新的模型库本地目录与原记录的不一致, 进行重命名
+            FileUtil.rename(new File(tmpFilePath), oldRootName, true);
+        }
+        System.out.println("处理完成");
+    }
+}

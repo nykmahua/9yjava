@@ -1,0 +1,83 @@
+package com.vire.code.scenario.module.service;
+
+import com.alibaba.fastjson.JSONObject;
+import com.baomidou.mybatisplus.extension.service.IService;
+import com.vire.code.base.entity.vo.ResultPage;
+import com.vire.code.scenario.module.entity.dto.ComponentInfo;
+import com.vire.code.scenario.module.entity.excel.LibraryModelInfoImport;
+import com.vire.code.scenario.module.entity.form.*;
+import com.vire.code.scenario.module.entity.form.para.ParaModuleAddForm;
+import com.vire.code.scenario.module.entity.form.para.ParaModuleInfoEditForm;
+import com.vire.code.scenario.module.entity.model.*;
+import com.vire.code.scenario.module.entity.vo.*;
+import com.vire.code.scenario.module.entity.vo.para.ParaModuleInfoAggregationVo;
+import com.vire.code.scenario.module.entity.vo.para.ParaModuleVo;
+import org.springframework.web.multipart.MultipartFile;
+
+import javax.servlet.http.HttpServletResponse;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
+
+/**
+ * @author vire
+ * @create 2021-10-09 09:30:08
+ * @describe 参数模型信息服务类
+ */
+public interface IParaModuleService extends IService<ParaModule> {
+
+    ParaModuleInfoAggregationVo getParaModuleById(Long id, Long userId);
+
+    BehaviorVo behaviorDetail(Long behaviorMapId);
+
+    void savePara(String randomId, ParaModuleInfoEditForm paraModuleEditForm, Long userId);
+
+    ParaModule checkParaModule(Long platformModelId);
+
+    void addPara(ParaModuleAddForm addForm, Long userId);
+
+    Long saveModelBaseInfo(ParaModuleInfoEditForm paraModuleEditForm, Long lastCommitId, Long commitId, Long userId);
+
+    Boolean delete(Long id, Long userId);
+
+    List<UsedPlatformVo> getUsedPlatforms(Long modelId);
+
+    void exportModels(HttpServletResponse response, ExportModelReq req);
+
+    ModelParseAggVo parseModels(List<MultipartFile> files);
+
+    void importModels(ModelImportAggVo aggVo);
+
+    List<UsedPlatformVo> findUsedPlatforms(String componentName, String componentType, Long libraryId, boolean isNative);
+
+    ResultPage<ParaModuleVo> modelList(ParaModuleListForm linkForm) throws InterruptedException;
+
+    List<ParaModule> findPlatformsWithSameSourceFile(String sourceFile, Long libraryId);
+
+    void deleteModels(Long lastCommitId, Long commitId, Long libraryId, List<ParaModule> models);
+
+    void deleteIntegrationNativeInModelLibraryLocalDir(Long lastCommitId, Long commitId, Long libraryId, List<ModelCategoryForm> integrationCategories);
+
+    List<ParaModuleVo> fillInfo(List<ParaModule> paraModules);
+
+    void dealDisplay(ParaModuleJsonVo vo, Long libraryId);
+
+    Consumer<ComponentInfo> consumerComponentInfoWhenUpload(Set<String> keys, Long libraryId, String libraryUniqueId, Long startCommitId, Map<String, LibraryModelInfoImport> descriptionMap);
+
+    void dealModelFromModelLibrary(String jsonFilePath, Long libraryId, String libraryUniqueId, Long startCommitId, List<LibraryModelInfoImport> descriptionList);
+
+    String addLiteratureWithModel(ParaModule paraModule, ModelLiteratureAddForm addForm);
+
+    void addModelLiteratureLink(ParaModule paraModule, ModelLiteratureLinkAddForm addForm);
+
+    /**
+     * 获取模型相关的文献列表
+     *
+     * @param id
+     * @return
+     */
+    List<ModelLiteratureMapVo> relatedLiteratures(Long id);
+
+    void removeModelLiteratureLink(ParaModule paraModule, ModelLiteratureRemoveLinkForm removeForm);
+}

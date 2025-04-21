@@ -1,0 +1,88 @@
+server:
+  port: 31001
+
+spring:
+  servlet:
+    multipart:
+      max-file-size: 10GB
+  redis:
+    host: 192.168.0.10
+    port: 6379
+  cloud:
+    inetutils:
+      preferred-networks:
+        - 192.168.1
+
+logging:
+  level:
+    org.springframework.web: DEBUG
+    org.springframework.security: DEBUG
+    org.apache.ibatis: DEBUG
+    java.sql.PreparedStatement: DEBUG
+    com.alibaba.nacos.client.naming: WARN
+  file:
+    max-size: 50MB
+    path: logs/
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: '*'
+
+jetcache:
+  statIntervalMinutes: 15
+  areaInCacheName: false
+  local:
+    default:
+      type: linkedhashmap
+      keyConvertor: fastjson
+  remote:
+    default:
+      type: redis
+      keyConvertor: fastjson
+      valueEncoder: java
+      valueDecoder: java
+      poolConfig:
+        minIdle: 5
+        maxIdle: 20
+        maxTotal: 50
+      host: ${spring.redis.host}
+      port: ${spring.redis.port}
+zuul:
+  retryable: true
+ribbon:
+  connectTimeout: 2500
+  ReadTimeout: 20000
+  OkToRetryOnAllOperations: true
+  MaxAutoRetriesNextServer: 1
+  MaxAutoRetries: 0
+hystrix:
+  command:
+    default:
+      execution:
+        isolation:
+          thread:
+            timeoutInMillisecond: 60000
+
+
+#网关白名单，无需要签权url
+gate:
+  ignore:
+    authentication:
+      startWith:
+        # 登录接口
+        - /login/login
+        # 注册接口
+        - /userInfo/register
+        - /authorization
+        - /open
+        - /v3
+        - /swagger
+        - /webjars
+        - /doc.html
+        - /public
+    users:
+      # 是否登录校验
+      loginVerify: false
+      permission: false

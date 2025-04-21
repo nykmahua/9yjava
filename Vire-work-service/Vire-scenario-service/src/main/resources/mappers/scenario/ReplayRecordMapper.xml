@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.vire.code.scenario.scenario.mapper.ReplayRecordMapper">
+
+    <select id="searchSourceByPage" resultType="com.vire.code.scenario.scenario.entity.dto.ReplayRecordSourceDto">
+        select sce.id as sourceId,
+               sce.scenario_name as name,
+               (select count(1) from SXD_REPLAY_FILE rf where rf.SOURCE_ID = sce.id and rf.is_delete = 0) as count
+        from SXD_SCENARIO sce
+        where sce.is_delete = 0
+        and exists(select 1 from SXD_REPLAY_FILE rf where rf.SOURCE_ID = sce.id and rf.is_delete = 0)
+        order by sce.scenario_name asc
+    </select>
+    <select id="searchByPage" resultType="com.vire.code.scenario.scenario.entity.model.ReplayRecord">
+        select *
+        from SXD_REPLAY_FILE
+        where IS_DELETE = 0
+        <if test="form.keyword != null and form.keyword != ''">
+            and NAME like concat('%', #{form.keyword}, '%')
+        </if>
+        <if test="form.clientId != null">
+            and UNIQUE_ID = #{form.clientId}
+        </if>
+        <if test="form.sourceId != null">
+            and (IS_COMMON = 0 and SOURCE_ID = #{form.sourceId})
+        </if>
+        <if test="form.sourceId == null">
+            and (USER_ID is null and IS_COMMON = 1 <if test="form.groupId != null"> and GROUP_ID = #{form.groupId}</if>)
+        </if>
+        <if test="form.experimentBatchId != null and form.experimentBatchId != ''">
+            and EXPERIMENT_BATCH_ID = #{form.experimentBatchId}
+        </if>
+        <if test="form.experimentBatchId == null or form.experimentBatchId == ''">
+            and (EXPERIMENT_BATCH_ID is null or EXPERIMENT_BATCH_ID = '')
+        </if>
+        <if test="form.orderBy != null and form.orderBy != ''">
+            order by NLSSORT(${form.orderBy}, 'NLS_SORT=SCHINESE_PINYIN_M') <if test="form.asc">asc</if><if test="!form.asc">desc</if>
+        </if>
+        <if test="form.orderBy == null or form.orderBy == ''">
+            order by UPDATED_TIME desc
+        </if>
+    </select>
+    <select id="countReplayFileInner" resultType="com.vire.code.scenario.scenario.mapper.CountTaskEntity">
+        select EXPERIMENT_BATCH_ID as id, count(ID) as count from SXD_REPLAY_FILE
+        where IS_DELETE = 0
+        <if test="ids != null and ids.size > 0">
+            and EXPERIMENT_BATCH_ID in
+            <foreach collection="ids" item="id" open="(" close=")" separator=",">
+                #{id}
+            </foreach>
+        </if>
+        group by EXPERIMENT_BATCH_ID
+    </select>
+</mapper>

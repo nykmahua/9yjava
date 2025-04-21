@@ -1,0 +1,256 @@
+package com.vire.code.evaluate.service.impl;
+
+import cn.hutool.cache.impl.TimedCache;
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.date.DateUtil;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.vire.code.base.feign.ScenarioFeignClient;
+import com.vire.code.base.utils.CommonUtil;
+import com.vire.code.evaluate.consts.DataInfoSourceType;
+import com.vire.code.evaluate.consts.DataSetSourceType;
+import com.vire.code.evaluate.entity.vo.DataSetInfoVo;
+import com.vire.code.evaluate.entity.vo.TroopTreeVo;
+import com.vire.code.evaluate.entity.model.DataItemInfo;
+import com.vire.code.evaluate.entity.model.DataSetInfo;
+import com.vire.code.evaluate.entity.model.EvaluationData;
+import com.vire.code.evaluate.entity.model.EvaluationDataInfo;
+import com.vire.code.entity.vo.Result;
+import com.vire.code.evaluate.mapper.DataSetInfoMapper;
+import com.vire.code.evaluate.service.IDataItemInfoService;
+import com.vire.code.evaluate.service.IDataSetInfoService;
+import com.vire.code.evaluate.service.IEvaluationDataInfoService;
+import com.vire.code.evaluate.service.IEvaluationDataService;
+import org.apache.commons.lang3.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+/**
+ * <p>
+ * 数据集信息 服务实现类
+ * </p>
+ *
+ * @author wuql@vire.cn
+ * @date 2024-07-12 13:56:46
+ */
+@Service
+@Transactional(rollbackFor = Exception.class)
+public class DataSetInfoServiceImpl extends ServiceImpl<DataSetInfoMapper, DataSetInfo> implements IDataSetInfoService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(DataSetInfoServiceImpl.class);
+
+    /**
+     * 100s过期
+     */
+    public static final int TIME_OUT = 100_000;
+
+    //缓存数据集信息
+    private final TimedCache<String, DataSetInfo> dataSetInfoTimedCache = new TimedCache<>(TIME_OUT);
+    //缓存想定信息
+    private final TimedCache<Long, JsonNode> scenarioInfoCache = new TimedCache<>(TIME_OUT);
+    //缓存评估数据信息
+    private final TimedCache<String, EvaluationDataInfo> evaluateInfoCache = new TimedCache<>(TIME_OUT);
+    //缓存数据项 englishName-itemInfo
+    private volatile Map<String, DataItemInfo> itemNameIdMap;
+
+
+    @Autowired
+    private ScenarioFeignClient scenarioFeignClient;
+    @Autowired
+    private IDataItemInfoService dataItemInfoService;
+    @Autowired
+    private IEvaluationDataService evaluationDataService;
+    @Autowired
+    private IEvaluationDataInfoService evaluationDataInfoService;
+
+    @Override
+    public List<TroopTreeVo> troopTree(Integer dataSetId) {
+        List<EvaluationDataInfo> dataInfoList = evaluationDataInfoService.lambdaQuery().eq(EvaluationDataInfo::getDataSetId, dataSetId).list();
+
+        List<String> modulePaths = dataInfoList.stream()
+                .map(EvaluationDataInfo::getModulePath)
+                .filter(StringUtils::isNotEmpty)
+                .distinct()
+                .collect(Collectors.toList());
+        List<String> platformNames = modulePaths.stream()
+                .map(e -> e.split(">")[0])
+                .collect(Collectors.toList());
+
+        List<TroopTreeVo> platforms = platformNames.stream().map(name -> {
+            TroopTreeVo treeVo = new TroopTreeVo();
+            treeVo.setName(name);
+            treeVo.setModulePath(name);
+            return treeVo;
+        }).collect(Collectors.toList());
+
+        Map<String, TroopTreeVo> platformMap = CommonUtil.toMap(platforms, TroopTreeVo::getModulePath);
+
+        //生成组件或平台数据vo
+        for (String modulePath : modulePaths) {
+            if (StringUtils.isEmpty(modulePath)) {
+                continue;
+            }
+            String[] split = modulePath.split(">", 2);
+            if (split.length == 1) {
+                //平台
+                continue;
+            }
+            TroopTreeVo treeVo = new TroopTreeVo();
+            treeVo.setName(split[1]);
+            treeVo.setModulePath(modulePath);
+
+            TroopTreeVo parentPlatform = platformMap.get(split[0]);
+            parentPlatform.addChild(treeVo);
+        }
+
+        return platforms;
+    }
+
+    @Override
+    public List<DataSetInfoVo> getAll() {
+        List<DataSetInfo> list = lambdaQuery().eq(DataSetInfo::getDataSource, DataSetSourceType.SCENARIO).list();
+        return BeanUtil.copyToList(list, DataSetInfoVo.class);
+    }
+
+    private DataSetInfo getDataSetInfo(Long scenarioId, Long startTime) {
+        return dataSetInfoTimedCache.get(scenarioId + "_" + startTime, true, () -> {
+            LocalDateTime startLocalDateTime = DateUtil.date(startTime * 1000L).toLocalDateTime();
+            String format = DateUtil.format(startLocalDateTime, "yyyy-MM-dd HH:mm:ss");
+
+            DataSetInfo dataSetInfo = new DataSetInfo();
+            dataSetInfo.setDataSource(DataSetSourceType.SCENARIO);
+            //id+时间作为名称
+            JsonNode scenarioInfo = getScenarioInfo(scenarioId);
+            if (scenarioInfo == null) {
+                dataSetInfo.setName(scenarioId + "_" + format);
+            } else {
+                dataSetInfo.setName(scenarioInfo.get("scenarioName").asText() + "_" + format);
+            }
+            dataSetInfo.setBeginTime(startLocalDateTime);
+            dataSetInfo.setScenarioId(scenarioId);
+            save(dataSetInfo);
+            return dataSetInfo;
+        });
+    }
+
+    private JsonNode getScenarioInfo(Long scenarioId) {
+        return scenarioInfoCache.get(scenarioId, true, () -> {
+            Result<JsonNode> info = scenarioFeignClient.info(scenarioId);
+            if (info.isSuccess() && !info.getData().isNull()) {
+                return info.getData();
+            }
+            return null;
+        });
+    }
+
+    private Map<String, DataItemInfo> getItemNameIdMap() {
+        if (itemNameIdMap != null) {
+            return itemNameIdMap;
+        }
+        synchronized (this) {
+            if (itemNameIdMap != null) {
+                return itemNameIdMap;
+            }
+            List<DataItemInfo> list = dataItemInfoService.list();
+            itemNameIdMap = CommonUtil.toMap(list, DataItemInfo::getEnglishName);
+            return itemNameIdMap;
+        }
+    }
+
+    @Override
+    public void saveSimulationData(JsonNode simulationData) {
+        Long scenarioId = simulationData.get("scenarioId").asLong();
+        Long startTime = simulationData.get("simulationFlag").asLong();
+
+        //写入数据集
+        DataSetInfo dataSetInfo = getDataSetInfo(scenarioId, startTime);
+
+        //读取数据项信息到缓存
+        getItemNameIdMap();
+
+        //拆分准备数据
+        double time = simulationData.get("time").asDouble();
+        JsonNode data = simulationData.get("data");
+        ArrayList<EvaluationData> evaluationDataList = new ArrayList<>();
+        for (JsonNode platform : data) {
+            JsonNode platformData = platform.get("data");
+            String platformName = platform.get("platformName").asText();
+            addEvaluateData(evaluationDataList, platformName, platformData, time, dataSetInfo.getId(), DataInfoSourceType.PLATFORM);
+            for (JsonNode component : platform.get("components")) {
+                JsonNode componentData = component.get("data");
+                String componentName = component.get("name").asText();
+                String modulePath = platformName + ">" + componentName;
+                addEvaluateData(evaluationDataList, modulePath, componentData, time, dataSetInfo.getId(), DataInfoSourceType.MODULE);
+            }
+        }
+
+        //写入数据
+        evaluationDataService.saveBatch(evaluationDataList);
+    }
+
+    private void addEvaluateData(List<EvaluationData> evaluationDataList, String modulePath, JsonNode data, double time, Integer dataSetId, int sourceType) {
+        if (data == null || data.isArray()) {
+            return;
+        }
+
+        data.fields().forEachRemaining((e) -> {
+            //读取数据
+            String key = e.getKey();
+            double value = e.getValue().asDouble(0);
+            //验证数据项是否在数据集中存在
+            EvaluationDataInfo info = getEvaluateInfoByName(key, modulePath, dataSetId, sourceType);
+            if (info == null) {
+                return;
+            }
+            //保存数据
+            EvaluationData evaluationData = new EvaluationData();
+            evaluationData.setEvaluationDataId(info.getId());
+            evaluationData.setData(value);
+            evaluationData.setTime(time);
+            evaluationDataList.add(evaluationData);
+        });
+
+    }
+
+    private EvaluationDataInfo getEvaluateInfoByName(String englishName, String modulePath, Integer dataSetId, int sourceType) {
+        String key = englishName + "_" + modulePath + "_" + dataSetId + "_" + sourceType;
+        return evaluateInfoCache.get(key, true, () -> {
+            Map<String, DataItemInfo> idMap = getItemNameIdMap();
+            EvaluationDataInfo dataInfo = evaluationDataInfoService.lambdaQuery()
+                    .eq(idMap.get(englishName) != null, EvaluationDataInfo::getDataItemId,
+                            idMap.get(englishName) == null ? null : idMap.get(englishName).getId())
+                    .eq(EvaluationDataInfo::getModulePath, modulePath)
+                    .eq(EvaluationDataInfo::getDataSetId, dataSetId)
+                    .eq(EvaluationDataInfo::getSourceType, sourceType)
+                    .one();
+            if (dataInfo != null) {
+                return dataInfo;
+            }
+            Map<String, DataItemInfo> nameIdMap = getItemNameIdMap();
+            DataItemInfo dataItemInfo = nameIdMap.get(englishName);
+            if (dataItemInfo == null) {
+                LOGGER.warn("已忽略未识别的参数：{}", englishName);
+                return null;
+            }
+
+            EvaluationDataInfo info = new EvaluationDataInfo();
+            info.setDataItemId(dataItemInfo.getId());
+            info.setName(dataItemInfo.getName());
+            info.setDataSetId(dataSetId);
+            info.setSourceType(sourceType);
+            info.setModulePath(modulePath);
+            evaluationDataInfoService.save(info);
+            return info;
+        });
+    }
+
+}

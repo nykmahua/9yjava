@@ -1,0 +1,73 @@
+server:
+  port: 30008
+  tomcat:
+    connection-timeout: 30000
+  compression:
+    enabled: true
+    #10KB
+    min-response-size: 10240
+
+spring:
+  profiles:
+    active: @spring.active@
+  servlet:
+    multipart:
+      # 单个文件的最大大小
+      max-file-size: 1GB
+      # 总上传数据的最大大小
+      max-request-size: 10GB
+      # 文件缓存阈值
+      file-size-threshold: 1MB
+  datasource:
+    driver-class-name: dm.jdbc.driver.DmDriver
+    url: jdbc:dm://localhost:5236/EWX_CLOUD_USER?characterEncoding=UTF-8&useUnicode=true&useSSL=false&serverTimezone=GMT
+    username: EWX_CLOUD_USER
+    password: product_123456
+    hikari:
+      driver-class-name: ${spring.datasource.driver-class-name}
+      jdbc-url: ${spring.datasource.url}
+      username: ${spring.datasource.username}
+      password: ${spring.datasource.password}
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${spring.cloud.nacos.config.server-addr}
+        namespace: ${spring.cloud.nacos.config.namespace}
+        group: ${spring.cloud.nacos.config.group}
+
+auto-migration:
+  db:
+    enable: true
+    url: ${spring.datasource.url}
+    user: ${spring.datasource.username}
+    password: ${spring.datasource.password}
+    dbaUser: ${AUTO_MIGRATION_DBAUSER:SYSDBA}
+    dbaPassword: ${AUTO_MIGRATION_DBAPASSWORD:SYSDBA}
+
+user:
+  info:
+    inner-user: admin
+    inner-role:
+      - '超级管理员'
+    default-role: '超级管理员'
+  token:
+    # 10分钟不操作就过期min 10
+    expire-time: 60
+
+mybatis-plus:
+#  configuration:
+#    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  mapper-locations: classpath*:/mappers/**/*.xml
+
+logging:
+  file:
+    max-size: 1GB
+    name: logs/user.log
+
+feign:
+  client:
+    config:
+      default:
+        # feign连接超时时间30s
+        connect-timeout: 30000
+

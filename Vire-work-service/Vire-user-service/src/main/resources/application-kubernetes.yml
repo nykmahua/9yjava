@@ -1,0 +1,17 @@
+spring:
+  datasource:
+    driver-class-name: dm.jdbc.driver.DmDriver
+    url: jdbc:dm://dm8:5236/EWX_CLOUD_USER?characterEncoding=UTF-8&useUnicode=true&useSSL=false&serverTimezone=GMT
+    username: EWX_CLOUD_USER
+    password: product_123456
+
+auto-migration:
+  db:
+    enable: true
+    dbaUser: ${AUTO_MIGRATION_DBAUSER:SYSDBA}
+    dbaPassword: ${AUTO_MIGRATION_DBAPASSWORD:SYSDBA001}
+
+user:
+  token:
+    # 10分钟不操作就过期min 10
+    expire-time: 60

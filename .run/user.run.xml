@@ -1,0 +1,45 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="user" type="docker-deploy" factoryName="dockerfile" server-name="Docker215">
+    <deployment type="dockerfile">
+      <settings>
+        <option name="imageTag" value="user_service" />
+        <option name="attachToContainerNeeded" value="true" />
+        <option name="buildOnly" value="true" />
+        <option name="containerName" value="user-service" />
+        <option name="envVars">
+          <list>
+            <DockerEnvVarImpl>
+              <option name="name" value="NACOS_GROUP" />
+              <option name="value" value="docker" />
+            </DockerEnvVarImpl>
+            <DockerEnvVarImpl>
+              <option name="name" value="NACOS_NAMESPACE" />
+              <option name="value" value="ewx" />
+            </DockerEnvVarImpl>
+            <DockerEnvVarImpl>
+              <option name="name" value="NACOS_SERVER_ADDRESS" />
+              <option name="value" value="nacos:8848" />
+            </DockerEnvVarImpl>
+            <DockerEnvVarImpl>
+              <option name="name" value="TZ" />
+              <option name="value" value="Asia/Shanghai" />
+            </DockerEnvVarImpl>
+          </list>
+        </option>
+        <option name="portBindings">
+          <list>
+            <DockerPortBindingImpl>
+              <option name="containerPort" value="30008" />
+              <option name="hostPort" value="30008" />
+            </DockerPortBindingImpl>
+          </list>
+        </option>
+        <option name="commandLineOptions" value="--network ewx_web_ewx_web" />
+        <option name="sourceFilePath" value="Vire-work-service/Vire-user-service/Dockerfile" />
+      </settings>
+    </deployment>
+    <method v="2">
+      <option name="Maven.BeforeRunTask" enabled="true" file="$PROJECT_DIR$/Vire-work-service/Vire-user-service/pom.xml" goal="clean  package -U -DskipTests" />
+    </method>
+  </configuration>
+</component>

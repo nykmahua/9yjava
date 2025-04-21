@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.vire.code.module.mapper.ModuleParametersMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.vire.code.scenario.module.entity.model.ModuleParameters">
+        <result column="ID" property="id"/>
+        <result column="MODULE_ID" property="moduleId"/>
+        <result column="NAME" property="name"/>
+        <result column="LABEL" property="label"/>
+        <result column="VALUE_TYPE" property="valueType"/>
+        <result column="INPUT_TYPE" property="inputType"/>
+        <result column="UNIT" property="unit"/>
+        <result column="MIN" property="min"/>
+        <result column="MAX" property="max"/>
+        <result column="VALUE" property="value"/>
+        <result column="DESCRIPTION" property="description"/>
+        <result column="VISIBLE" property="visible"/>
+        <result column="EFFECT" property="effect"/>
+        <result column="STEERABLE" property="steerable"/>
+        <result column="CLASSIFY" property="classify"/>
+        <result column="VALUE_XML" property="valueXml"/>
+        <result column="VALUE_JSON" property="valueJson"/>
+        <result column="VALUE_FILE" property="valueFile"/>
+        <result column="ENUM_DESC" property="enumDesc"/>
+        <result column="CREATED_TIME" property="createdTime"/>
+        <result column="UPDATED_TIME" property="updatedTime"/>
+        <result column="CREATED_BY" property="createdBy"/>
+        <result column="UPDATED_BY" property="updatedBy"/>
+        <result column="UNIT_TYPE" property="unitType"/>
+        <result column="PARAM_GROUP" property="paramGroup"/>
+        <result column="PARAM_AUTH_LEVEL" property="paramAuthLevel"/>
+        <result column="T_TYPE" property="tType"/>
+        <result column="ParamLevel" property="paramLevel"/>
+        <result column="JSON_VALUE" property="jsonValue"/>
+        <result column="IS_VISIBLE" property="isVisible"/>
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        ID, MODULE_ID, NAME, LABEL, VALUE_TYPE, INPUT_TYPE, UNIT, MIN, MAX, VALUE, DESCRIPTION, VISIBLE, EFFECT, STEERABLE, CLASSIFY, VALUE_XML, VALUE_JSON, VALUE_FILE, ENUM_DESC, CREATED_TIME, UPDATED_TIME, CREATED_BY, UPDATED_BY, UNIT_TYPE, PARAM_GROUP, PARAM_AUTH_LEVEL, T_TYPE, ParamLevel, JSON_VALUE, IS_VISIBLE
+    </sql>
+
+</mapper>

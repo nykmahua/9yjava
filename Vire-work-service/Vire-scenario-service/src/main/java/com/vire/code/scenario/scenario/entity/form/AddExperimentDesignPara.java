@@ -1,0 +1,46 @@
+package com.vire.code.scenario.scenario.entity.form;
+
+import io.swagger.annotations.ApiModel;
+import io.swagger.annotations.ApiModelProperty;
+import lombok.Data;
+
+import javax.validation.constraints.NotBlank;
+import javax.validation.constraints.NotNull;
+
+/**
+ * @author limeijin@vire.cn
+ * @since 2024/11/5 17:03
+ */
+@Data
+@ApiModel("添加实验方案参数")
+public class AddExperimentDesignPara {
+    /**
+     * 方案名称
+     */
+    @NotBlank(message = "方案名称不能为空")
+    @ApiModelProperty(value = "方案名称", required = true)
+    private String name;
+    /**
+     * 设计方法
+     */
+    @ApiModelProperty(value = "设计方法", required = true)
+    private String designMethod;
+    /**
+     * 描述
+     */
+    @ApiModelProperty("描述")
+    private String description;
+    /**
+     * 想定id
+     */
+    @NotNull(message = "想定id不能为空")
+    @ApiModelProperty(value = "想定id", required = true)
+    private Long scenarioId;
+    /**
+     * 启动文件
+     */
+    @NotBlank(message = "启动文件不能为空")
+    @ApiModelProperty(value = "启动文件", required = true)
+    private String startupFile;
+
+}

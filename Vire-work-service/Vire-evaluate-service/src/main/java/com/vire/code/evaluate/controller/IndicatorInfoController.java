@@ -1,0 +1,71 @@
+package com.vire.code.evaluate.controller;
+
+import com.vire.code.evaluate.entity.vo.IndicatorInfoVo;
+import com.vire.code.evaluate.entity.form.IndicatorInfoAddForm;
+import com.vire.code.evaluate.entity.form.IndicatorInfoEditForm;
+import com.vire.code.entity.vo.Result;
+import com.vire.code.evaluate.service.IIndicatorInfoService;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiImplicitParam;
+import io.swagger.annotations.ApiImplicitParams;
+import io.swagger.annotations.ApiOperation;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
+
+import javax.validation.Valid;
+import java.util.List;
+
+/**
+ * <p>
+ * 指标信息 前端控制器
+ * </p>
+ *
+ * @author wuql@vire.cn
+ * @date 2024-07-12 13:56:46
+ */
+@RestController
+@Api(tags = "指标信息管理接口", value = "指标信息管理接口")
+@RequestMapping("/indicator-info")
+public class IndicatorInfoController {
+    @Autowired
+    private IIndicatorInfoService indicatorInfoService;
+
+    @GetMapping("/getAll")
+    @ApiOperation("根据名称搜索指标")
+    @ApiImplicitParams({
+            @ApiImplicitParam(name = "key", value = "搜索关键字")
+    })
+    public Result<List<IndicatorInfoVo>> getAll(@RequestParam(required = false) String key) {
+        List<IndicatorInfoVo> list = indicatorInfoService.getAll(key);
+        return Result.success(list);
+    }
+
+    @PostMapping("/add")
+    @ApiOperation("新增指标信息")
+    public Result<String> add(@Valid @RequestBody IndicatorInfoAddForm para) {
+        indicatorInfoService.addIndicator(para);
+        return Result.success("ok");
+    }
+
+    @PostMapping("/edit")
+    @ApiOperation("编辑指标信息")
+    public Result<String> edit(@Valid @RequestBody IndicatorInfoEditForm para) {
+        indicatorInfoService.editIndicator(para);
+        return Result.success("ok");
+    }
+
+    @GetMapping("/detailById")
+    @ApiOperation("指标信息详情")
+    public Result<IndicatorInfoVo> detailById(@RequestParam Integer id) {
+        IndicatorInfoVo vo = indicatorInfoService.detailById(id);
+        return Result.success(vo);
+    }
+
+    @PostMapping("/deleteById/{id}")
+    @ApiOperation("删除指标信息")
+    public Result<String> deleteById(@PathVariable Integer id) {
+        indicatorInfoService.deleteIndicator(id);
+        return Result.success("ok");
+    }
+
+}

@@ -1,0 +1,66 @@
+server:
+  port: 31009
+
+mybatis-plus:
+#  configuration:
+#    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  mapper-locations: classpath*:/mappers/**/*.xml
+
+logging:
+  level:
+    root: info
+    com.vire.code.task.service.impl: debug
+  file:
+    max-size: 50MB
+    name: logs/task.log
+
+spring:
+  datasource:
+    driver-class-name: dm.jdbc.driver.DmDriver
+    url: jdbc:dm://192.168.1.106:5236/EWX_CLOUD_TASK_LMJ?characterEncoding=UTF-8&useUnicode=true&useSSL=false&serverTimezone=GMT
+    username: EWX_CLOUD_TASK_LMJ
+    password: product_123456
+    hikari:
+      driver-class-name: ${spring.datasource.driver-class-name}
+      jdbc-url: ${spring.datasource.url}
+      username: ${spring.datasource.username}
+      password: ${spring.datasource.password}
+  cloud:
+    # 配置网络优先级, 本地windows存在多个网卡, 可能获取不到正确可访问的IP
+    inetutils:
+      preferred-networks:
+        - 192.168.1
+
+auto-migration:
+  db:
+    enable: true
+    dbaUser: SYSDBA
+    dbaPassword: SYSDBA
+
+ewx:
+  bin-path: D:\EWX\bin
+
+restart-process:
+  runner-service:
+    start-cmd: cmd /c start .\mission_server.guard.bat
+    stop-cmd: cmd .\mission_server.guard_stop.bat
+    status-cmd: tasklist /FI "IMAGENAME eq mission_server.exe" | findstr /I /N "mission_server"
+    work-dir: D:\ewx-test\ewx_web_product_V20250123_135\ewx_web_product\services\server\engine\EWX\bin
+  reviewer-service:
+    start-cmd: cmd /c start .\review_server.guard.bat
+    stop-cmd: cmd .\review_server.guard_stop.bat
+    status-cmd: tasklist /FI "IMAGENAME eq review_server.exe" | findstr /I /N "review_server"
+    work-dir: D:\ewx-test\ewx_web_product_V20250123_135\ewx_web_product\services\server\engine\EWX\bin
+  model-dev-service:
+    start-cmd: cmd /c start .\runModelDevService.bat
+    stop-cmd: cmd .\stopAll.bat
+    status-cmd: tasklist /FI "IMAGENAME eq python.exe" | findstr /I /N "python"
+    work-dir: D:\ewx-test\ewx_web_product_V20250123_135\ewx_web_product\services\server\ModelDev
+  evaluate-service:
+    start-cmd: cmd /c start .\start.bat
+    stop-cmd: cmd .\stop.bat
+    work-dir: D:\ewx-test\ewx_web_product_V20250123_135\ewx_web_product\services\server\evaluate
+  scenario-service:
+    start-cmd: cmd /c start .\start.bat
+    stop-cmd: cmd .\stop.bat
+    work-dir: D:\ewx-test\ewx_web_product_V20250123_135\ewx_web_product\services\server\scenario

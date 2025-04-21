@@ -1,0 +1,238 @@
+package com.vire.code.task.service.impl;
+
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollectionUtil;
+import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.lang.UUID;
+import cn.hutool.core.util.ZipUtil;
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONObject;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.base.entity.vo.ExperimentDesignVo;
+import com.vire.code.base.enums.TaskStatusEnum;
+import com.vire.code.base.enums.TaskTypeEnum;
+import com.vire.code.base.feign.MinioFeignClient;
+import com.vire.code.base.feign.ScenarioFeignClient;
+import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
+import com.vire.code.base.utils.LoginUtil;
+import com.vire.code.base.utils.ResultHandleUtil;
+import com.vire.code.exception.ServiceException;
+import com.vire.code.task.constants.Constants;
+import com.vire.code.task.entity.form.ExperimentBatchQueryForm;
+import com.vire.code.task.entity.form.SimpleSetTaskAddForm;
+import com.vire.code.task.entity.model.Task;
+import com.vire.code.task.entity.model.TaskM;
+import com.vire.code.task.entity.vo.TaskMVo;
+import com.vire.code.task.mapper.TaskMMapper;
+import com.vire.code.task.mapper.TaskMapper;
+import com.vire.code.task.service.ITaskMService;
+import com.vire.code.task.service.ITaskService;
+import feign.Response;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.map.HashedMap;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.InputStream;
+import java.nio.file.Paths;
+import java.text.SimpleDateFormat;
+import java.util.*;
+import java.util.stream.Collectors;
+import java.util.zip.ZipFile;
+
+/**
+ * @author luohuanran@vire.cn
+ * @date 2024/11/12 10:54
+ */
+@Service
+@Slf4j
+public class TaskMServiceImpl extends ServiceImpl<TaskMMapper, TaskM> implements ITaskMService {
+
+    @Autowired
+    private ScenarioFeignClient scenarioFeignClient;
+
+    @Autowired
+    private ITaskService taskService;
+
+    @Autowired
+    private MinioFeignClient minioFeignClient;
+    @Autowired
+    private TaskMapper taskMapper;
+
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public void runDesignTask(SimpleSetTaskAddForm simpleSetTaskAddForm) {
+        String extra = JSON.toJSONString(simpleSetTaskAddForm);
+        SimpleDateFormat format = new SimpleDateFormat("yyyyMMddHHmmss");
+        String timestamp = format.format(new Date());
+        TaskM taskM = new TaskM();
+        taskM.setName(timestamp);
+        taskM.setType(TaskTypeEnum.SIMULATION.getCode());
+        taskM.setCreatedBy(LoginUtil.currentUserId());
+        taskM.setExtra(extra);
+        taskM.setDesignId(simpleSetTaskAddForm.getDesignId());
+        taskM.setBatchId(String.format("%s#%s", simpleSetTaskAddForm.getDesignId(), timestamp));
+        taskM.setScenarioId(simpleSetTaskAddForm.getScenarioId());
+        save(taskM);
+
+        log.info("获取大样本试验方案:{}", extra);
+        ExperimentDesignVo designVo = ResultHandleUtil.handle(() -> scenarioFeignClient.getById(simpleSetTaskAddForm.getDesignId()), "获取试验方案失败");
+        String startupFile = designVo.getStartupFile();
+        String uuid = UUID.fastUUID().toString(true);
+        String cacheDir = Paths.get(Constants.TASK_CACHE_TMP_PATH, uuid).toAbsolutePath().toString();
+
+        List<String> variableFiles = new ArrayList<>();
+        File file = new File(cacheDir, "task.zip");
+        FileInputStream fileInputStream;
+        try (Response response = scenarioFeignClient.downloadWithSimpleSet(simpleSetTaskAddForm.getScenarioId(), simpleSetTaskAddForm.getDesignId())) {
+
+            InputStream inputStream = response.body().asInputStream();
+            FileUtil.writeFromStream(inputStream, file);
+
+            // 获取变量文件
+            String prefix = "_experiment_/" + FileUtil.getPrefix(startupFile);
+            ZipUtil.read(new ZipFile(file), zipEntry -> {
+                String name = zipEntry.getName();
+                // 去掉第一列
+                String[] split = name.split("/");
+                if (split.length > 1) {
+                    String substring = name.substring(name.indexOf("/") + 1);
+                    if (substring.startsWith(prefix) && substring.endsWith(".txt")) {
+                        variableFiles.add(substring);
+                    }
+                }
+            });
+            fileInputStream = new FileInputStream(file);
+        } catch (Exception e) {
+            log.error("获取大样本数据失败", e);
+            throw new ServiceException("获取大样本数据失败");
+        }
+
+        log.info("上传试验方案文件至文件服务器, {}", extra);
+        MinioFileCommonVo result = ResultHandleUtil.handle(
+                () -> minioFeignClient.addFileWithFileName(Constants.TASK_BUCKET, UUID.fastUUID().toString(true), fileInputStream), "上传文件失败");
+        Long fileId = result.getId();
+
+        try {
+            fileInputStream.close();
+        } catch (Exception ignored) {
+        }
+
+        // 清除文件
+        try {
+            FileUtil.del(cacheDir);
+        } catch (Exception ignore) {
+
+        }
+
+        List<Task> collect = variableFiles.stream().map(filename -> {
+            Task task = new Task();
+            task.setTaskMId(taskM.getId());
+            String taskUid = UUID.fastUUID().toString(true);
+            task.setStatus(TaskStatusEnum.WAITING.getCode());
+            task.setName("[" + designVo.getName() + "]" + taskUid);
+            task.setShowName(designVo.getName());
+            task.setType(TaskTypeEnum.SIMULATION.getCode());
+            task.setUuid(taskUid);
+            task.setUserId(LoginUtil.currentUserId());
+            task.setScenarioId(simpleSetTaskAddForm.getScenarioId());
+            JSONObject object = new JSONObject();
+            object.put("startUp", startupFile);
+            object.put("variableFile", filename);
+            object.put("fileId", fileId);
+            object.put("scenarioId", simpleSetTaskAddForm.getScenarioId());
+            task.setExtra(JSON.toJSONString(object));
+            return task;
+        }).collect(Collectors.toList());
+        taskService.saveBatch(collect);
+    }
+
+    /**
+     * 规定scenarioId不为空时，数量为回放文件的数量
+     *
+     * @param queryForm
+     * @return
+     */
+    @Override
+    public List<TaskMVo> experimentBatchList(ExperimentBatchQueryForm queryForm) {
+        LambdaQueryWrapper<TaskM> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.isNotNull(TaskM::getDesignId);
+
+        // 查询具体想定的大样本运行批次
+        Long scenarioId = queryForm.getScenarioId();
+        if (Objects.nonNull(scenarioId)) {
+            queryWrapper.eq(TaskM::getScenarioId, scenarioId);
+        }
+        boolean queryReplayCount = Objects.nonNull(scenarioId);
+
+        queryWrapper.orderByDesc(TaskM::getCreatedTime, TaskM::getId);
+        List<Long> scenarioIds = ResultHandleUtil.handle(() -> {
+            return scenarioFeignClient.currentUserScenarioIdList();
+        }, "获取用户关联的想定列表失败");
+        if (CollectionUtil.isEmpty(scenarioIds)) {
+            // 构造一个永远为假的sql
+            queryWrapper.eq(TaskM::getCreatedBy, -1L);
+        } else {
+            queryWrapper.in(TaskM::getScenarioId, scenarioIds);
+        }
+        List<TaskM> records = list(queryWrapper);
+        Map<Long, ExperimentDesignVo> experimentDesignVoMap = new HashedMap<>();
+        List<Long> designIds = records.stream().map(TaskM::getDesignId).distinct().collect(Collectors.toList());
+        if (CollectionUtil.isNotEmpty(designIds)) {
+            Map<Long, ExperimentDesignVo> infoMap = ResultHandleUtil.handle(() -> scenarioFeignClient.infoMap(designIds.stream().map(String::valueOf).collect(Collectors.joining(","))), "获取试验样本信息失败");
+            experimentDesignVoMap.putAll(infoMap);
+        }
+        Map<String, Integer> countMap = new HashMap<>();
+        if (queryReplayCount) {
+            List<String> batchIds = records.stream().map(TaskM::getBatchId).distinct().collect(Collectors.toList());
+            if (CollectionUtil.isNotEmpty(batchIds)) {
+                countMap.putAll(ResultHandleUtil.handle(() -> scenarioFeignClient.countReplayFile(batchIds), "获取回放文件数量失败"));
+            }
+        } else {
+            List<Long> ids = records.stream().map(TaskM::getId).distinct().collect(Collectors.toList());
+            Map<Long, Integer> map = taskMapper.countTask(ids);
+            for (Map.Entry<Long, Integer> entry : map.entrySet()) {
+                countMap.put(entry.getKey() + "", entry.getValue());
+            }
+        }
+
+        return records.stream().map(a -> {
+            TaskMVo vo = BeanUtil.copyProperties(a, TaskMVo.class);
+            ExperimentDesignVo experimentDesignVo = experimentDesignVoMap.get(a.getDesignId());
+            if (Objects.nonNull(experimentDesignVo)) {
+                vo.setExperimentName(experimentDesignVo.getName());
+            }
+            if (queryReplayCount) {
+                vo.setCount(countMap.get(a.getBatchId()));
+            } else {
+                vo.setCount(countMap.get(a.getId() + ""));
+            }
+            return vo;
+        }).collect(Collectors.toList());
+    }
+
+    /**
+     * 删除试验样本批次
+     *
+     * @param id 批次ID
+     */
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public void removeExperimentBatch(Long id) {
+
+        // 检查批次下是否存在未完成的任务，存在则不允许删除
+        LambdaQueryWrapper<Task> taskLambdaQueryWrapper = new LambdaQueryWrapper<>();
+        taskLambdaQueryWrapper.eq(Task::getTaskMId, id);
+        taskLambdaQueryWrapper.in(Task::getStatus, TaskStatusEnum.noEndStatus());
+        if (taskService.count(taskLambdaQueryWrapper) > 0) {
+            throw new ServiceException("存在未终止的批次仿真任务，不允许删除该批次");
+        }
+
+        taskService.remove(new LambdaQueryWrapper<Task>().eq(Task::getTaskMId, id));
+        this.removeById(id);
+    }
+}

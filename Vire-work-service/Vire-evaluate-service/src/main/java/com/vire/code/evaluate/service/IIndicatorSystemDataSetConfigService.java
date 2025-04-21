@@ -1,0 +1,61 @@
+package com.vire.code.evaluate.service;
+
+import com.baomidou.mybatisplus.extension.service.IService;
+import com.vire.code.base.feign.entity.vo.ScenarioVo;
+import com.vire.code.evaluate.entity.vo.IndicatorSystemDataSetConfigVo;
+import com.vire.code.evaluate.entity.form.IndicatorSystemDataSetConfigSaveForm;
+import com.vire.code.evaluate.entity.model.DataSetInfo;
+import com.vire.code.evaluate.entity.model.IndicatorSystem;
+import com.vire.code.evaluate.entity.model.IndicatorSystemDataSetConfig;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * <p>
+ * 指标-数据集配置 服务类
+ * </p>
+ *
+ * @author wuql@vire.cn
+ * @date 2024-07-12 13:56:47
+ */
+public interface IIndicatorSystemDataSetConfigService extends IService<IndicatorSystemDataSetConfig> {
+
+    /**
+     * 事后评估
+     * @param configId 配置id
+     */
+    void runConfigTaskAfter(Integer configId);
+
+    /**
+     * 保存任务配置
+     * @param form 配置参数
+     */
+    void saveConfig(IndicatorSystemDataSetConfigSaveForm form);
+
+    /**
+     * 列出所有任务配置
+     */
+    List<IndicatorSystemDataSetConfigVo> listAll();
+
+    /**
+     * 复制评估任务配置
+     *
+     * @param id 任务配置
+     */
+    IndicatorSystemDataSetConfig copy(Integer id);
+
+    /**
+     * 通过配置id查询对应想定
+     */
+    Map<Integer, ScenarioVo> getScenarioMapByIds(List<Integer> ids);
+    /**
+     * 通过配置id查询对应数据集
+     */
+    Map<Integer, DataSetInfo> getDataSetByIds(List<Integer> ids);
+
+    /**
+     * 通过配置id查询对应数据集
+     */
+    Map<Integer, IndicatorSystem> getIndicatorSystemByIds(List<Integer> ids);
+}

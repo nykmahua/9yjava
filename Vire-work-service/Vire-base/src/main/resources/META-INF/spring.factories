@@ -1,0 +1,5 @@
+org.springframework.boot.autoconfigure.EnableAutoConfiguration=\
+  com.vire.code.base.config.FeignAutoConfiguration,\
+  com.vire.code.base.config.MigrationAutoConfigure,\
+  com.vire.code.base.config.ExceptionHandleAutoConfigure,\
+  com.vire.code.base.config.ComponentAutoConfigure

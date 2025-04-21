@@ -1,0 +1,22 @@
+package com.vire.code.task.service;
+
+import com.baomidou.mybatisplus.extension.service.IService;
+import com.vire.code.task.entity.form.ExperimentBatchQueryForm;
+import com.vire.code.task.entity.form.SimpleSetTaskAddForm;
+import com.vire.code.task.entity.model.TaskM;
+import com.vire.code.task.entity.vo.TaskMVo;
+
+import java.util.List;
+
+/**
+ * @author luohuanran@vire.cn
+ * @date 2024/11/12 10:54
+ */
+public interface ITaskMService extends IService<TaskM> {
+
+    void runDesignTask(SimpleSetTaskAddForm simpleSetTaskAddForm);
+
+    List<TaskMVo> experimentBatchList(ExperimentBatchQueryForm queryForm);
+
+    void removeExperimentBatch(Long id);
+}

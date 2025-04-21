@@ -1,0 +1,1 @@
+drop table if exists "SXD_SCENARIO_FILE_HISTORY";

@@ -1,0 +1,69 @@
+spring:
+  profiles:
+    active: @spring.active@
+  application:
+    name: evaluate-service
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_SERVER_ADDRESS:127.0.0.1:8848}
+        group: ${spring.profiles.active}
+        namespace: ${NACOS_NAMESPACE:ewx}
+
+      config:
+        server-addr: ${spring.cloud.nacos.discovery.server-addr}
+        name: evaluate
+        namespace: ${spring.cloud.nacos.discovery.namespace}
+        group: ${spring.cloud.nacos.discovery.group}
+        #        shared-configs:
+        #          - data-id: common.yml
+        #            group: ${spring.cloud.nacos.discovery.group}
+        #            refresh: true
+        file-extension: yml
+    kubernetes:
+      enabled: false
+      config:
+        enable-api: false
+        enabled: false
+      loadbalancer:
+        enabled: false
+      discovery:
+        enabled: false
+      secrets:
+        enabled: false
+      ribbon:
+        enabled: false
+---
+spring:
+  profiles: kubernetes
+  cloud:
+    kubernetes:
+      enabled: true
+      config:
+        enable-api: true
+        enabled: true
+      loadbalancer:
+        enabled: true
+      discovery:
+        enabled: true
+      secrets:
+        enabled: true
+      ribbon:
+        enabled: true
+    nacos:
+      config:
+        enabled: false
+      discovery:
+        enabled: false
+
+---
+spring:
+  profiles: local_lhr
+  cloud:
+    nacos:
+      config:
+        server-addr: 192.168.1.161:8848
+        name: evaluate
+        namespace: ewx
+        group: local_lhr
+        file-extension: yml

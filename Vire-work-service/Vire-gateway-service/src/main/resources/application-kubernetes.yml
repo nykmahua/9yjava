@@ -1,0 +1,89 @@
+server:
+  port: 30001
+
+spring:
+  servlet:
+    multipart:
+      max-file-size: 10GB
+      max-request-size: 10GB
+  cloud:
+    gateway:
+      httpclient:
+        websocket:
+          max-frame-payload-length: 65536000 #64*1024*1000
+      routes:
+        - id: minio-service
+          uri: lb://minio-service
+          predicates:
+            - Path=/minio-service/**
+          filters:
+            - StripPrefix=1
+
+        - id: module-service
+          uri: lb://scenario-service
+          predicates:
+            - Path=/module-service/**
+          filters:
+            - StripPrefix=1
+
+        - id: scenario-service
+          uri: lb://scenario-service
+          predicates:
+            - Path=/scenario-service/**
+          filters:
+            - StripPrefix=1
+
+        - id: evaluate-service
+          uri: lb://evaluate-service
+          predicates:
+            - Path=/evaluate-service/**
+          filters:
+            - StripPrefix=1
+
+        # 用户管理
+        - id: user-service
+          uri: lb://user-service
+          predicates:
+            - Path=/user-service/**
+          filters:
+            - StripPrefix=1
+
+        # 任务服务
+        - id: task-service
+          uri: lb://task-service
+          predicates:
+            - Path=/task-service/**
+          filters:
+            - StripPrefix=1
+
+        # license服务
+        - id: license-service
+          uri: lb://license-service
+          predicates:
+            - Path=/license-service/**
+          filters:
+            - StripPrefix=1
+
+        # c++仿真运行服务
+        - id: runner-service
+          uri: lb://runner-service
+          predicates:
+            - Path=/runner-service/**
+          filters:
+            - StripPrefix=1
+
+        # c++仿真回放服务
+        - id: reviewer-service
+          uri: lb://reviewer-service
+          predicates:
+            - Path=/reviewer-service/**
+          filters:
+            - StripPrefix=1
+
+        # python模型开发工具服务
+        - id: model-dev-service
+          uri: lb://model-dev-service
+          predicates:
+            - Path=/integrate-service/**
+          filters:
+            - StripPrefix=1

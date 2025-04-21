@@ -1,0 +1,102 @@
+package com.vire.code.scenario.module.service;
+
+import com.baomidou.mybatisplus.extension.service.IService;
+import com.vire.code.scenario.module.entity.excel.LibraryModelInfoImport;
+import com.vire.code.scenario.module.entity.form.CopyAddForm;
+import com.vire.code.scenario.module.entity.form.ReleaseVersionAddForm;
+import com.vire.code.scenario.module.entity.form.ResetVersionAddForm;
+import com.vire.code.scenario.module.entity.form.para.ParaSaveModelLibrary;
+import com.vire.code.scenario.module.entity.model.ModelLibrary;
+import com.vire.code.scenario.module.entity.model.ModelLibraryCommit;
+import com.vire.code.scenario.module.entity.vo.ModelLibraryVersionAggVo;
+import com.vire.code.scenario.module.entity.vo.ModelLibraryVo;
+import org.springframework.web.multipart.MultipartFile;
+
+import javax.servlet.http.HttpServletResponse;
+import java.util.List;
+import java.util.concurrent.ExecutionException;
+import java.util.function.Supplier;
+
+
+public interface IModelLibraryService extends IService<ModelLibrary> {
+
+    void forLock(Long libraryId, Runnable task);
+
+    <T> T forLock(Long libraryId, Supplier<T> task);
+
+    ModelLibrary checkLibrary(Long libraryId);
+
+    void importByFile(Long library, MultipartFile file, MultipartFile infoFile) throws Exception;
+
+    List<LibraryModelInfoImport> dealPlatformCategoryInfoAndDescriptionInModelLibraryDir(String modelLibraryDir, Long libraryId, String libraryUniqueId, Long startCommitId, Long previewId);
+
+    List<LibraryModelInfoImport> dealPlatformCategoryInfoAndDescriptionInModelLibraryDirWhenImport(String modelLibraryDir, Long libraryId, String libraryUniqueId, Long startCommitId);
+
+    void supplementaryInfo(MultipartFile file) throws Exception;
+
+    /**
+     * 导出模型信息
+     */
+    void exportModelInfo(HttpServletResponse response);
+
+    ModelLibrary save(ParaSaveModelLibrary addModelLibrary);
+
+    void manualSyncRemote(Long libraryId);
+
+    ModelLibraryVersionAggVo versionHistory(Long libraryId);
+
+    void releaseVersion(ReleaseVersionAddForm addForm);
+
+    void resetVersion(ResetVersionAddForm addForm);
+
+    void copy(CopyAddForm addForm);
+
+    void del(Long id, Long userId);
+
+    ModelLibraryCommit lastCommit(String libraryUniqueId);
+
+    Long lastCommitId(String libraryUniqueId);
+
+    /**
+     * 恢复一个模型库
+     *
+     * @param id
+     */
+    void recover(Long id);
+
+
+    ModelLibraryVo info(Long libraryId);
+
+    void downloadLibrary(Long id, HttpServletResponse response);
+
+    void syncLocalToVcsServer(Long libraryId);
+
+    void syncLocalToVcsServer(Long libraryId, String commitMsg);
+
+    void syncLocalToVcsServer(Long libraryId, Long commitId, String commitMsg);
+
+    ModelLibraryCommit addCommit(String libraryUniqueId, String msg);
+
+    String getModuleLibraryLocalPath(Long libraryId);
+
+    void pullIntegrationModelCategory(Long libraryId);
+
+    void clearIntegrationModel(Long libraryId);
+
+    void clearIntegrationModelDir(Long libraryId);
+
+    boolean startSyncing(Long libraryId);
+
+    boolean endSyncing(Long libraryId);
+
+    /**
+     * 同步远程的模型库
+     *
+     * @param libraryId
+     */
+    void syncRemoteLibrary(Long libraryId) throws ExecutionException, InterruptedException;
+
+    List<ModelLibraryVo> listAll();
+
+    List<ModelLibraryVo> listWithVersion();
+}

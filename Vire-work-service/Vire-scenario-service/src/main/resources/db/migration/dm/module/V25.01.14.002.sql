@@ -1,0 +1,2 @@
+update MODEL_CATEGORY_FORM set TYPE = 'optical_reflectivity' where SHOW_PATH = '装备模型.平台部件模型.其他.目标特性模型.光学反射率模型';
+update MODEL_CATEGORY_FORM set TYPE = 'WSF_OPTICAL_SIGNATURE' where SHOW_PATH = '装备模型.平台部件模型.其他.目标特性模型.光学目标特性模型';

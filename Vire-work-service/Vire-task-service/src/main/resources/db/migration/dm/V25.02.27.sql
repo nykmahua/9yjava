@@ -1,0 +1,1 @@
+alter table "TASK" add column("SCENARIO_ID" BIGINT);

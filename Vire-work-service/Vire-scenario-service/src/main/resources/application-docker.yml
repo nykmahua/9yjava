@@ -1,0 +1,34 @@
+spring:
+  application:
+    name: scenario-service
+  datasource:
+    driver-class-name: dm.jdbc.driver.DmDriver
+    url: jdbc:dm://dm8:5236/EWX_CLOUD_SCENARIO?characterEncoding=UTF-8&useUnicode=true&useSSL=false&serverTimezone=GMT
+    username: EWX_CLOUD_SCENARIO
+    password: product_123456
+
+logging:
+  file:
+    max-size: 50MB
+    path: ./logs/
+
+
+scenario:
+  recent:
+    # 最近记录保留条数
+    retain-count: 10
+
+ewx:
+  bin-path: /app/bin
+
+auto-migration:
+  db:
+    enable: true
+    dbaUser: ${AUTO_MIGRATION_DBAUSER:SYSDBA}
+    dbaPassword: ${AUTO_MIGRATION_DBAPASSWORD:SYSDBA001}
+
+vcs:
+  # 模式，远程/本地 remote/local
+  local: true
+  # 远程服务存放项目的根目录
+  dir: ../git-repository

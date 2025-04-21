@@ -1,0 +1,24 @@
+package com.vire.code.base.feign;
+
+import com.vire.code.base.config.FeignInterceptor;
+import com.vire.code.base.entity.form.NodeHeartBeatForm;
+import com.vire.code.base.entity.form.TaskResultNotifyForm;
+import com.vire.code.entity.vo.Result;
+import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+
+/**
+ * @author luohuanran@vire.cn
+ * @date 2024/12/4 9:39
+ */
+@FeignClient(value = "task-service", configuration = FeignInterceptor.class)
+public interface TaskFeignClient {
+
+    @PostMapping("/node/heartbeat")
+    Result<?> heartbeat(@RequestBody NodeHeartBeatForm nodeHeartBeatForm);
+
+    @PostMapping("/task/notify")
+    Result<?> notify(@RequestBody TaskResultNotifyForm taskResultNotifyForm);
+
+}

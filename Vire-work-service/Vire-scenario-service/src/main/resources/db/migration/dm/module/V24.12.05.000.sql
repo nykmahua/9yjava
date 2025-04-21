@@ -1,0 +1,3 @@
+alter table "MODEL_RESOURCE_LIBRARY" modify "X" VARCHAR(1000);
+alter table "MODEL_RESOURCE_LIBRARY" modify "Y" VARCHAR(1000);
+alter table "MODEL_RESOURCE_LIBRARY" modify "Z" VARCHAR(1000);

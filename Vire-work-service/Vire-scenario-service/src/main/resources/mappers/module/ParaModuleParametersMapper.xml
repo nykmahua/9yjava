@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.vire.code.scenario.module.mapper.ParaModuleParametersMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.vire.code.scenario.module.entity.model.ParaModuleParameters">
+        <result column="ID" property="id"/>
+        <result column="PARA_MODULE_ID" property="paraModuleId"/>
+        <result column="NAME" property="name"/>
+        <result column="LABEL" property="label"/>
+        <result column="VALUE_TYPE" property="valueType"/>
+        <result column="UNIT" property="unit"/>
+        <result column="VALUE" property="value"/>
+        <result column="DESCRIPTION" property="description"/>
+        <result column="EFFECT" property="effect"/>
+        <result column="STEERABLE" property="steerable"/>
+        <result column="CLASSIFY" property="classify"/>
+        <result column="VALUE_XML" property="valueXml"/>
+        <result column="VALUE_JSON" property="valueJson"/>
+        <result column="VALUE_FILE" property="valueFile"/>
+        <result column="CREATED_TIME" property="createdTime"/>
+        <result column="UPDATED_TIME" property="updatedTime"/>
+        <result column="CREATED_BY" property="createdBy"/>
+        <result column="UPDATED_BY" property="updatedBy"/>
+        <result column="UNIT_TYPE" property="unitType"/>
+        <result column="PARAM_AUTH_LEVEL" property="paramAuthLevel"/>
+        <result column="T_TYPE" property="tType"/>
+        <result column="ParamLevel" property="paramLevel"/>
+        <result column="VALUE_UPPER" property="valueUpper"/>
+        <result column="VALUE_LOWER" property="valueLower"/>
+        <result column="INPUT_TYPE" property="inputType"/>
+        <result column="JSON_VALUE" property="jsonValue"/>
+        <result column="IS_VISIBLE" property="isVisible"/>
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        ID, PARA_MODULE_ID, NAME, LABEL, VALUE_TYPE, UNIT, VALUE, DESCRIPTION, EFFECT, STEERABLE, CLASSIFY, VALUE_XML, VALUE_JSON, VALUE_FILE, CREATED_TIME, UPDATED_TIME, CREATED_BY, UPDATED_BY, UNIT_TYPE, PARAM_AUTH_LEVEL, T_TYPE, 'ParamLevel', VALUE_UPPER, VALUE_LOWER, INPUT_TYPE, JSON_VALUE, IS_VISIBLE
+    </sql>
+</mapper>

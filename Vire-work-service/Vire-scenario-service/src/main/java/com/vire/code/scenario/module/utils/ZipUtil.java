@@ -1,0 +1,85 @@
+package com.vire.code.scenario.module.utils;
+
+import cn.hutool.core.lang.Assert;
+import com.vire.code.exception.ServiceException;
+import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
+import org.apache.commons.compress.archivers.zip.ZipFile;
+import org.apache.commons.compress.utils.IOUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Enumeration;
+import java.util.List;
+
+/**
+ * @author limeijin@vire.cn
+ * @since 2024/9/6 16:37
+ */
+public class ZipUtil {
+    private static final Logger LOGGER = LoggerFactory.getLogger(ZipUtil.class);
+
+    public static List<ZipArchiveEntry> unzip(File src, File outDir) {
+        return unzip(src, outDir, "GBK");
+    }
+
+    public static List<ZipArchiveEntry> unzip(File src, File outDir, String encoding) {
+
+        ArrayList<ZipArchiveEntry> entryList = new ArrayList<>();
+        try (ZipFile zipFile = new ZipFile(src, encoding)) {
+            //创建文件夹
+            if (!outDir.exists()) {
+                boolean ok = outDir.mkdirs();
+                if (!ok) {
+                    throw new ServiceException("创建解压目录失败");
+                }
+            }
+            Enumeration<ZipArchiveEntry> entries = zipFile.getEntries();
+            while (entries.hasMoreElements()) {
+                ZipArchiveEntry element = entries.nextElement();
+                entryList.add(element);
+                //解压到目录
+                File file = new File(outDir.getPath() + "/" + element.getName());
+                if (element.isDirectory() && !file.exists()) {
+                    Assert.isTrue(file.mkdirs());
+                } else {
+                    File parent = new File(file.getParent());
+                    if (!parent.exists()) {
+                        Assert.isTrue(parent.mkdirs());
+                    }
+                    if (file.exists()) {
+                        continue;
+                    }
+                    Assert.isTrue(file.createNewFile());
+                    try (InputStream inputStream = zipFile.getInputStream(element);
+                         OutputStream fos = Files.newOutputStream(file.toPath())) {
+                        IOUtils.copy(inputStream, fos);
+                    }
+                }
+            }
+            return entryList;
+        } catch (IOException e) {
+            LOGGER.error("解压失败", e);
+        }
+        if (StandardCharsets.UTF_8.name().equals(encoding)) {
+            return Collections.emptyList();
+        }
+        LOGGER.info("尝试使用utf8编码进行解压");
+        return unzip(src, outDir, StandardCharsets.UTF_8.name());
+    }
+
+    public static void main(String[] args) {
+        File file = new File("C:\\Users\\vire\\Desktop\\upload\\modelLibrary\\vire_model-2.zip");
+        File out = new File("C:\\Users\\vire\\Desktop\\upload\\modelLibrary\\extra");
+        List<ZipArchiveEntry> unzip = unzip(file, out);
+        System.out.println(unzip);
+    }
+
+}

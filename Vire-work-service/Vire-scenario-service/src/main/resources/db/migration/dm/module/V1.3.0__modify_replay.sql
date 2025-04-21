@@ -1,0 +1,1 @@
+alter table SXD_REPLAY_FILE modify "FILE_LIST" VARCHAR(8000);

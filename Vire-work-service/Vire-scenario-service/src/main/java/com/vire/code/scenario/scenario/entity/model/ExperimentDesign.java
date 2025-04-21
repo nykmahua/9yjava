@@ -1,0 +1,48 @@
+package com.vire.code.scenario.scenario.entity.model;
+
+import com.baomidou.mybatisplus.annotation.*;
+import lombok.Data;
+
+import java.time.LocalDateTime;
+
+/**
+ * @author limeijin@vire.cn
+ * @since 2024/11/5 15:51
+ */
+@TableName("SXD_EXPERIMENT_DESIGN")
+@Data
+public class ExperimentDesign {
+    @TableId(type = IdType.AUTO)
+    private Long id;
+    /**
+     * 方案名称
+     */
+    private String name;
+    /**
+     * 设计方法
+     */
+    private String designMethod;
+    /**
+     * 描述
+     */
+    private String description;
+    /**
+     * 想定id
+     */
+    private Long scenarioId;
+    /**
+     * 启动文件
+     */
+    private String startupFile;
+
+
+    @TableField(value = "created_time", fill = FieldFill.INSERT)
+    private LocalDateTime createdTime;
+    @TableField(value = "updated_time", fill = FieldFill.INSERT_UPDATE)
+    private LocalDateTime updatedTime;
+    @TableField(value = "created_by", fill = FieldFill.INSERT)
+    private Long createdBy;
+    @TableField(value = "updated_by", fill = FieldFill.INSERT_UPDATE)
+    private Long updatedBy;
+    private Integer isDelete;
+}

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.vire.code.task.mapper.TaskMapper">
+    <select id="countTaskInner" resultType="com.vire.code.task.mapper.CountTaskEntity">
+        select TASK_M_ID as id, count(ID) as count from TASK
+        <if test="ids != null and ids.size > 0">
+            where TASK_M_ID in
+            <foreach collection="ids" item="id" open="(" close=")" separator=",">
+                #{id}
+            </foreach>
+        </if>
+        group by TASK_M_ID
+    </select>
+</mapper>

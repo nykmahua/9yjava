@@ -1,0 +1,1 @@
+alter table "TASK" add column("USER_ID" BIGINT);

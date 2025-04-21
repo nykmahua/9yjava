@@ -1,0 +1,331 @@
+#version: "3.8"
+
+services:
+  dm8:
+    image: ewx_cloud/dm8_single:dm8_20240715_rev232765_x86_rh6_64
+    restart: always
+    healthcheck:
+      test: [ "CMD-SHELL", "cd /opt/dmdbms/bin && ./disql -L 'SYSDBA/SYSDBA001' -E 'select 1 from dual' && exit 0 || exit 1" ]
+      start_period: 30s
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "5236:5236"
+    volumes:
+      # 达梦数据挂载目录
+      - ./resources/dm8Data/datadir:/opt/dmdbms/data
+    environment:
+      - TZ=Asia/Shanghai
+      # 数据库编码0:gb18030 1:utf8
+      - UNICODE_FLAG=0
+      # 大小写敏感
+      - CASE_SENSITIVE=0
+      - LD_LIBRARY_PATH=/opt/dmdbms/bin
+      # 管理员密码
+      - SYSDBA_PWD=SYSDBA001
+      - MODE=dmsingle
+    networks:
+      - ewx_web
+
+
+  nacos:
+    image: ewx_cloud/nacos-server:v2.4.0.1
+    restart: always
+    healthcheck:
+      test: [ "CMD","curl","--fail","http://127.0.0.1:8848/nacos/actuator/health" ]
+      start_period: 30s
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "8848:8848"
+    volumes:
+      - ./resources/nacosData/data/:/home/nacos/data/
+    environment:
+      - TZ=Asia/Shanghai
+      - MODE=standalone
+      - NACOS_AUTH_ENABLE=false
+    networks:
+      - ewx_web
+
+  minio:
+    image: ewx_cloud/minio
+    user: root
+    restart: always
+    healthcheck:
+      test: [ "CMD","curl","--fail","http://127.0.0.1:9000/minio/health/ready" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - ./resources/minioData/data:/bitnami/minio/data
+    environment:
+      - TZ=Asia/Shanghai
+      - MINIO_ROOT_USER=minioadmin
+      - MINIO_ROOT_PASSWORD=minioadmin
+    networks:
+      - ewx_web
+
+  nginx:
+    image: ewx_cloud/web:latest
+    restart: always
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    volumes:
+      - ./tmp/nginx:/var/log/nginx
+    depends_on:
+      gateway-service:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    ports:
+      - "30030:30030"
+    environment:
+      - TZ=Asia/Shanghai
+      - RUN_PRODUCT=dasim #运行产品，可选atss、dasim、techart
+    networks:
+      - ewx_web
+
+  #网关服务
+  gateway-service:
+    image: ewx_cloud/gateway_service
+    restart: always
+    healthcheck:
+      test: [ "CMD","curl","--fail","http://127.0.0.1:30001/actuator/health" ]
+      start_period: 30s
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    volumes:
+      - ./tmp/gateway/tmp:/app/tmp
+      - ./tmp/gateway/logs:/app/logs
+    ports:
+      - "30001:30001"
+    depends_on:
+      dm8:
+        condition: service_healthy
+      nacos:
+        condition: service_healthy
+    environment:
+      - TZ=Asia/Shanghai
+      - NACOS_SERVER_ADDRESS=nacos:8848
+      - NACOS_NAMESPACE=ewx
+      - NACOS_GROUP=docker
+    networks:
+      - ewx_web
+
+  #用户服务
+  user-service:
+    image: ewx_cloud/user_service
+    restart: always
+    healthcheck:
+      test: [ "CMD-SHELL","curl --fail http://127.0.0.1:30008/actuator/health" ]
+      start_period: 30s
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    volumes:
+      - ./tmp/user/tmp:/app/tmp
+      - ./tmp/user/logs:/app/logs
+    depends_on:
+      dm8:
+        condition: service_healthy
+      nacos:
+        condition: service_healthy
+    environment:
+      - TZ=Asia/Shanghai
+      - NACOS_SERVER_ADDRESS=nacos:8848
+      - NACOS_NAMESPACE=ewx
+      - NACOS_GROUP=docker
+    networks:
+      - ewx_web
+
+  #想定服务
+  scenario-service:
+    image: ewx_cloud/scenario_service
+    restart: always
+    healthcheck:
+      test: [ "CMD","curl","--fail","http://127.0.0.1:30003/actuator/health" ]
+      start_period: 30s
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    volumes:
+      # 日志
+      - ./tmp/scenario/logs:/app/bin/logs
+      # 临时文件
+      - ./tmp/scenario/tmp:/app/tmp/
+      # 案例库
+      - ./resources/scenario/上传案例库:/app/scenario
+      # 本地git仓库
+      - ./resources/scenario/git-repository:/app/git-repository
+    depends_on:
+      dm8:
+        condition: service_healthy
+      nacos:
+        condition: service_healthy
+    environment:
+      - TZ=Asia/Shanghai
+      - NACOS_SERVER_ADDRESS=nacos:8848
+      - NACOS_NAMESPACE=ewx
+      - NACOS_GROUP=docker
+    networks:
+      - ewx_web
+
+  #minio服务
+  minio-service:
+    image: ewx_cloud/minio_service
+    restart: always
+    healthcheck:
+      test: [ "CMD","curl","--fail","http://127.0.0.1:30005/actuator/health" ]
+      start_period: 30s
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    volumes:
+      - ./tmp/minio/tmp:/app/tmp
+      - ./tmp/minio/logs:/app/logs
+    depends_on:
+      dm8:
+        condition: service_healthy
+      nacos:
+        condition: service_healthy
+    environment:
+      - TZ=Asia/Shanghai
+      - NACOS_SERVER_ADDRESS=nacos:8848
+      - NACOS_NAMESPACE=ewx
+      - NACOS_GROUP=docker
+    networks:
+      - ewx_web
+
+  #效能评估服务
+  evaluate-service:
+    image: ewx_cloud/evaluate_service
+    restart: always
+    healthcheck:
+      test: [ "CMD","curl","--fail","http://127.0.0.1:30007/actuator/health" ]
+      start_period: 30s
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    volumes:
+      - ./tmp/evaluate/tmp:/app/tmp
+      - ./tmp/evaluate/logs:/app/logs
+    depends_on:
+      dm8:
+        condition: service_healthy
+      nacos:
+        condition: service_healthy
+    environment:
+      - TZ=Asia/Shanghai
+      - NACOS_SERVER_ADDRESS=nacos:8848
+      - NACOS_NAMESPACE=ewx
+      - NACOS_GROUP=docker
+    networks:
+      - ewx_web
+
+  #任务服务
+  task-service:
+    image: ewx_cloud/task_service
+    restart: always
+    healthcheck:
+      test: [ "CMD","curl","--fail","http://127.0.0.1:30009/actuator/health" ]
+      start_period: 30s
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    volumes:
+      - ./tmp/task/tmp:/app/tmp
+      - ./tmp/task/logs:/app/logs
+    depends_on:
+      dm8:
+        condition: service_healthy
+      nacos:
+        condition: service_healthy
+    environment:
+      - TZ=Asia/Shanghai
+      - NACOS_SERVER_ADDRESS=nacos:8848
+      - NACOS_NAMESPACE=ewx
+      - NACOS_GROUP=docker
+    networks:
+      - ewx_web
+  #license服务
+  license-service:
+    image: ewx_cloud/license_service
+    restart: always
+    healthcheck:
+      test: [ "CMD","curl","--fail","http://127.0.0.1:30010/actuator/health" ]
+      start_period: 30s
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    volumes:
+      - /etc/machine-id:/etc/machine-id
+      - ./tmp/license/tmp:/app/tmp
+      - ./tmp/license/logs:/app/logs
+    depends_on:
+      dm8:
+        condition: service_healthy
+      nacos:
+        condition: service_healthy
+    environment:
+      - TZ=Asia/Shanghai
+      - NACOS_SERVER_ADDRESS=nacos:8848
+      - NACOS_NAMESPACE=ewx
+      - NACOS_GROUP=docker
+    networks:
+      - ewx_web
+  #仿真运行服务
+  runner-service:
+    image: ewx_cloud/engine_jdk8
+    restart: always
+    entrypoint: ["bash", "-c", "download_plugin.sh && ./mission_server /app/tmp"]
+    volumes:
+      - ./config/engine/gateway.ini:/app/bin/gateway.ini
+      - ./tmp/mission:/app/tmp
+    depends_on:
+      dm8:
+        condition: service_healthy
+      nacos:
+        condition: service_healthy
+    environment:
+      - TZ=Asia/Shanghai
+    networks:
+      - ewx_web
+
+  reviewer-service:
+    image: ewx_cloud/engine_jdk8
+    restart: always
+    entrypoint: ["bash", "-c", "download_plugin.sh && ./review_server /app/tmp"]
+    volumes:
+      - ./config/engine/gateway.ini:/app/bin/gateway.ini
+      - ./tmp/review:/app/tmp
+    depends_on:
+      dm8:
+        condition: service_healthy
+      nacos:
+        condition: service_healthy
+    environment:
+      - TZ=Asia/Shanghai
+    networks:
+      - ewx_web
+
+#  model-dev-service:
+#    image: ewx_cloud/model_dev_service
+#    restart: always
+#    depends_on:
+#      dm8:
+#        condition: service_healthy
+#      nacos:
+#        condition: service_healthy
+#    environment:
+#      - TZ=Asia/Shanghai
+#    networks:
+#      - ewx_web
+
+networks:
+  ewx_web:

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.vire.code.scenario.scenario.mapper.ScenarioMapper">
+
+
+    <select id="listInGroup" resultType="com.vire.code.scenario.scenario.entity.model.Scenario">
+        select *
+        from SXD_SCENARIO
+        where is_delete = 0
+        and group_id = #{groupId}
+        <if test="searchKey != null and searchKey != ''">
+            and ( scenario_name like #{searchKey} or tags like #{searchKey} )
+        </if>
+        <if test="tagName != null and tagName != ''">
+            and tags @> #{tagName}
+        </if>
+        <if test="orderBy != null and orderBy != ''">
+            order by NLSSORT(${orderBy}, 'NLS_SORT=SCHINESE_PINYIN_M') <if test="asc">asc</if><if test="!asc">desc</if>
+        </if>
+        <if test="orderBy == null or orderBy == ''">
+            order by NLSSORT(SCENARIO_NAME, 'NLS_SORT=SCHINESE_PINYIN_M') asc
+        </if>
+    </select>
+
+    <select id="canViewScenarioIdCollection" resultType="java.lang.Long">
+        select sc.id
+        from SXD_SCENARIO sc
+        where sc.GROUP_ID
+                  in (select distinct g.id
+                      from SXD_GROUP g left join SXD_GROUP_MEMBER mem on g.id = mem.GROUP_ID
+                      where g.CREATE_BY = #{userId} or g.IS_CASE = 1 or mem.USER_ID = #{userId})
+    </select>
+
+
+</mapper>

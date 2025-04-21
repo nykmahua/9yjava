@@ -1,0 +1,89 @@
+package com.vire.code.evaluate.utils;
+
+import cn.hutool.core.util.ReUtil;
+import com.vire.code.evaluate.exceptionhandler.EeServiceException;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+/**
+ * <p>
+ *
+ * </p>
+ *
+ * @author limeijin@vire.cn
+ * @since 2024/7/24 9:52
+ */
+public class OperatorUtil {
+
+    /**
+     * 变量名正则，以字母开头，可包含字母数字和下划线
+     */
+    public static final String nameRegex = "^[a-zA-Z]+[\\w_]*$";
+
+
+    public static String getFormula(Map<String, Object> data) {
+        return (String) data.getOrDefault("formula", "");
+    }
+
+    /**
+     * 获取变量和数据项id对应关系
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static Map<String, Integer> getNameIdMap(Map<String, Object> data) {
+        List<Map> dataVariables = (List<Map>) data.get("dataVariables");
+        return dataVariables.stream()
+                .collect(Collectors.toMap(m -> (String) m.get("name"),
+                        m -> Integer.parseInt(m.get("dataItemId").toString())));
+    }
+
+
+    /**
+     * 获取数据项id和变量名对应关系
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static Map<Integer, String> getIdNameMap(Map<String, Object> data) {
+        List<Map> dataVariables = (List<Map>) data.getOrDefault("dataVariables", new ArrayList<>());
+        return dataVariables.stream()
+                .collect(Collectors.toMap(m -> Integer.parseInt(m.get("dataItemId").toString()),
+                        m -> (String) m.get("name")));
+    }
+
+    /**
+     * 获取所有变量名称
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static List<Integer> getItemIds(Map<String, Object> data) {
+        List<Map> dataVariables = (List<Map>) data.getOrDefault("dataVariables", new ArrayList<>());
+        return dataVariables.stream()
+                .map(m -> Integer.parseInt(m.get("dataItemId").toString()))
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * 获取所有变量名称
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static List<String> getVariableNames(Map<String, Object> data) {
+        List<Map> dataVariables = (List<Map>) data.getOrDefault("dataVariables", new ArrayList<>());
+        return dataVariables.stream()
+                .map(m -> (String) m.get("name"))
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * 校验所有变量名称
+     */
+    public static void validateVariableNames(List<Map<String, Object>> dataVariables) {
+        dataVariables.stream()
+                .map(m -> (String) m.get("name"))
+                .forEach(name -> {
+                    boolean match = ReUtil.isMatch(nameRegex, name);
+                    if (!match) {
+                        throw new EeServiceException("变量名(" + name + ")格式错误");
+                    }
+                });
+    }
+}

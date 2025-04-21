@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.vire.code.user.mapper.UserMapper">
+
+    <select id="userList" resultType="com.vire.code.user.entity.response.UserInfoResp">
+        select u.id, u.user_name, u.password, u.show_name, u.gender,
+               u.birth_date, u.email, u.phone_number,
+               u.valid,
+               u.create_time as registerDate,
+               u.expire_time,
+               u.remark,
+               ur.role_id, ur.role_name
+        from u_user u left join u_user_role ur on u.id = ur.user_id
+        <where>
+            <if test="keyword != null and keyword != ''">
+                u.user_name like concat('%', #{keyword}, '%')
+            </if>
+        </where>
+        order by u.user_name asc
+    </select>
+</mapper>

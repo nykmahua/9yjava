@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.vire.code.scenario.module.mapper.ParaModuleJsonMapper">
+
+    <update id="updateId">
+        update EP_PARA_MODULE_JSON
+        set module_id    = #{newId},
+            updated_by   = #{updatedBy},
+            updated_time = #{updatedTime}
+        where module_id = #{oldId}
+    </update>
+    <select id="selectByComponentName" resultType="java.lang.String">
+        select j.detail
+        from EP_PARA_MODULE_JSON j
+                 join EP_PARA_MODULE m on j.MODULE_ID = m.id
+        where m.IS_DELETED = 2
+          and m.LIBRARY_ID = #{libraryId}
+          and m.module = #{componentName}
+          and m.type = #{componentType}
+    </select>
+    <select id="selectAllByLibraryId" resultType="java.lang.Long">
+        select j.ID
+        from EP_PARA_MODULE_JSON j
+                 join EP_PARA_MODULE m on j.MODULE_ID = m.id
+        where m.IS_DELETED = 2
+          and m.LIBRARY_ID = #{libraryId}
+          and m.type = 'platform'
+          and j.IS_DELETED = 0
+    </select>
+
+    <select id="selectAllModelsByLibraryId" resultType="java.lang.Long">
+        select j.ID
+        from EP_PARA_MODULE_JSON j
+                 join EP_PARA_MODULE m on j.MODULE_ID = m.id
+        where m.IS_DELETED = 2
+          and m.LIBRARY_ID = #{libraryId}
+          and j.IS_DELETED = 0
+    </select>
+</mapper>

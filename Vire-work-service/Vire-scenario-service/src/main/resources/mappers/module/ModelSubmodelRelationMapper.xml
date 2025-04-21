@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.vire.code.scenario.module.mapper.ModelSubmodelRelationMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.vire.code.scenario.module.entity.model.ModelSubmodelRelation">
+        <result column="ID" property="id"/>
+        <result column="MODEL_ID" property="modelId"/>
+        <result column="SUBMODEL_ID" property="submodelId"/>
+        <result column="CREATED_TIME" property="createdTime"/>
+        <result column="UPDATED_TIME" property="updatedTime"/>
+        <result column="CREATED_BY" property="createdBy"/>
+        <result column="UPDATED_BY" property="updatedBy"/>
+        <result column="THE_SAME_MODELING_MODEL_ID" property="theSameModelingModelId"/>
+        <result column="SUBMODEL_TYPE" property="submodelType"/>
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        ID, MODEL_ID, SUBMODEL_ID, CREATED_TIME, UPDATED_TIME, CREATED_BY, UPDATED_BY, THE_SAME_MODELING_MODEL_ID, SUBMODEL_TYPE
+    </sql>
+
+</mapper>

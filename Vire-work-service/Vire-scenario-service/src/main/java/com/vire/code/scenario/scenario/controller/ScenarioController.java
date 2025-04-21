@@ -1,0 +1,452 @@
+package com.vire.code.scenario.scenario.controller;
+
+import cn.hutool.core.bean.BeanUtil;
+import com.baomidou.lock.annotation.Lock4j;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.vire.code.base.config.GlobalConst;
+import com.vire.code.base.utils.LoginUtil;
+import com.vire.code.entity.vo.Result;
+import com.vire.code.exception.ServiceException;
+import com.vire.code.scenario.config.CustomerLockExecutor;
+import com.vire.code.scenario.scenario.consts.Constants;
+import com.vire.code.scenario.scenario.entity.form.*;
+import com.vire.code.scenario.scenario.entity.model.Scenario;
+import com.vire.code.scenario.scenario.entity.vo.*;
+import com.vire.code.scenario.scenario.service.IScenarioService;
+import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
+import com.vire.code.user_auth_starter.annotation.HasPermission;
+import com.vire.code.user_auth_starter.annotation.NoLogin;
+import com.vire.code.user_auth_starter.constants.PermissionConstants;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiImplicitParam;
+import io.swagger.annotations.ApiImplicitParams;
+import io.swagger.annotations.ApiOperation;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import javax.servlet.http.HttpServletResponse;
+import javax.validation.Valid;
+import java.io.IOException;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+/**
+ * <p>
+ * 仿真想定表 前端控制器
+ * </p>
+ *
+ * @author vire
+ * @date 2024-05-13 08:55:09
+ */
+@RestController
+@Api(tags = "想定管理", value = "想定管理")
+@RequestMapping("/scenario")
+public class ScenarioController {
+
+    @Autowired
+    private IScenarioService scenarioService;
+
+    /**
+     * 多个id查询想定
+     */
+    @ApiOperation(value = "多个id查询想定", notes = "多个id查询想定")
+    @PostMapping("/listByIds")
+    public Result<List<ScenarioVo>> listByIds(@Validated @RequestBody ScenarioListByIdsPara para) {
+        List<Long> ids = para.getIds();
+        List<Scenario> scenarios = scenarioService.listByIds(ids);
+        List<ScenarioVo> voList = BeanUtil.copyToList(scenarios, ScenarioVo.class);
+        return Result.success(voList);
+    }
+
+
+    /**
+     * 新增想定
+     */
+    @ApiOperation(value = "新增想定", notes = "新增想定")
+    @PostMapping("/add")
+    public Result<ScenarioVo> add(@Validated @RequestBody ScenarioAddForm scenarioAddForm) {
+        scenarioAddForm.setIsCase(Constants.IS_CASE_NO);
+        return Result.success(scenarioService.saveScenario(scenarioAddForm, LoginUtil.currentUserId()));
+    }
+
+    @ApiOperation(value = "同步远程模型库")
+    @PostMapping("/syncRemote")
+    public Result<?> syncRemote(@RequestParam("scenarioId") Long scenarioId) {
+        scenarioService.manualSyncRemote(scenarioId);
+        return Result.success();
+    }
+
+    /**
+     * 想定另存
+     */
+    @ApiOperation(value = "想定另存", notes = "想定另存")
+    @PostMapping("/saveAs")
+    public Result<ScenarioVo> saveAs(@Validated @RequestBody ScenarioSaveAsReq req) {
+        ScenarioVo vo = scenarioService.saveAs(req);
+        return Result.success(vo);
+    }
+
+    @ApiOperation(value = "外部下载想定", notes = "外部下载案例")
+    @ApiImplicitParams({@ApiImplicitParam(name = "scenarioId", value = "想定id", required = true),})
+    @GetMapping("/outer/scenario/download")
+//    @HasLicense(prohibition = {ProductLimitEnum.DASIM_ATSS})
+    @NoLogin//禁用登录校验
+    public void downloadScenario(@RequestParam Long scenarioId, HttpServletResponse response) throws IOException {
+        boolean aCase = isCase(scenarioId);
+        if (aCase) {
+            throw new ServiceException("非场景，禁止使用该接口进行下载");
+        }
+        scenarioService.download(scenarioId, response);
+    }
+
+    @ApiOperation(value = "外部下载案例", notes = "外部下载案例")
+    @ApiImplicitParams({@ApiImplicitParam(name = "scenarioId", value = "想定id", required = true),})
+//    @HasLicense(prohibition = {ProductLimitEnum.DASIM_ATSS})
+    @GetMapping("/outer/case/download")
+    @NoLogin//禁用登录校验
+    public void downloadCase(@RequestParam Long scenarioId, HttpServletResponse response) throws IOException {
+        boolean aCase = isCase(scenarioId);
+        if (!aCase) {
+            throw new ServiceException("非案例，禁止使用该接口进行下载");
+        }
+        scenarioService.download(scenarioId, response);
+    }
+
+    /**
+     * 下载想定
+     */
+    @ApiOperation(value = "下载想定", notes = "下载想定")
+    @ApiImplicitParams({@ApiImplicitParam(name = "scenarioId", value = "想定id", required = true),})
+    @GetMapping("/download")
+    @NoLogin//禁用登录校验
+    public void download(@RequestParam Long scenarioId, HttpServletResponse response) throws IOException {
+        scenarioService.download(scenarioId, response);
+    }
+
+
+    /**
+     * 下载带有多样本文件的想定
+     */
+    @ApiOperation(value = "下载带有多样本文件的想定", notes = "下载带有多样本文件的想定")
+    @ApiImplicitParams({
+            @ApiImplicitParam(name = "scenarioId", value = "想定id", required = true),
+    })
+    @GetMapping("/downloadWithSimpleSet")
+    @NoLogin//禁用登录校验
+    public void downloadWithSimpleSet(@RequestParam Long scenarioId,
+                                      @RequestParam Long designId,
+                                      HttpServletResponse response) {
+        scenarioService.downloadWithSimpleSet(scenarioId, designId, response);
+    }
+
+    /**
+     * 打开想定
+     */
+    @ApiOperation(value = "打开想定")
+    @GetMapping("/open")
+    //检查是否拥有打开权限
+    @HasPermission(permission = PermissionConstants.CASE_GROUP_OPEN_IN_EDITOR, method = "checkOpenCallback")
+    @Lock4j(name = CustomerLockExecutor.SCENARIO_LOCK, keys = {"#scenarioId"}, acquireTimeout = 60000L)
+    public Result<String> open(@RequestParam Long scenarioId,
+                               @RequestParam String startUpFile,
+                               @RequestParam(required = false) String editorServerInstanceId,
+                               HttpServletResponse response) {
+        String scenarioEditId = scenarioService.open(scenarioId, startUpFile, editorServerInstanceId);
+        response.setHeader(GlobalConst.ROUTE_RANDOM_ID, scenarioEditId);
+        return Result.success(scenarioEditId);
+    }
+
+    public boolean checkOpenCallback(Long scenarioId,
+                                     String startUpFile,
+                                     String editorServerInstanceId,
+                                     HttpServletResponse response) {
+        return isCase(scenarioId);
+    }
+
+    /**
+     * 关闭想定
+     */
+    @ApiOperation(value = "关闭想定")
+    @GetMapping("/close")
+    // TODO 如何和打开想定那里进行加锁，避免不一致的问题
+    public Result<String> close(@RequestParam String scenarioEditId) {
+        scenarioService.close(scenarioEditId);
+        return Result.success("关闭完成");
+    }
+
+    /**
+     * 想定在线心跳
+     */
+    @ApiOperation(value = "想定在线心跳")
+    @GetMapping("/heartBeat")
+    public Result<String> heartBeat(@RequestParam String scenarioEditId) {
+        scenarioService.heartBeat(scenarioEditId);
+        return Result.success("ok");
+    }
+
+    /**
+     * 保存想定
+     */
+    @ApiOperation(value = "保存想定")
+    @GetMapping("/saveToFile")
+//    @HasPermission(permission = PermissionConstants.PERSONAL_SCENARIO_SCRIPT, method = "checkScenarioSave")
+//    @HasPermission(permission = PermissionConstants.CASE_GROUP_SCRIPT, method = "checkCaseSave")
+    @Lock4j(name = CustomerLockExecutor.SCENARIO_EDIT_LOCK, keys = {"#scenarioEditId"}, acquireTimeout = 60000L)
+    public Result<String> saveToFile(@RequestParam String scenarioEditId) {
+        scenarioService.saveToFile(scenarioEditId);
+        return Result.success("保存成功");
+    }
+
+    public boolean checkCaseSave(String scenarioEditId) {
+        return isCase(ScenarioCacheUtil.getScenarioId(scenarioEditId));
+    }
+
+    public boolean checkScenarioSave(String scenarioEditId) {
+        return !isCase(ScenarioCacheUtil.getScenarioId(scenarioEditId));
+    }
+
+    private boolean isCase(Long scenarioId) {
+        Scenario scenario = scenarioService.getById(scenarioId);
+        if (Objects.isNull(scenario)) {
+            throw new ServiceException("想定不存在");
+        }
+        return scenario.getIsCase().equals(Constants.IS_CASE_YES);
+    }
+
+    /**
+     * 关联模型库
+     */
+    @ApiOperation(value = "关联模型库")
+    @PostMapping("/linkModelLibraryOnEdit")
+//    @HasPermission(permission = PermissionConstants.PERSONAL_SCENARIO_SCRIPT, method = "checkScenarioSave")
+//    @HasPermission(permission = PermissionConstants.CASE_GROUP_SCRIPT, method = "checkCaseSave")
+    @Lock4j(name = CustomerLockExecutor.SCENARIO_EDIT_LOCK, keys = {"#req.scenarioEditId"}, acquireTimeout = 60000L)
+    public Result<String> linkModelLibraryOnEdit(@Validated @RequestBody LinkModelLibraryOnEditReq req) {
+        scenarioService.linkModelLibraryOnEdit(req);
+        return Result.success("成功");
+    }
+
+
+    /**
+     * 想定的平台类型列表
+     */
+    @ApiOperation(value = "想定的平台类型列表")
+    @GetMapping("/platformTypes")
+    public Result<List<PlatformTypeVo>> platformTypes(@RequestParam String scenarioEditId,
+                                                      @RequestParam(required = false) String spatialDomain,
+                                                      @RequestParam(required = false) String searchKey) {
+        List<PlatformTypeVo> typeDtoList = scenarioService.platformTypes(scenarioEditId, spatialDomain, searchKey);
+        return Result.success(typeDtoList);
+    }
+
+    /**
+     * 平台类型详情
+     */
+    @ApiOperation(value = "平台类型详情")
+    @GetMapping("/getPlatformTypeDetail")
+    public Result<PlatformTypeDetailVo> getPlatformTypeDetail(@RequestParam String scenarioEditId,
+                                                              @RequestParam String platType) {
+        PlatformTypeDetailVo vo = scenarioService.getPlatformTypeDetail(scenarioEditId, platType);
+        return Result.success(vo);
+    }
+
+    /**
+     * 编辑平台类型组件参数
+     */
+    @ApiOperation(value = "编辑平台类型组件参数")
+    @PostMapping("/editPlatTypeComponent")
+    public Result<String> editPlatTypeComponent(@Valid @RequestBody EditPlatTypeComponentPara para) {
+        scenarioService.editPlatTypeComponent(para);
+        return Result.success("编辑成功");
+    }
+
+
+    /**
+     * 修改想定
+     */
+    @ApiOperation(value = "修改想定", notes = "修改想定的基础信息，除id外，其他字段非必传，但至少需要传一个字段进行修改")
+    @PostMapping("/edit")
+//    @HasPermission(permission = PermissionConstants.PERSONAL_SCENARIO_EDIT_BASE_INFO, method = "checkScenarioEdit")
+//    @HasPermission(permission = PermissionConstants.CASE_GROUP_EDIT_BASE_INFO, method = "checkCaseEdit")
+    public Result<Boolean> edit(@Validated ScenarioEditForm scenarioEditForm) {
+        return Result.success(scenarioService.edit(scenarioEditForm, LoginUtil.currentUserId()));
+    }
+
+    public boolean checkScenarioEdit(ScenarioEditForm scenarioEditForm) {
+        Long scenarioId = scenarioEditForm.getId();
+        return !isCase(scenarioId);
+    }
+
+    public boolean checkCaseEdit(ScenarioEditForm scenarioEditForm) {
+        Long scenarioId = scenarioEditForm.getId();
+        return isCase(scenarioId);
+    }
+
+    /**
+     * 根据ID删除想定
+     */
+    @ApiOperation(value = "根据ID删除想定", notes = "根据ID删除想定")
+    @PostMapping("/delete")
+    public Result<Boolean> deleteByIds(@RequestBody List<Long> ids) {
+        return Result.success(scenarioService.deleteByIds(ids, LoginUtil.currentUserId()));
+    }
+
+
+    @ApiOperation(value = "查询想定库想定列表")
+    @PostMapping("/listInGroup")
+    public Result<Page<ScenarioListInfoVo>> listInGroup(@RequestBody @Validated ScenarioSearchInGroupForm form) {
+        return Result.success(scenarioService.listInGroup(form));
+    }
+
+    /**
+     * 新增想定, 导入想定文件压缩包zip格式
+     */
+    @ApiOperation(value = "通过文件新增想定", notes = "通过文件新增想定")
+    @PostMapping("/addByFile")
+    public Result<ScenarioVo> addByFile(@RequestParam Long groupId,
+                                        @RequestParam(required = false) String scenarioName,
+                                        MultipartFile file) throws IOException {
+        if (Objects.isNull(file)) {
+            throw new ServiceException("文件不能为空");
+        }
+        return Result.success(scenarioService.addByFile(groupId, scenarioName, file, Constants.IS_CASE_NO));
+    }
+
+    /**
+     * 查询想定信息
+     */
+    @ApiOperation(value = "查询想定信息", notes = "查询想定信息")
+    @GetMapping("/info")
+    @NoLogin
+    public Result<ScenarioVo> info(@RequestParam Long scenarioId) {
+        ScenarioVo vo = scenarioService.info(scenarioId);
+        return Result.success(vo);
+    }
+
+    /**
+     * 查询想定启动文件列表
+     */
+    @ApiOperation(value = "查询想定启动文件列表", notes = "查询想定启动文件列表")
+    @GetMapping("/startUpTxtList")
+    public Result<List<String>> startUpTxtList(@RequestParam Long scenarioId) {
+        List<String> startUpTxtList = scenarioService.startUpTxtList(scenarioId);
+        return Result.success(startUpTxtList);
+    }
+
+    /**
+     * 查询想定当前启动文件
+     */
+    @ApiOperation(value = "查询想定当前启动文件", notes = "查询想定当前启动文件")
+    @GetMapping("/curStartUpTxt")
+    public Result<String> curStartUpTxt(@RequestParam Long scenarioId) {
+        String startUpTxt = scenarioService.curStartUpTxt(scenarioId);
+        return Result.success(startUpTxt);
+    }
+
+    /**
+     * 设置当前启动文件
+     */
+    @ApiOperation(value = "设置当前启动文件", notes = "设置当前启动文件")
+    @PostMapping("/setStartUpTxt")
+    public Result<String> setStartUpTxt(@Validated @RequestBody SetStartUpTxtPara para) {
+        scenarioService.setStartUpTxt(para);
+        return Result.success("设置成功");
+    }
+
+    /**
+     * 查询想定中所有txt
+     */
+    @ApiOperation(value = "查询想定中所有txt", notes = "查询想定中所有txt")
+    @GetMapping("/readAllTxt")
+    public Result<List<FileTreeVo>> readAllTxt(@RequestParam String scenarioEditId,
+                                               @RequestParam(required = false) String searchKey) {
+        List<FileTreeVo> fileTreeVo = scenarioService.readAllTxt(scenarioEditId, searchKey);
+        return Result.success(fileTreeVo);
+    }
+
+
+    /**
+     * 获取场景文件内容
+     */
+    @ApiOperation(value = "获取场景文件内容", notes = "获取场景文件内容")
+    @GetMapping("/getFileContent")
+    public Result<String> getFileContent(@RequestParam String scenarioEditId,
+                                         @RequestParam String path) {
+        String content = scenarioService.getFileContent(scenarioEditId, path);
+        return Result.success(content);
+    }
+
+    /**
+     * 新增、重命名、删除 文件或文件夹
+     */
+    @ApiOperation(value = "新增、重命名、删除 文件或文件夹")
+    @PostMapping("/changeFile/{scenarioId}")
+    public Result<String> updateFile(@RequestParam String scenarioEditId,
+                                     @Valid @RequestBody FileOptionPara para) {
+        scenarioService.changeFile(scenarioEditId, para);
+
+//        ScenarioEditWs.broadcastEvent(scenarioEditId, ScenarioEditWs.Event.of(ScenarioEditWs.EventType.FILE_CHANGE, JsonObjectUtil.toJsonString(para)));
+
+        return Result.success("成功");
+    }
+
+    /**
+     * 修改想定中txt内容
+     */
+    @ApiOperation(value = "修改场景文件内容", notes = "修改场景文件内容")
+    @PostMapping("/updateFile/{scenarioId}")
+    public Result<String> updateFile(@RequestParam String scenarioEditId,
+                                     @RequestBody Map<String, String> data) {
+        scenarioService.updateFile(scenarioEditId, data);
+
+//        ScenarioEditWs.broadcastEvent(scenarioEditId, ScenarioEditWs.Event.of(ScenarioEditWs.EventType.FILE_UPDATE, JsonObjectUtil.toJsonString(data)));
+
+        return Result.success("修改成功");
+    }
+
+
+    /**
+     * 想定中的组件列表
+     */
+    @ApiOperation(value = "想定中的组件列表", notes = "想定中的组件列表")
+    @GetMapping("/componentList/{scenarioId}")
+    public Result<ComponentTreeListVo> componentList(@RequestParam String scenarioEditId,
+                                                     @PathVariable Long scenarioId,
+                                                     @RequestParam(required = false) String searchKey) {
+        ComponentTreeListVo componentsList = scenarioService.componentList(scenarioEditId, searchKey);
+        return Result.success(componentsList);
+    }
+
+    /**
+     * 组件参数详情
+     */
+    @ApiOperation(value = "组件参数详情", notes = "组件参数详情")
+    @GetMapping("/componentDetail")
+    public Result<JsonNode> componentList(@RequestParam String scenarioEditId,
+                                          @RequestParam String componentType,
+                                          @RequestParam String componentPath) {
+        JsonNode detail = scenarioService.componentDetail(scenarioEditId, componentType, componentPath);
+        return Result.success(detail);
+    }
+
+    /**
+     * 修改全局组件参数
+     */
+    @ApiOperation(value = "修改全局组件参数", notes = "修改全局组件参数")
+    @PostMapping("/editGlobalComponent")
+    public Result<String> editGlobalComponent(@Valid @RequestBody EditGlobalComponentPara para) {
+        scenarioService.editGlobalComponent(para);
+        return Result.success("修改成功");
+    }
+
+    @ApiOperation(value = "获取当前用户可见的想定列表")
+    @GetMapping("/currentUserScenarioIdList")
+    public Result<List<Long>> currentUserScenarioIdList() {
+        return Result.success(scenarioService.canViewScenarioIdCollection(LoginUtil.currentUserId()));
+    }
+
+}

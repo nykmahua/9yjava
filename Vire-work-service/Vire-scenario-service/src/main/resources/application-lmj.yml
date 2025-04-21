@@ -1,0 +1,51 @@
+server:
+  port: 31003
+
+spring:
+  application:
+    name: scenario-service
+  datasource:
+    driver-class-name: dm.jdbc.driver.DmDriver
+    url: jdbc:dm://192.168.1.106:5236/EWX_CLOUD_SCENARIO_LMJ?characterEncoding=UTF-8&useUnicode=true&useSSL=false&serverTimezone=GMT
+    username: EWX_CLOUD_SCENARIO_LMJ
+    password: product_123456
+    hikari:
+      driver-class-name: ${spring.datasource.driver-class-name}
+      jdbc-url: ${spring.datasource.url}
+      username: ${spring.datasource.username}
+      password: ${spring.datasource.password}
+
+logging:
+  level:
+    org.springframework.web: DEBUG
+    org.springframework.security: DEBUG
+    org.apache.ibatis: DEBUG
+    java.sql.PreparedStatement: DEBUG
+    com.alibaba.nacos.client.naming: WARN
+  file:
+    max-size: 50MB
+    name: logs/scenario/scenario.log
+
+mybatis-plus:
+  mapper-locations: classpath:/mappers/**/*Mapper.xml
+  type-aliases-package: com.vire.code.mapper
+#  configuration:
+#    # 开启控制台sql日志打印
+#    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+
+ewx:
+  bin-path: D:\EWX\bin
+
+auto-migration:
+  db:
+    enable: true
+    taskEnable: true
+
+rmiRegistryPort: 31199
+
+vcs:
+  # 模式，远程/本地 remote/local
+  local: true
+  # 远程服务存放项目的根目录
+  dir: D:\git-repository

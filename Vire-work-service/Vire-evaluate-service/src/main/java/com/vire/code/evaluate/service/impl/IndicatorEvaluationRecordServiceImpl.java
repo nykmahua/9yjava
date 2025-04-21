@@ -1,0 +1,293 @@
+package com.vire.code.evaluate.service.impl;
+
+import cn.hutool.core.bean.BeanUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.evaluate.config.ConfigValue;
+import com.vire.code.evaluate.consts.Constants;
+import com.vire.code.evaluate.consts.enums.IndicatorEvaluateResultLevelEnum;
+import com.vire.code.evaluate.entity.model.*;
+import com.vire.code.evaluate.entity.vo.EvaluationRecordVo;
+import com.vire.code.evaluate.entity.vo.IndicatorEvaluationRecordVo;
+import com.vire.code.evaluate.entity.vo.TreeNode;
+import com.vire.code.evaluate.evaluatecalc.Formula;
+import com.vire.code.evaluate.exceptionhandler.EeServiceException;
+import com.vire.code.evaluate.mapper.IndicatorEvaluationRecordMapper;
+import com.vire.code.evaluate.service.*;
+import com.vire.code.evaluate.utils.TreeNodeUtil;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.*;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+/**
+ * <p>
+ * 指标数据项计算结果 服务实现类
+ * </p>
+ *
+ * @author wuql@vire.cn
+ * @date 2024-07-12 13:56:46
+ */
+@Service
+@Transactional(rollbackFor = Exception.class)
+public class IndicatorEvaluationRecordServiceImpl extends ServiceImpl<IndicatorEvaluationRecordMapper, IndicatorEvaluationRecord> implements IIndicatorEvaluationRecordService {
+
+    @Autowired
+    private ConfigValue configValue;
+    @Autowired
+    private IIndicatorSystemNodeService nodeService;
+    @Autowired
+    private IEvaluationDataInfoService dataInfoService;
+    @Autowired
+    private IEvaluationDataService dataService;
+    @Autowired
+    private IIndicatorSystemDataSetConfigService configService;
+    @Autowired
+    private IEvaluationRecordService recordService;
+
+
+    @Override
+    public List<TreeNode<IndicatorEvaluationRecordVo>> treeByRecordId(Integer recordId, String level, Integer resultLevel, String key) {
+        List<IndicatorEvaluationRecordVo> records = listByRecordId(recordId, level, resultLevel, key);
+        //转换树结构
+        return TreeNodeUtil.toTree(records,
+                IndicatorEvaluationRecordVo::getIndicatorNodeId, IndicatorEvaluationRecordVo::getParentIndicatorNodeId);
+    }
+
+    @Override
+    public List<IndicatorEvaluationRecordVo> listByRecordId(Integer recordId, String level, Integer resultLevel, String key) {
+        if (StringUtils.isEmpty(level)) {
+            level = Constants.DEFAULT_LEVEL_FILTER;
+        }
+        List<Integer> levels = Arrays.stream(level.split(Constants.GLOBAL_SPLIT_CHAR)).map(Integer::parseInt).collect(Collectors.toList());
+        LambdaQueryWrapper<IndicatorEvaluationRecord> wrapper = new LambdaQueryWrapper<IndicatorEvaluationRecord>()
+                .eq(resultLevel != null, IndicatorEvaluationRecord::getResultLevel, resultLevel)
+                .eq(IndicatorEvaluationRecord::getRecordId, recordId);
+        List<IndicatorEvaluationRecord> list = list(wrapper);
+        if (list.size() == 0) {
+            return new ArrayList<>();
+        }
+        List<Integer> nodeIds = list.stream().map(IndicatorEvaluationRecord::getIndicatorNodeId).collect(Collectors.toList());
+        //nodeId-level
+        Map<Integer, Integer> indicatorLevelMap = nodeService.getNodeIndicatorLevelMap(nodeIds);
+        Map<Integer, IndicatorSystemNode> nodeMap = nodeService.listByIds(nodeIds)
+                .stream()
+                .collect(Collectors.toMap(IndicatorSystemNode::getId, e -> e));
+
+        return list.stream().map(e -> {
+                    IndicatorEvaluationRecordVo vo = BeanUtil.copyProperties(e, IndicatorEvaluationRecordVo.class);
+                    IndicatorSystemNode node = nodeMap.get(e.getIndicatorNodeId());
+                    Integer inLevel = indicatorLevelMap.get(node.getId());
+                    vo.setIndicatorLevel(inLevel);
+                    vo.setIndicatorNodeName(node.getName());
+                    vo.setParentIndicatorNodeId(node.getParentId());
+                    IndicatorEvaluateResultLevelEnum resultLevelEnum = IndicatorEvaluateResultLevelEnum.valueOf(e.getResultLevel());
+                    vo.setResultLevelStr(resultLevelEnum.getName());
+                    return vo;
+                }).filter(e -> (levels.contains(e.getIndicatorLevel()))
+                        && (resultLevel == null || resultLevel.equals(e.getResultLevel()))
+                        && (StringUtils.isEmpty(key) || e.getIndicatorNodeName().contains(key)))
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<EvaluationData> getItemData(Integer configId, Integer nodeId, Integer dataItemId) {
+        IndicatorSystemDataSetConfig config = configService.getById(configId);
+        if (config == null) {
+            throw new EeServiceException("配置不存在");
+        }
+        //TODO 是否需要过滤超范围数据？
+
+        //查询指标项对应的评估数据信息
+        List<EvaluationDataInfo> dataInfoList = nodeService.getNodeRelatedDataInfos(nodeId, configId)
+                .stream()
+                .filter(e -> dataItemId.equals(e.getDataItemId()))
+                .collect(Collectors.toList());
+        //整理评估数据信息id
+        List<Integer> infoIds = dataInfoList.stream().map(EvaluationDataInfo::getId).collect(Collectors.toList());
+        //查询评估数据
+        List<EvaluationData> list = dataService.listByInfoIds(infoIds);
+        //将查询到的数据按时间分组,求平均值
+        Map<Double, Double> dataMap = list.stream()
+                .collect(Collectors.groupingBy(EvaluationData::getTime, Collectors.averagingDouble(EvaluationData::getData)));
+        List<EvaluationData> groupedList = dataMap.entrySet()
+                .stream()
+                .sorted(Map.Entry.comparingByKey())
+                .map(e -> {
+                    EvaluationData data = new EvaluationData();
+                    data.setData(e.getValue());
+                    data.setTime(e.getKey());
+                    return data;
+                })
+                .collect(Collectors.toList());
+
+        //将数据采样为固定数量
+        return listSegmentByFormula(groupedList);
+    }
+
+    @Override
+    public Map<String, Object> dataStatistic(Integer recordId, Integer oneLevel, Integer parentNodeId,
+                                             Integer evaluateAim, Integer resultLevel, Integer capabilitySensitive) {
+        TreeNode<IndicatorEvaluationRecordVo> parentNode = getParentNode(recordId, parentNodeId);
+        List<IndicatorEvaluationRecordVo> children;
+        if (Objects.equals(oneLevel, 1)) {
+            children = parentNode.getChildren()
+                    .stream()
+                    .map(TreeNode::getNodeValue).collect(Collectors.toList());
+        } else {
+            children = parentNode.toValueList();
+        }
+
+        HashMap<String, Object> result = new HashMap<>();
+
+        if (Objects.equals(evaluateAim, 1)) {
+            List<Map<String, Object>> map = generateEvaluateAim(children);
+            result.put("evaluateAim", map);
+        }
+
+        if (Objects.equals(resultLevel, 1)) {
+            Map<String, Integer> map = generateResultLevel(children);
+            result.put("resultLevel", map);
+        }
+
+        if (Objects.equals(capabilitySensitive, 1)) {
+            List<Map<String, Object>> map = generateCapabilitySensitive(children);
+            result.put("capabilitySensitive", map);
+        }
+
+        return result;
+    }
+
+    @Override
+    public List<Map<String, Object>> contrastiveAnalysis(List<Integer> recordIds, Integer parentNodeId) {
+        List<EvaluationRecordVo> recordVoList = recordService.listAll("")
+                .stream()
+                .filter(e -> recordIds.contains(e.getId()))
+                .collect(Collectors.toList());
+
+        //nodeName-评估记录Map
+        Map<String, List<Map<String, Object>>> nameRecordsMap = recordVoList.stream()
+                .flatMap(e -> {
+                    List<TreeNode<IndicatorEvaluationRecordVo>> treeByRecordId = treeByRecordId(e.getId(), null, null, null);
+                    if (treeByRecordId.size() == 0) {
+                        return Stream.empty();
+                    }
+                    TreeNode<IndicatorEvaluationRecordVo> parentNode = treeByRecordId.get(0);
+                    if (parentNodeId != null) {
+                        parentNode = parentNode.subTree(parentNode.getId());
+                    }
+                    List<Map<String, Object>> nodeMapList = parentNode.toList().stream().map(n -> {
+                        Map<String, Object> map = new HashMap<>();
+                        //TODO 暂时增加id评估记录id区分相同数据集多次运行的结果
+                        map.put(e.getRecordDataName() + "-" + e.getId(), n.getNodeValue().getEvaluateValue());
+                        map.put("指标节点", n.getNodeValue().getIndicatorNodeName());
+                        return map;
+                    }).collect(Collectors.toList());
+                    return nodeMapList.stream();
+                })
+                .collect(Collectors.groupingBy(e -> e.get("指标节点").toString()));
+        return nameRecordsMap.values().stream()
+                .map(list -> list.stream().reduce((a, b) -> {
+                    a.putAll(b);
+                    return a;
+                }).orElseGet(HashMap::new))
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * 生成指标评估结果对比（良好、优秀）
+     */
+    private Map<String, Integer> generateResultLevel(List<IndicatorEvaluationRecordVo> children) {
+        Map<String, List<IndicatorEvaluationRecordVo>> map = children.stream().collect(Collectors.groupingBy(IndicatorEvaluationRecordVo::getResultLevelStr));
+        return map.keySet().stream().collect(Collectors.toMap(k -> k, k -> map.get(k).size()));
+    }
+
+    /**
+     * 生成能力灵敏度对比
+     */
+    private List<Map<String, Object>> generateCapabilitySensitive(List<IndicatorEvaluationRecordVo> children) {
+        return children.stream()
+                .sorted(Comparator.comparing(IndicatorEvaluationRecordVo::getSensitive).reversed())
+                .map(e -> {
+                    HashMap<String, Object> map = new HashMap<>();
+                    map.put("indicatorName", e.getIndicatorNodeName());
+                    map.put("sensitive", e.getSensitive());
+                    return map;
+                })
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * 期望值和评估值对比
+     */
+    private List<Map<String, Object>> generateEvaluateAim(List<IndicatorEvaluationRecordVo> children) {
+        return children.stream().map(e -> {
+            HashMap<String, Object> map = new HashMap<>();
+            map.put("indicatorName", e.getIndicatorNodeName());
+            map.put("aimValue", e.getAimValue());
+            map.put("evaluateValue", e.getEvaluateValue());
+            return map;
+        }).collect(Collectors.toList());
+    }
+
+
+    private TreeNode<IndicatorEvaluationRecordVo> getParentNode(Integer recordId, Integer parentNodeId) {
+        List<TreeNode<IndicatorEvaluationRecordVo>> roots = treeByRecordId(recordId, null, null, null);
+        if (roots.size() == 0) {
+            throw new EeServiceException("找不到结果");
+        }
+        if (roots.size() > 1) {
+            throw new EeServiceException("树结构存在多个根节点");
+        }
+        TreeNode<IndicatorEvaluationRecordVo> root = roots.get(0);
+
+        TreeNode<IndicatorEvaluationRecordVo> parent = root;
+        if (parentNodeId != null) {
+            Map<Integer, TreeNode<IndicatorEvaluationRecordVo>> nodeMap = root.toMap();
+            TreeNode<IndicatorEvaluationRecordVo> node = nodeMap.get(parentNodeId);
+            if (node == null) {
+                throw new EeServiceException("查找指标节点失败");
+            }
+            parent = node;
+        }
+        return parent;
+    }
+
+    /**
+     * 分段统计
+     */
+    private List<EvaluationData> listSegmentByFormula(List<EvaluationData> list) {
+        Integer segmentNum = configValue.getSegmentNumByFormula();
+        String formulaData = configValue.getSegmentFormulaData();
+        String formulaTime = configValue.getSegmentFormulaTime();
+        if (list.size() < segmentNum) {
+            return list;
+        }
+        ArrayList<EvaluationData> evaluationData = new ArrayList<>();
+        List<Double> dataList = list.stream().map(EvaluationData::getData).collect(Collectors.toList());
+        List<Double> timeList = list.stream().map(EvaluationData::getTime).collect(Collectors.toList());
+        int size = list.size() / segmentNum;
+        int remain = list.size() % segmentNum;
+        int start = 0;
+        for (int i = 0; i < segmentNum; i++) {
+            int segmentSize = size + (remain > 0 ? 1 : 0);
+            if (remain > 0) {
+                remain--;
+            }
+            int end = start + segmentSize;
+            double segmentData = Formula.calcOnePara(formulaData, dataList.subList(start, end));
+            double segmentTime = Formula.calcOnePara(formulaTime, timeList.subList(start, end));
+            EvaluationData data = new EvaluationData();
+            data.setData(segmentData);
+            data.setTime(segmentTime);
+            evaluationData.add(data);
+            start = end;
+        }
+        return evaluationData;
+    }
+
+}

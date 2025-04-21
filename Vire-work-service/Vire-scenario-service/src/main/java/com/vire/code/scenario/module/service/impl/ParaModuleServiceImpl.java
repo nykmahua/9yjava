@@ -1,0 +1,2170 @@
+package com.vire.code.scenario.module.service.impl;
+
+import cn.hutool.cache.impl.TimedCache;
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollectionUtil;
+import cn.hutool.core.collection.ConcurrentHashSet;
+import cn.hutool.core.collection.ListUtil;
+import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.io.IORuntimeException;
+import cn.hutool.core.io.IoUtil;
+import cn.hutool.core.io.LineHandler;
+import cn.hutool.core.util.ZipUtil;
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONArray;
+import com.alibaba.fastjson.JSONObject;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.google.common.collect.Lists;
+import com.vire.code.base.constants.CommonConstants;
+import com.vire.code.base.entity.vo.ResultPage;
+import com.vire.code.base.feign.InnerUserFeign;
+import com.vire.code.base.feign.MinioFeignClient;
+import com.vire.code.base.utils.CommonUtil;
+import com.vire.code.base.utils.LoginUtil;
+import com.vire.code.base.utils.ResultHandleUtil;
+import com.vire.code.enums.SystemErrorType;
+import com.vire.code.exception.BaseException;
+import com.vire.code.exception.ServiceException;
+import com.vire.code.scenario.module.constant.GlobalConst;
+import com.vire.code.scenario.module.entity.aggregation.para.ParaModuleInfoAggregation;
+import com.vire.code.scenario.module.entity.convert.para.IParaModuleConvert;
+import com.vire.code.scenario.module.entity.dto.ComponentInfo;
+import com.vire.code.scenario.module.entity.dto.ParaModuleInfo;
+import com.vire.code.scenario.module.entity.dto.PlatformInfo;
+import com.vire.code.scenario.module.entity.excel.LibraryModelInfoImport;
+import com.vire.code.scenario.module.entity.form.*;
+import com.vire.code.scenario.module.entity.form.para.ParaModuleAddForm;
+import com.vire.code.scenario.module.entity.form.para.ParaModuleForm;
+import com.vire.code.scenario.module.entity.form.para.ParaModuleInfoEditForm;
+import com.vire.code.scenario.module.entity.model.*;
+import com.vire.code.scenario.module.entity.vo.*;
+import com.vire.code.scenario.module.entity.vo.para.ParaModuleInfoAggregationVo;
+import com.vire.code.scenario.module.entity.vo.para.ParaModuleParametersVo;
+import com.vire.code.scenario.module.entity.vo.para.ParaModuleVo;
+import com.vire.code.scenario.module.enums.*;
+import com.vire.code.scenario.module.mapper.ParaModuleJsonMapper;
+import com.vire.code.scenario.module.mapper.ParaModuleMapper;
+import com.vire.code.scenario.module.service.*;
+import com.vire.code.scenario.module.utils.*;
+import com.vire.code.utils.StringUtils;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.io.FileUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
+import org.springframework.web.multipart.MultipartFile;
+
+import javax.servlet.ServletOutputStream;
+import javax.servlet.http.HttpServletResponse;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Paths;
+import java.text.SimpleDateFormat;
+import java.time.LocalDateTime;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.function.Consumer;
+import java.util.stream.Collectors;
+
+import static com.vire.code.scenario.module.constant.GlobalConst.DEFAULT_OTHER_PLATFORM_CATEGORY;
+import static com.vire.code.scenario.module.service.impl.ModelMetaInfoServiceImpl.fillThreeDimensionBaseInfo;
+
+/**
+ * @author
+ * @create 2021-10-09 09:30:08
+ * @describe 参数模型信息服务实现类
+ */
+@Service
+@Slf4j
+@Transactional(rollbackFor = Exception.class)
+public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaModule> implements IParaModuleService {
+
+    @Autowired
+    private IParaModuleConvert paraModuleConvert;
+
+    @Autowired
+    private IRecentAccessModuleService recentAccessModuleService;
+
+    @Autowired
+    private InnerUserFeign userFeign;
+
+    @Autowired
+    private IModelMetaInfoService modelMetaInfoService;
+
+    @Autowired
+    private ParaModuleJsonMapper paraModuleJsonMapper;
+
+    @Autowired
+    private PlatformCacheService platformCacheService;
+
+    @Autowired
+    private IParaModuleJsonService paraModuleJsonService;
+
+    @Autowired
+    private IBehaviorProcessorMapService behaviorProcessorMapService;
+
+    @Autowired
+    private IBehaviorNodeService behaviorNodeService;
+
+    @Autowired
+    @Lazy
+    private IModelLibraryService modelLibraryService;
+
+    @Autowired
+    private IModelCategoryFormService modelCategoryFormService;
+
+    @Autowired
+    private ThreadPoolTaskExecutor taskExecutor;
+
+    @Autowired
+    private NativeCacheService nativeCacheService;
+
+    @Autowired
+    private IModelLiteratureMapService modelLiteratureMapService;
+
+    @Autowired
+    private IResourceService resourceService;
+
+    private static final String MODEL_LIBRARY_SAVE_LOCK_PREFIX = "ModelLibrarySave-";
+
+    private static final String MODEL_EXPORT_KEY = "ModelExport";
+
+    private static final ExecutorService MODEL_PARSE_EXECUTOR_SERVICE = Executors.newFixedThreadPool(10);
+
+    // 10分钟的超时时间
+    private static final TimedCache<String, String> MODEL_PARSE_CACHE = new TimedCache<String, String>(10 * 60 * 1000);
+    private static final String MODEL_PARSE_PREFIX = "ModelParse";
+
+    static {
+        // 设置过期监听
+        MODEL_PARSE_CACHE.setListener((key, value) -> {
+            removeParseModelCache(key);
+        });
+    }
+
+    @Autowired
+    private MinioFeignClient minioFeignClient;
+
+    /**
+     * 根据ID获取模型具体信息
+     *
+     * @param id 模型ID
+     * @return java.util.List<com.vire.code.entity.vo.para.ParaModuleInfoAggregationVo>
+     * @author vire
+     * @date 2021/10/9 17:03
+     */
+    @Override
+    public ParaModuleInfoAggregationVo getParaModuleById(Long id, Long userId) {
+        ParaModule paraModule = this.getById(id);
+        if (Objects.isNull(paraModule) || ParaModuleIsDeletedEnum.YES.getCode().equals(paraModule.getIsDeleted())) {
+            throw new ServiceException("未找到模型");
+        }
+
+        //模型
+        ParaModuleInfoAggregation paraModules = new ParaModuleInfoAggregation();
+        paraModules.setParaModule(paraModule);
+        //转换对象
+        ParaModuleInfoAggregationVo paraModuleInfoAggregationVo = paraModuleConvert.toParaModuleInfoAggregationVo(paraModules);
+        //处理树形
+        getParaParameterTree(paraModuleInfoAggregationVo);
+
+        addRecentAccess(id, userId);
+
+        return paraModuleInfoAggregationVo;
+    }
+
+    /**
+     * 处理父子级参数
+     *
+     * @param
+     * @return
+     * @author tangfh
+     * @date 2024/4/30 17:09
+     */
+    private static void getParaParameterTree(ParaModuleInfoAggregationVo paraModuleInfoAggregationVo) {
+        if (Objects.nonNull(paraModuleInfoAggregationVo) && !CollectionUtils.isEmpty(paraModuleInfoAggregationVo.getModuleParameters())) {
+            List<ParaModuleParametersVo> moduleParameters = paraModuleInfoAggregationVo.getModuleParameters();
+            List<ParaModuleParametersVo> trees = new ArrayList<>();
+            for (ParaModuleParametersVo treeNode : moduleParameters) {
+                if (StringUtils.isEmpty(treeNode.getParamLevel())) {
+                    trees.add(findChildren(treeNode, moduleParameters, ""));
+                }
+            }
+            paraModuleInfoAggregationVo.setModuleParameters(trees);
+        }
+    }
+
+    /**
+     * 寻找参数子集
+     *
+     * @param treeNode
+     * @param treeNodes
+     * @param basePath
+     * @return com.vire.code.entity.vo.para.ParaModuleParametersVo
+     * @author tangfh
+     * @date 2024/3/27 16:35
+     */
+    public static ParaModuleParametersVo findChildren(ParaModuleParametersVo treeNode, List<ParaModuleParametersVo> treeNodes, String basePath) {
+        if (!StringUtils.isEmpty(basePath)) {
+            basePath = basePath + "." + treeNode.getName();
+        } else {
+            basePath = treeNode.getName();
+        }
+        for (ParaModuleParametersVo it : treeNodes) {
+            if (basePath.equals(it.getParamLevel())) {
+                if (treeNode.getChildren() == null) {
+                    treeNode.setChildren(new ArrayList<>());
+                }
+                treeNode.add(findChildren(it, treeNodes, treeNode.getName()));
+            }
+        }
+        return treeNode;
+    }
+
+
+    @Override
+    public ResultPage<ParaModuleVo> modelList(ParaModuleListForm modelQuery) {
+        // 按平台类型在前, 组件类型在后
+        // 平台内部再根据类型进行排序
+        // modelQuery:category 传值[平台模型、组件模型]
+        // 忽略武器平台和其他组件.天线模式
+        ResultPage<ParaModuleVo> resultPage;
+        List<ParaModule> list;
+        String category = modelQuery.getCategory();
+        if ("行为模型".equals(category)) {
+            LambdaQueryWrapper<BehaviorProcessorMap> behaviorProcessorMapLambdaQueryWrapper = new LambdaQueryWrapper<BehaviorProcessorMap>()
+                    .eq(BehaviorProcessorMap::getLibraryId, modelQuery.getLibraryId())
+                    .eq(BehaviorProcessorMap::getIsDeleted, CommonConstants.FALSE)
+                    .orderByAsc(BehaviorProcessorMap::getBehaviorName);
+            if (StringUtils.isNotBlank(modelQuery.getSelect())) {
+                behaviorProcessorMapLambdaQueryWrapper.like(BehaviorProcessorMap::getBehaviorName, modelQuery.getSelect().trim());
+            }
+            Page<BehaviorProcessorMap> page = this.baseMapper.searchBehaviorMapByPage(modelQuery.page(BehaviorProcessorMap.class).setOptimizeCountSql(false), modelQuery);
+//            Page<BehaviorProcessorMap> page = behaviorProcessorMapService.page(modelQuery.page(BehaviorProcessorMap.class), behaviorProcessorMapLambdaQueryWrapper);
+            resultPage = ResultPage.fromPage(page, ParaModuleVo.class);
+            List<BehaviorProcessorMap> records = page.getRecords();
+            if (CollectionUtil.isNotEmpty(records)) {
+                Map<String, ParaModuleJson> jsonMap = new HashMap<>();
+                if (modelQuery.isWithDetail()) {
+                    jsonMap.putAll(paraModuleJsonService.listByModuleIds(records.stream().map(BehaviorProcessorMap::getProcessorId).collect(Collectors.toSet()))
+                            .stream().collect(Collectors.toMap(ParaModuleJson::getModelUniqueId, a -> a, (a1, a2) -> a2)));
+                }
+                Map<String, BehaviorNode> behaviorNodeMap = behaviorNodeService.infoMap(modelQuery.getLibraryId());
+                List<ParaModuleVo> data = records.stream().map(behaviorProcessorMap -> {
+                    ParaModuleVo paraModuleVo = new ParaModuleVo();
+                    paraModuleVo.setId(behaviorProcessorMap.getId());
+                    paraModuleVo.setModule(behaviorProcessorMap.getBehaviorName());
+                    String modelUniqueId = behaviorProcessorMap.getModelUniqueId();
+                    ParaModuleJson paraModuleJson = jsonMap.get(modelUniqueId);
+                    if (Objects.nonNull(paraModuleJson)) {
+                        paraModuleVo.setTrees(constructTree(paraModuleJson, behaviorNodeMap));
+                    }
+                    return paraModuleVo;
+                }).collect(Collectors.toList());
+                resultPage.setData(data);
+            }
+        } else {
+            // 从模型库中查询模型
+            Page<ParaModule> page = this.baseMapper.searchByPage(modelQuery.page(ParaModule.class).setOptimizeCountSql(false), modelQuery);
+            resultPage = ResultPage.fromPage(page, ParaModuleVo.class);
+            list = page.getRecords();
+            if (CollectionUtil.isNotEmpty(list)) {
+                // 已填充过模型信息
+                List<ParaModuleVo> paraModuleVos = fillInfo(list);
+                resultPage.setData(paraModuleVos);
+            }
+        }
+        return resultPage;
+    }
+
+    /**
+     * 行为映射ID
+     *
+     * @param behaviorMapId
+     * @return
+     */
+    @Override
+    public BehaviorVo behaviorDetail(Long behaviorMapId) {
+        BehaviorVo behaviorVo = new BehaviorVo();
+        BehaviorProcessorMap behaviorProcessorMap = behaviorProcessorMapService.getById(behaviorMapId);
+        if (Objects.isNull(behaviorProcessorMap) || CommonConstants.TRUE.equals(behaviorProcessorMap.getIsDeleted())) {
+            throw new ServiceException("行为模型不存在");
+        }
+        behaviorVo.setId(behaviorProcessorMap.getId());
+        behaviorVo.setProcessorId(behaviorProcessorMap.getProcessorId());
+        behaviorVo.setProcessorName(behaviorProcessorMap.getProcessorName());
+
+        ParaModuleJson processorModuleJson = paraModuleJsonService.getByModuleId(behaviorProcessorMap.getProcessorId());
+        if (Objects.isNull(processorModuleJson)) {
+            throw new ServiceException("行为模型不存在");
+        }
+        behaviorVo.setTrees(constructTree(processorModuleJson, behaviorNodeService.infoMap(behaviorProcessorMap.getLibraryId())));
+        return behaviorVo;
+    }
+
+    private List<JSONObject> constructTree(ParaModuleJson processorModuleJson, Map<String, BehaviorNode> behaviorNodeMap) {
+
+        String detail = processorModuleJson.getDetail();
+        JSONObject behaviorTree = JSON.parseObject(detail).getJSONObject("behaviorTree");
+        behaviorTree.put("parentId", "");
+        behaviorTree.put("id", "0");
+
+        List<JSONObject> tmpList = new ArrayList<>();
+        tmpList.add(behaviorTree);
+        List<JSONObject> trees = new ArrayList<>();
+        while (CollectionUtil.isNotEmpty(tmpList)) {
+            List<JSONObject> targetList = new ArrayList<>();
+            for (JSONObject tmp : tmpList) {
+                String type = tmp.getString("type");
+                if (StringUtils.isBlank(type)) {
+                    continue;
+                }
+
+                JSONObject jsonObject = new JSONObject();
+                jsonObject.put("name", tmp.getString("name"));
+                jsonObject.put("type", type);
+                jsonObject.put("id", tmp.getString("id"));
+                jsonObject.put("parentId", tmp.getString("parentId"));
+
+                if (BehaviorTypeEnum.BEHAVIOR.getMsg().equals(type)) {
+                    BehaviorNode behaviorNode = behaviorNodeMap.get(tmp.getString("name"));
+                    if (Objects.nonNull(behaviorNode)) {
+                        String behaviorNodeDetail = behaviorNode.getDetail();
+                        if (StringUtils.isNotBlank(behaviorNodeDetail)) {
+                            jsonObject.put("scriptVariable", JSON.parseObject(behaviorNodeDetail).getJSONArray("scriptVariables"));
+                        }
+                    }
+                }
+
+                trees.add(jsonObject);
+
+                JSONArray children = tmp.getJSONArray("children");
+                if (Objects.nonNull(children) && !children.isEmpty()) {
+                    for (int i = 0; i < children.size(); i++) {
+                        JSONObject child = children.getJSONObject(i);
+                        child.put("parentId", tmp.getString("id"));
+                        child.put("id", tmp.getString("id") + "-" + i);
+                        targetList.add(child);
+                    }
+                }
+            }
+            tmpList = targetList;
+        }
+        return trees;
+    }
+
+    /**
+     * 保存模型
+     * 1.校验参数
+     * 2.统一处理模型时间
+     * 3.判断是否为同一版本
+     * 3.1如果版本号相同,则修改模型
+     * 3.2如果版本号不同,则新增模型版本
+     *
+     * @param paraModuleEditForm
+     * @return java.lang.Boolean
+     * @author tangfh
+     * @date 2024/4/30 16:16
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void savePara(String randomId, ParaModuleInfoEditForm paraModuleEditForm, Long userId) {
+        ParaModuleForm paraModuleForm = paraModuleEditForm.getParaModuleForm();
+        //1.校验参数
+        Long platformModelId = paraModuleForm.getId();
+        ParaModule paraModuleOld = this.getById(platformModelId);
+        if (Objects.isNull(paraModuleOld)) {
+            throw new BaseException(SystemErrorType.ARGUMENT_NOT_VALID, "模型id传参错误");
+        }
+        // 判重时增加模型库ID，允许不同模型库中含有相同名称的模型
+        Long libraryId = paraModuleOld.getLibraryId();
+
+        ModelJniInvokeManager.setCurrentUsedModelLibraryId(libraryId);
+
+        ModelLibrary library = modelLibraryService.checkLibrary(libraryId);
+        String libraryUniqueId = library.getUniqueId();
+
+        String platformEnginePath = ModelCategoryEnum.ENTITY.getMsg() + "." + ModelCategoryEnum.MODEL.getMsg();
+        String showClassification = modelCategoryFormService.getShowClassification(platformEnginePath, libraryId);
+        showClassification = showClassification + "." + paraModuleForm.getClassificationType();
+        String classificationCategory = paraModuleForm.getClassificationCategory();
+        if (StringUtils.isNotBlank(classificationCategory)) {
+            showClassification = showClassification + "." + paraModuleForm.getClassificationCategory();
+        }
+        String classificationKind = paraModuleForm.getClassificationKind();
+        if (StringUtils.isNotBlank(classificationKind)) {
+            showClassification = showClassification + "." + paraModuleForm.getClassificationKind();
+        }
+        paraModuleForm.setClassification(showClassification);
+
+        String module = paraModuleForm.getModule();
+        if (modelCategoryFormService.isKeyword(module)) {
+            throw new ServiceException("修改的名称不能为内置关键字");
+        }
+
+        if (count(new LambdaQueryWrapper<ParaModule>().eq(ParaModule::getIsDeleted, ParaModuleIsDeletedEnum.NO.getCode())
+                .eq(ParaModule::getLibraryId, libraryId)
+                .eq(ParaModule::getType, paraModuleOld.getType())
+                .eq(ParaModule::getModule, module)
+                .ne(ParaModule::getId, platformModelId)) > 0) {
+            throw new ServiceException("模型名称重复");
+        }
+        String described = paraModuleForm.getDescribed();
+        if (StringUtils.isNotBlank(described) && described.length() > 300) {
+            throw new ServiceException("描述内容超出限制，请限定在300字以内");
+        }
+
+        paraModuleForm.setLibraryId(libraryId);
+
+        String commitMsg = "更新平台【" + paraModuleOld.getModule() + "】";
+        Long lastCommitId = modelLibraryService.lastCommitId(libraryUniqueId);
+        ModelLibraryCommit commit = modelLibraryService.addCommit(libraryUniqueId, commitMsg);
+        Long commitId = commit.getId();
+
+        // 基本信息保存
+        saveModelBaseInfo(paraModuleEditForm, lastCommitId, commitId, LoginUtil.currentUserId());
+        // 将保存信息应用至模型文件中
+        applyChangesInModelFile(paraModuleForm, paraModuleOld, libraryId, platformModelId, lastCommitId, commitId, commitMsg);
+    }
+
+    /**
+     * 将请求中的模型信息应用至模型文件
+     *
+     * @param paraModuleForm  请求中的模型信息
+     * @param paraModuleOld   数据库中的模型信息
+     * @param libraryId       模型库ID
+     * @param platformModelId 平台ID
+     * @param lastCommitId    上一次提交ID
+     * @param commitId        提交ID
+     * @param commitMsg       提交信息
+     */
+    private void applyChangesInModelFile(ParaModuleForm paraModuleForm, ParaModule paraModuleOld,
+                                         Long libraryId, Long platformModelId,
+                                         Long lastCommitId, Long commitId, String commitMsg) {
+        String newModuleName = paraModuleForm.getModule();
+        String newClassification = paraModuleForm.getClassification();
+        // 已经是三维模型名称
+        String newIcon = paraModuleForm.getResources3d();
+        String newSide = paraModuleForm.getSide();
+
+        // 名称、分类、阵营、三维模型未发生修改，不用更新paraModuleJson和模型库文件内容
+        if (paraModuleOld.getModule().equals(newModuleName)
+                && paraModuleOld.getClassification().equals(newClassification)
+                && (Objects.isNull(newSide) || newSide.equals(paraModuleOld.getSide()))
+                && (Objects.isNull(newIcon) || newIcon.equals(paraModuleOld.getResources3d()))) {
+            return;
+        }
+
+        String newEngineClassification = modelCategoryFormService.getEngineClassification(newClassification, libraryId);
+        // ParaModuleJson保存
+        PlatformInfo platformInfo = platformCacheService.getPlatformInfo(platformModelId);
+        platformInfo.getParaModule().setModule(newModuleName);
+        platformInfo.getParaModule().setIcon(newIcon);
+        platformInfo.getParaModule().setSide(newSide);
+        platformInfo.getParaModule().setClassification(newEngineClassification);
+
+        platformCacheService.updateModelComponentCacheToDb(platformInfo, platformModelId, lastCommitId, commitId);
+
+        // 进行平台模型的名称变更
+        String dbRoot = modelLibraryService.getModuleLibraryLocalPath(libraryId);
+        String setupFile = Paths.get(dbRoot, "setup.txt").toAbsolutePath().toString();
+        if (!FileUtil.exist(setupFile)) {
+            throw new ServiceException("模型库setup文件不存在");
+        }
+        String sourceFile = platformInfo.getParaModule().getSourceFile();
+        String backDir = LocalCacheUtil.genLocalCache(cn.hutool.core.lang.UUID.randomUUID().toString(true), dbRoot, sourceFile);
+
+        String tgtPlatType = newModuleName;
+        String tgtPlatPath = Paths.get(dbRoot, sourceFile).toAbsolutePath().toString();
+        String tgtCompName = "";
+        String label;
+        String tgtParamName;
+        String tgtParamLevel;
+        String tgtParamVal;
+        // 分类的变更不用同步到模型库文件中
+        try {
+            // 名称修改
+            if (!paraModuleOld.getModule().equals(newModuleName)) {
+                PlatformComponentOperUtil.modelNameEditSimple(dbRoot, setupFile, paraModuleOld.getModule(), newModuleName);
+                modelLibraryService.syncLocalToVcsServer(libraryId, commitId, commitMsg);
+            }
+
+            // 三维模型名称变更
+            if (Objects.nonNull(newIcon) && !newIcon.equals(paraModuleOld.getResources3d())) {
+                label = "三维模型";
+                tgtParamName = "icon";
+                tgtParamLevel = "icon";
+                tgtParamVal = newIcon;
+                PlatformComponentOperUtil.editComponentParam(label, dbRoot, tgtPlatType, tgtPlatPath, tgtCompName, tgtParamName, tgtParamVal, tgtParamLevel);
+            }
+
+            // 阵营变更
+            if (Objects.nonNull(newSide) && !newSide.equals(paraModuleOld.getSide())) {
+                label = "阵营";
+                tgtParamName = "side";
+                tgtParamLevel = "side";
+                String tmpCode = SideTypeEnum.getCodeByMsg(newSide);
+                tgtParamVal = StringUtils.isBlank(tmpCode) ? "" : tmpCode;
+                PlatformComponentOperUtil.editComponentParam(label, dbRoot, tgtPlatType, tgtPlatPath, tgtCompName, tgtParamName, tgtParamVal, tgtParamLevel);
+            }
+
+            modelLibraryService.syncLocalToVcsServer(libraryId, commitId, commitMsg);
+        } catch (Throwable e) {
+            // 抛出异常前，将文件恢复至未编辑的状态
+            String originFile = Paths.get(backDir, sourceFile).toAbsolutePath().toString();
+            String targetFile = Paths.get(dbRoot, sourceFile).toAbsolutePath().toString();
+            FileUtil.copy(originFile, targetFile, true);
+            throw e;
+        } finally {
+            try {
+                FileUtil.del(backDir);
+            } catch (Exception ignore) {
+
+            }
+        }
+    }
+
+    @Override
+    public ParaModule checkParaModule(Long platformModelId) {
+        ParaModule paraModuleOld = this.getById(platformModelId);
+        if (Objects.isNull(paraModuleOld) || ParaModuleIsDeletedEnum.YES.getCode().equals(paraModuleOld.getIsDeleted())) {
+            throw new ServiceException("模型不存在");
+        }
+        return paraModuleOld;
+    }
+
+    /**
+     * 判断模型名称是否重名
+     * 同一类型下模型名称不能重复
+     *
+     * @param moduleName
+     * @param libraryId
+     * @return
+     */
+    private boolean checkDuplicateForAdd(String moduleName, Long libraryId) {
+        int count = count(new LambdaQueryWrapper<ParaModule>()
+                .eq(ParaModule::getLibraryId, libraryId)
+                .eq(ParaModule::getModule, moduleName)
+                .eq(ParaModule::getIsDeleted, ParaModuleIsDeletedEnum.NO.getCode()));
+        return count > 0;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public synchronized void addPara(ParaModuleAddForm addForm, Long userId) {
+        Long libraryId = addForm.getLibraryId();
+
+        // 必要时进行模型库插件的加载
+        ModelJniInvokeManager.setCurrentUsedModelLibraryId(libraryId);
+
+        ModelLibrary library = modelLibraryService.getById(libraryId);
+        if (Objects.isNull(library)) {
+            throw new ServiceException("模型库不存在");
+        }
+        String libraryUniqueId = library.getUniqueId();
+
+        // type: 平台/组件
+        Integer type = addForm.getType();
+        boolean isPlat = GlobalConst.MODEL_TYPE_PLATFORM.equals(type);
+
+        // 模型分类
+        String showClassification;
+        if (isPlat) {
+            String baseEnginePath = ModelCategoryEnum.ENTITY.getMsg() + "." + ModelCategoryEnum.MODEL.getMsg();
+            String baseShowClassification = modelCategoryFormService.getShowClassification(baseEnginePath, libraryId);
+            showClassification = addForm.toModelMetaInfo(baseShowClassification).getClassification();
+        } else {
+            // 当是组件类型时, addForm.getClassification()传值示例: 平台部件模型.推进器.刚体六自由度运动组件
+            String baseEnginePath = ModelCategoryEnum.ENTITY.getMsg();
+            String baseShowClassification = modelCategoryFormService.getShowClassification(baseEnginePath, libraryId);
+            showClassification = baseShowClassification + "." + addForm.getClassification();
+        }
+        // 获取实际的引擎用分类
+        String engineClassification = modelCategoryFormService.getEngineClassification(showClassification, libraryId);
+
+        // 模型名称
+        String module = addForm.getModule();
+        if (modelCategoryFormService.isKeyword(module)) {
+            throw new ServiceException("名称不能为内置关键字");
+        }
+
+        // 针对模型的重名规则，在同一模型库下同一类型不允许重名
+        boolean isDuplicate = checkDuplicateForAdd(module, libraryId);
+        if (isDuplicate) {
+            if (isPlat) {
+                throw new ServiceException("平台名称重复，请修改平台名称");
+            } else {
+                throw new ServiceException("组件名称重复，请修改组件名称");
+            }
+        }
+
+        boolean isIntegration = false;
+        ModelCategoryForm modelCategoryForm = null;
+        if (!isPlat) {
+            // 非平台需要判断是否为集成模型
+            Long classificationId = addForm.getClassificationId();
+            modelCategoryForm = modelCategoryFormService.getById(classificationId);
+            if (Objects.isNull(modelCategoryForm)) {
+                throw new ServiceException("模型分类不存在");
+            }
+            isIntegration = CommonConstants.TRUE.equals(modelCategoryForm.getIsIntegration());
+        }
+
+        modelLibraryService.getModuleLibraryLocalPath(libraryId);
+        String output = LocalCacheUtil.genModelCommonCacheRandomPath("AddModel");
+        FileUtil.mkdir(output);
+        try {
+            // 生成临时的模型文件 moduleFilePath
+            String fileName = module + ".txt";
+            String moduleFilePath = Paths.get(output, fileName).toAbsolutePath().toString();
+            if (isIntegration) {
+                String[] split = engineClassification.split("\\.");
+                PlatformComponentOperUtil.addIntegrationModel(module, split[split.length - 1], split[split.length - 2], moduleFilePath);
+            } else {
+                PlatformComponentOperUtil.addModel(module, engineClassification, moduleFilePath);
+            }
+
+            // 解析模型文件获取挂载关系信息 jsonFile
+            String jsonFile = Paths.get(output, "model.json").toAbsolutePath().toString();
+            if (isIntegration) {
+                ModelImportUtil.parseIntegrationModel(isPlat, module, moduleFilePath, jsonFile);
+            } else {
+                ModelImportUtil.parseModel(isPlat, module, moduleFilePath, jsonFile, output);
+            }
+
+            if (!FileUtil.exist(jsonFile)) {
+                log.error("添加模型, 未生成模型json文件，module:{}，classification：{}", module, engineClassification);
+                throw new ServiceException("功能暂未实现");
+            }
+            String json = FileUtil.readString(jsonFile, StandardCharsets.UTF_8);
+            JSONObject jsonObject = JSON.parseObject(json);
+            JSONObject paraModuleJSON = jsonObject.getJSONObject("paraModule");
+            if (Objects.isNull(paraModuleJSON)) {
+                log.error("添加模型，无法从模型json文件中获取到模型信息，module:{}, classification:{}", module, engineClassification);
+                throw new ServiceException("功能暂未实现");
+            }
+
+            // 添加ParaModule记录
+            ParaModule paraModule = ModelLibraryServiceImpl.getParaModule(libraryId, jsonObject);
+            paraModule.setUniqueId(cn.hutool.core.lang.UUID.randomUUID().toString(true));
+            // 设置引擎使用的显示分类
+            paraModule.setClassification(showClassification);
+            // 是否集成模型
+            paraModule.setIsIntegration(isIntegration ? CommonConstants.TRUE : CommonConstants.FALSE);
+
+            if (StringUtils.isBlank(paraModule.getType())) {
+                log.error("添加模型，无法从模型json文件中获取到模型类型，module:{}, classification:{}， json:{}", module, engineClassification, json);
+                throw new ServiceException("功能暂未实现");
+            }
+
+            String moduleType = paraModule.getType();
+            String commitMsg = "添加模型【" + module + "】";
+            Long commitId = modelLibraryService.addCommit(libraryUniqueId, commitMsg).getId();
+
+            paraModule.setLibraryUniqueId(libraryUniqueId);
+            paraModule.setStartCommitId(commitId);
+            save(paraModule);
+
+            String relativePath = "";
+            // 集成模型统一放在 GlobalConst.INTEGRATION_DIR_PATH 目录下
+            if (isPlat) {
+                relativePath += "platforms/" + fileName;
+            } else {
+                // 组件模型
+                // 集成组件模型放在 GlobalConst.INTEGRATION_DIR_PATH/other/
+                // 普通组件模型放在 other/
+                if (isIntegration) {
+                    relativePath += GlobalConst.INTEGRATION_DIR_PATH + "/";
+                }
+                relativePath += "other/" + fileName;
+            }
+            paraModuleJSON.put("sourceFile", relativePath);
+            // json里分类存引擎实际用的分类
+            paraModuleJSON.put("classification", engineClassification);
+            // 添加ParaModuleJson记录
+            ParaModuleJson paraModuleJson = new ParaModuleJson();
+            paraModuleJson.setDetail(jsonObject.toJSONString());
+            paraModuleJson.setModuleId(paraModule.getId());
+            paraModuleJson.setStartCommitId(commitId);
+            paraModuleJson.setModelUniqueId(paraModule.getUniqueId());
+            paraModuleJson.setLibraryUniqueId(libraryUniqueId);
+            paraModuleJsonService.save(paraModuleJson);
+
+            // 同步模型库本地文件夹至远程文件服务
+            String rootPath = modelLibraryService.getModuleLibraryLocalPath(libraryId);
+            // 拷贝临时平台文件至模型库
+            FileUtil.copy(new File(moduleFilePath), Paths.get(rootPath, relativePath).toFile(), true);
+            if (isPlat) {
+                // 平台模型在setup.txt增加include_once
+                ModelLibraryUtil.addPlatToSetUpFile(rootPath, relativePath);
+            }
+            // 模型库提交
+            modelLibraryService.syncLocalToVcsServer(libraryId, commitId, commitMsg);
+            log.debug("同步本地模型库至远程文件服务器完成");
+        } catch (ServiceException se) {
+            throw se;
+        } catch (Exception e) {
+            log.error("添加模型信息异常", e);
+            throw new ServiceException("添加模型信息异常");
+        } finally {
+            try {
+                FileUtil.del(output);
+            } catch (Exception e) {
+                log.error("删除临时文件夹失败", e);
+            }
+        }
+    }
+
+    /**
+     * 更新模型的基本信息
+     * 1、EP_PARA_MODULE
+     * 2、MODEL_META_INFO
+     *
+     * @param paraModuleEditForm
+     * @param userId
+     */
+    @Override
+    public Long saveModelBaseInfo(ParaModuleInfoEditForm paraModuleEditForm, Long lastCommitId, Long commitId, Long userId) {
+
+        ParaModuleForm paraModuleForm = paraModuleEditForm.getParaModuleForm();
+        Long targetModelId = paraModuleForm.getId();
+
+        //1.校验参数
+        ParaModule paraModuleOld = this.getById(paraModuleForm.getId());
+        if (Objects.isNull(paraModuleOld)) {
+            throw new BaseException(SystemErrorType.ARGUMENT_NOT_VALID, "模型id传参错误");
+        }
+        Long libraryId = paraModuleOld.getLibraryId();
+        paraModuleForm.setLibraryId(libraryId);
+
+        //2.统一处理模型时间
+        ParaModule paraModule = paraModuleConvert.toParaModule(paraModuleForm);
+        paraModule.setUpdatedTime(LocalDateTime.now().toString());
+
+        ParaModule artifactModel = BeanUtil.copyProperties(paraModuleOld, ParaModule.class);
+        artifactModel.setEndCommitId(lastCommitId);
+        artifactModel.setIsDeleted(CommonConstants.TRUE);
+        artifactModel.setId(null);
+        save(artifactModel);
+
+        //3.保存模型
+        String image = paraModuleEditForm.getParaModuleForm().getImage();
+        if (StringUtils.isNotBlank(image)) {
+            Long imageResourceId = Long.parseLong(image);
+            Resource imageResource = resourceService.getById(imageResourceId);
+            if (Objects.nonNull(imageResource)) {
+                paraModule.setResources2d(imageResource.getName());
+            }
+        }
+        String threeResourcesId = paraModuleForm.getResources3d();
+        if (StringUtils.isNotBlank(threeResourcesId)) {
+            Long threeResourceId = Long.parseLong(threeResourcesId);
+            Resource threeResource = resourceService.getById(threeResourceId);
+            if (Objects.nonNull(threeResource)) {
+                paraModule.setResources3d(threeResource.getName());
+                paraModuleForm.setResources3d(paraModule.getResources3d());
+            }
+        }
+
+        // 平台模型的分类修改会影响到实际的引擎分类
+        paraModule.setStartCommitId(commitId);
+        this.updateById(paraModule);
+
+        return targetModelId;
+    }
+
+    /**
+     * 删除一个模型
+     *
+     * @param id     模型ID
+     * @param userId
+     * @return
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Boolean delete(Long id, Long userId) {
+        ParaModule paraModule = this.getById(id);
+        if (Objects.isNull(paraModule)) return true;
+        Long libraryId = paraModule.getLibraryId();
+        if (Objects.isNull(libraryId)) return true;
+
+        ModelJniInvokeManager.setCurrentUsedModelLibraryId(libraryId);
+
+        ModelLibrary library = modelLibraryService.getById(libraryId);
+
+        String libraryUniqueId = library.getUniqueId();
+        Long lastCommitId = modelLibraryService.lastCommitId(libraryUniqueId);
+
+        // 增加一次提交
+        String commitMsg = "删除模型【" + paraModule.getModule() + "】";
+        Long commitId = modelLibraryService.addCommit(libraryUniqueId, commitMsg).getId();
+
+        deleteModels(lastCommitId, commitId, paraModule.getLibraryId(), Collections.singletonList(paraModule));
+
+        modelLibraryService.syncLocalToVcsServer(paraModule.getLibraryId(), commitId, commitMsg);
+        return true;
+    }
+
+    /**
+     * 获取挂载了指定组件的平台列表（平铺）
+     *
+     * @param modelId
+     * @return
+     */
+    @Override
+    public List<UsedPlatformVo> getUsedPlatforms(Long modelId) {
+        ParaModule componentModel = getById(modelId);
+        if (Objects.isNull(componentModel) || componentModel.getIsDeleted().equals(ParaModuleIsDeletedEnum.YES.getCode())) {
+            throw new ServiceException("未找到对应模型");
+        }
+
+        return findUsedPlatforms(componentModel.getModule(), componentModel.getType(), componentModel.getLibraryId(), false);
+    }
+
+    /**
+     * 获取挂载了指定组件的平台列表（平铺）
+     * 包含数据库和平台缓存
+     *
+     * @param componentName 组件名称
+     * @param componentType 组件类型 [commType, moverType, sensorType, processorType,......]
+     * @param libraryId     模型库ID
+     * @return
+     */
+    @Override
+    public List<UsedPlatformVo> findUsedPlatforms(String componentName, String componentType, Long libraryId, boolean isNative) {
+        List<Long> jsonIds = paraModuleJsonMapper.selectAllByLibraryId(libraryId);
+        if (CollectionUtil.isEmpty(jsonIds)) {
+            return Collections.emptyList();
+        }
+
+        return findPlatforms(componentName, componentType, libraryId, isNative, jsonIds);
+    }
+
+    @Override
+    public List<ParaModule> findPlatformsWithSameSourceFile(String sourceFile, Long libraryId) {
+        List<Long> jsonIds = paraModuleJsonMapper.selectAllModelsByLibraryId(libraryId);
+        if (CollectionUtil.isEmpty(jsonIds)) {
+            return Collections.emptyList();
+        }
+
+        // 拆解任务
+        List<List<Long>> splitList = ListUtil.split(jsonIds, 100);
+        CountDownLatch countDownLatch = new CountDownLatch(splitList.size());
+        // 同步列表
+        List<ParaModule> result = Collections.synchronizedList(new ArrayList<>());
+        for (List<Long> split : splitList) {
+            taskExecutor.submit(() -> {
+                try {
+                    for (Long jsonId : split) {
+                        ParaModuleJson json = paraModuleJsonMapper.selectById(jsonId);
+                        String detail = json.getDetail();
+                        JSONObject jsonObject = JSON.parseObject(detail);
+                        String tmpSourceFile = jsonObject.getJSONObject("paraModule").getString("sourceFile");
+                        if (tmpSourceFile.equals(sourceFile)) {
+                            result.add(JsonObjectUtil.readValue(jsonObject.getJSONObject("paraModule").toJSONString(), ParaModule.class));
+                        }
+                    }
+                } catch (Exception e) {
+                    log.error("解析出错", e);
+                }
+                countDownLatch.countDown();
+            });
+        }
+        try {
+            countDownLatch.await();
+        } catch (Exception e) {
+            log.error("执行平台组件解析中断", e);
+            throw new ServiceException("执行平台组件解析中断");
+        }
+        return result;
+    }
+
+    private List<UsedPlatformVo> findPlatforms(String componentName, String componentType, Long libraryId, boolean isNative, List<Long> jsonIds) {
+        // 拆解任务
+        List<List<Long>> splitList = ListUtil.split(jsonIds, 100);
+        CountDownLatch countDownLatch = new CountDownLatch(splitList.size());
+        // 同步列表
+        List<UsedPlatformVo> result = Collections.synchronizedList(new ArrayList<>());
+        for (List<Long> split : splitList) {
+            taskExecutor.submit(() -> {
+                try {
+                    for (Long jsonId : split) {
+                        ParaModuleJson json = paraModuleJsonMapper.selectById(jsonId);
+                        Long platId = json.getModuleId();
+                        String detail = json.getDetail();
+                        JSONObject jsonObject = JSON.parseObject(detail);
+                        String platName = jsonObject.getJSONObject("paraModule").getString("module");
+                        String platSourceFile = jsonObject.getJSONObject("paraModule").getString("sourceFile");
+                        JSONObject componentMapJsonObject = jsonObject.getJSONObject("component");
+                        // 根据类型获取指定的组件列表
+                        String componentTypeName = ComponentTypeUtil.getComponentTypeName(componentType);
+                        // 找寻指定的组件进行操作
+                        findUsedPlatformInComponentType(componentMapJsonObject.getJSONArray(componentTypeName), componentName, isNative,
+                                componentJsonObject -> {
+                                    UsedPlatformVo usedPlatformVo = new UsedPlatformVo();
+                                    usedPlatformVo.setPlatId(platId);
+                                    usedPlatformVo.setPlatName(platName);
+                                    usedPlatformVo.setPlatSourceFile(platSourceFile);
+                                    usedPlatformVo.setComponentType(componentName);
+                                    usedPlatformVo.setComponentName(componentJsonObject.getJSONObject("paraModule").getString("module"));
+                                    usedPlatformVo.setType(componentJsonObject.getJSONObject("paraModule").getString("type"));
+                                    result.add(usedPlatformVo);
+                                });
+                    }
+                } catch (Exception e) {
+                    log.error("解析出错", e);
+                }
+                countDownLatch.countDown();
+            });
+        }
+        try {
+            countDownLatch.await();
+        } catch (Exception e) {
+            log.error("执行平台组件解析中断", e);
+            throw new ServiceException("执行平台组件解析中断");
+        }
+        return result;
+    }
+
+    /**
+     * 获取平台的具体一个组件分类(comm, weapon, sensor, processor, ...)里的使用了指定类型的组件
+     *
+     * @param specificComponentArray 具体分类的组件列表
+     * @param componentName          组件的名称
+     * @return
+     */
+    private void findUsedPlatformInComponentType(JSONArray specificComponentArray,
+                                                 String componentName,
+                                                 boolean isNative,
+                                                 Consumer<JSONObject> consumer) {
+        if (Objects.isNull(specificComponentArray)) {
+            return;
+        }
+        for (int i = 0; i < specificComponentArray.size(); i++) {
+            JSONObject com = specificComponentArray.getJSONObject(i);
+            String type = com.getJSONObject("paraModule").getString("parentType");
+            Boolean nativeComponent = com.getBoolean("nativeComponent");
+            if (Objects.isNull(nativeComponent)) {
+                nativeComponent = false;
+            }
+            if (componentName.equals(type) && Objects.equals(isNative, nativeComponent)) {
+                consumer.accept(com);
+            }
+        }
+    }
+
+
+    /**
+     * 移除模型在模型库本地缓存中的内容
+     *
+     * @param libraryId
+     * @param models
+     */
+    @Override
+    public void deleteModels(Long lastCommitId, Long commitId, Long libraryId, List<ParaModule> models) {
+        if (CollectionUtil.isEmpty(models)) {
+            return;
+        }
+
+        List<Long> modelIds = models.stream().map(ParaModule::getId).collect(Collectors.toList());
+
+        // 待删除的模型记录
+        List<ParaModuleJson> jsonList = paraModuleJsonService.list(new LambdaQueryWrapper<ParaModuleJson>()
+                .eq(ParaModuleJson::getIsDeleted, CommonConstants.FALSE)
+                .in(ParaModuleJson::getModuleId, modelIds)
+        );
+        if (CollectionUtil.isEmpty(jsonList)) {
+            return;
+        }
+        String modelLibraryDir = modelLibraryService.getModuleLibraryLocalPath(libraryId);
+        String setupFilePath = Paths.get(modelLibraryDir, "setup.txt").toAbsolutePath().toString();
+        Map<Long, ParaModuleJson> map = jsonList.stream().collect(Collectors.toMap(ParaModuleJson::getModuleId, a -> a, (a1, a2) -> a2));
+
+        List<String> sourceFiles = new ArrayList<>();
+        for (ParaModule tmp : models) {
+            Long modelId = tmp.getId();
+            boolean isPlat = ModelLibraryUtil.isPlat(tmp.getType());
+            ParaModuleJson paraModuleJson = map.get(modelId);
+            if (Objects.nonNull(paraModuleJson)) {
+                JSONObject jsonObject = JSON.parseObject(paraModuleJson.getDetail());
+                JSONObject paraModule = jsonObject.getJSONObject("paraModule");
+                String filePath = paraModule.getString("sourceFile");
+                // 获取filePath文件中包含的模型
+                List<ParaModule> fileList = findPlatformsWithSameSourceFile(filePath, libraryId);
+                File file = Paths.get(modelLibraryDir, filePath).toFile();
+                boolean isOnlyOne = fileList.size() <= 1;
+                if (isPlat) {
+                    if (isOnlyOne) {
+                        FileUtil.del(file);
+                    } else {
+                        PlatformComponentOperUtil.delModelType(modelLibraryDir, setupFilePath, tmp.getModule());
+                    }
+                    sourceFiles.add(filePath);
+                } else {
+                    // 组件除了删除本身的文件外还需要删除引用
+                    List<UsedPlatformVo> usedPlatforms = getUsedPlatforms(modelId);
+                    if (CollectionUtil.isNotEmpty(usedPlatforms)) {
+                        for (UsedPlatformVo a : usedPlatforms) {
+                            deleteComponentInPlatform(libraryId, lastCommitId, commitId, tmp, paraModuleJson, a);
+                        }
+                    }
+                    if (isOnlyOne) {
+                        FileUtil.del(file);
+                    } else {
+                        PlatformComponentOperUtil.delModelType(modelLibraryDir, setupFilePath, tmp.getModule());
+                    }
+                }
+            }
+        }
+        ModelLibraryUtil.removePlatFromSetUpFile(modelLibraryDir, sourceFiles);
+
+        // 清除模型、模型json、行为树关联
+        ParaModule moduleUpdate = new ParaModule();
+        moduleUpdate.setIsDeleted(ParaModuleIsDeletedEnum.YES.getCode());
+        moduleUpdate.setEndCommitId(lastCommitId);
+        update(moduleUpdate, new LambdaQueryWrapper<ParaModule>().in(ParaModule::getId, modelIds));
+
+        ParaModuleJson moduleJson = new ParaModuleJson();
+        moduleJson.setIsDeleted(CommonConstants.TRUE);
+        moduleJson.setEndCommitId(lastCommitId);
+        paraModuleJsonService.update(moduleJson, new LambdaQueryWrapper<ParaModuleJson>()
+                .in(ParaModuleJson::getModuleId, modelIds)
+                .eq(ParaModuleJson::getIsDeleted, CommonConstants.FALSE));
+
+        BehaviorProcessorMap behaviorProcessorMapUpdate = new BehaviorProcessorMap();
+        behaviorProcessorMapUpdate.setIsDeleted(CommonConstants.TRUE);
+        behaviorProcessorMapUpdate.setEndCommitId(lastCommitId);
+        behaviorProcessorMapService.update(behaviorProcessorMapUpdate, new LambdaQueryWrapper<BehaviorProcessorMap>()
+                .in(BehaviorProcessorMap::getProcessorId, modelIds)
+                .eq(BehaviorProcessorMap::getIsDeleted, CommonConstants.FALSE));
+    }
+
+    private void deleteComponentInPlatform(Long libraryId, Long lastCommitId, Long commitId, ParaModule componentModule, ParaModuleJson componentJson, UsedPlatformVo a) {
+
+        String modelLibraryDir = modelLibraryService.getModuleLibraryLocalPath(libraryId);
+        boolean isIntegration = CommonConstants.TRUE.equals(componentModule.getIsIntegration());
+        Long platId = a.getPlatId();
+        String tgtPlatType = a.getPlatName();
+        String tgtComponentCustomName = a.getComponentName();
+        String componentType = componentModule.getType();
+        String platSourceFile = a.getPlatSourceFile();
+
+        ParaModuleJson platformJson = paraModuleJsonService.getByModuleId(platId);
+        PlatformInfo platformInfo = JsonObjectUtil.readValue(platformJson.getDetail(), PlatformInfo.class);
+        // 获取当前的平台文件中存在的组件实例及所属文件
+        Map<String, String> componentParentFileInPlatform = ModelLibraryUtil.getComponentParentFileInPlatform(platformInfo);
+        String componentParentFileJsonStr = JsonObjectUtil.toJsonString(componentParentFileInPlatform);
+
+        ModelLibraryUtil.delComponentToPlatform(platformInfo, componentType, tgtComponentCustomName);
+
+        ParaModuleJson update = new ParaModuleJson();
+        update.setId(platformJson.getId());
+        update.setModuleId(platId);
+        update.setDetail(JsonObjectUtil.toJsonString(platformInfo));
+        update.setStartCommitId(commitId);
+        paraModuleJsonService.updateById(update);
+
+        // 新增一条旧消息
+        platformJson.setId(null);
+        platformJson.setEndCommitId(lastCommitId);
+        platformJson.setIsDeleted(CommonConstants.TRUE);
+        paraModuleJsonService.save(platformJson);
+
+        String tgtPlatPath = Paths.get(modelLibraryDir, platSourceFile).toAbsolutePath().toString();
+        // 调用exe执行文件级别的删除组件
+        if (isIntegration) {
+            // 集成的组件模型
+            PlatformComponentOperUtil.delIntegrationComponent(modelLibraryDir, componentParentFileJsonStr, tgtPlatType, tgtPlatPath, tgtComponentCustomName);
+        } else {
+            PlatformComponentOperUtil.delComponent(modelLibraryDir, componentParentFileJsonStr, tgtPlatType, tgtPlatPath, tgtComponentCustomName);
+        }
+    }
+
+
+    /**
+     * 移除原生集成模型在平台上的挂载
+     *
+     * @param libraryId             模型库ID
+     * @param integrationCategories 集成模型分类
+     */
+    @Override
+    public void deleteIntegrationNativeInModelLibraryLocalDir(Long lastCommitId, Long commitId, Long libraryId, List<ModelCategoryForm> integrationCategories) {
+        if (CollectionUtil.isEmpty(integrationCategories)) {
+            return;
+        }
+
+        List<Long> categoryIds = integrationCategories.stream().map(ModelCategoryForm::getCategoryId).collect(Collectors.toList());
+
+        for (ModelCategoryForm categoryForm : integrationCategories) {
+            String json = categoryForm.getJson();
+            String type;
+            if (StringUtils.isBlank(json)) {
+                type = ComponentTypeUtil.guessIntegrationComponentType(categoryForm.getEnginePath());
+            } else {
+                JSONObject jsonObject = JSON.parseObject(json);
+                type = jsonObject.getJSONObject("paraModule").getString("type");
+            }
+            // 获取挂载了集成模型分类的平台
+            List<UsedPlatformVo> usedPlatforms = findUsedPlatforms(categoryForm.getType(), type, libraryId, true);
+            if (CollectionUtil.isEmpty(usedPlatforms)) {
+                continue;
+            }
+            for (UsedPlatformVo usedPlatform : usedPlatforms) {
+                deleteIntegrationNativeComponentInPlatform(libraryId, lastCommitId, commitId, type, usedPlatform, categoryForm);
+            }
+        }
+
+        // 删除指定的集成模型分类
+        ModelCategoryForm update = new ModelCategoryForm();
+        update.setIsDeleted(ParaModuleIsDeletedEnum.YES.getCode());
+        update.setEndCommitId(lastCommitId);
+        modelCategoryFormService.update(update, new LambdaQueryWrapper<ModelCategoryForm>().in(ModelCategoryForm::getCategoryId, categoryIds));
+
+    }
+
+    /**
+     * 删除原生集成组件在平台中的挂载
+     *
+     * @param libraryId
+     * @param componentType       weaponType commType processorType...
+     * @param usedPlatform
+     * @param integrationCategory
+     */
+    private void deleteIntegrationNativeComponentInPlatform(Long libraryId, Long lastCommitId, Long commitId, String componentType, UsedPlatformVo usedPlatform, ModelCategoryForm integrationCategory) {
+        String modelLibraryDir = modelLibraryService.getModuleLibraryLocalPath(libraryId);
+        Long platId = usedPlatform.getPlatId();
+        String tgtPlatType = usedPlatform.getPlatName();
+        String platSourceFile = usedPlatform.getPlatSourceFile();
+        String tgtComponentCustomName = usedPlatform.getComponentName();
+
+        // 删除platformInfo对象中的挂在组件信息
+        ParaModuleJson platformJson = paraModuleJsonService.getByModuleId(platId);
+
+        PlatformInfo platformInfo = JsonObjectUtil.readValue(platformJson.getDetail(), PlatformInfo.class);
+        Map<String, String> componentParentFileInPlatform = ModelLibraryUtil.getComponentParentFileInPlatform(platformInfo);
+        String parentFileJsonStr = JSON.toJSONString(componentParentFileInPlatform);
+
+        // 删除平台中集成组件实例
+        String tgtPlatPath = Paths.get(modelLibraryDir, platSourceFile).toAbsolutePath().toString();
+        PlatformComponentOperUtil.delIntegrationComponent(modelLibraryDir, parentFileJsonStr, tgtPlatType, tgtPlatPath, tgtComponentCustomName);
+
+        ModelLibraryUtil.delComponentToPlatform(platformInfo, componentType, tgtComponentCustomName);
+        // 将处理后的platformInfo写回数据库
+        ParaModuleJson update = new ParaModuleJson();
+        update.setId(platformJson.getId());
+        update.setModuleId(platId);
+        update.setDetail(JsonObjectUtil.toJsonString(platformInfo));
+        update.setStartCommitId(commitId);
+        paraModuleJsonService.updateById(update);
+
+        // 新增一条旧消息
+        platformJson.setId(null);
+        platformJson.setEndCommitId(lastCommitId);
+        platformJson.setIsDeleted(CommonConstants.TRUE);
+        paraModuleJsonService.save(platformJson);
+    }
+
+    /**
+     * 默认在一个模型库下
+     *
+     * @param list
+     * @return
+     */
+    @Override
+    public List<ParaModuleVo> fillInfo(List<ParaModule> list) {
+        if (CollectionUtil.isEmpty(list)) {
+            return Collections.emptyList();
+        }
+
+        // 拼装信息
+        List<ParaModuleVo> paraModuleVos = this.paraModuleConvert.sourceToTarget(list);
+
+        // 获取额外的资源信息
+        Map<Long, ModelMetaInfoVo> metaInfoMap = convertToVo(list);
+
+        // 获取用户信息
+        Set<Long> userIds = new HashSet<>();
+        for (ParaModuleVo vo : paraModuleVos) {
+            // 不再兼容以前的数据 createdBy存ID
+            try {
+                userIds.add(Long.parseLong(vo.getCreatedBy()));
+            } catch (Exception e) {
+                // 用户转换异常
+                log.warn(String.format("转换createdBy至Long异常, createdBy:%s", vo.getCreatedBy()));
+            }
+        }
+
+        Map<Long, String> userInfoMap = ResultHandleUtil.handle(() -> userFeign.userNameMap(new ArrayList<>(userIds)), "获取用户信息失败");
+
+        Long libraryId = list.get(0).getLibraryId();
+        Set<String> showClassificationSet = new HashSet<>();
+        for (ParaModuleVo vo : paraModuleVos) {
+            showClassificationSet.add(vo.getClassification());
+        }
+        Map<String, String> showToEngineMap = modelCategoryFormService.showToEngineMap(showClassificationSet, libraryId);
+
+        for (ParaModuleVo vo : paraModuleVos) {
+            // 用户信息
+            try {
+                String userTmp = userInfoMap.get(Long.parseLong(vo.getCreatedBy()));
+                vo.setAuthor(userTmp);
+            } catch (Exception ignore) {
+
+            }
+            String classification = vo.getClassification();
+            // 显示用的分类处理
+            ModelLibraryUtil.dealClassification(vo, classification);
+            ModelLibraryUtil.dealEngineClassification(vo, showToEngineMap.get(classification));
+
+            // 处理资源信息
+            vo.dealResourceInfo(metaInfoMap.get(vo.getId()));
+
+            vo.dealSimilarity();
+        }
+        return paraModuleVos;
+    }
+
+    private Map<Long, ModelMetaInfoVo> convertToVo(List<ParaModule> list) {
+        HashSet<String> threeResourceNameSet = new HashSet<>();
+        HashSet<String> imageResourceNameSet = new HashSet<>();
+        for (ParaModule paraModule : list) {
+            String imageResourceName = paraModule.getResources2d();
+            if (org.apache.commons.lang3.StringUtils.isNotBlank(imageResourceName)) {
+                imageResourceNameSet.add(imageResourceName);
+            }
+            String threeResource = paraModule.getResources3d();
+            if (org.apache.commons.lang3.StringUtils.isNotBlank(threeResource)) {
+                threeResourceNameSet.add(threeResource);
+            }
+        }
+        Map<String, Resource> threeResourceInfoMap = new HashMap<>();
+        Map<String, Resource> imageResourceInfoMap = new HashMap<>();
+        if (CollectionUtil.isNotEmpty(threeResourceNameSet)) {
+            threeResourceInfoMap.putAll(resourceService.list(
+                            new LambdaQueryWrapper<Resource>()
+                                    .eq(Resource::getType, ResourceTypeEnum.THREE_DIMENSION_MODEL.getCode())
+                                    .eq(Resource::getIsDelete, CommonConstants.FALSE)
+                                    .in(Resource::getName, threeResourceNameSet))
+                    .parallelStream().collect(Collectors.toMap(Resource::getName, a -> a, (a1, a2) -> a2)));
+        }
+        if (CollectionUtil.isNotEmpty(imageResourceNameSet)) {
+            imageResourceInfoMap.putAll(resourceService.list(
+                            new LambdaQueryWrapper<Resource>()
+                                    .eq(Resource::getType, ResourceTypeEnum.TWO_DIMENSION_IMAGE.getCode())
+                                    .eq(Resource::getIsDelete, CommonConstants.FALSE)
+                                    .in(Resource::getName, imageResourceNameSet))
+                    .parallelStream().collect(Collectors.toMap(Resource::getName, a -> a, (a1, a2) -> a2)));
+        }
+        Set<Long> fileIds = new HashSet<>();
+        if (CollectionUtil.isNotEmpty(threeResourceInfoMap)) {
+            fileIds.addAll(threeResourceInfoMap.values().stream().map(Resource::getFileId).filter(Objects::nonNull).collect(Collectors.toSet()));
+        }
+        if (CollectionUtil.isNotEmpty(imageResourceInfoMap)) {
+            fileIds.addAll(imageResourceInfoMap.values().stream().map(Resource::getFileId).filter(Objects::nonNull).collect(Collectors.toSet()));
+        }
+        Map<String, JsonNode> fileInfoMap = new HashMap<>();
+        if (CollectionUtil.isNotEmpty(fileIds)) {
+            // 分批
+            List<List<Long>> partition = Lists.partition(new ArrayList<>(fileIds), 300);
+            for (List<Long> splitFileIds : partition) {
+                // 获取三维模型的名称
+                String splitFileIdStr = splitFileIds.stream().map(String::valueOf).collect(Collectors.joining(","));
+                JsonNode resultJsonNode = ResultHandleUtil.handle(() -> minioFeignClient.infos(splitFileIdStr), "获取文件信息失败");
+                ArrayNode array = (ArrayNode) resultJsonNode;
+                if (!array.isEmpty()) {
+                    for (JsonNode fileCommonNode : array) {
+                        long fileId = fileCommonNode.get("id").asLong();
+                        fileInfoMap.put(fileId + "", fileCommonNode);
+                    }
+                }
+            }
+        }
+
+        Map<Long, ModelMetaInfoVo> map = new HashMap<>();
+        for (ParaModule module : list) {
+            ModelMetaInfoVo modelMetaInfoVo = new ModelMetaInfoVo();
+            map.put(module.getId(), modelMetaInfoVo);
+
+            String imageResourceName = module.getResources2d();
+            if (StringUtils.isNotBlank(imageResourceName)) {
+                Resource imageResource = imageResourceInfoMap.get(imageResourceName);
+                if (Objects.nonNull(imageResource)) {
+                    modelMetaInfoVo.setImageResourceId(imageResource.getId());
+                    Long fileId = imageResource.getFileId();
+                    modelMetaInfoVo.setImageResourceFileId(fileId);
+                    if (Objects.nonNull(fileId)) {
+                        JsonNode node = fileInfoMap.get(fileId.toString());
+                        if (Objects.nonNull(node) && !node.isNull()) {
+                            String fileUrl = node.get("fileUrl").asText();
+                            modelMetaInfoVo.setImageResourceUrl(fileUrl);
+                            String originalName = node.get("originalName").asText();
+                            modelMetaInfoVo.setImageResourceFileName(originalName);
+                        }
+                    }
+                }
+            }
+            String threeResourceName = module.getResources3d();
+            if (StringUtils.isNotBlank(threeResourceName)) {
+                modelMetaInfoVo.setThreeResource(threeResourceName);
+                Resource threeDimensionResource = threeResourceInfoMap.get(threeResourceName);
+                if (Objects.nonNull(threeDimensionResource)) {
+                    modelMetaInfoVo.setThreeResourceId(threeDimensionResource.getId());
+                    fillThreeDimensionBaseInfo(modelMetaInfoVo, threeDimensionResource);
+                    Long threeDimensionFileId = threeDimensionResource.getFileId();
+                    modelMetaInfoVo.setThreeResourceFileId(threeDimensionFileId);
+                    if (Objects.nonNull(threeDimensionFileId)) {
+                        JsonNode node = fileInfoMap.get(threeDimensionFileId.toString());
+                        if (Objects.nonNull(node) && !node.isNull()) {
+                            String fileUrl = node.get("fileUrl").asText();
+                            modelMetaInfoVo.setThreeResourceUrl(fileUrl);
+                            String originalName = node.get("originalName").asText();
+                            modelMetaInfoVo.setThreeResourceFileName(originalName);
+                        }
+                    }
+                }
+            }
+        }
+        return map;
+    }
+
+
+    private void addRecentAccess(Long moduleId, Long userId) {
+        RecentAccessAddReq req = new RecentAccessAddReq();
+        req.setUserId(userId);
+        req.setModuleId(moduleId);
+        recentAccessModuleService.addAccess(req);
+    }
+
+    /**
+     * 处理一些显示用数据
+     * 1、非平台中的组件加上“是否集成模型“的标记
+     * 2、将分类转换为显示用的分类
+     *
+     * @param vo
+     * @param libraryId
+     */
+    @Override
+    public void dealDisplay(ParaModuleJsonVo vo, Long libraryId) {
+        String detail = vo.getDetail();
+        JSONObject jsonObject = JSON.parseObject(detail);
+        JSONObject componentJson = jsonObject.getJSONObject("component");
+        if (Objects.nonNull(componentJson)) {
+            // 处理成多个集合
+            Set<String> keys = componentJson.getInnerMap().keySet();
+
+            Set<String> engineClassificationSet = new HashSet<>();
+            for (String key : keys) {
+                JSONArray componentArray = componentJson.getJSONArray(key);
+                if (Objects.isNull(componentArray)) {
+                    return;
+                }
+                for (int i = 0; i < componentArray.size(); i++) {
+                    JSONObject componentArrayJSONObject = componentArray.getJSONObject(i);
+                    String engineClassification = componentArrayJSONObject.getJSONObject("paraModule").getString("classification");
+                    engineClassificationSet.add(engineClassification);
+                }
+            }
+            // 找出所属该模型库下的分类
+            Map<String, ModelCategoryForm> engineToShowClassification = modelCategoryFormService.engineToShowMapNew2(engineClassificationSet, libraryId);
+
+            for (String key : keys) {
+                dealDisplayInPlatComponent(componentJson.getJSONArray(key), engineToShowClassification);
+            }
+        }
+        vo.setDetail(jsonObject.toJSONString());
+    }
+
+    /**
+     * “是否集成模型”的标记
+     * “是否原生类的实例”的标记
+     * 转换分类至显示用分类
+     *
+     * @param componentArray
+     */
+    private void dealDisplayInPlatComponent(JSONArray componentArray, Map<String, ModelCategoryForm> engineToShowClassificationMap) {
+        if (Objects.isNull(componentArray)) {
+            return;
+        }
+        for (int i = 0; i < componentArray.size(); i++) {
+            JSONObject jsonObject = componentArray.getJSONObject(i);
+            String engineClassification = jsonObject.getJSONObject("paraModule").getString("classification");
+
+            jsonObject.getJSONObject("paraModule").put("engineClassification", engineClassification);
+            ModelCategoryForm modelCategoryForm = engineToShowClassificationMap.get(engineClassification);
+
+            String showPath = Objects.isNull(modelCategoryForm) ? null : modelCategoryForm.getShowPath();
+            if (StringUtils.isNotBlank(showPath)) {
+                jsonObject.getJSONObject("paraModule").put("classification", showPath);
+            } else {
+                // 未找到时直接默认为引擎用分类
+                jsonObject.getJSONObject("paraModule").put("classification", engineClassification);
+            }
+
+            // 默认值处理
+            Boolean isNative = jsonObject.getBoolean("nativeComponent");
+            if (Objects.isNull(isNative)) {
+                jsonObject.put("nativeComponent", false);
+            }
+            Boolean isIntegration = jsonObject.getBoolean("integration");
+            if (Objects.isNull(isIntegration)) {
+                jsonObject.put("integration", false);
+            }
+
+            // 增加一个标签
+            String label = Objects.isNull(modelCategoryForm) ? null : modelCategoryForm.getLabel();
+            jsonObject.put("label", label);
+        }
+    }
+
+    @Override
+    public void exportModels(HttpServletResponse response, ExportModelReq req) {
+        Long libraryId = req.getLibraryId();
+        ModelJniInvokeManager.setCurrentUsedModelLibraryId(libraryId);
+
+        ModelLibrary library = modelLibraryService.getById(libraryId);
+        if (Objects.isNull(library) || CommonConstants.TRUE.equals(library.getIsDelete())) {
+            throw new ServiceException("模型库不存在");
+        }
+        List<Long> modelIds = req.getModelIds();
+        String setUpFile = genSetUpFile(modelIds);
+        if (Objects.isNull(setUpFile)) {
+            throw new ServiceException("模型为空");
+        }
+        String cacheDir = new File(setUpFile).getParentFile().getAbsolutePath();
+        String moduleLibraryLocalPath = modelLibraryService.getModuleLibraryLocalPath(libraryId);
+        String mainName = FileUtil.mainName(moduleLibraryLocalPath);
+
+        try {
+            // 调用DLL生成依赖文件
+            // 依赖的文件路径
+            List<String> path = new ArrayList<>();
+            // 依赖的文件输入流
+            List<InputStream> inputStreams = new ArrayList<>();
+
+            List<String> dependencyFileList = getDependencyFileList(setUpFile, moduleLibraryLocalPath, cacheDir);
+            for (String fileRelativePath : dependencyFileList) {
+                inputStreams.add(FileUtil.getInputStream(Paths.get(moduleLibraryLocalPath, fileRelativePath)));
+                path.add(mainName + "/" + fileRelativePath);
+            }
+
+            path.add(mainName + "/" + "setup.txt");
+            inputStreams.add(FileUtil.getInputStream(setUpFile));
+            log.debug("模型导出, 依赖列表:{}", JSON.toJSONString(path));
+
+            try {
+                ServletOutputStream os = response.getOutputStream();
+                String exportName = library.getName() + new SimpleDateFormat("yyyyMMddHHmmss").format(new Date());
+                CommonUtil.setHeaderFileName(response, exportName + ".zip");
+                ZipUtil.zip(os, path.toArray(new String[]{}), inputStreams.toArray(new InputStream[]{}));
+            } catch (Exception e) {
+                throw new ServiceException("输出流写入异常");
+            }
+        } finally {
+            try {
+                // 清掉临时目录
+                FileUtil.del(cacheDir);
+            } catch (Exception ignore) {
+
+            }
+        }
+    }
+
+    @Override
+    public ModelParseAggVo parseModels(List<MultipartFile> files) {
+        ModelParseAggVo modelParseAggVo = new ModelParseAggVo();
+        String modelParseCacheDir = LocalCacheUtil.genModelCommonCacheRandomPath(MODEL_PARSE_PREFIX);
+        String randomId = Paths.get(modelParseCacheDir).toFile().getName();
+        modelParseAggVo.setRandomId(randomId);
+        List<Future<Boolean>> futures = new ArrayList<>();
+        for (MultipartFile file : files) {
+            String originalFilename = file.getOriginalFilename();
+            if (StringUtils.isBlank(originalFilename)) {
+                continue;
+            }
+            String[] paths = originalFilename.split("/");
+            if (paths.length < 2) {
+                continue;
+            }
+            String path = Paths.get(modelParseCacheDir, originalFilename.substring(originalFilename.indexOf("/") + 1)).toAbsolutePath().toString();
+            Future<Boolean> future = MODEL_PARSE_EXECUTOR_SERVICE.submit(() -> {
+                try {
+                    // 将file存入path中
+                    FileUtil.writeFromStream(file.getInputStream(), new File(path));
+                    return true;
+                } catch (IOException e) {
+                    log.error("文件写入本地缓存异常", e);
+                    return false;
+                }
+            });
+            futures.add(future);
+        }
+        try {
+            for (Future<Boolean> future : futures) {
+                try {
+                    if (!future.get()) {
+                        throw new ServiceException("本地写入本地缓存异常");
+                    }
+                } catch (ExecutionException | InterruptedException e) {
+                    throw new ServiceException("本地写入本地缓存异常");
+                }
+            }
+            // 获取setup.txt文件
+            String setupFile = Paths.get(modelParseCacheDir, ModelLibraryUtil.SET_UP_FILE_NAME).toAbsolutePath().toString();
+            if (!FileUtil.exist(setupFile)) {
+                throw new ServiceException("setup文件未上传");
+            }
+
+            // 调用dll进行模型库解析
+            String outputFile = Paths.get(modelParseCacheDir, cn.hutool.core.lang.UUID.fastUUID().toString(true)).toAbsolutePath().toString();
+            ModelImportUtil.parseModelList(setupFile, outputFile);
+
+            // 解析outputFile
+            String data = FileUtil.readUtf8String(outputFile);
+            List<ModelParseInfoVo> modelParseInfoVos = JSON.parseArray(data, ModelParseInfoVo.class);
+
+            List<String> platformModelNames = modelParseInfoVos.stream().map(ModelParseInfoVo::getName).collect(Collectors.toList());
+            Map<String, ModelMetaInfoVo> spatialDomainMap = new HashMap<>();
+            if (CollectionUtil.isNotEmpty(platformModelNames)) {
+                spatialDomainMap.putAll(modelMetaInfoService.infoMap(platformModelNames));
+            }
+
+            // 过滤掉武器平台的模型
+            // 填充平台类型的值
+            modelParseInfoVos = modelParseInfoVos.stream()
+                    .filter(a -> !Objects.equals(a.getCategory(), 1))
+                    .peek(info -> {
+                        String filePath = info.getFilePath();
+                        info.setFilePath(filePath.substring(modelParseCacheDir.length() + 1));
+
+                        // 显示页面使用的分类名
+                        ModelMetaInfoVo modelMetaInfoVo = spatialDomainMap.get(info.getName());
+                        if (Objects.nonNull(modelMetaInfoVo)) {
+                            info.setSpatialDomain(modelMetaInfoVo.getModelClassification());
+                        }
+                    })
+                    .collect(Collectors.toList());
+            modelParseAggVo.setInfos(modelParseInfoVos);
+            MODEL_PARSE_CACHE.put(randomId, null);
+            // 增加定时
+            return modelParseAggVo;
+        } catch (ServiceException se) {
+            // 异常, 清理资源
+            try {
+                FileUtil.del(modelParseCacheDir);
+            } catch (Exception ignore) {
+
+            }
+            throw se;
+        }
+    }
+
+    /**
+     * 模型导入
+     *
+     * @param aggVo
+     */
+    @Override
+    public void importModels(ModelImportAggVo aggVo) {
+        String randomId = aggVo.getRandomId();
+        Long libraryId = aggVo.getLibraryId();
+        ModelJniInvokeManager.setCurrentUsedModelLibraryId(libraryId);
+
+        ModelLibrary library = modelLibraryService.getById(libraryId);
+
+        String modelCommonCacheRandomPath = LocalCacheUtil.genModelCommonCacheRandomPath(MODEL_PARSE_PREFIX, randomId);
+        if (!FileUtil.exist(modelCommonCacheRandomPath)) {
+            throw new ServiceException("当前模型导入缓存已失效, 请重新选择模型库并导入");
+        }
+        // 导入模型使用的临时缓存目录
+        String importModelsCache = LocalCacheUtil.genModelCommonCacheRandomPath(MODEL_PARSE_PREFIX);
+
+        try {
+            // 再次续期
+            MODEL_PARSE_CACHE.put(randomId, null);
+
+            List<ModelImportAggVo.ModelImportInfoVo> importModels = aggVo.getImportModels();
+            Map<String, ModelImportAggVo.ModelImportInfoVo> sourceFileMap = importModels.stream()
+                    .peek(a -> a.setSourceFile(a.getSourceFile().replace("\\", "/")))
+                    .collect(Collectors.toMap(ModelImportAggVo.ModelImportInfoVo::getSourceFile, a -> a, (a1, a2) -> a2));
+            Set<String> sourceFiles = sourceFileMap.keySet();
+
+            // 获取导入模型需要依赖的文件列表
+            String setupFile = Paths.get(importModelsCache, "setup.txt").toAbsolutePath().toString();
+            FileUtil.appendLines(sourceFiles.stream().map(sourceFile -> "include_once " + sourceFile).collect(Collectors.toList()), setupFile, StandardCharsets.UTF_8);
+            List<String> paths = getDependencyFileList(setupFile, modelCommonCacheRandomPath, importModelsCache);
+
+            String moduleLibraryLocalPath = modelLibraryService.getModuleLibraryLocalPath(libraryId);
+
+            // 需要写入的文件列表
+            ConcurrentHashSet<String> writeFileSet = new ConcurrentHashSet<>();
+            // 需要写入的平台模型文件列表
+            ConcurrentHashSet<String> writeModelFileSet = new ConcurrentHashSet<>();
+            // 检查文件是否会有冲突
+            conflictFileCheck(aggVo.getLibraryId(), modelCommonCacheRandomPath, moduleLibraryLocalPath, sourceFiles, paths, writeFileSet, writeModelFileSet);
+
+            String libraryUniqueId = library.getUniqueId();
+            String commitMsg = "模型导入";
+            ModelLibraryCommit commit = modelLibraryService.addCommit(libraryUniqueId, commitMsg);
+            Long startCommitId = commit.getId();
+
+            // 数据库写入
+            if (CollectionUtil.isNotEmpty(writeFileSet)) {
+                String jsonFilePath = null;
+                String backSetupFile = Paths.get(importModelsCache, "setup.back").toAbsolutePath().toString();
+                String targetSetupFilePath = Paths.get(modelCommonCacheRandomPath, "setup.txt").toAbsolutePath().toString();
+                // 将原setup.txt进行备份
+                FileUtil.copy(targetSetupFilePath, backSetupFile, true);
+                try {
+                    FileUtil.copy(setupFile, targetSetupFilePath, true);
+
+                    // 平台的描述信息
+                    List<LibraryModelInfoImport> descriptionList = modelLibraryService.dealPlatformCategoryInfoAndDescriptionInModelLibraryDirWhenImport(modelCommonCacheRandomPath, libraryId, libraryUniqueId, startCommitId);
+                    Map<String, LibraryModelInfoImport> descriptionMap = descriptionList.stream()
+                            .collect(Collectors.toMap(LibraryModelInfoImport::getModule, a -> a, (a1, a2) -> a2));
+
+                    // 调用模型导入EXE进行解析
+                    jsonFilePath = ModelLibraryImportUtil.getModelLibraryJsonFile(modelCommonCacheRandomPath);
+                    ModelLibraryAnalyseUtil.getModels(jsonFilePath, consumerComponentInfoWhenImport(writeFileSet, libraryId, libraryUniqueId, startCommitId, descriptionMap),
+                            behaviorNode -> {
+                            });
+                } catch (Exception e) {
+                    try {
+                        FileUtil.copy(backSetupFile, targetSetupFilePath, true);
+                    } catch (Exception ignore) {
+                    }
+                    throw e;
+                } finally {
+                    try {
+                        FileUtil.del(jsonFilePath);
+                    } catch (Exception ignore) {
+                    }
+                }
+                // 写setup.txt文件
+                for (String sourceFile : writeModelFileSet) {
+                    ModelLibraryUtil.addPlatToSetUpFile(moduleLibraryLocalPath, sourceFile);
+                }
+            }
+
+            if (CollectionUtil.isNotEmpty(writeFileSet)) {
+                // 进行合并
+                log.debug("模型导入，文件写入模型库");
+                for (String sourceFile : writeFileSet) {
+                    FileUtil.copy(Paths.get(modelCommonCacheRandomPath, sourceFile).toFile(), Paths.get(moduleLibraryLocalPath, sourceFile).toFile(), true);
+                }
+                log.debug("模型导入，同步模型库");
+                modelLibraryService.syncLocalToVcsServer(libraryId, startCommitId, commitMsg);
+            }
+
+            // 清除模型导入缓存目录
+            MODEL_PARSE_CACHE.remove(randomId);
+        } catch (Exception e) {
+            // 异常时重新续有效期
+            MODEL_PARSE_CACHE.put(randomId, null);
+            if (e instanceof ServiceException) {
+                throw (ServiceException) e;
+            } else {
+                log.error("导入模型异常", e);
+                throw new ServiceException("导入模型异常");
+            }
+        } finally {
+            try {
+                FileUtil.del(importModelsCache);
+            } catch (Exception ignore) {
+
+            }
+        }
+    }
+
+    /**
+     * 根据setup.txt解析出依赖的文件列表
+     *
+     * @param setupFile
+     * @param modelCommonCacheRandomPath
+     * @param importModelsCache
+     * @return
+     */
+    private static List<String> getDependencyFileList(String setupFile, String modelCommonCacheRandomPath, String importModelsCache) {
+        List<String> paths = new ArrayList<>();
+        String outputFile = Paths.get(importModelsCache, "output.txt").toAbsolutePath().toString();
+        try {
+            ModelImportUtil.parseDependencies(modelCommonCacheRandomPath, setupFile, outputFile);
+            FileUtil.readLines(new File(outputFile), StandardCharsets.UTF_8, (LineHandler) line -> {
+                String tmp = modelCommonCacheRandomPath.replace("\\", "/");
+                if (line.startsWith(tmp)) {
+                    paths.add(line.substring(tmp.length() + 1));
+                }
+            });
+            return paths;
+        } finally {
+            try {
+                FileUtil.del(outputFile);
+            } catch (Exception ignore) {
+            }
+        }
+    }
+
+    /**
+     * 冲突文件检测
+     *
+     * @param libraryId
+     * @param modelCommonCacheRandomPath 待导入模型文件缓存目录
+     * @param moduleLibraryLocalPath     模型库目录
+     * @param sourceFiles                需要导入的模型名称
+     * @param paths                      需要导入的文件列表
+     * @param writeFileSet
+     * @param writeModelFileSet
+     */
+    private static void conflictFileCheck(Long libraryId,
+                                          String modelCommonCacheRandomPath, String moduleLibraryLocalPath,
+                                          Set<String> sourceFiles, List<String> paths,
+                                          ConcurrentHashSet<String> writeFileSet, ConcurrentHashSet<String> writeModelFileSet) {
+        log.debug("模型导入, 文件冲突检查, libraryId:{}, libraryPath:{}, 待导入模型缓存目录:{}, 待导入模型列表:{}",
+                libraryId, moduleLibraryLocalPath, modelCommonCacheRandomPath, JSON.toJSONString(sourceFiles));
+        List<Future<?>> futures = new ArrayList<>();
+        ConcurrentHashSet<String> conflictSet = new ConcurrentHashSet<>();
+        // 需要新写入的文件
+        for (String relativePath : paths) {
+            futures.add(MODEL_PARSE_EXECUTOR_SERVICE.submit(() -> {
+                try {
+                    String targetFilePath = Paths.get(moduleLibraryLocalPath, relativePath).toAbsolutePath().toString();
+                    if (FileUtil.exist(targetFilePath)) {
+                        String originFilePath = Paths.get(modelCommonCacheRandomPath, relativePath).toAbsolutePath().toString();
+                        boolean b = FileUtils.contentEquals(new File(originFilePath), new File(targetFilePath));
+                        if (!b) {
+                            conflictSet.add(relativePath);
+                        }
+                    } else {
+                        writeFileSet.add(relativePath);
+                        if (sourceFiles.contains(relativePath)) {
+                            // 需要进行写入
+                            writeModelFileSet.add(relativePath);
+                        }
+                    }
+                } catch (Exception e) {
+                    log.error("对比文件是否相同异常", e);
+                }
+            }));
+        }
+        // 等待结束
+        for (Future<?> future : futures) {
+            try {
+                future.get();
+            } catch (InterruptedException | ExecutionException e) {
+                throw new ServiceException("模型导入，多线程对比文件异常");
+            }
+        }
+        if (!conflictSet.isEmpty()) {
+            String next = conflictSet.stream().iterator().next();
+            throw new ServiceException(String.format("存在冲突文件%s，不进行合并", next));
+        }
+    }
+
+    @Override
+    public Consumer<ComponentInfo> consumerComponentInfoWhenUpload(Set<String> keys, Long libraryId, String libraryUniqueId, Long startCommitId, Map<String, LibraryModelInfoImport> descriptionMap) {
+        return model -> {
+            ParaModuleInfo modelParaModuleInfo = model.getParaModule();
+            String module = modelParaModuleInfo.getModule();
+            String key = modelParaModuleInfo.getSourceFile();
+
+            if (Objects.nonNull(keys) && !keys.contains(key)) {
+                // 跳过
+                return;
+            }
+
+            ParaModule paraModule = BeanUtil.copyProperties(modelParaModuleInfo, ParaModule.class);
+            // 阵营、三维模型从脚本中读取
+            String side = modelParaModuleInfo.getSide();
+            if (StringUtils.isNotBlank(side)) {
+                paraModule.setSide(SideTypeEnum.getMsgByCode(side));
+            } else {
+                paraModule.setSide("");
+            }
+            paraModule.setResources3d(modelParaModuleInfo.getIcon());
+
+            paraModule.setLibraryId(libraryId);
+            paraModule.setLibraryUniqueId(libraryUniqueId);
+            String uuid = cn.hutool.core.lang.UUID.fastUUID().toString(true);
+            paraModule.setUniqueId(uuid);
+
+            if (org.apache.commons.lang3.StringUtils.isEmpty(paraModule.getState())) {
+                paraModule.setState(StateEnum.UNKNOWN.getMsg());
+            }
+
+            paraModule.setUuid(uuid);
+            paraModule.setSourceVersionUuid(uuid);
+            // 默认版本
+            paraModule.setVersion("1.0.0");
+            paraModule.setIsDeleted(ParaModuleIsDeletedEnum.NO.getCode());
+
+            if (model instanceof PlatformInfo) {
+                // 从descriptionMap中查询
+                LibraryModelInfoImport libraryModelInfoImport = descriptionMap.get(module);
+                if (Objects.isNull(libraryModelInfoImport)) {
+                    // 如果是空，则warning
+                    log.warn("模型【{}】未在模型配置表中配置, 采用默认处理方式", module);
+                    libraryModelInfoImport = defaultCategoryStrategy(paraModule.getClassification(), libraryId, libraryUniqueId, startCommitId);
+                } else {
+                    // showPath
+                    String showClassification = libraryModelInfoImport.getClassification();
+                    String tmp = modelCategoryFormService.showToEngineMap(Collections.singleton(showClassification), libraryId).get(showClassification);
+                    if (StringUtils.isBlank(tmp)) {
+                        log.error("模型【{}】的分类【{}】不属于现有模型体系分类", module, showClassification);
+                        throw new ServiceException(String.format("模型【%s】的分类【%s】不属于现有模型体系分类", module, showClassification));
+                    }
+                }
+                paraModule.read(libraryModelInfoImport);
+            } else {
+                String classification = modelParaModuleInfo.getClassification();
+                if (StringUtils.isNotBlank(classification)) {
+                    String showClassification = modelCategoryFormService.engineToShowMap(Collections.singleton(classification), libraryId).get(classification);
+                    showClassification = StringUtils.isBlank(showClassification) ? "" : showClassification;
+                    paraModule.setClassification(showClassification);
+                }
+            }
+            paraModule.setStartCommitId(startCommitId);
+            // 保存ParaModule
+            save(paraModule);
+            // 模型ID
+            Long moduleId = paraModule.getId();
+
+            // 进行paraModuleJson处理
+            if (model instanceof PlatformInfo) {
+                Map<String, List<ComponentInfo>> components = ((PlatformInfo) model).getComponent();
+                if (CollectionUtil.isNotEmpty(components)) {
+                    for (Map.Entry<String, List<ComponentInfo>> entry : components.entrySet()) {
+                        List<ComponentInfo> value = entry.getValue();
+                        if (CollectionUtil.isNotEmpty(value)) {
+                            for (ComponentInfo info : value) {
+                                String componentName = info.getParaModule().getParentType();
+                                ComponentInfo componentInfoTmp = nativeCacheService.getBaseComponentInfo(componentName);
+                                info.setNativeComponent(Objects.nonNull(componentInfoTmp));
+                                // 默认导入的都是非集成模型实例
+                                info.setIntegration(false);
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 保存ParaModuleJson
+            ParaModuleJson moduleJson = new ParaModuleJson();
+            moduleJson.setModuleId(moduleId);
+            moduleJson.setModelUniqueId(paraModule.getUniqueId());
+            moduleJson.setLibraryUniqueId(paraModule.getLibraryUniqueId());
+            try {
+                String s = new ObjectMapper().writeValueAsString(model);
+                moduleJson.setDetail(s);
+            } catch (JsonProcessingException e) {
+                throw new ServiceException("模型信息序列化异常");
+            }
+            moduleJson.setStartCommitId(startCommitId);
+            paraModuleJsonService.save(moduleJson);
+
+            // 保存行为树映射
+            JsonNode behaviorTree = model.getBehaviorTree();
+            if (Objects.nonNull(behaviorTree)) {
+                behaviorProcessorMapService.save(getBehaviorProcessorMap(startCommitId, paraModule));
+            }
+        };
+    }
+
+    /**
+     * 当描述文件中未提供指定模型的描述时，采用默认的策略
+     *
+     * @param enginePath 平台模型的引擎分类只有三层 xxx.xxx.xxx
+     * @return
+     */
+    public LibraryModelInfoImport defaultCategoryStrategy(String enginePath, Long libraryId, String libraryUniqueId, Long startCommitId) {
+        LibraryModelInfoImport libraryModelInfoImport = new LibraryModelInfoImport();
+        // 1.检查模型库中是否有该体系分类
+        ModelCategoryForm path = modelCategoryFormService.findCategory(libraryId, null, enginePath, 2L);
+        if (Objects.isNull(path)) {
+            // 如果库中也不存在， 则需要自动建立一个分类用于存放该模型
+            // 获取 实体模型.平台模型的记录，衍生一层其他
+            ModelCategoryForm modelCategoryForm = genOtherCategory(libraryId, libraryUniqueId, startCommitId);
+            libraryModelInfoImport.setClassification(modelCategoryForm.getShowPath());
+        } else {
+            libraryModelInfoImport.setClassification(path.getShowPath());
+        }
+
+        return libraryModelInfoImport;
+    }
+
+    private ModelCategoryForm genOtherCategory(Long libraryId, String libraryUniqueId, Long startCommitId) {
+        ModelCategoryForm category = modelCategoryFormService.findCategory(libraryId, null, GlobalConst.DEFAULT_PLATFORM_ENGINE, 1L);
+        if (Objects.isNull(category)) {
+            throw new ServiceException("未找到平台模型分类");
+        } else {
+            ModelCategoryForm otherCategory = modelCategoryFormService.findCategory(libraryId, null, GlobalConst.DEFAULT_OTHER_PLATFORM_ENGINE, 2L);
+            if (Objects.isNull(otherCategory)) {
+                ModelCategoryForm modelCategoryForm = new ModelCategoryForm();
+                modelCategoryForm.setCategoryName(GlobalConst.DEFAULT_OTHER_PLATFORM_CATEGORY);
+                modelCategoryForm.setShowPath(category.getShowPath() + "." + DEFAULT_OTHER_PLATFORM_CATEGORY);
+                modelCategoryForm.setEnginePath(GlobalConst.DEFAULT_OTHER_PLATFORM_ENGINE);
+                modelCategoryForm.setCurrentCategory(2L);
+                modelCategoryForm.setCurrentLevel(2L);
+                modelCategoryForm.setLibraryId(libraryId);
+                modelCategoryForm.setLibraryUniqueId(libraryUniqueId);
+                modelCategoryForm.setStartCommitId(startCommitId);
+                modelCategoryForm.setParentId(category.getCategoryId());
+                modelCategoryForm.setDescrip("");
+                modelCategoryFormService.save(modelCategoryForm);
+                return modelCategoryForm;
+            } else {
+                return otherCategory;
+            }
+        }
+    }
+
+    /**
+     * 模型导入时，调用的消息逻辑
+     *
+     * @param keys
+     * @param libraryId
+     * @param libraryUniqueId
+     * @param startCommitId
+     * @param descriptionMap
+     * @return
+     */
+    private Consumer<ComponentInfo> consumerComponentInfoWhenImport(Set<String> keys, Long libraryId, String libraryUniqueId, Long startCommitId,
+                                                                    Map<String, LibraryModelInfoImport> descriptionMap) {
+        return model -> {
+            ParaModuleInfo modelParaModuleInfo = model.getParaModule();
+            String module = modelParaModuleInfo.getModule();
+            String key = modelParaModuleInfo.getSourceFile();
+
+            if (Objects.nonNull(keys) && !keys.contains(key)) {
+                // 跳过
+                return;
+            }
+
+            ParaModule paraModule = BeanUtil.copyProperties(modelParaModuleInfo, ParaModule.class);
+            String side = modelParaModuleInfo.getSide();
+            if (StringUtils.isNotBlank(side)) {
+                paraModule.setSide(SideTypeEnum.getMsgByCode(side));
+            } else {
+                paraModule.setSide("");
+            }
+
+            paraModule.setResources3d(modelParaModuleInfo.getIcon());
+
+            paraModule.setLibraryId(libraryId);
+            paraModule.setLibraryUniqueId(libraryUniqueId);
+            String uuid = cn.hutool.core.lang.UUID.fastUUID().toString(true);
+            paraModule.setUniqueId(uuid);
+
+            if (org.apache.commons.lang3.StringUtils.isEmpty(paraModule.getState())) {
+                paraModule.setState(StateEnum.UNKNOWN.getMsg());
+            }
+
+            paraModule.setUuid(uuid);
+            paraModule.setSourceVersionUuid(uuid);
+            // 默认版本
+            paraModule.setVersion("1.0.0");
+            paraModule.setIsDeleted(ParaModuleIsDeletedEnum.NO.getCode());
+
+            if (model instanceof PlatformInfo) {
+                // 从descriptionMap中查询
+                LibraryModelInfoImport libraryModelInfoImport = descriptionMap.get(module);
+                if (Objects.isNull(libraryModelInfoImport)) {
+                    // 如果是空，则warning
+                    log.error("模型【{}】未在模型配置表中配置", module);
+                    libraryModelInfoImport = defaultCategoryStrategy(paraModule.getClassification(), libraryId, libraryUniqueId, startCommitId);
+                } else {
+                    // showClassification 描述文件中指定的分类
+                    String showClassification = libraryModelInfoImport.getClassification();
+                    String tmp = modelCategoryFormService.showToEngineMap(Collections.singleton(showClassification), libraryId).get(showClassification);
+                    if (StringUtils.isBlank(tmp)) {
+                        log.error("模型【{}】的分类【{}】不属于现有模型体系分类", module, showClassification);
+                        throw new ServiceException(String.format("模型【%s】的分类【%s】不属于现有模型体系分类", module, showClassification));
+                    }
+                }
+                paraModule.read(libraryModelInfoImport);
+            } else {
+                String classification = modelParaModuleInfo.getClassification();
+                if (StringUtils.isNotBlank(classification)) {
+                    String showClassification = modelCategoryFormService.engineToShowMap(Collections.singleton(classification), libraryId).get(classification);
+                    showClassification = StringUtils.isBlank(showClassification) ? "" : showClassification;
+                    paraModule.setClassification(showClassification);
+                }
+            }
+            paraModule.setStartCommitId(startCommitId);
+            // 保存ParaModule
+            save(paraModule);
+            // 模型ID
+            Long moduleId = paraModule.getId();
+
+            // 进行paraModuleJson处理
+            if (model instanceof PlatformInfo) {
+                Map<String, List<ComponentInfo>> components = ((PlatformInfo) model).getComponent();
+                if (CollectionUtil.isNotEmpty(components)) {
+                    for (Map.Entry<String, List<ComponentInfo>> entry : components.entrySet()) {
+                        List<ComponentInfo> value = entry.getValue();
+                        if (CollectionUtil.isNotEmpty(value)) {
+                            for (ComponentInfo info : value) {
+                                String componentName = info.getParaModule().getParentType();
+                                ComponentInfo componentInfoTmp = nativeCacheService.getBaseComponentInfo(componentName);
+                                info.setNativeComponent(Objects.nonNull(componentInfoTmp));
+                                // 默认导入的都是非集成模型实例
+                                info.setIntegration(false);
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 保存ParaModuleJson
+            ParaModuleJson moduleJson = new ParaModuleJson();
+            moduleJson.setModuleId(moduleId);
+            moduleJson.setModelUniqueId(paraModule.getUniqueId());
+            moduleJson.setLibraryUniqueId(paraModule.getLibraryUniqueId());
+            try {
+                String s = new ObjectMapper().writeValueAsString(model);
+                moduleJson.setDetail(s);
+            } catch (JsonProcessingException e) {
+                throw new ServiceException("模型信息序列化异常");
+            }
+            moduleJson.setStartCommitId(startCommitId);
+            paraModuleJsonService.save(moduleJson);
+
+            // 保存行为树映射
+            JsonNode behaviorTree = model.getBehaviorTree();
+            if (Objects.nonNull(behaviorTree)) {
+                behaviorProcessorMapService.save(getBehaviorProcessorMap(startCommitId, paraModule));
+            }
+        };
+    }
+
+    private static BehaviorProcessorMap getBehaviorProcessorMap(Long startCommitId, ParaModule paraModule) {
+        BehaviorProcessorMap behaviorProcessorMap = new BehaviorProcessorMap();
+        behaviorProcessorMap.setBehaviorName(paraModule.getModule());
+        behaviorProcessorMap.setProcessorId(paraModule.getId());
+        behaviorProcessorMap.setModelUniqueId(paraModule.getUniqueId());
+        behaviorProcessorMap.setLibraryId(paraModule.getLibraryId());
+        behaviorProcessorMap.setLibraryUniqueId(paraModule.getLibraryUniqueId());
+        behaviorProcessorMap.setProcessorName(paraModule.getModule());
+        behaviorProcessorMap.setStartCommitId(startCommitId);
+        return behaviorProcessorMap;
+    }
+
+
+    @Override
+    public void dealModelFromModelLibrary(String jsonFilePath, Long libraryId, String libraryUniqueId, Long startCommitId, List<LibraryModelInfoImport> descriptionList) {
+        try {
+            Map<String, LibraryModelInfoImport> descriptionMap = descriptionList.stream().collect(Collectors.toMap(LibraryModelInfoImport::getModule, a -> a, (a1, a2) -> a2));
+            Consumer<ComponentInfo> componentInfoConsumer = consumerComponentInfoWhenUpload(null, libraryId, libraryUniqueId, startCommitId, descriptionMap);
+            ModelLibraryAnalyseUtil.getModels(jsonFilePath, componentInfoConsumer, behaviorNode -> {
+                String name = behaviorNode.get("name").asText();
+                BehaviorNode node = new BehaviorNode();
+                node.setName(name);
+                node.setDetail(behaviorNode.toString());
+                node.setLibraryId(libraryId);
+                node.setLibraryUniqueId(libraryUniqueId);
+                node.setStartCommitId(startCommitId);
+                behaviorNodeService.save(node);
+            });
+            // 增加额外的组件模型
+//            ClassPathResource classPathResource = new ClassPathResource("module/additional/module/VIRE_NAVIGATION_MODEL.json");
+//            try(InputStream inputStream = classPathResource.getInputStream()) {
+//                String paraModuleJson = IoUtil.read(inputStream, false).toString(StandardCharsets.UTF_8);
+//                ComponentInfo componentInfo = JsonObjectUtil.readValue(paraModuleJson, ComponentInfo.class);
+//                componentInfoConsumer.accept(componentInfo);
+//            }
+        } catch (Exception e) {
+            log.error("处理模型库异常", e);
+            throw new ServiceException("处理模型库异常, " + e.getMessage());
+        }
+    }
+
+    /**
+     * 移除过期的模型导入缓存
+     *
+     * @param randomId
+     */
+    private static void removeParseModelCache(String randomId) {
+        String modelCommonCacheRandomPath = LocalCacheUtil.genModelCommonCacheRandomPath(MODEL_PARSE_PREFIX, randomId);
+        log.debug("移除模型导入的缓存, cachePath:{}", modelCommonCacheRandomPath);
+        try {
+            FileUtil.del(modelCommonCacheRandomPath);
+        } catch (Exception e) {
+            log.error("移除模型导入的缓存异常, cachePath:{}", modelCommonCacheRandomPath, e);
+        }
+    }
+
+    private String genSetUpFile(List<Long> modelIds) {
+        if (CollectionUtil.isEmpty(modelIds)) {
+            return null;
+        }
+
+        List<ParaModuleJson> paraModuleJsons = paraModuleJsonService.listByModuleIds(modelIds);
+        List<Object> sourceFileList = paraModuleJsons.stream().map(paraModuleJson -> {
+            String detail = paraModuleJson.getDetail();
+            JSONObject jsonObject = JSON.parseObject(detail);
+            return jsonObject.getJSONObject("paraModule").get("sourceFile");
+        }).distinct().collect(Collectors.toList());
+
+        // 生成setup.txt
+        String cacheDirStr = LocalCacheUtil.genModelCommonCacheRandomPath(MODEL_EXPORT_KEY);
+        String setupFile = Paths.get(cacheDirStr, "setup.txt").toAbsolutePath().toString();
+
+        try {
+            FileUtil.appendLines(sourceFileList.stream().map(sourceFile -> "include_once " + sourceFile).collect(Collectors.toList()),
+                    setupFile, StandardCharsets.UTF_8);
+
+            sourceFileList.forEach(sourceFile -> {
+            });
+        } catch (IORuntimeException e) {
+            try {
+                FileUtil.del(cacheDirStr);
+            } catch (Exception ignore) {
+
+            }
+            log.error("生成setup文件异常", e);
+            throw new ServiceException("生成setup文件异常");
+        }
+        return setupFile;
+    }
+
+    @Override
+    public String addLiteratureWithModel(ParaModule model, ModelLiteratureAddForm addForm) {
+        return modelLiteratureMapService.addLiteraturesAndLinkModel(model, addForm);
+    }
+
+    /**
+     * 平台模型关联文献列表
+     *
+     * @param addForm
+     */
+    @Override
+    public void addModelLiteratureLink(ParaModule model, ModelLiteratureLinkAddForm addForm) {
+        modelLiteratureMapService.addModelLiteratureMap(model, addForm);
+    }
+
+    /**
+     * 获取模型相关的文献列表
+     *
+     * @param id
+     * @return
+     */
+    @Override
+    public List<ModelLiteratureMapVo> relatedLiteratures(Long id) {
+        return modelLiteratureMapService.literaturesByModelId(id);
+    }
+
+    @Override
+    public void removeModelLiteratureLink(ParaModule paraModule, ModelLiteratureRemoveLinkForm removeForm) {
+        modelLiteratureMapService.removeModelLiteratureMap(paraModule, removeForm);
+    }
+}

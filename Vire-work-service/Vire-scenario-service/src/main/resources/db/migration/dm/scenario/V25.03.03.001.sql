@@ -1,0 +1,1 @@
+alter table "SXD_REPLAY_FILE" add column("EXPERIMENT_BATCH_ID" VARCHAR(50));

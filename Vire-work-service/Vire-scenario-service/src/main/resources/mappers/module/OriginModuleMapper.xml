@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.vire.code.scenario.module.mapper.OriginModuleMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.vire.code.scenario.module.entity.model.OriginModule">
+        <result column="ID" property="id"/>
+        <result column="MODULE" property="module"/>
+        <result column="MODULE_CUSTOM_NAME" property="moduleCustomName"/>
+        <result column="PACKAGE_MODULE" property="packageModule"/>
+        <result column="EXTENDS_MODULE" property="extendsModule"/>
+        <result column="LIKE_MODULE" property="likeModule"/>
+        <result column="FOLDER_NAME" property="folderName"/>
+        <result column="FILE_NAME" property="fileName"/>
+        <result column="UNIQUE_CODE" property="uniqueCode"/>
+        <result column="PARENT" property="parent"/>
+        <result column="CREATED_TIME" property="createdTime"/>
+        <result column="UPDATED_TIME" property="updatedTime"/>
+        <result column="CREATED_BY" property="createdBy"/>
+        <result column="UPDATED_BY" property="updatedBy"/>
+        <result column="MODEL_CATEGORY_ID" property="modelCategoryId"/>
+        <result column="MODEL_CATEGORY_NAME" property="modelCategoryName"/>
+        <result column="STATE" property="state"/>
+        <result column="IS_DELETED" property="isDeleted"/>
+        <result column="MODEL_PARAM_BLOB" property="modelParamBlob"/>
+        <result column="ICON" property="icon"/>
+        <result column="TEMPLATE_JSON" property="templateJson"/>
+        <result column="UUID" property="uuid"/>
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        ID, MODULE, MODULE_CUSTOM_NAME, PACKAGE_MODULE, EXTENDS_MODULE, LIKE_MODULE, FOLDER_NAME, FILE_NAME, UNIQUE_CODE, PARENT, CREATED_TIME, UPDATED_TIME, CREATED_BY, UPDATED_BY, MODEL_CATEGORY_ID, MODEL_CATEGORY_NAME, STATE, IS_DELETED, MODEL_PARAM_BLOB, ICON, TEMPLATE_JSON, UUID
+    </sql>
+
+</mapper>

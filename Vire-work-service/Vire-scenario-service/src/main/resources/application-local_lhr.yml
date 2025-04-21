@@ -1,0 +1,124 @@
+server:
+  port: 40003
+spring:
+  task:
+    scheduling:
+      pool:
+        # 线程池core-size
+        size: 8
+      thread-name-prefix: scenario-scheduler-
+  cloud:
+    # 配置网络优先级, 本地windows存在多个网卡, 可能获取不到正确可访问的IP
+    inetutils:
+      preferred-networks:
+        - 192.168.1
+    nacos:
+      discovery:
+        server-addr: 192.168.1.102:8848
+        namespace: ewx
+        group: local_lhr
+  datasource:
+    driver-class-name: dm.jdbc.driver.DmDriver
+    url: jdbc:dm://192.168.1.102:5236/EWX_CLOUD_SCENARIO_LHR?characterEncoding=UTF-8&useUnicode=true&useSSL=false&serverTimezone=GMT
+    username: EWX_CLOUD_SCENARIO_LHR
+    password: product_123456
+    hikari:
+      driver-class-name: ${spring.datasource.driver-class-name}
+      jdbc-url: ${spring.datasource.url}
+      username: ${spring.datasource.username}
+      password: ${spring.datasource.password}
+
+logging:
+  level:
+    com.vire.code.scenario.module.utils.PlatformComponentOperUtil: DEBUG
+    com.vire.code.scenario.module.utils.ModelImportUtil: DEBUG
+    com.vire.code.scenario.common.service.impl.IRecycleServiceImpl: DEBUG
+    com.vire.code.scenario.module.service.impl.ModelLibraryServiceImpl: DEBUG
+    com.vire.code.scenario.scenario.init: DEBUG
+    com.vire.code.scenario.module.init: DEBUG
+    com.vire.code.scenario.module.service.VcsService: DEBUG
+
+  #    org.springframework.web: DEBUG
+  #    org.springframework.security: DEBUG
+  #    org.apache.ibatis: DEBUG
+  #    java.sql.PreparedStatement: DEBUG
+  #    com.alibaba.nacos.client.naming: WARN
+  file:
+    max-size: 1GB
+    name: D:/workspace_lhr/projects/ewx-server/logs/scenario.log
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: '*'
+
+mybatis-plus:
+  mapper-locations: classpath:/mappers/**/*Mapper.xml
+#  configuration:
+#     开启控制台sql日志打印
+#    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+# 配置jetcache 缓存
+jetcache:
+  statIntervalMinutes: 15
+  areaInCacheName: false
+  local:
+    default:
+      type: linkedhashmap
+      keyConvertor: fastjson
+
+scenario:
+  recent:
+    # 最近记录保留条数
+    retain-count: 10
+
+ewx:
+  bin-path: D:\EWX-Dev\bin
+
+#auto-migration:
+#  db:
+#    enable: false
+
+vcs:
+  # 模式，远程/本地 remote/local
+  local: true
+  # 远程服务存放项目的根目录
+  dir: ..\git-repository
+
+rmiRegistryPort: 1100
+
+#file:
+#  minio:
+#    local: true
+#    data-dir: D:\01_zhangqi\01_software\minio-server\data
+
+remote:
+  model-library:
+    config:
+      - name: 远程示例模型库
+        nameEn: remoteExample
+        remoteUri: http://192.168.1.200:5000/EWXA/ewx_model1/model_instance.git
+        accessToken: uuTduWDbMhokTjzc4q7y
+        branch: master
+        subDir: vire_model_lj
+  scenario:
+    config:
+      - name: SCENARIO
+        groupName: 任务级案例
+        remoteUri: http://192.168.1.200:5000/EWXA/ewx_model2/scenarios/ATSS_Scenarios.git
+        accessToken: uuTduWDbMhokTjzc4q7y
+        branch: master
+        subDir: 1SCENARIO
+      - name: VIGNETTE
+        groupName: 交战级案例
+        remoteUri: http://192.168.1.200:5000/EWXA/ewx_model2/scenarios/ATSS_Scenarios.git
+        accessToken: uuTduWDbMhokTjzc4q7y
+        branch: master
+        subDir: 2VIGNETTE
+      - name: DEMO
+        groupName: 进阶案例
+        remoteUri: http://192.168.1.200:5000/EWXA/ewx_model2/scenarios/ATSS_Scenarios.git
+        accessToken: uuTduWDbMhokTjzc4q7y
+        branch: master
+        subDir: 3DEMO

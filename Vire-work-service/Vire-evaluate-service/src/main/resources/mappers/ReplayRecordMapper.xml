@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.vire.code.evaluate.mapper.IndicatorDataRelationMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.vire.code.evaluate.entity.model.IndicatorDataRelation">
+        <result column="INDICATOR_NODE_ID" property="indicatorNodeId"/>
+        <result column="DATA_ID" property="dataId"/>
+        <result column="INDICATOR_SYSTEM_SCENARIO_ID" property="indicatorSystemScenarioId"/>
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        INDICATOR_NODE_ID, DATA_ID, INDICATOR_SYSTEM_SCENARIO_ID
+    </sql>
+
+</mapper>

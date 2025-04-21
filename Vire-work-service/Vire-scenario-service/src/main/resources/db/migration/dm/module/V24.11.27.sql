@@ -1,0 +1,1 @@
+alter table "EP_BEHAVIOR_PROCESSOR_MAP" add column("LIBRARY_ID" BIGINT not null );

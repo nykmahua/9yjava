@@ -1,0 +1,30 @@
+create table "SXD_EDITOR_SERVER_INSTANCE"
+(
+    "INSTANCE_ID" VARCHAR(50) not null ,
+    "OWNER" VARCHAR(200),
+    "START_TIME" TIMESTAMP(6) not null ,
+    "END_TIME" TIMESTAMP(6),
+    "ALIVE" TINYINT,
+    "LOADED_PLUGINS" TEXT,
+    "SERVER_URL" VARCHAR(200),
+    "USER_ID" VARCHAR(50),
+    primary key("INSTANCE_ID")
+)
+    storage(initial 1, next 1, minextents 1, fillfactor 0)
+;
+
+comment on table "SXD_EDITOR_SERVER_INSTANCE" is '想定编辑服务实例表';
+
+comment on column "SXD_EDITOR_SERVER_INSTANCE"."OWNER" is '拥有者 host:port';
+
+comment on column "SXD_EDITOR_SERVER_INSTANCE"."START_TIME" is '启动时间';
+
+comment on column "SXD_EDITOR_SERVER_INSTANCE"."END_TIME" is '结束时间';
+
+comment on column "SXD_EDITOR_SERVER_INSTANCE"."ALIVE" is '服务存活状态';
+
+comment on column "SXD_EDITOR_SERVER_INSTANCE"."LOADED_PLUGINS" is '加载的插件';
+
+comment on column "SXD_EDITOR_SERVER_INSTANCE"."SERVER_URL" is '服务URL';
+
+comment on column "SXD_EDITOR_SERVER_INSTANCE"."USER_ID" is '启动用户id';

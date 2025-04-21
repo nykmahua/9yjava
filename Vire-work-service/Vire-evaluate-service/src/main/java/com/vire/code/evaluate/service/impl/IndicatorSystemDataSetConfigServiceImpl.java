@@ -1,0 +1,268 @@
+package com.vire.code.evaluate.service.impl;
+
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.date.DateUtil;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.base.feign.ScenarioFeignClient;
+import com.vire.code.base.feign.entity.para.ScenarioListByIdsPara;
+import com.vire.code.base.feign.entity.vo.ScenarioVo;
+import com.vire.code.base.utils.CommonUtil;
+import com.vire.code.evaluate.consts.DataSetSourceType;
+import com.vire.code.evaluate.consts.EvaluationType;
+import com.vire.code.evaluate.entity.dto.IndicatorSystemNodeFullDto;
+import com.vire.code.evaluate.entity.form.IndicatorSystemDataSetConfigSaveForm;
+import com.vire.code.evaluate.entity.model.*;
+import com.vire.code.evaluate.entity.vo.IndicatorSystemDataSetConfigVo;
+import com.vire.code.evaluate.evaluatecalc.CalcTreeNode;
+import com.vire.code.evaluate.evaluatecalc.LeafTreeNode;
+import com.vire.code.evaluate.evaluatecalc.WeightTreeNode;
+import com.vire.code.evaluate.exceptionhandler.EeServiceException;
+import com.vire.code.evaluate.mapper.IndicatorSystemDataSetConfigMapper;
+import com.vire.code.evaluate.service.*;
+import com.vire.code.evaluate.utils.TreeNodeUtil;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.*;
+import java.util.stream.Collectors;
+
+/**
+ * <p>
+ * 指标-数据集配置 服务实现类
+ * </p>
+ *
+ * @author wuql@vire.cn
+ * @date 2024-07-12 13:56:47
+ */
+@Service
+@Transactional(rollbackFor = Exception.class)
+public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<IndicatorSystemDataSetConfigMapper, IndicatorSystemDataSetConfig> implements IIndicatorSystemDataSetConfigService {
+    public static final Logger LOGGER = LoggerFactory.getLogger(IndicatorSystemDataSetConfigServiceImpl.class);
+
+    @Autowired
+    private IDataSetInfoService dataSetInfoService;
+    @Autowired
+    private ScenarioFeignClient scenarioFeignClient;
+    @Autowired
+    private IIndicatorSystemService systemService;
+    @Autowired
+    private IIndicatorSystemNodeService systemNodeService;
+    @Autowired
+    private IEvaluationRecordService recordService;
+    @Autowired
+    private IIndicatorEvaluationRecordService indicatorEvaluationRecordService;
+
+    @Override
+    public void runConfigTaskAfter(Integer configId) {
+        //查询运行配置的体系
+        IndicatorSystemDataSetConfig config = getById(configId);
+        if (config == null) {
+            throw new EeServiceException("配置id不存在");
+        }
+        Integer systemId = config.getIndicatorSystemId();
+        //查询出配置的树结构，绑定的数据
+        List<IndicatorSystemNodeFullDto> nodeVos = systemNodeService.nodeDtosBySystemId(systemId);
+        //节点转换
+        List<CalcTreeNode> treeNodeList = nodeVos.stream()
+                .map(dto -> {
+                    int level = dto.getIndicatorInfoDto().getLevel();
+                    CalcTreeNode node;
+                    if (level == 3) {
+                        //叶子节点
+                        node = new LeafTreeNode(dto, config);
+                    } else {
+                        //非叶子节点
+                        node = new WeightTreeNode(dto, config);
+                    }
+                    return node;
+                }).collect(Collectors.toList());
+        if (treeNodeList.isEmpty()) {
+            throw new EeServiceException("没有指标节点,请添加指标节点");
+        }
+        //将数据拼接为树结构
+        CalcTreeNode root = TreeNodeUtil.toTree(treeNodeList);
+
+        //验证树结构是否缺失配置信息
+        root.verifyTree();
+
+        //存储评估记录信息
+        EvaluationRecord record = new EvaluationRecord();
+        record.setConfigId(configId);
+        record.setType(EvaluationType.AFTER);
+        record.setRecordTime(LocalDateTime.now());
+        //TODO 记录执行用户
+        record.setRunUserId("system");
+        record.setRunUserName("system");
+        recordService.save(record);
+
+        ArrayList<IndicatorEvaluationRecord> indicatorEvaluationRecords = new ArrayList<>();
+        //递归计算
+        double res = root.call(record.getId(), 1d, indicatorEvaluationRecords);
+        System.out.println(res);
+
+        //保存所有指标记录
+        indicatorEvaluationRecordService.saveBatch(indicatorEvaluationRecords);
+
+    }
+
+
+    @Override
+    public void saveConfig(IndicatorSystemDataSetConfigSaveForm form) {
+        DataSetInfo dataSetInfo;
+        if (Objects.equals(form.getDataSource(), DataSetSourceType.EXTERNAL)) {
+            //外部数据，直接新建数据源
+            DataSetInfo info = new DataSetInfo();
+            info.setDataSource(DataSetSourceType.EXTERNAL);
+            info.setName("外部数据_" + DateUtil.format(LocalDateTime.now(), "yyyyMMddHHmmss"));
+            dataSetInfoService.save(info);
+            dataSetInfo = info;
+        } else {
+            Integer dataSetId = form.getDataSetId();
+            dataSetInfo = dataSetInfoService.getById(dataSetId);
+            if (dataSetInfo == null) {
+                throw new EeServiceException("数据源不存在");
+            }
+        }
+
+        IndicatorSystemDataSetConfig config = new IndicatorSystemDataSetConfig();
+        config.setDataSetId(dataSetInfo.getId());
+        config.setConfigType(form.getConfigType());
+        config.setIndicatorSystemId(form.getIndicatorSystemId());
+        save(config);
+    }
+
+    @Override
+    public List<IndicatorSystemDataSetConfigVo> listAll() {
+        List<IndicatorSystemDataSetConfig> list = list();
+        if (list.size() == 0) {
+            return new ArrayList<>();
+        }
+        List<Integer> systemIds = list.stream().map(IndicatorSystemDataSetConfig::getIndicatorSystemId).collect(Collectors.toList());
+        List<Integer> dataSetIds = list.stream().map(IndicatorSystemDataSetConfig::getDataSetId).collect(Collectors.toList());
+        Map<Integer, IndicatorSystem> systemMap = systemService.listByIds(systemIds)
+                .stream()
+                .collect(Collectors.toMap(IndicatorSystem::getId, d -> d));
+        //配置id-想定
+        Map<Integer, ScenarioVo> scenarioMap = getScenarioMapByConfigs(list);
+        //dataSetId-dataSetInfo
+        Map<Integer, DataSetInfo> dataSetMap = dataSetIds.size() == 0
+                ? new HashMap<>()
+                : dataSetInfoService.listByIds(dataSetIds)
+                .stream()
+                .collect(Collectors.toMap(DataSetInfo::getId, e -> e));
+        return list.stream()
+                .map(e -> {
+                    IndicatorSystemDataSetConfigVo vo = BeanUtil.copyProperties(e, IndicatorSystemDataSetConfigVo.class);
+                    if (e.getIndicatorSystemId() != null) {
+                        IndicatorSystem system = systemMap.get(e.getIndicatorSystemId());
+                        if (system != null) {
+                            vo.setIndicatorSystemName(system.getName());
+                        }
+                    }
+                    if (e.getDataSetId() != null) {
+                        DataSetInfo info = dataSetMap.get(e.getDataSetId());
+                        vo.setDataSetId(e.getDataSetId());
+                        vo.setDataSetName(info.getName());
+                        vo.setDataSource(info.getDataSource());
+                    }
+                    Integer configId = e.getId();
+                    ScenarioVo scenario = scenarioMap.get(configId);
+                    if (scenario != null) {
+                        vo.setScenarioId(scenario.getId());
+                        vo.setScenarioName(scenario.getScenarioName());
+                    }
+                    return vo;
+                })
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public IndicatorSystemDataSetConfig copy(Integer id) {
+        IndicatorSystemDataSetConfig config = getById(id);
+        config.setId(null);
+        save(config);
+        return config;
+    }
+
+    @Override
+    public Map<Integer, ScenarioVo> getScenarioMapByIds(List<Integer> ids) {
+        if (ids.size() == 0) {
+            return new HashMap<>();
+        }
+        List<IndicatorSystemDataSetConfig> list = listByIds(ids);
+        return getScenarioMapByConfigs(list);
+    }
+
+    @Override
+    public Map<Integer, DataSetInfo> getDataSetByIds(List<Integer> ids) {
+        List<IndicatorSystemDataSetConfig> configs = listByIds(ids);
+        List<Integer> dataSetIds = configs.stream()
+                .map(IndicatorSystemDataSetConfig::getDataSetId)
+                .distinct()
+                .collect(Collectors.toList());
+        //dataSetId-dataSet
+        Map<Integer, DataSetInfo> dataSetInfoMap = dataSetInfoService.listByIds(dataSetIds)
+                .stream()
+                .collect(Collectors.toMap(DataSetInfo::getId, e -> e));
+
+        return CommonUtil.toMap(configs, IndicatorSystemDataSetConfig::getId, e -> {
+            Integer dataSetId = e.getDataSetId();
+            return dataSetInfoMap.get(dataSetId);
+        });
+
+    }
+
+    @Override
+    public Map<Integer, IndicatorSystem> getIndicatorSystemByIds(List<Integer> ids) {
+        List<IndicatorSystemDataSetConfig> configs = listByIds(ids);
+        List<Integer> systemIds = configs.stream()
+                .map(IndicatorSystemDataSetConfig::getIndicatorSystemId)
+                .distinct()
+                .collect(Collectors.toList());
+        //systemId-system
+        Map<Integer, IndicatorSystem> systemMap = systemService.listByIds(systemIds)
+                .stream()
+                .collect(Collectors.toMap(IndicatorSystem::getId, e -> e));
+
+        return CommonUtil.toMap(configs, IndicatorSystemDataSetConfig::getId, e -> {
+            Integer systemId = e.getIndicatorSystemId();
+            return systemMap.get(systemId);
+        });
+
+    }
+
+    /**
+     * 通过配置项获取对应想定
+     */
+    private Map<Integer, ScenarioVo> getScenarioMapByConfigs(List<IndicatorSystemDataSetConfig> list) {
+        if (list.size() == 0) {
+            return new HashMap<>();
+        }
+        List<Integer> ids = list.stream().map(IndicatorSystemDataSetConfig::getId).collect(Collectors.toList());
+
+        List<Integer> dataSetIds = list.stream().map(IndicatorSystemDataSetConfig::getDataSetId).collect(Collectors.toList());
+        //数据集id-想定id 对应关系
+        Map<Integer, Long> map = CommonUtil.toMap(dataSetInfoService.listByIds(dataSetIds), DataSetInfo::getId, DataSetInfo::getScenarioId);
+        //配置id-数据集id
+        Map<Integer, Integer> configSetMap = CommonUtil.toMap(list, IndicatorSystemDataSetConfig::getId, IndicatorSystemDataSetConfig::getDataSetId);
+
+        //想定id-想定
+        List<Long> arrayList = new ArrayList<>(map.values()).stream().distinct().collect(Collectors.toList());
+        ScenarioListByIdsPara para = new ScenarioListByIdsPara();
+        para.setIds(arrayList);
+        Map<Long, ScenarioVo> scenarioMap = scenarioFeignClient.listByIds(para)
+                .getData()
+                .stream()
+                .collect(Collectors.toMap(ScenarioVo::getId, e -> e));
+        return CommonUtil.toMap(ids, id -> id, id -> {
+            Integer setId = configSetMap.get(id);
+            Long scenarioId = map.get(setId);
+            return scenarioMap.get(scenarioId);
+        });
+    }
+
+}

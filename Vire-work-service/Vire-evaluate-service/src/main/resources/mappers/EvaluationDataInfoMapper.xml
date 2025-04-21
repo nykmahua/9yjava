@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.vire.code.mapper.EvaluationDataInfoMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.vire.code.evaluate.entity.model.EvaluationDataInfo">
+        <id column="ID" property="id"/>
+        <result column="DATA_SET_ID" property="dataSetId"/>
+        <result column="MODULE_ID" property="moduleId"/>
+        <result column="NAME" property="name"/>
+        <result column="DATA_ITEM_ID" property="dataItemId"/>
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        ID, DATA_SET_ID, MODULE_ID, NAME, DATA_ITEM_ID
+    </sql>
+
+</mapper>

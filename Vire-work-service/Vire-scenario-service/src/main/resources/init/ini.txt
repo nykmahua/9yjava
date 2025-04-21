@@ -1,0 +1,4 @@
+platform test WSF_PLATFORM
+end_platform
+
+end_time 1 min

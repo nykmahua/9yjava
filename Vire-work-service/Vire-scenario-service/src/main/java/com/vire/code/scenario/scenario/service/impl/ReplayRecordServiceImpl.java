@@ -1,0 +1,922 @@
+package com.vire.code.scenario.scenario.service.impl;
+
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollectionUtil;
+import cn.hutool.core.collection.ListUtil;
+import cn.hutool.core.date.StopWatch;
+import cn.hutool.core.io.FileUtil;
+import com.alibaba.fastjson.JSON;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.google.common.io.ByteStreams;
+import com.vire.code.base.constants.CommonConstants;
+import com.vire.code.base.constants.RecycleEnum;
+import com.vire.code.base.entity.req.RecycleAddForm;
+import com.vire.code.base.entity.vo.ResultPage;
+import com.vire.code.base.feign.MinioFeignClient;
+import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
+import com.vire.code.base.utils.PicUtil;
+import com.vire.code.base.utils.ResultHandleUtil;
+import com.vire.code.base.utils.ZipUtil;
+import com.vire.code.enums.SystemErrorType;
+import com.vire.code.exception.ServiceException;
+import com.vire.code.scenario.common.service.IRecycleService;
+import com.vire.code.scenario.config.FileConfig;
+import com.vire.code.scenario.module.utils.LocalCacheUtil;
+import com.vire.code.scenario.scenario.consts.Constants;
+import com.vire.code.scenario.scenario.entity.convert.IReplayRecordConvert;
+import com.vire.code.scenario.scenario.entity.dto.ReplayFileInfoDto;
+import com.vire.code.scenario.scenario.entity.dto.ReplayRecordDto;
+import com.vire.code.scenario.scenario.entity.dto.ReplayRecordSourceDto;
+import com.vire.code.scenario.scenario.entity.form.*;
+import com.vire.code.scenario.scenario.entity.model.Group;
+import com.vire.code.scenario.scenario.entity.model.ReplayRecord;
+import com.vire.code.scenario.scenario.entity.model.ReplayRecordGroup;
+import com.vire.code.scenario.scenario.entity.model.Scenario;
+import com.vire.code.scenario.scenario.entity.vo.ExperimentDesignVo;
+import com.vire.code.scenario.scenario.entity.vo.ReplayRecordSourceInfoVo;
+import com.vire.code.scenario.scenario.entity.vo.ReplayRecordVo;
+import com.vire.code.scenario.scenario.enums.ReplayRecordStateEnum;
+import com.vire.code.scenario.scenario.mapper.ReplayRecordMapper;
+import com.vire.code.scenario.scenario.service.IGroupService;
+import com.vire.code.scenario.scenario.service.IReplayRecordGroupService;
+import com.vire.code.scenario.scenario.service.IReplayRecordService;
+import com.vire.code.scenario.scenario.service.IScenarioService;
+import com.vire.code.scenario.scenario.service.provider.ExperimentDesignProvider;
+import com.vire.code.utils.StringUtils;
+import lombok.SneakyThrows;
+import org.apache.poi.util.BoundedInputStream;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
+import javax.servlet.http.HttpServletResponse;
+import java.io.File;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.URLEncoder;
+import java.nio.file.CopyOption;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import java.util.zip.ZipInputStream;
+
+/**
+ * @author luohuanran@vire.cn
+ * @date 2024/9/3 9:16
+ */
+@Service
+public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, ReplayRecord> implements IReplayRecordService {
+
+    private static final Logger log = LoggerFactory.getLogger(ReplayRecordServiceImpl.class);
+
+    @Autowired
+    private MinioFeignClient minioFeignClient;
+
+    @Autowired
+    private IReplayRecordConvert replayRecordConvert;
+
+    @Autowired
+    private IScenarioService scenarioService;
+    @Autowired
+    private IGroupService groupService;
+
+    @Autowired
+    private IRecycleService recycleService;
+
+    @Autowired
+    @Lazy
+    private IReplayRecordGroupService replayRecordGroupService;
+
+    @Autowired
+    private FileConfig fileConfig;
+
+    @Autowired
+    private ExperimentDesignProvider designProvider;
+
+    @Override
+    public List<String> checkCanAdd(ReplayRecordCheckReq req) {
+        List<String> replayName = req.getFileNames()
+                .stream()
+                .map(PicUtil::getNameWithoutSuffix)
+                .collect(Collectors.toList());
+        LambdaQueryWrapper<ReplayRecord> queryWrapper = new LambdaQueryWrapper<ReplayRecord>();
+        queryWrapper.in(ReplayRecord::getName, replayName)
+                .eq(ReplayRecord::getType, Constants.REPLAY_FILE_OTHER)
+                .eq(ReplayRecord::getIsCommon, CommonConstants.TRUE)
+                .eq(ReplayRecord::getGroupId, req.getGroupId())
+                .eq(ReplayRecord::getIsDelete, CommonConstants.FALSE);
+        List<ReplayRecord> list = list(queryWrapper);
+        List<String> containReplayNames = list.stream()
+                .map(ReplayRecord::getName)
+                .collect(Collectors.toList());
+        return req.getFileNames().stream()
+                .filter(name -> containReplayNames.contains(PicUtil.getNameWithoutSuffix(name)))
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * 创建公共的回放记录
+     *
+     * @param req
+     * @param userId
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void addReplayFileManual(ReplayRecordAddReq req, Long userId) {
+        req.setUserId(null);
+        Map<String, ReplayFileInfoDto> fileMap = addReplayFileInternal(req);
+        saveReplayFile(req, fileMap, userId, Constants.REPLAY_FILE_OTHER, true);
+    }
+
+    @Override
+    public void addReplayFileManualWithInputStream(ReplayRecordAddReq req,
+                                                   InputStream inputStream, Long userId) {
+        req.setUserId(null);
+        Map<String, ReplayFileInfoDto> fileMap = addReplayFileWithInputStream(req, inputStream);
+        saveReplayFile(req, fileMap, userId, Constants.REPLAY_FILE_OTHER, true);
+    }
+
+    /**
+     * 自动处理重复
+     *
+     * @param req
+     * @param userId
+     */
+    @Override
+    public Long addReplayFileForScenario(ReplayRecordAddReq req, Long userId) {
+        Map<String, ReplayFileInfoDto> fileMap;
+        if (fileConfig.isLocalModel()) {
+            fileMap = dealFileStorageByLocalLMode(req);
+        } else {
+            if (CollectionUtil.isEmpty(req.getFile())) {
+                throw new ServiceException("文件不能为空");
+            }
+            fileMap = addReplayFileInternal(req);
+        }
+        return saveReplayFile(req, fileMap, userId, Constants.REPLAY_FILE_SCENARIO, false);
+    }
+
+    private Map<String, ReplayFileInfoDto> dealFileStorageByLocalLMode(ReplayRecordAddReq req) {
+        String localOutputDir = req.getLocalOutputDir();
+        if (StringUtils.isBlank(localOutputDir) || !FileUtil.exist(localOutputDir)) {
+            throw new ServiceException("本地模式处理回放文件, 请求参数中目录为空");
+        }
+        Map<String, ReplayFileInfoDto> fileMap = new ConcurrentHashMap<>();
+        List<File> fileList = FileUtil.loopFiles(localOutputDir);
+        ExecutorService executorService = Executors.newFixedThreadPool(5);
+        List<List<File>> split = ListUtil.split(fileList, 10);
+        CountDownLatch countDownLatch = new CountDownLatch(split.size());
+        String replayRecordSaveDir = LocalCacheUtil.genModelCommonCacheRandomPath("ReplayRecordSave");
+        File emptyFile = new File(replayRecordSaveDir, "tmp.txt");
+        FileUtil.appendUtf8String("", emptyFile);
+        List<Future<Boolean>> futures = new ArrayList<Future<Boolean>>();
+        for (List<File> tmpFileList : split) {
+            Future<Boolean> future = executorService.submit(() -> {
+                try {
+                    for (File tmpFile : tmpFileList) {
+                        String originalFilename = Paths.get(localOutputDir).relativize(tmpFile.toPath()).toString();
+                        String suffix = PicUtil.isValidReplayFileName(originalFilename);
+                        String message = "调用文件服务上传文件失败";
+                        MinioFileCommonVo resultData = ResultHandleUtil.handle(
+                                () -> minioFeignClient.addFileWithFileName(Constants.REPLAY_FILE_BUCKET, originalFilename, FileUtil.getInputStream(emptyFile)),
+                                message);
+                        if (Objects.isNull(resultData)) {
+                            log.error(message + ", 返回数据为空");
+                            throw new ServiceException(message + ", 返回数据为空");
+                        }
+                        String fullPath = resultData.getFullPath();
+                        Long fileId = resultData.getId();
+
+                        // 进行记录
+                        ReplayFileInfoDto tmp = fileMap.computeIfAbsent(suffix, (key) -> {
+                            ReplayFileInfoDto replayFileInfoDto = new ReplayFileInfoDto();
+                            replayFileInfoDto.setFileType(suffix);
+                            replayFileInfoDto.setFiles(new CopyOnWriteArrayList<>());
+                            return replayFileInfoDto;
+                        });
+                        tmp.getFiles().add(new ReplayFileInfoDto.FileInfo(originalFilename, fileId));
+
+                        // targetFilePath，在minio存储中的地址
+                        Path targetFilePath = Paths.get(fileConfig.getDataDir(), fullPath);
+                        CopyOption[] options = new CopyOption[1];
+                        options[0] = StandardCopyOption.REPLACE_EXISTING;
+                        FileUtil.copy(tmpFile.toPath(), targetFilePath, options);
+                    }
+                    return true;
+                } catch (Exception e) {
+                    return false;
+                } finally {
+                    countDownLatch.countDown();
+                }
+            });
+            futures.add(future);
+        }
+        try {
+            countDownLatch.await();
+            for (Future<Boolean> future : futures) {
+                if (!future.get()) {
+                    throw new ServiceException("处理回放文件存储异常");
+                }
+            }
+        } catch (Exception e) {
+            log.error("处理回放文件存储异常", e);
+            throw new ServiceException("处理回放文件存储异常");
+        } finally {
+            try {
+                FileUtil.del(emptyFile);
+            } catch (Exception ignore) {
+
+            }
+            try {
+                executorService.shutdown();
+            } catch (Exception ignore) {
+
+            }
+        }
+
+        return fileMap;
+    }
+
+    /**
+     * 新建一个空回放记录
+     *
+     * @param req
+     * @param userId
+     */
+    @Override
+    public Long emptyAddReplayRecord(ReplayRecordEmptyAddReq req, Long userId) {
+        ReplayRecord replayRecord = BeanUtil.copyProperties(req, ReplayRecord.class);
+        replayRecord.setType(Constants.REPLAY_FILE_SCENARIO);
+        // 默认为私有
+        replayRecord.setIsCommon(0);
+        replayRecord.setCreatedBy(userId);
+        replayRecord.setUpdatedBy(userId);
+        // 上传中, 等完成
+        replayRecord.setState(ReplayRecordStateEnum.UPLOADING.getCode());
+
+        if (count(new LambdaQueryWrapper<ReplayRecord>()
+                .eq(ReplayRecord::getUniqueId, req.getUniqueId())) > 0) {
+            throw new ServiceException("已存在该回放记录，不允许再次添加");
+        }
+
+        save(replayRecord);
+        return replayRecord.getId();
+    }
+
+    @SneakyThrows
+    private Map<String, ReplayFileInfoDto> addReplayFileWithInputStream(ReplayRecordAddReq req, InputStream inputStream) {
+        String originalFilename = req.getOriginalFilename();
+        Long fileSize = req.getFileSize();
+
+        Map<String, ReplayFileInfoDto> fileMap = new HashMap<>();
+        StopWatch stopWatch = new StopWatch();
+        stopWatch.start();
+        // 增加对zip压缩包文件的支持
+        if (originalFilename.endsWith(".zip")) {
+            // 解压压缩包
+            try {
+                ZipInputStream zipInputStream = new ZipInputStream(inputStream);
+                cn.hutool.core.util.ZipUtil.read(zipInputStream, zipEntry -> {
+                    if (zipEntry.isDirectory()) {
+                        return;
+                    }
+                    String fileName = zipEntry.getName();
+                    try {
+                        BoundedInputStream innerInputStream = new BoundedInputStream(zipInputStream, zipEntry.getSize());
+                        innerInputStream.setPropagateClose(false);
+                        saveFileWithInputStream(fileMap, innerInputStream, zipEntry.getSize(), fileName);
+                        zipInputStream.closeEntry();
+                    } catch (ServiceException se) {
+                        throw se;
+                    } catch (Exception e) {
+                        log.error("读取zip文件失败", e);
+                        throw new ServiceException("读取zip文件失败");
+                    }
+                });
+            } catch (ServiceException se) {
+                throw se;
+            } catch (Exception e) {
+                log.error("读取zip文件失败", e);
+                throw new ServiceException("读取zip文件失败");
+            }
+        } else {
+            saveFileWithInputStream(fileMap, inputStream, fileSize, originalFilename);
+        }
+        stopWatch.stop();
+        log.info("文件上传耗时:{}, {}", originalFilename, stopWatch.getTotalTimeSeconds());
+
+        return fileMap;
+    }
+
+    private Long saveReplayFile(ReplayRecordAddReq req, Map<String, ReplayFileInfoDto> fileMap,
+                                Long userId, Integer type, boolean isCommon) {
+        String replayName = req.getName();
+        replayName = PicUtil.getNameWithoutSuffix(replayName);
+        ReplayRecordDto dto = new ReplayRecordDto();
+        dto.setName(replayName);
+        dto.setDescribed(req.getDescribed());
+        dto.setFileList(new ArrayList<>(fileMap.values()));
+        dto.setCreatedBy(userId);
+        dto.setType(type);
+        dto.setSourceId(req.getSourceId());
+        dto.setIsCommon(isCommon ? 1 : 0);
+        dto.setUserId(req.getUserId());
+        dto.setUniqueId(req.getUniqueId());
+        dto.setGroupId(req.getGroupId());
+        dto.setExperimentBatchId(req.getExperimentBatchId());
+        return addReplayFile(dto);
+    }
+
+
+    @SneakyThrows
+    private Map<String, ReplayFileInfoDto> addReplayFileInternal(ReplayRecordAddReq req) {
+        List<MultipartFile> fileList = req.getFile();
+        Map<String, ReplayFileInfoDto> fileMap = new HashMap<>();
+        for (MultipartFile file : fileList) {
+            StopWatch stopWatch = new StopWatch();
+            stopWatch.start();
+            String originalFilename = file.getOriginalFilename();
+            if (StringUtils.isBlank(originalFilename)) {
+                continue;
+            }
+            // 增加对zip压缩包文件的支持
+            if (originalFilename.endsWith(".zip")) {
+                // 解压压缩包
+                try {
+                    ZipInputStream zipInputStream = new ZipInputStream(file.getInputStream());
+                    cn.hutool.core.util.ZipUtil.read(zipInputStream, zipEntry -> {
+                        if (zipEntry.isDirectory()) {
+                            return;
+                        }
+                        String fileName = zipEntry.getName();
+                        try {
+                            BoundedInputStream inputStream = new BoundedInputStream(zipInputStream, zipEntry.getSize());
+                            inputStream.setPropagateClose(false);
+                            saveFileWithInputStream(fileMap, inputStream, zipEntry.getSize(), fileName);
+//                            saveFile(fileMap, inputStream, fileName);
+                            zipInputStream.closeEntry();
+                        } catch (ServiceException se) {
+                            throw se;
+                        } catch (Exception e) {
+                            log.error("读取zip文件失败", e);
+                            throw new ServiceException("读取zip文件失败");
+                        }
+                    });
+                } catch (ServiceException se) {
+                    throw se;
+                } catch (Exception e) {
+                    log.error("读取zip文件失败", e);
+                    throw new ServiceException("读取zip文件失败");
+                }
+            } else {
+                saveFileWithInputStream(fileMap, file.getInputStream(), file.getSize(), originalFilename);
+//                saveFile(fileMap, file.getInputStream(), originalFilename);
+            }
+            stopWatch.stop();
+            log.info("文件上传耗时:{}, {}", file.getOriginalFilename(), stopWatch.getTotalTimeSeconds());
+        }
+
+        return fileMap;
+    }
+
+    private void saveFile(Map<String, ReplayFileInfoDto> fileMap, InputStream inputStream, String originalFilename) {
+        String suffix = PicUtil.isValidReplayFileName(originalFilename);
+        String message = "调用文件服务上传文件失败";
+        MinioFileCommonVo resultData = ResultHandleUtil.handle(
+                () -> minioFeignClient.addFileWithFileName(Constants.REPLAY_FILE_BUCKET, originalFilename, inputStream),
+                message);
+        if (Objects.isNull(resultData)) {
+            log.error(message + ", 返回数据为空");
+            throw new ServiceException(message + ", 返回数据为空");
+        }
+        long fileId = resultData.getId();
+
+        ReplayFileInfoDto tmp = fileMap.computeIfAbsent(suffix, (key) -> {
+            ReplayFileInfoDto replayFileInfoDto = new ReplayFileInfoDto();
+            replayFileInfoDto.setFileType(suffix);
+            replayFileInfoDto.setFiles(new ArrayList<>());
+            return replayFileInfoDto;
+        });
+        tmp.getFiles().add(new ReplayFileInfoDto.FileInfo(originalFilename, fileId));
+    }
+
+    private void saveFileWithInputStream(Map<String, ReplayFileInfoDto> fileMap,
+                                         InputStream inputStream, Long fileSize, String originalFilename) {
+        String suffix = PicUtil.isValidReplayFileName(originalFilename);
+        String message = "调用文件服务上传文件失败";
+        MinioFileCommonVo resultData = ResultHandleUtil.handle(
+                () -> minioFeignClient.addFileWithInputStream(Constants.REPLAY_FILE_BUCKET, originalFilename, fileSize, MediaType.APPLICATION_OCTET_STREAM_VALUE, inputStream),
+                message);
+        if (Objects.isNull(resultData)) {
+            log.error(message + ", 返回数据为空");
+            throw new ServiceException(message + ", 返回数据为空");
+        }
+        long fileId = resultData.getId();
+
+        ReplayFileInfoDto tmp = fileMap.computeIfAbsent(suffix, (key) -> {
+            ReplayFileInfoDto replayFileInfoDto = new ReplayFileInfoDto();
+            replayFileInfoDto.setFileType(suffix);
+            replayFileInfoDto.setFiles(new ArrayList<>());
+            return replayFileInfoDto;
+        });
+        tmp.getFiles().add(new ReplayFileInfoDto.FileInfo(originalFilename, fileId));
+    }
+
+    @Override
+    public Long addReplayFile(ReplayRecordDto replayRecordDto) {
+        ReplayRecord replayRecord = replayRecordConvert.toEntity(replayRecordDto);
+        // 更新人默认为创建人
+        replayRecord.setUpdatedBy(replayRecord.getCreatedBy());
+        replayRecord.setState(ReplayRecordStateEnum.UPLOADED.getCode());
+
+        // 做名称校验
+        LambdaQueryWrapper<ReplayRecord> queryWrapper = new LambdaQueryWrapper<>();
+        if (StringUtils.isNotBlank(replayRecordDto.getUniqueId())) {
+            queryWrapper.eq(ReplayRecord::getUniqueId, replayRecordDto.getUniqueId());
+        } else {
+            Integer isCommon = replayRecordDto.getIsCommon();
+            queryWrapper.eq(ReplayRecord::getName, replayRecordDto.getName())
+                    .eq(ReplayRecord::getType, replayRecordDto.getType())
+                    .eq(ReplayRecord::getIsCommon, isCommon)
+                    .eq(ReplayRecord::getIsDelete, CommonConstants.FALSE);
+            Long groupId = replayRecordDto.getGroupId();
+            if (Objects.nonNull(groupId)) {
+                queryWrapper.eq(ReplayRecord::getGroupId, groupId);
+            }
+        }
+        List<ReplayRecord> list = list(queryWrapper);
+        if (CollectionUtil.isNotEmpty(list)) {
+            // 存在则更新
+            ReplayRecord replayRecordRecordInDb = list.get(0);
+            replayRecord.setId(replayRecordRecordInDb.getId());
+
+            String fileListDb = replayRecordRecordInDb.getFileList();
+            List<ReplayFileInfoDto> replayFilesInDb;
+            if (StringUtils.isNotBlank(fileListDb)) {
+                replayFilesInDb = JSON.parseArray(fileListDb, ReplayFileInfoDto.class);
+            } else {
+                replayFilesInDb = new ArrayList<>();
+            }
+            Map<String, ReplayFileInfoDto> fileInfoMapInDb = replayFilesInDb.stream().collect(Collectors.toMap(ReplayFileInfoDto::getFileType, a -> a, (v1, v2) -> v2));
+
+            List<ReplayFileInfoDto> fileList = replayRecordDto.getFileList();
+            for (ReplayFileInfoDto infoDto : fileList) {
+                // 每个infoDto的fileType都不一样
+                String fileType = infoDto.getFileType();
+                ReplayFileInfoDto replayFileInDb = fileInfoMapInDb.get(fileType);
+
+                if (Objects.isNull(replayFileInDb)) {
+                    // 新类型
+                    ReplayFileInfoDto tmp = new ReplayFileInfoDto();
+                    replayFilesInDb.add(tmp);
+                    tmp.setFileType(fileType);
+                    tmp.setFiles(infoDto.getFiles());
+                } else {
+                    if (CollectionUtil.isNotEmpty(replayFileInDb.getFiles())) {
+                        // 数据库已存在该类型的文件记录
+                        Map<String, ReplayFileInfoDto.FileInfo> fileMapInDb = replayFileInDb.getFiles().stream()
+                                .collect(Collectors.toMap(ReplayFileInfoDto.FileInfo::getFileName, a -> a, (a1, a2) -> a2));
+                        for (ReplayFileInfoDto.FileInfo fileInfo : infoDto.getFiles()) {
+                            String fileName = fileInfo.getFileName();
+                            if (fileMapInDb.containsKey(fileName)) {
+                                // 已存在进行更新
+                                ReplayFileInfoDto.FileInfo fileInfo1 = fileMapInDb.get(fileName);
+                                // 删除以前的回放文件
+                                ResultHandleUtil.handle(() -> minioFeignClient.delete(fileInfo1.getFileId()), "删除旧回放文件失败");
+                                fileInfo1.setFileId(fileInfo.getFileId());
+                            } else {
+                                // 不存在，进行添加
+                                replayFileInDb.getFiles().add(fileInfo);
+                            }
+                        }
+                    } else {
+                        // 旧逻辑
+                        Long fileId = replayFileInDb.getFileId();
+                        ResultHandleUtil.handle(() -> minioFeignClient.delete(fileId), "删除旧回放文件失败");
+                        replayFileInDb.setFileId(null);
+                        replayFileInDb.setFiles(infoDto.getFiles());
+                    }
+                }
+            }
+            // 重新设置回放记录的回放文件列表
+            replayRecord.setFileList(JSON.toJSONString(replayFilesInDb));
+            updateById(replayRecord);
+        } else {
+            // 不存在则新建
+            replayRecord.setFileList(JSON.toJSONString(replayRecordDto.getFileList()));
+            save(replayRecord);
+        }
+        return replayRecord.getId();
+    }
+
+    @Override
+    public ResultPage<ReplayRecordVo> search(ReplayRecordSearchForm form, Long userId) {
+        form.setUserId(userId);
+        Page<ReplayRecord> page = this.baseMapper.searchByPage(form.page(ReplayRecord.class), form);
+
+        ResultPage<ReplayRecordVo> data = ResultPage.fromPage(page, ReplayRecordVo.class);
+        List<ReplayRecord> records = page.getRecords();
+        if (CollectionUtil.isEmpty(records)) {
+            return data;
+        }
+        // 补充groupName
+        Map<Long, Long> scenarioToGroupMap = new HashMap<>();
+        Map<Long, String> groupMap = new HashMap<>();
+        Set<Long> scenarioIds = records.parallelStream().map(ReplayRecord::getSourceId).collect(Collectors.toSet());
+        if (CollectionUtil.isNotEmpty(scenarioIds)) {
+            Map<Long, Long> tmpMap = scenarioService.list(new LambdaQueryWrapper<Scenario>()
+                            .select(Scenario::getId, Scenario::getGroupId).in(Scenario::getId, scenarioIds))
+                    .stream()
+                    .filter(a -> Objects.nonNull(a.getGroupId()))
+                    .collect(Collectors.toMap(Scenario::getId, Scenario::getGroupId, (a1, a2) -> a2));
+            scenarioToGroupMap.putAll(tmpMap);
+            Collection<Long> groupIds = scenarioToGroupMap.values();
+            if (CollectionUtil.isNotEmpty(groupIds)) {
+                groupMap.putAll(groupService.list(new LambdaQueryWrapper<Group>().select(Group::getId, Group::getName)
+                                .in(Group::getId, groupIds))
+                        .stream()
+                        .collect(Collectors.toMap(Group::getId, Group::getName, (a1, a2) -> a2)));
+            }
+        }
+
+        Set<Long> designIds = records.parallelStream().filter(a -> StringUtils.isNotBlank(a.getExperimentBatchId())).map(a -> {
+            String experimentBatchId = a.getExperimentBatchId();
+            return Long.parseLong(experimentBatchId.substring(0, experimentBatchId.indexOf("#")));
+        }).collect(Collectors.toSet());
+        Map<Long, ExperimentDesignVo> designInfoMap = new HashMap<>();
+        if (CollectionUtil.isNotEmpty(designIds)) {
+            designInfoMap.putAll(designProvider.listByIds(designIds).stream()
+                    .map(a -> BeanUtil.copyProperties(a, ExperimentDesignVo.class))
+                    .collect(Collectors.toMap(ExperimentDesignVo::getId, a -> a)));
+        }
+
+        List<Long> fileIds = records.stream()
+                .flatMap(record -> {
+                            String fileList = record.getFileList();
+                            if (StringUtils.isNotBlank(fileList)) {
+                                return JSON.parseArray(fileList, ReplayFileInfoDto.class).stream();
+                            } else {
+                                return Stream.empty();
+                            }
+                        }
+                ).map(ReplayFileInfoDto::getFileId).filter(Objects::nonNull).collect(Collectors.toList());
+        Map<String, String> fileOriginalNameMap = new HashMap<>();
+        if (CollectionUtil.isNotEmpty(fileIds)) {
+            JsonNode resultJsonNode = ResultHandleUtil.handle(() -> {
+                return minioFeignClient.infos(fileIds.stream().map(String::valueOf).collect(Collectors.joining(",")));
+            }, "获取文件信息失败");
+            ArrayNode array = (ArrayNode) resultJsonNode;
+            if (!array.isEmpty()) {
+                for (JsonNode fileCommonNode : array) {
+                    long fileId = fileCommonNode.get("id").asLong();
+                    fileOriginalNameMap.put(fileId + "", fileCommonNode.get("originalName").asText());
+                }
+            }
+        }
+        data.setData(records.stream().map(record -> {
+            ReplayRecordVo vo = replayRecordConvert.toVo(record);
+            List<ReplayFileInfoDto> replayFileInfoDtos = JSON.parseArray(record.getFileList(), ReplayFileInfoDto.class);
+            if (CollectionUtil.isNotEmpty(replayFileInfoDtos)) {
+                // file列表的处理
+                vo.setFileList(replayFileInfoDtos.stream().peek(replayFileInfoDto -> {
+                    Long fileId = replayFileInfoDto.getFileId();
+                    if (Objects.nonNull(fileId)) {
+                        replayFileInfoDto.setFileId(null);
+                        String s = fileOriginalNameMap.get(fileId + "");
+                        replayFileInfoDto.setFiles(new ArrayList<>());
+                        replayFileInfoDto.getFiles().add(new ReplayFileInfoDto.FileInfo(s, fileId));
+                    }
+                }).collect(Collectors.toList()));
+            }
+            Long sourceId = record.getSourceId();
+            Long groupId = scenarioToGroupMap.get(sourceId);
+            if (Objects.nonNull(groupId)) {
+                vo.setGroupName(groupMap.get(groupId));
+            }
+
+            String experimentBatchId = record.getExperimentBatchId();
+            if (StringUtils.isNotBlank(experimentBatchId)) {
+                Long designId = Long.parseLong(experimentBatchId.substring(0, experimentBatchId.indexOf("#")));
+                ExperimentDesignVo experimentDesignVo = designInfoMap.get(designId);
+                if (Objects.nonNull(experimentDesignVo)) {
+                    vo.setExperimentName(experimentDesignVo.getName());
+                }
+            }
+            return vo;
+        }).collect(Collectors.toList()));
+        return data;
+    }
+
+    /**
+     * 查询满足包含回放文件的想定/案列数据
+     *
+     * @param form
+     * @return
+     */
+    @Override
+    public ResultPage<ReplayRecordSourceInfoVo> searchSource(ReplayRecordSourceSearchForm form) {
+        Page<ReplayRecordSourceDto> page = form.page(ReplayRecordSourceDto.class);
+        Page<ReplayRecordSourceDto> result = baseMapper.searchSourceByPage(page);
+        ResultPage<ReplayRecordSourceInfoVo> returnData = ResultPage.fromPage(result, ReplayRecordSourceInfoVo.class);
+        if (CollectionUtil.isEmpty(result.getRecords())) {
+            return returnData;
+        }
+        returnData.setData(result.getRecords().stream().map(replayRecordConvert::toVo).collect(Collectors.toList()));
+        return returnData;
+    }
+
+    /**
+     * 逻辑删除
+     *
+     * @param form
+     * @param userId
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteAll(ReplayRecordDeleteForm form, Long userId) {
+        Long sourceId = form.getSourceId();
+        Long groupId = form.getGroupId();
+        ReplayRecord update = new ReplayRecord();
+        update.setIsDelete(CommonConstants.TRUE);
+        update.setUpdatedBy(userId);
+        LambdaQueryWrapper<ReplayRecord> updateWrapper = new LambdaQueryWrapper<>();
+        if (Objects.isNull(groupId)) {
+            if (Objects.isNull(sourceId)) {
+                // 删除公共回放文件
+                updateWrapper.eq(ReplayRecord::getIsCommon, 1).isNull(ReplayRecord::getUserId);
+            } else {
+                // 删除指定sourceId的回放记录
+                updateWrapper.eq(ReplayRecord::getIsCommon, 0)
+                        .eq(ReplayRecord::getUserId, userId).eq(ReplayRecord::getSourceId, sourceId);
+            }
+        } else {
+            updateWrapper.eq(ReplayRecord::getIsCommon, 1).eq(ReplayRecord::getGroupId, groupId);
+        }
+
+        List<Long> waitToDeleteIds = list(updateWrapper).stream().map(ReplayRecord::getId)
+                .collect(Collectors.toList());
+        update(update, updateWrapper);
+
+        // 添加进回收站
+        List<RecycleAddForm> forms = waitToDeleteIds.stream().map(id -> {
+            RecycleAddForm formInner = new RecycleAddForm();
+            formInner.setSourceId(id);
+            formInner.setType(RecycleEnum.REPLAY_FILE_LOG.getCode());
+            return formInner;
+        }).collect(Collectors.toList());
+        recycleService.addBatch(forms);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void delete(Long replayFileId, Long userId) {
+        ReplayRecord update = new ReplayRecord();
+        update.setId(replayFileId);
+        update.setIsDelete(CommonConstants.TRUE);
+        update.setUpdatedBy(userId);
+        updateById(update);
+
+        // 添加进回收站
+        RecycleAddForm formInner = new RecycleAddForm();
+        formInner.setSourceId(replayFileId);
+        formInner.setType(RecycleEnum.REPLAY_FILE_LOG.getCode());
+        recycleService.add(formInner);
+    }
+
+    @Override
+    public void download(Long id, HttpServletResponse response) {
+        ReplayRecord replayLog = getById(id);
+        if (Objects.isNull(replayLog) || Objects.equals(replayLog.getIsDelete(), CommonConstants.TRUE)) {
+            throw new ServiceException("未找到指定回放记录");
+        }
+        List<ReplayFileInfoDto> fileList = JSON.parseArray(replayLog.getFileList(), ReplayFileInfoDto.class);
+        if (CollectionUtil.isEmpty(fileList)) {
+            throw new ServiceException("回放记录无可下载的文件");
+        }
+        Long sourceId = replayLog.getSourceId();
+        Scenario scenario = scenarioService.getById(sourceId);
+        String name;
+        if (Objects.isNull(scenario)) {
+            name = replayLog.getName() + ".zip";
+        } else {
+            name = scenario.getScenarioName() + "_回放文件.zip";
+        }
+
+        fileList.forEach(it -> {
+            if (Objects.nonNull(it.getFileId())) {
+                it.setFiles(new ArrayList<>());
+                it.getFiles().add(new ReplayFileInfoDto.FileInfo(null, it.getFileId()));
+            }
+        });
+        try {
+            response.setHeader("Content-Disposition", "attachment;filename=" + URLEncoder.encode(name, "UTF-8"));
+            OutputStream outputStream = response.getOutputStream();
+            ZipUtil.serialFileToZip(outputStream, fileList, infoDto -> {
+                List<ReplayFileInfoDto.FileInfo> files = infoDto.getFiles();
+                return files.stream().map(file -> {
+                    try {
+                        Long fileId = file.getFileId();
+                        InputStream inputStream = minioFeignClient.downloadFile(fileId);
+                        return new ZipUtil.FileInfo(inputStream, file.getFileName());
+                    } catch (Exception e) {
+                        log.error(String.format("获取文件异常, fileId:%s", infoDto.getFileId()), e);
+                        throw new ServiceException("获取文件异常");
+                    }
+                }).collect(Collectors.toList());
+            });
+        } catch (Exception e) {
+            throw new ServiceException("获取输出流异常");
+        }
+    }
+
+    @Override
+    public void downloadReplayFile(Long id, String fileName, HttpServletResponse response) {
+        String fileType = PicUtil.isValidReplayFileName(fileName);
+        ReplayRecord replayRecord = getById(id);
+        if (Objects.isNull(replayRecord)) {
+            throw new ServiceException("未找到对应回放记录");
+        }
+        List<ReplayFileInfoDto> replayFileInfoDtos = JSON.parseArray(replayRecord.getFileList(), ReplayFileInfoDto.class);
+        if (CollectionUtil.isEmpty(replayFileInfoDtos)) {
+            throw new ServiceException("未找到对应类型的文件");
+        }
+        // 类型过滤
+        Optional<ReplayFileInfoDto> any = replayFileInfoDtos.stream()
+                .filter(replayFile -> fileType.equals(replayFile.getFileType())).findAny();
+        if (!any.isPresent()) {
+            throw new ServiceException("未找到对应类型的文件");
+        }
+        ReplayFileInfoDto replayFileInfoDto = any.get();
+        Optional<ReplayFileInfoDto.FileInfo> any1 = replayFileInfoDto.getFiles().stream()
+                .filter(file -> fileName.equals(file.getFileName()))
+                .findAny();
+        if (!any1.isPresent()) {
+            throw new ServiceException("未找到对应类型的文件");
+        }
+        ReplayFileInfoDto.FileInfo fileInfo = any1.get();
+
+        Long sourceId = replayRecord.getSourceId();
+        Scenario scenario = scenarioService.getById(sourceId);
+        String name;
+        if (Objects.isNull(scenario)) {
+            name = replayRecord.getName() + ".zip";
+        } else {
+            name = scenario.getScenarioName() + "_回放文件.zip";
+        }
+
+        try {
+            response.setHeader("Content-Disposition", "attachment;filename=" + URLEncoder.encode(name, "UTF-8"));
+            OutputStream outputStream = response.getOutputStream();
+            InputStream inputStream = minioFeignClient.downloadFile(fileInfo.getFileId());
+            ByteStreams.copy(inputStream, outputStream);
+            outputStream.flush();
+        } catch (Exception e) {
+            log.error(String.format("获取文件异常, fileId:%s", fileInfo.getFileId()), e);
+            throw new ServiceException("获取文件异常");
+        }
+    }
+
+
+    @Override
+    public void downloadReplayFiles(Long id, String fileIds, HttpServletResponse response) {
+        ReplayRecord replayRecord = getById(id);
+        if (Objects.isNull(replayRecord) || Objects.equals(replayRecord.getIsDelete(), CommonConstants.TRUE)) {
+            throw new ServiceException("未找到指定回放记录");
+        }
+        String[] split = fileIds.split(",");
+        if (split.length == 0) {
+            throw new ServiceException("文件ID为空");
+        }
+        List<Long> fileList = Arrays.stream(split).map(Long::parseLong).collect(Collectors.toList());
+        Map<Long, String> fileOriginalNameMap = new HashMap<>();
+        JsonNode resultJsonNode = ResultHandleUtil.handle(() -> {
+            return minioFeignClient.infos(fileList.stream().map(String::valueOf).collect(Collectors.joining(",")));
+        }, "获取文件信息失败");
+        ArrayNode array = (ArrayNode) resultJsonNode;
+        if (!array.isEmpty()) {
+            for (JsonNode fileCommonNode : array) {
+                long fileId = fileCommonNode.get("id").asLong();
+                fileOriginalNameMap.put(fileId, fileCommonNode.get("originalName").asText());
+            }
+        }
+
+        Long sourceId = replayRecord.getSourceId();
+        Scenario scenario = scenarioService.getById(sourceId);
+        String name;
+        if (Objects.isNull(scenario)) {
+            name = replayRecord.getName() + ".zip";
+        } else {
+            name = scenario.getScenarioName() + "_回放文件.zip";
+        }
+
+        try {
+            response.setHeader("Content-Disposition", "attachment;filename=" + URLEncoder.encode(name, "UTF-8"));
+            OutputStream outputStream = response.getOutputStream();
+            ZipUtil.serialFileToZip(outputStream, fileList, fileId -> {
+                List<ZipUtil.FileInfo> fileInfos = new ArrayList<>();
+                try {
+                    InputStream inputStream = minioFeignClient.downloadFile(fileId);
+                    fileInfos.add(new ZipUtil.FileInfo(inputStream, fileOriginalNameMap.get(fileId)));
+                } catch (Exception e) {
+                    log.error(String.format("获取文件异常, fileId:%s", fileId), e);
+                    throw new ServiceException("获取文件异常");
+                }
+                return fileInfos;
+            });
+        } catch (Exception e) {
+            throw new ServiceException("获取输出流异常");
+        }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void clear(Long id) {
+        ReplayRecord replayRecord = getById(id);
+        if (Objects.isNull(replayRecord)) {
+            return;
+        }
+
+        // 物理移除
+        removeById(id);
+
+        // 删除实际的回放文件
+        List<ReplayFileInfoDto> replayFiles = JSON.parseArray(replayRecord.getFileList(), ReplayFileInfoDto.class);
+        if (CollectionUtil.isNotEmpty(replayFiles)) {
+            Set<Long> fileIdSet = new HashSet<>();
+            for (ReplayFileInfoDto replayFileInfo : replayFiles) {
+                fileIdSet.addAll(replayFileInfo.getFileIdSet());
+            }
+            if (CollectionUtil.isNotEmpty(fileIdSet)) {
+                minioFeignClient.deleteBatch(fileIdSet.stream().map(String::valueOf).collect(Collectors.joining(",")));
+            }
+        }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void recover(Long id) {
+        ReplayRecord replayRecord = getById(id);
+        if (Objects.isNull(replayRecord)) {
+            throw new ServiceException("回放文件记录不存在");
+        }
+
+        // 判断重名
+        LambdaQueryWrapper<ReplayRecord> queryWrapper = new LambdaQueryWrapper<ReplayRecord>()
+                .eq(ReplayRecord::getName, replayRecord.getName())
+                .eq(ReplayRecord::getType, replayRecord.getType())
+                .eq(ReplayRecord::getIsDelete, CommonConstants.FALSE);
+        int count = count(queryWrapper);
+        if (count > 0) {
+            throw new ServiceException("已存在重名回放文件记录，不能恢复该回放文件记录");
+        }
+        ReplayRecord update = new ReplayRecord();
+        update.setId(id);
+        update.setIsDelete(CommonConstants.FALSE);
+        updateById(update);
+
+        Long groupId = replayRecord.getGroupId();
+        if (Objects.nonNull(groupId)) {
+            ReplayRecordGroup group = replayRecordGroupService.getById(groupId);
+            if (Objects.isNull(group)) {
+                throw new ServiceException(SystemErrorType.SYSTEM_ERROR, "回放记录分组获取失败");
+            }
+            // 分组已被删除，则恢复
+            if (Objects.equals(group.getIsDeleted(), CommonConstants.TRUE)) {
+                // 如果场景关联的想定库已被删除, 则尝试恢复想定库
+                String groupName = group.getName();
+                LambdaQueryWrapper<ReplayRecordGroup> query = new LambdaQueryWrapper<ReplayRecordGroup>()
+                        .eq(ReplayRecordGroup::getName, groupName)
+                        .eq(ReplayRecordGroup::getIsDeleted, CommonConstants.FALSE);
+                if (replayRecordGroupService.count(query) > 0) {
+                    // 分组名称重复不能恢复
+                    throw new ServiceException("回放记录分组名称重复, 不能恢复该回放记录关联的回放记录分组");
+                }
+                ReplayRecordGroup updateG = new ReplayRecordGroup();
+                updateG.setId(groupId);
+                updateG.setIsDeleted(CommonConstants.FALSE);
+                replayRecordGroupService.updateById(updateG);
+            }
+        }
+    }
+
+    @Override
+    public Map<String, Integer> countReplayFile(List<String> batchIds) {
+        if (CollectionUtil.isEmpty(batchIds)) {
+            return Collections.emptyMap();
+        }
+        return this.baseMapper.countReplayFile(batchIds);
+    }
+}

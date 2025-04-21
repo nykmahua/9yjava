@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.vire.code.scenario.module.mapper.ResourceMapper">
+
+    <select id="searchByPage" resultType="com.vire.code.scenario.module.entity.model.Resource">
+        select ID, NAME, TYPE, CATEGORY, DESCRIBED, ADJUST_ANGLE, FILE_ID, SUFFIX,
+               CREATED_BY, UPDATED_BY, CREATED_TIME, UPDATED_TIME,
+               THUMBNAIL as thumbnailBase64,
+               SCALE, AZI, PITCH, ROLL, X, Y, Z,
+               IS_DELETE, LINK_ADDRESS, RANDOM_ID, EXPIRE_TIME, "LEVEL", CLASSIFY
+        from MODEL_RESOURCE_LIBRARY
+        where IS_DELETE = 0
+          and TYPE = #{form.type}
+        <if test="form.keyword != null and form.keyword != ''">
+            and NAME like concat('%', #{form.keyword}, '%')
+        </if>
+        <if test="form.category != null and form.category != ''">
+            and CATEGORY like concat(#{form.category}, '%')
+        </if>
+        <if test="form.randomId != null and form.randomId != ''">
+            and (RANDOM_ID = #{form.randomId} or RANDOM_ID is null)
+        </if>
+        <if test="form.randomId == null or form.randomId == ''">
+            and RANDOM_ID is null
+        </if>
+        <if test="form.orderBy != null and form.orderBy != ''">
+            order by NLSSORT(${form.orderBy}, 'NLS_SORT=SCHINESE_PINYIN_M') <if test="form.asc">asc</if><if test="!form.asc">desc</if>
+        </if>
+        <if test="form.orderBy == null or form.orderBy == ''">
+            order by NLSSORT(NAME, 'NLS_SORT=SCHINESE_PINYIN_M') asc
+        </if>
+    </select>
+
+</mapper>

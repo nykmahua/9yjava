@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.vire.code.scenario.module.mapper.RecentAccessModuleMapper">
+
+    <delete id="deleteExtraAccess">
+        delete
+        from SXD_RECENT_ACCESS rc_d
+        where rc_d.ID not in (select rc.ID
+                              from SXD_RECENT_ACCESS rc
+                              where rc.ACCESS_BY = #{userId}
+                              order by rc.ACCESS_TIME desc limit #{limit}
+            );
+    </delete>
+
+</mapper>

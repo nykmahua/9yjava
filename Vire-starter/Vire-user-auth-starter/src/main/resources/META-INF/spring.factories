@@ -1,0 +1,4 @@
+org.springframework.boot.autoconfigure.EnableAutoConfiguration=\
+  com.vire.code.user_auth_starter.config.UserLoginAutoConfiguration,\
+  com.vire.code.user_auth_starter.config.UserAuthAutoConfiguration,\
+  com.vire.code.user_auth_starter.config.TraceIdInterceptorAutoConfiguration

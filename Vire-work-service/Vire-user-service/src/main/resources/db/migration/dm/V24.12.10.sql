@@ -1,0 +1,17 @@
+-- 将vire更新为admin
+update U_USER set user_name = 'admin', show_name = 'admin', password = '6dfb903791615fcb503a64a65dd207ea' where user_name = 'vire';
+
+CREATE TABLE "USER_SESSION_LOG"
+(
+    "ID" BIGINT IDENTITY(1, 1) NOT NULL,
+    "USER_ID" BIGINT NOT NULL,
+    "HASH_TOKEN" CHAR(32) NOT NULL,
+    "STATUS" INTEGER NOT NULL,
+    "CREATED_TIME" TIMESTAMP(6) NOT NULL,
+    "UPDATED_TIME" TIMESTAMP(6) NOT NULL,
+    NOT CLUSTER PRIMARY KEY("ID")) STORAGE(ON "MAIN", CLUSTERBTR) ;
+
+COMMENT ON COLUMN "USER_SESSION_LOG"."HASH_TOKEN" IS 'hash后的token';
+COMMENT ON COLUMN "USER_SESSION_LOG"."STATUS" IS '当前token的状态';
+
+

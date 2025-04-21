@@ -1,0 +1,287 @@
+[
+  {
+    "WSF_AIR_MOVER": "实体模型.平台组件模型.运动组件.简易飞行组件"
+  },
+  {
+    "WSF_GROUND_MOVER": "实体模型.平台组件模型.运动组件.地面运动组件"
+  },
+  {
+    "WSF_SPACE_MOVER": "实体模型.平台组件模型.运动组件.天基运动组件"
+  },
+  {
+    "WSF_SUBSURFACE_MOVER": "实体模型.平台组件模型.运动组件.水下运动组件"
+  },
+  {
+    "WSF_SURFACE_MOVER": "实体模型.平台组件模型.运动组件.水面运动组件"
+  },
+  {
+    "WSF_GUIDED_MOVER": "实体模型.平台组件模型.运动组件.制导运动组件"
+  },
+  {
+    "WSF_UNGUIDED_MOVER": "实体模型.平台组件模型.运动组件.非制导运动组件"
+  },
+  {
+    "WSF_NORAD_SPACE_MOVER": "实体模型.平台组件模型.运动组件.两行根数天基运动组件"
+  },
+  {
+    "WSF_INTEGRATING_SPACE_MOVER": "实体模型.平台组件模型.运动组件.积分式天基运动组件"
+  },
+  {
+    "WSF_STRAIGHT_LINE_MOVER": "实体模型.平台组件模型.运动组件.直线运动组件"
+  },
+  {
+    "WSF_ROTORCRAFT_MOVER": "实体模型.平台组件模型.运动组件.旋翼飞行运动组件"
+  },
+  {
+    "WSF_KINEMATIC_MOVER": "实体模型.平台组件模型.运动组件.运动学飞行组件"
+  },
+  {
+    "WSF_P6DOF_MOVER": "实体模型.平台组件模型.运动组件.伪六自由度运动组件"
+  },
+  {
+    "WSF_POINT_MASS_SIX_DOF_MOVER": "实体模型.平台组件模型.运动组件.质点六自由度运动组件"
+  },
+  {
+    "WSF_RIGID_BODY_SIX_DOF_MOVER": "实体模型.平台组件模型.运动组件.刚体六自由度运动组件"
+  },
+  {
+    "WSF_BRAWLER_MOVER": "实体模型.平台组件模型.运动组件.空战专用运动组件"
+  },
+  {
+    "WSF_TSPI_MOVER": "实体模型.平台组件模型.运动组件.时空位置运动组件"
+  },
+  {
+    "WSF_OFFSET_MOVER": "实体模型.平台组件模型.运动组件.跟随运动组件"
+  },
+  {
+    "WSF_FORMATION_FLYER": "实体模型.平台组件模型.运动组件.编队运动组件"
+  },
+  {
+    "WSF_HYBRID_MOVER": "实体模型.平台组件模型.运动组件.混合运动组件"
+  },
+  {
+    "WSF_PARABOLIC_MOVER": "实体模型.平台组件模型.运动组件.抛物线运动组件"
+  },
+  {
+    "WSF_TBM_MOVER": "实体模型.平台组件模型.运动组件.战术弹道导弹运动组件"
+  },
+  {
+    "WSF_ARGO8_MOVER": "实体模型.平台组件模型.运动组件.导弹专用运动组件"
+  },
+  {
+    "WSF_RADAR_SENSOR": "实体模型.平台组件模型.传感器组件.雷达组件"
+  },
+  {
+    "WSF_OTH_RADAR_SENSOR": "实体模型.平台组件模型.传感器组件.天波超视距雷达组件"
+  },
+  {
+    "WSF_SAR_SENSOR": "实体模型.平台组件模型.传感器组件.合成孔径雷达组件"
+  },
+  {
+    "WSF_EOIR_SENSOR": "实体模型.平台组件模型.传感器组件.光电红外组件"
+  },
+  {
+    "WSF_ACOUSTIC_SENSOR": "实体模型.平台组件模型.传感器组件.声学传感器组件"
+  },
+  {
+    "WSF_ESM_SENSOR": "实体模型.平台组件模型.传感器组件.电子侦察组件"
+  },
+  {
+    "WSF_OPTICAL_SENSOR": "实体模型.平台组件模型.传感器组件.光学组件"
+  },
+  {
+    "WSF_IRST_SENSOR": "实体模型.平台组件模型.传感器组件.红外搜索跟踪组件"
+  },
+  {
+    "WSF_COMPOSITE_SENSOR": "实体模型.平台组件模型.传感器组件.组合传感器组件"
+  },
+  {
+    "WSF_GEOMETRIC_SENSOR": "实体模型.平台组件模型.传感器组件.几何传感器组件"
+  },
+  {
+    "WSF_SURFACE_WAVE_RADAR_SENSOR": "实体模型.平台组件模型.传感器组件.表面波雷达组件"
+  },
+  {
+    "WSF_LADAR_SENSOR": "实体模型.平台组件模型.传感器组件.激光雷达组件"
+  },
+  {
+    "WSF_SOSM_SENSOR": "实体模型.平台组件模型.传感器组件.光学光谱传感器组件"
+  },
+  {
+    "WSF_COMM_TRANSCEIVER": "实体模型.平台组件模型.通信组件.有线通信组件"
+  },
+  {
+    "WSF_RADIO_RCVR": "实体模型.平台组件模型.通信组件.无线电台组件.无线通信组件（仅接收）"
+  },
+  {
+    "WSF_RADIO_TRANSCEIVER": "实体模型.平台组件模型.通信组件.无线电台组件.无线通信组件（收发）"
+  },
+  {
+    "WSF_RADIO_XMTR": "实体模型.平台组件模型.通信组件.无线电台组件.无线通信组件（仅发送）"
+  },
+  {
+    "WSF_JTIDS_TERMINAL": "实体模型.平台组件模型.通信组件.数据链组件"
+  },
+  {
+    "WSF_LASER_TRANSCEIVER": "实体模型.平台组件模型.通信组件.激光通信组件"
+  },
+  {
+    "WSF_SUBSURFACE_RADIO_TRANSCEIVER": "实体模型.平台组件模型.通信组件.水下无线通信组件"
+  },
+  {
+    "WSF_EXPLICIT_WEAPON": "实体模型.平台组件模型.武器组件.显式武器组件"
+  },
+  {
+    "WSF_IMPLICIT_WEAPON": "实体模型.平台组件模型.武器组件.隐式武器组件"
+  },
+  {
+    "WSF_CHAFF_WEAPON": "实体模型.平台组件模型.武器组件.箔条弹"
+  },
+  {
+    "WSF_RF_JAMMER": "实体模型.平台组件模型.武器组件.射频干扰"
+  },
+  {
+    "WSF_TRACK_PROCESSOR": "实体模型.平台组件模型.处理器组件.航迹处理器组件"
+  },
+  {
+    "WSF_WEAPON_TRACK_PROCESSOR": "实体模型.平台组件模型.处理器组件.武器航迹处理器组件"
+  },
+  {
+    "WSF_TASK_PROCESSOR": "实体模型.平台组件模型.处理器组件.任务处理器组件"
+  },
+  {
+    "WSF_PERFECT_TRACKER": "实体模型.平台组件模型.处理器组件.航迹处理器组件"
+  },
+  {
+    "WSF_IMAGE_PROCESSOR": "实体模型.平台组件模型.处理器组件.图像处理器组件"
+  },
+  {
+    "WSF_GUIDANCE_COMPUTER": "实体模型.平台组件模型.处理器组件.制导组件"
+  },
+  {
+    "WSF_WEAPON_FUSE": "实体模型.平台组件模型.处理器组件.引信组件.通用引信组件"
+  },
+  {
+    "WSF_GROUND_TARGET_FUSE": "实体模型.平台组件模型.处理器组件.引信组件.地面目标引信组件"
+  },
+  {
+    "WSF_AIR_TARGET_FUSE": "实体模型.平台组件模型.处理器组件.引信组件.空中目标引信组件"
+  },
+  {
+    "WSF_LINK16_COMPUTER": "实体模型.平台组件模型.处理器组件.link16处理器组件"
+  },
+  {
+    "WSF_PERCEPTION_PROCESSOR": "实体模型.平台组件模型.处理器组件.感知处理器组件"
+  },
+  {
+    "WSF_MESSAGE_PROCESSOR": "实体模型.平台组件模型.处理器组件.消息处理器组件"
+  },
+  {
+    "WSF_TRIMSIM_PROCESSOR": "实体模型.平台组件模型.处理器组件.时差定位处理器组件"
+  },
+  {
+    "WSF_DIRECTION_FINDER_PROCESSOR": "实体模型.平台组件模型.处理器组件.交叉定位处理器组件"
+  },
+  {
+    "WSF_FUSION_PROCESSOR": "实体模型.平台组件模型.处理器组件.情报融合中心组件"
+  },
+  {
+    "WSF_COHERENT_SENSOR_PROCESSOR": "实体模型.平台组件模型.处理器组件.相干融合处理器组件"
+  },
+  {
+    "WSF_DELAY_PROCESSOR": "实体模型.平台组件模型.处理器组件.数据处理时延模拟器组件"
+  },
+  {
+    "WSF_SCRIPT_PROCESSOR": "实体模型.平台组件模型.行为组件"
+  },
+  {
+    "radar_signature": "实体模型.平台组件模型.其他组件.目标特性组件.雷达特性组件"
+  },
+  {
+    "acoustic_signature": "实体模型.平台组件模型.其他组件.目标特性组件.声学特性组件"
+  },
+  {
+    "infrared_signature": "实体模型.平台组件模型.其他组件.目标特性组件.红外特性组件"
+  },
+  {
+    "optical_signature": "实体模型.平台组件模型.其他组件.目标特性组件.光学特性组件"
+  },
+  {
+    "optical_Reflectivity": "实体模型.平台组件模型.其他组件.目标特性组件.光学反射率"
+  },
+  {
+    "WSF_FUEL": "实体模型.平台组件模型.其他组件.燃油组件.固定消耗燃油组件"
+  },
+  {
+    "WSF_BRAWLER_FUEL": "实体模型.平台组件模型.其他组件.燃油组件.BRAWLER燃油组件"
+  },
+  {
+    "WSF_P6DOF_FUEL": "实体模型.平台组件模型.其他组件.燃油组件.6自由度燃油组件"
+  },
+  {
+    "WSF_TABULAR_RATE_FUEL": "实体模型.平台组件模型.其他组件.燃油组件.自定义油耗率表燃油组件"
+  },
+  {
+    "WSF_VARIABLE_RATE_FUEL": "实体模型.平台组件模型.其他组件.燃油组件.可变耗油率燃油组件"
+  },
+  {
+    "WSF_TANKED_FUEL": "实体模型.平台组件模型.其他组件.燃油组件.可加油燃油组件"
+  },
+  {
+    "circular_pattern": "实体模型.平台组件模型.其他组件.天线模式.圆形sinc模式"
+  },
+  {
+    "complex_esa_pattern": "实体模型.平台组件模型.其他组件.天线模式.复杂ESA模式"
+  },
+  {
+    "cosecant_squared_pattern": "实体模型.平台组件模型.其他组件.天线模式.余割平方模式"
+  },
+  {
+    "esa_pattern": "实体模型.平台组件模型.其他组件.天线模式.ESA模式"
+  },
+  {
+    "pattern_table": "实体模型.平台组件模型.其他组件.天线模式.方位俯仰表模式"
+  },
+  {
+    "uniform_pattern": "实体模型.平台组件模型.其他组件.天线模式.均匀模式"
+  },
+  {
+    "constant_pattern": "实体模型.平台组件模型.其他组件.天线模式.均匀模式"
+  },
+  {
+    "rectangular_pattern": "实体模型.平台组件模型.其他组件.天线模式.矩形sinc模式"
+  },
+  {
+    "WSF_SPHERICAL_LETHALITY": "实体模型.平台组件模型.其他组件.毁伤模型.距离指数毁伤模型"
+  },
+  {
+    "WSF_GRADUATED_LETHALITY": "实体模型.平台组件模型.其他组件.毁伤模型.分级毁伤模型"
+  },
+  {
+    "WSF_LAUNCH_COMPUTER": "实体模型.平台组件模型.其他组件.火控模型.通用火控模型"
+  },
+  {
+    "WSF_AIR_TO_AIR_LAUNCH_COMPUTER": "实体模型.平台组件模型.其他组件.火控模型.空空火控模型"
+  },
+  {
+    "WSF_ATG_LAUNCH_COMPUTER": "实体模型.平台组件模型.其他组件.火控模型.空地火控模型"
+  },
+  {
+    "WSF_BALLISTIC_MISSILE_LAUNCH_COMPUTER": "实体模型.平台组件模型.其他组件.火控模型.弹道导弹火控模型"
+  },
+  {
+    "WSF_BALLISTIC_LAUNCH_COMPUTER": "实体模型.平台组件模型.其他组件.火控模型.非弹道武器火控模型"
+  },
+  {
+    "WSF_AERO": "实体模型.平台组件模型.其他组件.气动模型"
+  },
+  {
+    "Aero": "实体模型.平台组件模型.其他组件.气动模型"
+  },
+  {
+    "WSF_CYBER_TRIGGER": "实体模型.平台组件模型.其他组件.网络战触发器.网络战基本触发器"
+  },
+  {
+    "WSF_CYBER_COMPOSITE_TRIGGER": "实体模型.平台组件模型.其他组件.网络战触发器.网络战组合触发器"
+  }
+]

@@ -1,0 +1,228 @@
+server:
+  port: 30001
+
+spring:
+  servlet:
+    multipart:
+      max-file-size: 10GB
+      max-request-size: 10GB
+  redis:
+    host: 192.168.0.10
+    port: 6379
+  cloud:
+    gateway:
+      httpclient:
+        websocket:
+          max-frame-payload-length: 65536000 #64*1024*1000
+      routes:
+        - id: minio-service
+          uri: lb://minio-service
+          predicates:
+            - Path=/minio-service/**
+          filters:
+            - StripPrefix=1
+
+        - id: module-service
+          uri: lb://scenario-service
+          predicates:
+            - Path=/module-service/**
+          filters:
+            - StripPrefix=1
+
+        - id: scenario-service
+          uri: lb://scenario-service
+          predicates:
+            - Path=/scenario-service/**
+          filters:
+            - StripPrefix=1
+
+        - id: evaluate-service
+          uri: lb://evaluate-service
+          predicates:
+            - Path=/evaluate-service/**
+          filters:
+            - StripPrefix=1
+
+        # c++仿真运行服务
+        - id: runner-service-websocket
+          uri: ws://127.0.0.1:8123/ws
+          predicates:
+            - Path=/runner-service/ws/**
+          filters:
+            - StripPrefix=1
+        # c++仿真运行服务
+        - id: runner-service
+          uri: http://127.0.0.1:8123
+          predicates:
+            - Path=/runner-service/**
+          filters:
+            - StripPrefix=1
+
+        # c++能力评估服务
+        - id: cpp-ability-service-websocket
+          uri: ws://127.0.0.1:18123/ws
+          predicates:
+            - Path=/cpp-ability-service/ws/**
+          filters:
+            - StripPrefix=1
+        # c++能力评估服务
+        - id: cpp-ability-service
+          uri: http://127.0.0.1:18123
+          predicates:
+            - Path=/cpp-ability-service/**
+          filters:
+            - StripPrefix=1
+
+          # c++仿真回放服务
+        - id: reviewer-service-websocket
+          uri: ws://127.0.0.1:6888/ws
+          predicates:
+            - Path=/reviewer-service/ws/**
+          filters:
+            - StripPrefix=1
+        # c++仿真回放服务
+        - id: reviewer-service
+          uri: http://127.0.0.1:6888
+          predicates:
+            - Path=/reviewer-service/**
+          filters:
+            - StripPrefix=1
+
+        - id: model-dev-service # python模型开发工具服务
+          uri: lb://model-dev-service
+          predicates:
+            - Path=/integrate-service/**
+          filters:
+            - StripPrefix=1
+
+        # 用户管理
+        - id: user-service
+          uri: lb://user-service
+          predicates:
+            - Path=/user-service/**
+          filters:
+            - StripPrefix=1
+
+        # 任务服务
+        - id: task-service
+          uri: lb://task-service
+          predicates:
+            - Path=/task-service/**
+          filters:
+            - StripPrefix=1
+        - id: license-service
+          uri: lb://license-service
+          predicates:
+            - Path=/license-service/**
+          filters:
+            - StripPrefix=1
+
+logging:
+  level:
+    org.springframework.web: DEBUG
+    org.springframework.security: DEBUG
+    org.apache.ibatis: DEBUG
+    java.sql.PreparedStatement: DEBUG
+    com.alibaba.nacos.client.naming: WARN
+  file:
+    max-size: 1GB
+    path: logs/
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: '*'
+
+jetcache:
+  statIntervalMinutes: 15
+  areaInCacheName: false
+  local:
+    default:
+      type: linkedhashmap
+      keyConvertor: fastjson
+  remote:
+    default:
+      type: redis
+      keyConvertor: fastjson
+      valueEncoder: java
+      valueDecoder: java
+      poolConfig:
+        minIdle: 5
+        maxIdle: 20
+        maxTotal: 50
+      host: ${spring.redis.host}
+      port: ${spring.redis.port}
+zuul:
+  retryable: true
+ribbon:
+  connectTimeout: 2500
+  ReadTimeout: 20000
+  OkToRetryOnAllOperations: true
+  MaxAutoRetriesNextServer: 1
+  MaxAutoRetries: 0
+hystrix:
+  command:
+    default:
+      execution:
+        isolation:
+          thread:
+            timeoutInMillisecond: 60000
+
+
+#网关白名单，无需要签权url
+gate:
+  ignore:
+    authentication:
+      startWith:
+        # 登录接口
+        - /login/login
+        # 注册接口
+        - /userInfo/register
+        - /authorization
+        - /license/getLicense
+        - /open
+        - /v3
+        - /swagger
+        - /webjars
+        - /doc.html
+        - /public
+    users:
+      # 是否登录校验
+      loginVerify: false
+      permission: false
+
+swagger:
+  resource:
+    - name: '想定服务'
+      url: '/scenario-service/v3/api-docs?group=想定编辑'
+      location: '/scenario-service/v3/api-docs?group=想定编辑'
+      swaggerVersion: '3.0.3'
+    - name: '模型服务'
+      url: '/scenario-service/v3/api-docs?group=模型管理'
+      location: '/scenario-service/v3/api-docs?group=模型管理'
+      swaggerVersion: '3.0.3'
+    - name: '通用服务'
+      url: '/scenario-service/v3/api-docs?group=通用功能'
+      location: '/scenario-service/v3/api-docs?group=通用功能'
+      swaggerVersion: '3.0.3'
+    - name: '文件服务'
+      url: '/minio-service/v3/api-docs'
+      location: '/minio-service/v3/api-docs'
+      swaggerVersion: '3.0.3'
+    - name: '效能评估服务'
+      url: '/evaluate-service/v3/api-docs?group=效能评估'
+      location: '/evaluate-service/v3/api-docs?group=效能评估'
+      swaggerVersion: '3.0.3'
+    - name: '用户服务'
+      url: '/user-service/v3/api-docs'
+      location: '/user-service/v3/api-docs'
+      swaggerVersion: '3.0.3'
+    - name: '任务服务'
+      url: '/task-service/v3/api-docs'
+      location: '/task-service/v3/api-docs'
+      swaggerVersion: '3.0.3'
+    - name: 'License服务'
+      url: '/license-service/v3/api-docs'
+      location: '/license-service/v3/api-docs'
+      swaggerVersion: '3.0.3'

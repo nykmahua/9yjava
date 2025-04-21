@@ -1,0 +1,70 @@
+package com.vire.code.scenario.scenario.service;
+
+import com.baomidou.mybatisplus.extension.service.IService;
+import com.vire.code.base.entity.vo.ResultPage;
+import com.vire.code.scenario.scenario.entity.dto.ReplayRecordDto;
+import com.vire.code.scenario.scenario.entity.form.*;
+import com.vire.code.scenario.scenario.entity.model.ReplayRecord;
+import com.vire.code.scenario.scenario.entity.vo.ReplayRecordSourceInfoVo;
+import com.vire.code.scenario.scenario.entity.vo.ReplayRecordVo;
+
+import javax.servlet.http.HttpServletResponse;
+import java.io.InputStream;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * @author luohuanran@vire.cn
+ * @date 2024/9/3 9:10
+ */
+public interface IReplayRecordService extends IService<ReplayRecord> {
+
+    List<String> checkCanAdd(ReplayRecordCheckReq req);
+
+    /**
+     * 手动添加回放文件
+     * @param req
+     */
+    void addReplayFileManual(ReplayRecordAddReq req, Long userId);
+
+    void addReplayFileManualWithInputStream(ReplayRecordAddReq req,
+                                            InputStream inputStream, Long userId);
+
+    Long addReplayFileForScenario(ReplayRecordAddReq req, Long userId);
+
+    Long emptyAddReplayRecord(ReplayRecordEmptyAddReq req, Long userId);
+
+    Long addReplayFile(ReplayRecordDto replayRecordDto);
+
+    ResultPage<ReplayRecordVo> search(ReplayRecordSearchForm form, Long userId);
+
+    ResultPage<ReplayRecordSourceInfoVo> searchSource(ReplayRecordSourceSearchForm form);
+
+    void deleteAll(ReplayRecordDeleteForm form, Long userId);
+
+    /**
+     * 删除指定的回放文件
+     * @param replayFileId
+     */
+    void delete(Long replayFileId, Long userId);
+
+    void download(Long id, HttpServletResponse response);
+
+    void downloadReplayFile(Long id, String fileName, HttpServletResponse response);
+    void downloadReplayFiles(Long id, String fileIds, HttpServletResponse response);
+
+    /**
+     * 物理删除
+     * @param id
+     */
+    void clear(Long id);
+
+    /**
+     * 恢复
+     * @param id
+     */
+    void recover(Long id);
+
+    Map<String, Integer> countReplayFile(List<String>batchIds);
+
+}

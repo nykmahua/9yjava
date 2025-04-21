@@ -1,0 +1,29 @@
+package com.vire.code.scenario.scenario.service;
+
+import com.vire.code.scenario.scenario.entity.form.AddExperimentDesignPara;
+import com.vire.code.scenario.scenario.entity.vo.ExperimentDesignVo;
+
+import java.util.List;
+
+/**
+ * @author limeijin@vire.cn
+ * @since 2024/11/5 16:43
+ */
+public interface IExperimentDesignService {
+
+    /**
+     * 查询想定的方案列表
+     *
+     * @param scenarioId  想定id
+     * @param startupFile 启动文件
+     * @param searchKey   搜索关键字
+     */
+    List<ExperimentDesignVo> list(long scenarioId, String startupFile, String searchKey);
+
+    void addDesign(AddExperimentDesignPara para);
+
+    /**
+     * 删除设计方案
+     */
+    void delDesignById(long designId);
+}

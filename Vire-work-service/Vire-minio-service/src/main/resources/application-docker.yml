@@ -1,0 +1,52 @@
+server:
+  port: 30005
+
+spring:
+  servlet:
+    multipart:
+      # 单个文件的最大大小
+      max-file-size: 1GB
+      # 总上传数据的最大大小
+      max-request-size: 10GB
+
+  datasource:
+    driver-class-name: dm.jdbc.driver.DmDriver
+    url: jdbc:dm://dm8:5236/EWX_CLOUD_MINIO?characterEncoding=UTF-8&useUnicode=true&useSSL=false&serverTimezone=GMT
+    username: EWX_CLOUD_MINIO
+    password: product_123456
+    hikari:
+      driver-class-name: ${spring.datasource.driver-class-name}
+      jdbc-url: ${spring.datasource.url}
+      username: ${spring.datasource.username}
+      password: ${spring.datasource.password}
+
+logging:
+  file:
+    max-size: 50MB
+    name: ./logs/minio.log
+
+mybatis-plus:
+  mapper-locations: classpath:/mappers/**/*Mapper.xml
+  type-aliases-package: com.vire.code.mapper
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+
+minio:
+  endpoint: http://minio:9000
+  accesskey: minioadmin
+  secretkey: minioadmin
+  url:
+    realm:
+      address: http://minio:9000
+  proxy:
+    #开启nginx代理
+    enable: true
+    #nginx代理地址
+    address: /minioFile
+
+auto-migration:
+  db:
+    enable: true
+    dbaUser: ${AUTO_MIGRATION_DBAUSER:SYSDBA}
+    dbaPassword: ${AUTO_MIGRATION_DBAPASSWORD:SYSDBA001}

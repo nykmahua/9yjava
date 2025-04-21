@@ -1,0 +1,1 @@
+alter table "MODEL_CATEGORY_FORM" drop column "ENGINE_CATEGORY_NAME";

@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.vire.code.scenario.module.mapper.ParaModuleMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.vire.code.scenario.module.entity.model.ParaModule">
+        <result column="ID" property="id"/>
+        <result column="MODULE" property="module"/>
+        <result column="MODULE_CUSTOM_NAME" property="moduleCustomName"/>
+        <result column="PACKAGE_MODULE" property="packageModule"/>
+        <result column="EXTENDS_MODULE" property="extendsModule"/>
+        <result column="TYPE" property="type"/>
+        <result column="PARENT_MODEL" property="parentType"/>
+        <result column="CLASSIFICATION" property="classification"/>
+        <result column="MODULE_TYPE" property="moduleType"/>
+        <result column="AUTHOR" property="author"/>
+        <result column="VERSION" property="version"/>
+        <result column="UNIQUE_CODE" property="uniqueCode"/>
+        <result column="PARENT" property="parent"/>
+        <result column="DESCRIBED" property="described"/>
+        <result column="CREATED_TIME" property="createdTime"/>
+        <result column="UPDATED_TIME" property="updatedTime"/>
+        <result column="CREATED_BY" property="createdBy"/>
+        <result column="UPDATED_BY" property="updatedBy"/>
+        <result column="IS_DELETED" property="isDeleted"/>
+        <result column="STATE" property="state"/>
+        <result column="IS_CUR_USE_VERSION" property="isCurUseVersion"/>
+        <result column="MODEL_INTERNAL_LINK_BLOB" property="modelInternalLinkBlob"/>
+        <result column="ICON" property="icon"/>
+        <result column="UUID" property="uuid"/>
+        <result column="SOURCE_VERSION_UUID" property="sourceVersionUuid"/>
+        <result column="TEMPLATE_ID" property="templateId"/>
+        <result column="SIDE" property="side"/>
+        <result column="'REF'" property="ref"/>
+        <result column="SIMILARITY_COMP" property="similarityComp"/>
+        <result column="SIMILARITY_PERFORM" property="similarityPerform"/>
+        <result column="SIMILARITY_PROC" property="similarityProc"/>
+        <result column="SIMILARITY_WAR" property="similarityWar"/>
+        <result column="SIMILARITY_TOTAL" property="similarityTotal"/>
+        <result column="IMAGE" property="image"/>
+        <result column="2D" property="resources2d"/>
+        <result column="3D" property="resources3d"/>
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        ID, MODULE, MODULE_CUSTOM_NAME, PACKAGE_MODULE, EXTENDS_MODULE, TYPE, PARENT_MODEL, CLASSIFICATION, MODULE_TYPE, AUTHOR, VERSION, UNIQUE_CODE, PARENT, DESCRIBED, CREATED_TIME, UPDATED_TIME, CREATED_BY, UPDATED_BY, IS_DELETED, STATE, IS_CUR_USE_VERSION, MODEL_INTERNAL_LINK_BLOB, ICON, UUID, SOURCE_VERSION_UUID, TEMPLATE_ID, SIDE, 'REF', SIMILARITY_COMP, SIMILARITY_PERFORM, SIMILARITY_PROC, SIMILARITY_WAR, SIMILARITY_TOTAL, IMAGE, resources_2D, resources_3D
+    </sql>
+
+    <select id="searchByPage" resultType="com.vire.code.scenario.module.entity.model.ParaModule">
+        select m.ID, m."MODULE", m.MODULE_CUSTOM_NAME, m.PACKAGE_MODULE, m.EXTENDS_MODULE, m.TYPE, m.PARENT_MODEL,
+            m.MODULE_TYPE, m.AUTHOR, m.VERSION, m.UNIQUE_CODE, m.PARENT, m.DESCRIBED, m.CREATED_TIME, m.UPDATED_TIME,
+            m.CREATED_BY, m.UPDATED_BY, m.IS_DELETED, m.IS_CUR_USE_VERSION,
+            m.MODEL_INTERNAL_LINK_BLOB, m.ICON, m.UUID, m.SOURCE_VERSION_UUID, m.TEMPLATE_ID, m."REF",
+            category.show_path as classification,
+            m.STATE as state,
+            m.SIMILARITY_COMP as similarityComp,
+            m.SIMILARITY_PERFORM as similarityPerform,
+            m.SIMILARITY_PROC as similarityProc,
+            m.SIMILARITY_WAR as similarityWar,
+            m.SIMILARITY_TOTAL as similarityTotal,
+            m.SIDE as side,
+            m.IMAGE,
+            m."2D" as resources2d,
+            m."3D" as resources3d,
+            m.LIBRARY_ID,
+            substring_index(category.engine_path, '.', 2) as tmp_classification,
+            substring_index(substring_index(category.engine_path, '.', 3), '.', -1) as tmp_classification_type
+        from ep_para_module m
+        left join model_category_form category on m.classification = category.show_path and category.IS_DELETED = 0 and category.LIBRARY_ID = #{form.libraryId}
+        where m.IS_CUR_USE_VERSION = 1
+          and m.IS_DELETED = 2
+          and category.engine_path is not null
+          and substring_index(substring_index(category.engine_path, '.', 4), '.', -2) != '其他组件.天线模式'
+        <if test="form.category != null and form.category != ''">
+            and (category.show_path like concat(#{form.category}, '.%') or category.show_path = #{form.category})
+        </if>
+        <if test="form.type != null and form.type != ''">
+            and m.TYPE like concat('%', #{form.type}, '%')
+        </if>
+        <if test="form.select != null and form.select != ''">
+            and (m.module like concat('%', #{form.select}, '%') or category.show_path like concat('%', #{form.select}, '%'))
+        </if>
+        <if test="form.state != null and form.state != ''">
+            and m.state = #{form.state}
+        </if>
+        <if test="form.libraryId != null">
+            and m.LIBRARY_ID = #{form.libraryId}
+        </if>
+        <if test="form.orderBy != null and form.orderBy == 'MODULE'">
+            order by NLSSORT(m.${form.orderBy}, 'NLS_SORT=SCHINESE_PINYIN_M') <if test="form.asc">asc</if><if test="!form.asc">desc</if>
+        </if>
+        <if test="form.orderBy != null and form.orderBy == 'UPDATED_TIME'">
+            order by NLSSORT(m.${form.orderBy}, 'NLS_SORT=SCHINESE_PINYIN_M') <if test="form.asc">asc</if><if test="!form.asc">desc</if>
+        </if>
+        <if test="form.orderBy == null or form.orderBy == ''">
+            order by
+            case when tmp_classification = '实体模型.平台模型' then 1
+            when tmp_classification = '实体模型.平台组件模型' then 2
+            else 3 end asc,
+            case when tmp_classification_type = '空中平台' then 1
+            when tmp_classification_type = '水面平台' then 2
+            when tmp_classification_type = '水下平台' then 3
+            when tmp_classification_type = '地面平台' then 4
+            when tmp_classification_type = '太空平台' then 5
+            when tmp_classification_type = '武器平台' then 6
+
+            when tmp_classification_type = '运动组件' then 7
+            when tmp_classification_type = '传感器组件' then 8
+            when tmp_classification_type = '通信组件' then 9
+            when tmp_classification_type = '武器组件' then 10
+            when tmp_classification_type = '处理器组件' then 11
+            when tmp_classification_type = '其他组件' then 12
+            else 13 end asc, m.module asc
+        </if>
+    </select>
+    <select id="selectSimpleList" resultType="com.vire.code.scenario.module.entity.model.ParaModule">
+        select m.ID, m.MODULE, m.TYPE,
+               category.show_path as classification,
+               m.STATE as state,
+               m.side as side
+        from ep_para_module m
+        left join model_category_form category on m.classification = category.show_path and category.IS_DELETED = 0 and category.LIBRARY_ID = #{libraryId}
+        where m.IS_CUR_USE_VERSION = 1
+          and m.IS_DELETED = 2
+          and m.LIBRARY_ID = #{libraryId}
+          and category.show_path is not null
+        <if test="side != null and side != ''">
+            and m.SIDE = #{side}
+        </if>
+        order by m."MODULE" asc
+    </select>
+    <select id="searchBehaviorMapByPage"
+            resultType="com.vire.code.scenario.module.entity.model.BehaviorProcessorMap">
+        select * from EP_BEHAVIOR_PROCESSOR_MAP
+        where IS_DELETED = 0
+        and LIBRARY_ID = #{form.libraryId}
+        <if test="form.orderBy != null and form.orderBy == 'MODULE'">
+            order by NLSSORT(BEHAVIOR_NAME, 'NLS_SORT=SCHINESE_PINYIN_M') <if test="form.asc">asc</if><if test="!form.asc">desc</if>
+        </if>
+        <if test="form.orderBy != null and form.orderBy == 'UPDATED_TIME'">
+            order by NLSSORT(UPDATED_TIME, 'NLS_SORT=SCHINESE_PINYIN_M') <if test="form.asc">asc</if><if test="!form.asc">desc</if>
+        </if>
+        <if test="form.orderBy == null or form.orderBy == ''">
+            order by NLSSORT(BEHAVIOR_NAME, 'NLS_SORT=SCHINESE_PINYIN_M') asc
+        </if>
+    </select>
+
+</mapper>
