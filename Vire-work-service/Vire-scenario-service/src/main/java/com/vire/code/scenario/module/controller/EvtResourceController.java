@@ -1,0 +1,67 @@
+package com.vire.code.scenario.module.controller;
+
+
+import com.vire.code.base.utils.LoginUtil;
+import com.vire.code.entity.vo.Result;
+import com.vire.code.scenario.module.entity.model.EvtResource;
+import com.vire.code.scenario.module.service.IEvtResourceService;
+import com.vire.code.scenario.module.entity.vo.EvtResourceVo;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import javax.annotation.Resource;
+import java.util.List;
+
+@RestController
+@RequestMapping("/resource")
+@Api(tags = "evt资源库", value = "evt资源库")
+public class EvtResourceController {
+
+    @Resource
+    private IEvtResourceService iEvtResourceService;
+
+    @ApiOperation(value = "添加evt 文件资源")
+    @PostMapping("/addEvtFiles")
+    public Result<Object> addEvtFiles(@RequestParam("file") MultipartFile[] files) {
+        Result fail = checkAddEvtParam(files);
+        if (fail != null) return fail;
+        iEvtResourceService.addEvtResource(files, LoginUtil.currentUserId());
+        return Result.success("上传成功");
+    }
+
+    @ApiOperation("读取事件文件表")
+    @PostMapping("/evtList")
+    public Result<List<EvtResource>> evtList(@RequestBody EvtResourceVo evtResourceVo){
+       return Result.success(iEvtResourceService.selectEvtResourceVos(evtResourceVo));
+    }
+
+    @ApiOperation("读取事件文件表")
+    @PostMapping("/deleteVet")
+    public Result<List<EvtResource>> deleteVet(@RequestBody List<String> fileIds){
+        iEvtResourceService.deleteVetByFileIds(fileIds);
+        return Result.success();
+    }
+
+    private Result checkAddEvtParam(MultipartFile[] files) {
+
+        for (MultipartFile file : files) {
+            String originalFilename = file.getOriginalFilename();
+            if(StringUtils.isEmpty(originalFilename)){
+               return Result.fail("存在文件名缺失的evt文件,请找到后重新上传");
+            }
+            int lastIndex = originalFilename.lastIndexOf(".");
+            if(lastIndex == -1 || lastIndex >= originalFilename.length() -1 ){
+                return Result.fail("evt文件格式错误，错误的文件名:【"+originalFilename+"】");
+            }
+            String suffix = originalFilename.substring(lastIndex+1);
+            if(!"evt".equals(suffix)){
+                return Result.fail("evt文件格式错误，错误的文件名:【"+originalFilename+"】");
+            }
+        }
+        return null;
+    }
+
+}

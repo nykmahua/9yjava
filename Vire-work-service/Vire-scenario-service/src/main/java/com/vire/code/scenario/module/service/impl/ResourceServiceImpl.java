@@ -89,15 +89,22 @@ public class ResourceServiceImpl extends ServiceImpl<ResourceMapper, Resource>
     public ResourceBatchAddResultDto addResource(ResourceAddForm addForm, Long userId) {
         ResourceBatchAddResultDto result = new ResourceBatchAddResultDto();
 
+        //副本资源名
         Set<String> duplicateResourceName = new HashSet<>();
+        //消息副本名
         List<String> messageDuplicateName = new ArrayList<>();
+        //副本的ids
         Set<Long> duplicateIds = new HashSet<>();
         List<ResourceBatchAddResultDto.ResourceAddResultInfoVo> addList = new ArrayList<>();
+        //添加自己的内部对象
         result.setAddList(addList);
 
+        //资源类型
         Integer resourceType = addForm.getType();
+        //添加的文件
         MultipartFile[] fileList = addForm.getFile();
         for (MultipartFile file : fileList) {
+            //单个文件处理
             handleSingleFile(addForm, userId, duplicateResourceName, messageDuplicateName, duplicateIds, addList, resourceType, file);
         }
         // 处理重复的资源
@@ -123,10 +130,11 @@ public class ResourceServiceImpl extends ServiceImpl<ResourceMapper, Resource>
                                   List<ResourceBatchAddResultDto.ResourceAddResultInfoVo> addList,
                                   Integer resourceType, MultipartFile file) {
         Resource resource = resourceConvert.toEntity(addForm);
-
+        //源文件名称
         String originalFileName = file.getOriginalFilename();
+        //源文件后缀
         String suffix = getSuffixWithValidate(originalFileName, resourceType);
-
+        //去掉后缀的源文件名
         String resourceName = PicUtil.getNameWithoutSuffix(originalFileName);
         if (duplicateResourceName.contains(resourceName)) {
             // 重复资源中已经包含了

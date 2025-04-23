@@ -1,0 +1,122 @@
+package com.vire.code.scenario.module.service.impl;
+
+import cn.hutool.core.io.resource.InputStreamResource;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.base.feign.MinioFeignClient;
+import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
+import com.vire.code.base.utils.LoginUtil;
+import com.vire.code.entity.vo.Result;
+import com.vire.code.scenario.module.entity.model.EvtResource;
+import com.vire.code.scenario.module.entity.vo.EvtResourceVo;
+import com.vire.code.scenario.module.mapper.EvtResourceMapper;
+import com.vire.code.scenario.module.service.IEvtResourceService;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang.StringUtils;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
+import javax.annotation.Resource;
+import java.util.Date;
+import java.util.List;
+
+@Slf4j
+@Service
+public class IEvtResourceServiceImp extends ServiceImpl<EvtResourceMapper,EvtResource> implements IEvtResourceService{
+
+    @Resource
+    private EvtResourceMapper evtResourceMapper;
+
+    @Resource
+    private MinioFeignClient minioFeignClient;
+
+    /**
+     *
+     * @param files
+     * @param currentUserId
+     */
+    @Override
+    public void addEvtResource( MultipartFile[] files, Long currentUserId) {
+
+        //上传文件
+        for (MultipartFile file : files) {
+            String fileName = null;
+            try {
+                //切割,找到文件名， 文件后缀， 上传的文件名
+                String originalFilename = file.getOriginalFilename();
+                int lastIndex = originalFilename.lastIndexOf(".");
+                 fileName = originalFilename.substring(0,lastIndex);
+                String alias = fileName +currentUserId;
+                QueryWrapper<EvtResource> queryWrapper = new QueryWrapper<>();
+                queryWrapper.lambda().eq(EvtResource::getAlias, alias);
+                EvtResource evtResource = evtResourceMapper.selectOne(queryWrapper);
+                //存在的evt文件直接进行更新
+                if(evtResource != null){
+                    Result<MinioFileCommonVo> minioFileCommonVoResult = minioFeignClient.updateFile(Long.parseLong(evtResource.getFileId()), file);
+                    if(minioFileCommonVoResult == null || minioFileCommonVoResult.getData() == null){
+                        continue;
+                    }
+                    MinioFileCommonVo data = minioFileCommonVoResult.getData();
+                    evtResource.setFileSize(String.valueOf(data.getSize()));
+                    evtResource.setUpdateTime(new Date());
+                    evtResourceMapper.updateById(evtResource);
+                    continue;
+                }
+
+                //不存在的evt文件进行新建
+                InputStreamResource resource = new InputStreamResource(file.getInputStream(),file.getOriginalFilename() );
+                minioFeignClient.addFileWithFileName("scenario-file",alias,resource.getStream());
+                Result<MinioFileCommonVo> minioFileCommonVoResult = minioFeignClient.addFile("scenario-file", file);
+                if(minioFileCommonVoResult == null || minioFileCommonVoResult.getData() == null){
+                    continue;
+                }
+                MinioFileCommonVo data = minioFileCommonVoResult.getData();
+                evtResource = new EvtResource();
+                evtResource.setFileSize(String.valueOf(data.getSize()));
+                evtResource.setAlias(alias);
+                evtResource.setBucket(data.getBucketName());
+                evtResource.setFileId(String.valueOf(data.getId()));
+                evtResource.setFileSuffix(".evt");
+                evtResource.setFullName(originalFilename);
+                evtResource.setFileName(fileName);
+                evtResource.setCreateTime(new Date());
+                evtResource.setCreateUserId(String.valueOf(currentUserId));
+                evtResource.setRemoteFileLocal(data.getFullPath());
+                evtResourceMapper.insert(evtResource);
+            }catch (Exception e){
+                log.error("上传evt文件失败，文件名：{},上传用户id：{},错误原因：{}",fileName,currentUserId,e.getMessage());
+                continue;
+            }
+        }
+    }
+
+    @Override
+    public List<EvtResource> selectEvtResourceVos(EvtResourceVo evtResourceVo) {
+        Long userId = null;
+        if(StringUtils.isEmpty(evtResourceVo.getCreateUserId())){
+            userId = LoginUtil.currentUserId();
+        }else {
+            userId = Long.parseLong(evtResourceVo.getCreateUserId());
+        }
+
+        LambdaQueryWrapper<EvtResource> queryWrapper = new LambdaQueryWrapper <>();
+        queryWrapper.eq(EvtResource::getCreateUserId,userId);
+        if(!StringUtils.isEmpty(evtResourceVo.getFileName())){
+            queryWrapper.like(EvtResource::getFileName,evtResourceVo.getFileName());
+        }
+        return evtResourceMapper.selectList(queryWrapper);
+    }
+
+
+    @Override
+    public void deleteVetByFileIds(List<String> fileIds) {
+        LambdaQueryWrapper<EvtResource> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.in(EvtResource::getFileId,fileIds);
+        evtResourceMapper.delete(queryWrapper);
+        for (String fileId : fileIds) {
+            minioFeignClient.delete(Long.valueOf(fileId));
+        }
+    }
+
+}
