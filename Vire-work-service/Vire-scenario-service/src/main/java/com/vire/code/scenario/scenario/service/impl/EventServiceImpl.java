@@ -8,6 +8,7 @@ import com.vire.code.scenario.scenario.entity.pojo.EvtRow;
 import com.vire.code.scenario.scenario.entity.vo.EvtObjectVo;
 import com.vire.code.scenario.scenario.service.IEventService;
 import com.vire.code.scenario.scenario.utils.EvtFieldUtil;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Service;
@@ -17,7 +18,7 @@ import java.io.*;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-
+@Slf4j
 @Service
 public class EventServiceImpl implements IEventService {
 
@@ -29,13 +30,18 @@ public class EventServiceImpl implements IEventService {
 
     @Override
     public List<EvtObjectVo> readEvtFromByFileId(String FileId)  {
-
+        log.info("正在读取minio的evt文件,fileId:{}",FileId);
         InputStream inputStream = minioFeignClient.downloadFile(Long.parseLong(FileId));
-        List<EvtObjectVo> evtObjectList = getEvtObjectVos(inputStream);
-        return evtObjectList;
+        if(inputStream == null){
+            log.info("读取minio的evt文件失败,fileId:{}",FileId);
+            return new ArrayList<>();
+        }
+        log.info("正在解析evt事件文件，fileId:{}",FileId);
+        return getEvtObjectVos(inputStream);
     }
 
     private List<EvtObjectVo> getEvtObjectVos(InputStream inputStream) {
+
         Map<String, String> evtFieldMap = EvtFieldUtil.evtFieldMap;
         BufferedReader br = null;
         List<EvtObjectVo> evtObjectList = new ArrayList<>();
@@ -108,10 +114,13 @@ public class EventServiceImpl implements IEventService {
                 EvtFieldUtil.addEvtRow(header, rows, evtRowAtom);
             }
         } catch (Exception e) {
+            log.error("evt文件解析失败，失败原因：{}",e.getMessage());
             e.printStackTrace();
         }finally {
             try {
-                br.close();
+                if(br != null){
+                    br.close();
+                }
             } catch (IOException e) {
                 e.printStackTrace();
             }

@@ -1,6 +1,7 @@
 package com.vire.code.scenario.module.service.impl;
 
 import cn.hutool.core.io.resource.InputStreamResource;
+import com.alibaba.fastjson2.JSONArray;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -53,6 +54,7 @@ public class IEvtResourceServiceImp extends ServiceImpl<EvtResourceMapper,EvtRes
                 EvtResource evtResource = evtResourceMapper.selectOne(queryWrapper);
                 //存在的evt文件直接进行更新
                 if(evtResource != null){
+                    log.info("用户:{},上传的{}文件已存在,正在进行文件更新",currentUserId,originalFilename);
                     Result<MinioFileCommonVo> minioFileCommonVoResult = minioFeignClient.updateFile(Long.parseLong(evtResource.getFileId()), file);
                     if(minioFileCommonVoResult == null || minioFileCommonVoResult.getData() == null){
                         continue;
@@ -61,14 +63,17 @@ public class IEvtResourceServiceImp extends ServiceImpl<EvtResourceMapper,EvtRes
                     evtResource.setFileSize(String.valueOf(data.getSize()));
                     evtResource.setUpdateTime(new Date());
                     evtResourceMapper.updateById(evtResource);
+                    log.info("用户:{},上传的{}文件更新成功",currentUserId,originalFilename);
                     continue;
                 }
 
+                log.info("用户:{},正在上传{}文件",currentUserId,originalFilename);
                 //不存在的evt文件进行新建
                 InputStreamResource resource = new InputStreamResource(file.getInputStream(),file.getOriginalFilename() );
                 minioFeignClient.addFileWithFileName("scenario-file",alias,resource.getStream());
                 Result<MinioFileCommonVo> minioFileCommonVoResult = minioFeignClient.addFile("scenario-file", file);
                 if(minioFileCommonVoResult == null || minioFileCommonVoResult.getData() == null){
+                    log.info("用户:{},上传{}文件失败,原因未知,请排查minio日志",currentUserId,originalFilename);
                     continue;
                 }
                 MinioFileCommonVo data = minioFileCommonVoResult.getData();
@@ -84,6 +89,7 @@ public class IEvtResourceServiceImp extends ServiceImpl<EvtResourceMapper,EvtRes
                 evtResource.setCreateUserId(String.valueOf(currentUserId));
                 evtResource.setRemoteFileLocal(data.getFullPath());
                 evtResourceMapper.insert(evtResource);
+                log.info("用户:{},上传{}文件成功",currentUserId,originalFilename);
             }catch (Exception e){
                 log.error("上传evt文件失败，文件名：{},上传用户id：{},错误原因：{}",fileName,currentUserId,e.getMessage());
                 continue;
@@ -112,10 +118,12 @@ public class IEvtResourceServiceImp extends ServiceImpl<EvtResourceMapper,EvtRes
     @Override
     public void deleteVetByFileIds(List<String> fileIds) {
         //防止前端传错id删错文件，做一个权限的校验
+        Long userId = LoginUtil.currentUserId();
         EvtResourceVo evtResourceVo = new EvtResourceVo();
-        evtResourceVo.setCreateUserId(String.valueOf(LoginUtil.currentUserId()));
+        evtResourceVo.setCreateUserId(String.valueOf(userId));
         List<EvtResource> evtResources = this.selectEvtResourceVos(evtResourceVo);
         if(evtResources ==null || evtResources.isEmpty()){
+            log.info("用户:{} 删除evt文件失败,fileIds:{},原因当前用户不存在上传的evt文件",userId, JSONArray.toJSONString(fileIds));
             return;
         }
 
@@ -130,9 +138,12 @@ public class IEvtResourceServiceImp extends ServiceImpl<EvtResourceMapper,EvtRes
         LambdaQueryWrapper<EvtResource> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.in(EvtResource::getFileId,deleteFileIds);
         evtResourceMapper.delete(queryWrapper);
-        for (String fileId : fileIds) {
+        for (String fileId : deleteFileIds) {
+            log.info("用户:{} 正在删除evt文件,fileId:{}",userId,fileId);
             minioFeignClient.delete(Long.valueOf(fileId));
+            log.info("用户:{} 删除evt文件成功,fileId:{}",userId,fileId);
         }
+
     }
 
 }

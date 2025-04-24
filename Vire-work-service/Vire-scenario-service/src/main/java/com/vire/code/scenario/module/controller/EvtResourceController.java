@@ -8,13 +8,14 @@ import com.vire.code.scenario.module.service.IEvtResourceService;
 import com.vire.code.scenario.module.entity.vo.EvtResourceVo;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.Resource;
 import java.util.List;
-
+@Slf4j
 @RestController
 @RequestMapping("/resource")
 @Api(tags = "evt资源库", value = "evt资源库")
@@ -55,14 +56,17 @@ public class EvtResourceController {
         for (MultipartFile file : files) {
             String originalFilename = file.getOriginalFilename();
             if (StringUtils.isEmpty(originalFilename)) {
+                log.info("存在文件名缺失的evt文件,请找到后重新上传");
                 return Result.fail("存在文件名缺失的evt文件,请找到后重新上传");
             }
             int lastIndex = originalFilename.lastIndexOf(".");
             if (lastIndex == -1 || lastIndex >= originalFilename.length() - 1) {
+                log.info("evt文件格式错误，错误的文件名:【{}】",originalFilename);
                 return Result.fail("evt文件格式错误，错误的文件名:【" + originalFilename + "】");
             }
             String suffix = originalFilename.substring(lastIndex + 1);
             if (!"evt".equals(suffix)) {
+                log.info("evt文件格式错误，错误的文件名:【{}】",originalFilename);
                 return Result.fail("evt文件格式错误，错误的文件名:【" + originalFilename + "】");
             }
         }
