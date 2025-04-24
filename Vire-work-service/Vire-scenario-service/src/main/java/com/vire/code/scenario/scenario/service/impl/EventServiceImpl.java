@@ -29,18 +29,18 @@ public class EventServiceImpl implements IEventService {
     private MinioFeignClient minioFeignClient;
 
     @Override
-    public List<EvtObjectVo> readEvtFromByFileId(String FileId)  {
-        log.info("正在读取minio的evt文件,fileId:{}",FileId);
-        InputStream inputStream = minioFeignClient.downloadFile(Long.parseLong(FileId));
+    public List<EvtObjectVo> readEvtFromByFileId(String fileId)  {
+        log.info("正在读取minio的evt文件,fileId:{}",fileId);
+        InputStream inputStream = minioFeignClient.downloadFile(Long.parseLong(fileId));
         if(inputStream == null){
-            log.info("读取minio的evt文件失败,fileId:{}",FileId);
+            log.info("读取minio的evt文件失败,fileId:{}",fileId);
             return new ArrayList<>();
         }
-        log.info("正在解析evt事件文件，fileId:{}",FileId);
-        return getEvtObjectVos(inputStream);
+        log.info("正在解析evt事件文件，fileId:{}",fileId);
+        return getEvtObjectVos(inputStream,fileId);
     }
 
-    private List<EvtObjectVo> getEvtObjectVos(InputStream inputStream) {
+    private List<EvtObjectVo> getEvtObjectVos(InputStream inputStream,String fileId) {
 
         Map<String, String> evtFieldMap = EvtFieldUtil.evtFieldMap;
         BufferedReader br = null;
@@ -125,6 +125,7 @@ public class EventServiceImpl implements IEventService {
                 e.printStackTrace();
             }
         }
+        log.info("解析evt事件文件成功,文件id:{}",fileId);
         return evtObjectList;
     }
 
