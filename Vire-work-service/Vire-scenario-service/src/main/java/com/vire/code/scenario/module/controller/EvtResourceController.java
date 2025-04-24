@@ -38,27 +38,32 @@ public class EvtResourceController {
        return Result.success(iEvtResourceService.selectEvtResourceVos(evtResourceVo));
     }
 
-    @ApiOperation("读取事件文件表")
+    @ApiOperation("删除evt事件")
     @PostMapping("/deleteVet")
     public Result<List<EvtResource>> deleteVet(@RequestBody List<String> fileIds){
+        if(fileIds.isEmpty()){
+            return Result.fail();
+        }
         iEvtResourceService.deleteVetByFileIds(fileIds);
         return Result.success();
     }
 
     private Result checkAddEvtParam(MultipartFile[] files) {
-
+        if (files.length == 0) {
+            return Result.fail("未上传evt文件");
+        }
         for (MultipartFile file : files) {
             String originalFilename = file.getOriginalFilename();
-            if(StringUtils.isEmpty(originalFilename)){
-               return Result.fail("存在文件名缺失的evt文件,请找到后重新上传");
+            if (StringUtils.isEmpty(originalFilename)) {
+                return Result.fail("存在文件名缺失的evt文件,请找到后重新上传");
             }
             int lastIndex = originalFilename.lastIndexOf(".");
-            if(lastIndex == -1 || lastIndex >= originalFilename.length() -1 ){
-                return Result.fail("evt文件格式错误，错误的文件名:【"+originalFilename+"】");
+            if (lastIndex == -1 || lastIndex >= originalFilename.length() - 1) {
+                return Result.fail("evt文件格式错误，错误的文件名:【" + originalFilename + "】");
             }
-            String suffix = originalFilename.substring(lastIndex+1);
-            if(!"evt".equals(suffix)){
-                return Result.fail("evt文件格式错误，错误的文件名:【"+originalFilename+"】");
+            String suffix = originalFilename.substring(lastIndex + 1);
+            if (!"evt".equals(suffix)) {
+                return Result.fail("evt文件格式错误，错误的文件名:【" + originalFilename + "】");
             }
         }
         return null;

@@ -2,6 +2,8 @@ package com.vire.code.scenario.scenario.controller;
 
 import com.vire.code.base.utils.JacksonUtil;
 import com.vire.code.entity.vo.Result;
+import com.vire.code.scenario.module.entity.model.EvtResource;
+import com.vire.code.scenario.module.service.IEvtResourceService;
 import com.vire.code.scenario.scenario.entity.form.SetEventItemReq;
 import com.vire.code.scenario.scenario.entity.vo.EventListVo;
 import com.vire.code.scenario.scenario.entity.vo.EventSettingVo;
@@ -32,6 +34,8 @@ public class EventController {
     @Resource
     private IEventService iEventService;
 
+    @Resource
+    private IEvtResourceService iEvtResourceService;
 
     @ApiOperation("获取事件列表")
     @GetMapping("/getEventList")
@@ -68,6 +72,10 @@ public class EventController {
         if(StringUtils.isEmpty(id)){
             return Result.fail("缺失 id");
         }
-        return Result.success(iEventService.readEvtFromByRecordId(id));
+        EvtResource evtResource = iEvtResourceService.getById(id);
+        if(evtResource == null){
+            return Result.fail("不存在查询的文件");
+        }
+        return Result.success(iEventService.readEvtFromByFileId(evtResource.getFileId()));
     }
 }

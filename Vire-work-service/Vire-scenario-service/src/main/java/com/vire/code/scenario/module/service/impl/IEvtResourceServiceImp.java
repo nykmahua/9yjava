@@ -18,8 +18,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.Resource;
-import java.util.Date;
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -111,8 +111,24 @@ public class IEvtResourceServiceImp extends ServiceImpl<EvtResourceMapper,EvtRes
 
     @Override
     public void deleteVetByFileIds(List<String> fileIds) {
+        //防止前端传错id删错文件，做一个权限的校验
+        EvtResourceVo evtResourceVo = new EvtResourceVo();
+        evtResourceVo.setCreateUserId(String.valueOf(LoginUtil.currentUserId()));
+        List<EvtResource> evtResources = this.selectEvtResourceVos(evtResourceVo);
+        if(evtResources ==null || evtResources.isEmpty()){
+            return;
+        }
+
+        Set<String> deleteFileIds = new HashSet<>();
+        for (EvtResource evtResource : evtResources) {
+            if(fileIds.contains(evtResource.getFileId())){
+                deleteFileIds.add(evtResource.getFileId());
+            }
+        }
+
+        //权限校验完进行删除
         LambdaQueryWrapper<EvtResource> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.in(EvtResource::getFileId,fileIds);
+        queryWrapper.in(EvtResource::getFileId,deleteFileIds);
         evtResourceMapper.delete(queryWrapper);
         for (String fileId : fileIds) {
             minioFeignClient.delete(Long.valueOf(fileId));

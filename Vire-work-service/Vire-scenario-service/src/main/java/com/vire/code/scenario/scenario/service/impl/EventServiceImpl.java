@@ -28,9 +28,9 @@ public class EventServiceImpl implements IEventService {
     private MinioFeignClient minioFeignClient;
 
     @Override
-    public List<EvtObjectVo> readEvtFromByRecordId(String id)  {
-        EvtResource evtResource = iEvtResourceService.getById(id);
-        InputStream inputStream = minioFeignClient.downloadFile(Long.parseLong(evtResource.getFileId()));
+    public List<EvtObjectVo> readEvtFromByFileId(String FileId)  {
+
+        InputStream inputStream = minioFeignClient.downloadFile(Long.parseLong(FileId));
         List<EvtObjectVo> evtObjectList = getEvtObjectVos(inputStream);
         return evtObjectList;
     }
