@@ -6,5 +6,5 @@ import java.io.IOException;
 import java.util.List;
 
 public interface IEventService {
-    List<EvtObjectVo> readEvtFromByFileId(String FileId) throws IOException;
+    List<EvtObjectVo> readEvtFromByFileId(String fileId) throws IOException;
 }
