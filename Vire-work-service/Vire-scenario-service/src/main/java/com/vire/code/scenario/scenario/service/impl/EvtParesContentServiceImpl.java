@@ -1,0 +1,135 @@
+package com.vire.code.scenario.scenario.service.impl;
+
+import cn.hutool.http.useragent.UserAgentUtil;
+import com.alibaba.fastjson.JSONArray;
+import com.alibaba.fastjson.JSONObject;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.base.utils.LoginUtil;
+import com.vire.code.scenario.scenario.entity.model.EvtParesContent;
+import com.vire.code.scenario.scenario.entity.pojo.EvtRow;
+import com.vire.code.scenario.scenario.entity.vo.EvtObjectVo;
+import com.vire.code.scenario.scenario.entity.vo.ReqEvtContentVo;
+import com.vire.code.scenario.scenario.mapper.EvtParesContentMapper;
+import com.vire.code.scenario.scenario.service.IEvtParesContentService;
+import org.apache.commons.lang.StringUtils;
+import org.springframework.beans.BeanUtils;
+import org.springframework.stereotype.Service;
+
+import javax.annotation.Resource;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+@Service
+public class EvtParesContentServiceImpl extends ServiceImpl<EvtParesContentMapper,EvtParesContent> implements IEvtParesContentService {
+
+    @Resource
+    private EvtParesContentMapper evtParesContentMapper;
+
+    @Override
+    public  Page<EvtObjectVo> getEvtContent(ReqEvtContentVo evtContentVo) {
+
+        Page<EvtParesContent> page = new Page<>(evtContentVo.getPageNum(),evtContentVo.getPageSize());
+        LambdaQueryWrapper<EvtParesContent> queryWrapper = new LambdaQueryWrapper <>();
+
+        queryWrapper.eq(EvtParesContent::getEvtId,evtContentVo.getEvtId());
+
+        if(!StringUtils.isEmpty(evtContentVo.getTime())){
+            queryWrapper.eq(EvtParesContent::getTime,evtContentVo.getTime());
+        }
+
+        if(!StringUtils.isEmpty(evtContentVo.getNoTime())){
+            queryWrapper.ne(EvtParesContent::getTime,evtContentVo.getNoTime());
+        }
+
+        if(!StringUtils.isEmpty(evtContentVo.getInteractor())){
+            queryWrapper.eq(EvtParesContent::getInteractor,evtContentVo.getInteractor());
+        }
+
+        if(!StringUtils.isEmpty(evtContentVo.getNoInteractorm())){
+            queryWrapper.ne(EvtParesContent::getInteractor,evtContentVo.getNoInteractorm());
+        }
+
+        if(!StringUtils.isEmpty(evtContentVo.getPlatform())){
+            queryWrapper.eq(EvtParesContent::getPlatform,evtContentVo.getPlatform());
+        }
+
+        if(!StringUtils.isEmpty(evtContentVo.getNoPlatform())){
+            queryWrapper.ne(EvtParesContent::getPlatform,evtContentVo.getNoPlatform());
+        }
+
+        if(evtContentVo.getFilterIds() != null && !evtContentVo.getFilterIds().isEmpty()){
+            queryWrapper.notIn(EvtParesContent::getId,evtContentVo.getFilterIds());
+        }
+
+        if(evtContentVo.getKeywords() != null &&!evtContentVo.getKeywords().isEmpty()){
+            List<String> keywords = evtContentVo.getKeywords();
+            for (String keyword : keywords) {
+                queryWrapper.like(EvtParesContent::getEvtRows,keyword);
+            }
+        }
+
+        if(evtContentVo.getNotContainKeywords() != null &&!evtContentVo.getNotContainKeywords().isEmpty()){
+            List<String> notContainKeywords = evtContentVo.getNotContainKeywords();
+            for (String notContainKeyword : notContainKeywords) {
+                queryWrapper.notLike(EvtParesContent::getEvtRows,notContainKeyword);
+            }
+        }
+
+        Page<EvtParesContent> evtParesContentPage = evtParesContentMapper.selectPage(page, queryWrapper);
+
+        List<EvtParesContent> evtParesContents = evtParesContentPage.getRecords();
+        List<EvtObjectVo> evtObjectVos = new ArrayList<>();
+        for (EvtParesContent evtParesContent : evtParesContents) {
+            EvtObjectVo evtObjectVo = new EvtObjectVo();
+            evtObjectVo.setEvtId(evtParesContent.getEvtId());
+            evtObjectVo.setEvtParesId(evtParesContent.getId());
+            evtObjectVo.setId(evtParesContent.getId());
+            try {
+                if(evtParesContent.getEvtRows() != null && evtParesContent.getEvtRows().length() != 0){
+                    List<EvtRow> evtRows = JSONArray.parseArray(evtParesContent.getEvtRows()).toJavaList(EvtRow.class);
+                    String rowKey = evtParesContent.getRowKey();
+                    boolean attribute = rowKey.contains("attribute");
+                    boolean fieldList = rowKey.contains("fieldList");
+                    if(!StringUtils.isEmpty(rowKey)){
+                        EvtRow evtRow1 = evtRows.remove(evtRows.size() - 1);
+                        if( attribute && fieldList){
+                            EvtRow evtRow2 = evtRows.remove(evtRows.size() - 1);
+                            if(evtRow1.containsKey("fieldList") ){
+                                evtObjectVo.setFieldList(JSONArray.parseArray(JSONObject.toJSONString(evtRow1.get("fieldList"))).toJavaList(String.class));
+                                evtObjectVo.setEvtObjectAttribute(JSONObject.parseObject(JSONObject.toJSONString(evtRow2.getJSONObject("attribute"))).toJavaObject(Map.class));
+                            }else {
+                                evtObjectVo.setFieldList(JSONArray.parseArray(JSONObject.toJSONString(evtRow2.get("fieldList"))).toJavaList(String.class));
+                                evtObjectVo.setEvtObjectAttribute(JSONObject.parseObject(JSONObject.toJSONString(evtRow1.getJSONObject("attribute"))).toJavaObject(Map.class));
+                            }
+                        }else {
+                            if(evtRow1.containsKey("fieldList")){
+                                evtObjectVo.setFieldList(JSONArray.parseArray(JSONObject.toJSONString(evtRow1.get("fieldList"))).toJavaList(String.class));
+                            }
+
+                            if(evtRow1.containsKey("attribute")){
+                                evtObjectVo.setEvtObjectAttribute(JSONObject.parseObject(JSONObject.toJSONString(evtRow1.getJSONObject("attribute"))).toJavaObject(Map.class));
+                            }
+                        }
+                    }
+                    evtObjectVo.setRows(evtRows);
+                }
+            }catch (Exception e){
+
+            }
+
+            evtObjectVo.setTime(evtParesContent.getTime());
+            evtObjectVo.setPlatform(evtParesContent.getPlatform());
+            evtObjectVo.setInteractor(evtParesContent.getInteractor());
+            evtObjectVo.setStatus(evtParesContent.getStatus());
+            evtObjectVos.add(evtObjectVo);
+        }
+        Page<EvtObjectVo> resultPage = new Page<>();
+        BeanUtils.copyProperties(evtParesContentPage,resultPage);
+        resultPage.setRecords(evtObjectVos);
+        return resultPage;
+    }
+}

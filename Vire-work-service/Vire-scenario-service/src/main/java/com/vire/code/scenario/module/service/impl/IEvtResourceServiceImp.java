@@ -38,8 +38,9 @@ public class IEvtResourceServiceImp extends ServiceImpl<EvtResourceMapper,EvtRes
      * @param currentUserId
      */
     @Override
-    public void addEvtResource( MultipartFile[] files, Long currentUserId) {
+    public List<String> addEvtResource( MultipartFile[] files, Long currentUserId) {
 
+        List<String> fileIds = new ArrayList<>();
         //上传文件
         for (MultipartFile file : files) {
             String fileName = null;
@@ -64,6 +65,7 @@ public class IEvtResourceServiceImp extends ServiceImpl<EvtResourceMapper,EvtRes
                     evtResource.setUpdateTime(new Date());
                     evtResourceMapper.updateById(evtResource);
                     log.info("用户:{},上传的{}文件更新成功",currentUserId,originalFilename);
+                    fileIds.add(evtResource.getFileId());
                     continue;
                 }
 
@@ -89,12 +91,14 @@ public class IEvtResourceServiceImp extends ServiceImpl<EvtResourceMapper,EvtRes
                 evtResource.setCreateUserId(String.valueOf(currentUserId));
                 evtResource.setRemoteFileLocal(data.getFullPath());
                 evtResourceMapper.insert(evtResource);
+                fileIds.add(evtResource.getFileId());
                 log.info("用户:{},上传{}文件成功",currentUserId,originalFilename);
             }catch (Exception e){
                 log.error("上传evt文件失败，文件名：{},上传用户id：{},错误原因：{}",fileName,currentUserId,e.getMessage());
                 continue;
             }
         }
+        return fileIds;
     }
 
     @Override

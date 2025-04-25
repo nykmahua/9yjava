@@ -8,7 +8,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
 
 public interface IEvtResourceService extends IService<EvtResource> {
-    void addEvtResource(MultipartFile[] files, Long currentUserId);
+    List<String> addEvtResource(MultipartFile[] files, Long currentUserId);
 
     List<EvtResource> selectEvtResourceVos(EvtResourceVo evtResourceVo);
 

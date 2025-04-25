@@ -4,10 +4,14 @@ import com.vire.code.scenario.scenario.entity.pojo.EvtObjectAttribute;
 import com.vire.code.scenario.scenario.entity.pojo.EvtRow;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
 public class EvtObjectVo {
+    private String id;
+    private String evtId;
+    private String evtParesId;
     private String time;
     private String interactor;
     private String platform;
@@ -17,8 +21,33 @@ public class EvtObjectVo {
 
     private List<EvtRow> rows = new ArrayList<EvtRow>();
 
+
+    public String getId() {
+        return id;
+    }
+
+    public void setId(String id) {
+        this.id = id;
+    }
+
     public List<EvtRow> getRows() {
         return rows;
+    }
+
+    public String getEvtId() {
+        return evtId;
+    }
+
+    public void setEvtId(String evtId) {
+        this.evtId = evtId;
+    }
+
+    public String getEvtParesId() {
+        return evtParesId;
+    }
+
+    public void setEvtParesId(String evtParesId) {
+        this.evtParesId = evtParesId;
     }
 
     public void setRows(List<EvtRow> rows) {

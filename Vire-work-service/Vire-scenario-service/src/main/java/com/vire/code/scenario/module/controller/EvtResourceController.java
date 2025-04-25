@@ -3,13 +3,17 @@ package com.vire.code.scenario.module.controller;
 
 import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.entity.vo.Result;
+import com.vire.code.scenario.module.Listener.EvtFileParesEventListener;
 import com.vire.code.scenario.module.entity.model.EvtResource;
+import com.vire.code.scenario.module.event.EvtFileParesEvent;
 import com.vire.code.scenario.module.service.IEvtResourceService;
 import com.vire.code.scenario.module.entity.vo.EvtResourceVo;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationContext;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -24,13 +28,22 @@ public class EvtResourceController {
     @Resource
     private IEvtResourceService iEvtResourceService;
 
+    @Autowired
+    private ApplicationContext applicationContext;
+
+
     @ApiOperation(value = "添加evt 文件资源")
     @PostMapping("/addEvtFiles")
     public Result<Object> addEvtFiles(@RequestParam("file") MultipartFile[] files) {
         Result fail = checkAddEvtParam(files);
         if (fail != null) return fail;
-        iEvtResourceService.addEvtResource(files, LoginUtil.currentUserId());
-        return Result.success("上传成功");
+        List<String> fileIds = iEvtResourceService.addEvtResource(files, LoginUtil.currentUserId());
+        if(fileIds !=null || !fileIds.isEmpty()){
+            //对事件进行监听，解析事件阅读器evt文件
+            applicationContext.publishEvent(new EvtFileParesEvent(this,fileIds));
+            return Result.success("上传成功");
+        }
+        return Result.success("上传失败");
     }
 
     @ApiOperation("读取事件文件表")

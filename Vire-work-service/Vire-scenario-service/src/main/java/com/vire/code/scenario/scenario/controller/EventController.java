@@ -66,16 +66,4 @@ public class EventController {
     }
 
 
-    @ApiOperation("读取事件文件获得事件列表")
-    @GetMapping("/readEvtFromByRecordId")
-    public Result<List<EvtObjectVo>> readEvtFromByRecordId(String id) throws IOException {
-        if(StringUtils.isEmpty(id)){
-            return Result.fail("缺失 事件列表id");
-        }
-        EvtResource evtResource = iEvtResourceService.getById(id);
-        if(evtResource == null){
-            return Result.fail("不存在查询的文件");
-        }
-        return Result.success(iEventService.readEvtFromByFileId(evtResource.getFileId()));
-    }
 }
