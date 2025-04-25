@@ -99,7 +99,8 @@ public class EvtParesContentServiceImpl extends ServiceImpl<EvtParesContentMappe
 
             try {
                 if(evtParesContent.getEvtRows() != null && evtParesContent.getEvtRows().length() != 0){
-                    String evtRowsStr = evtParesContent.getEvtRows().replaceAll("<\\d+>","");
+//                    String evtRowsStr = evtParesContent.getEvtRows().replaceAll("<\\d+>","");
+                    String evtRowsStr = evtParesContent.getEvtRows();
                     List<EvtRow> evtRows = JSON.parseArray(evtRowsStr, EvtRow.class, Feature.OrderedField);
                     String rowKey = evtParesContent.getRowKey();
                     boolean attribute = rowKey.contains(EvtReaderUtil.ATTRIBUTE);
