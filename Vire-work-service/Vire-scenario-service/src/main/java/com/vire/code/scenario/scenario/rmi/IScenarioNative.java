@@ -257,6 +257,10 @@ public interface IScenarioNative extends RemoteLibrary {
      */
     String GetLocalZoneInfo(int scenarioId);
 
+    String AddZone(int scenarioId, String data);
+    String EditZone(int scenarioId, String data);
+    String DeleteZone(int scenarioId, String platformName, String zoneName);
+
     /*--------------------------场景参数-----------------------------*/
 
     /**
