@@ -14,6 +14,7 @@ import com.vire.code.scenario.scenario.entity.vo.EvtObjectVo;
 import com.vire.code.scenario.scenario.service.IEventService;
 import com.vire.code.scenario.scenario.service.IEvtParesContentService;
 import com.vire.code.scenario.scenario.utils.EvtFieldUtil;
+import com.vire.code.scenario.scenario.utils.EvtReaderUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.checkerframework.checker.units.qual.C;
@@ -41,8 +42,10 @@ public class EvtFileParesEventListener {
 
     @Resource
     private IEventService iEventService;
+
     @Resource
     private MinioFeignClient minioFeignClient;
+
     @EventListener
     public void handleEvtFileParesEvent(EvtFileParesEvent event){
         List<String> fileIds = event.getFileIds();
@@ -83,16 +86,16 @@ public class EvtFileParesEventListener {
                 JSONArray jsonArray = new JSONArray();
 
                 if(evtObjectVo.getFieldList() != null && !evtObjectVo.getFieldList().isEmpty()){
-                    jsonArray.add("fieldList");
+                    jsonArray.add(EvtReaderUtil.FIELD_LIST);
                     EvtRow row = new EvtRow();
-                    row.put("fieldList",evtObjectVo.getFieldList());
+                    row.put(EvtReaderUtil.FIELD_LIST,evtObjectVo.getFieldList());
                     rows.add(row);
                 }
 
                 if(evtObjectVo.getEvtObjectAttribute() != null && !evtObjectVo.getEvtObjectAttribute().isEmpty()){
-                    jsonArray.add("attribute");
+                    jsonArray.add(EvtReaderUtil.ATTRIBUTE);
                     EvtRow row = new EvtRow();
-                    row.put("attribute",evtObjectVo.getEvtObjectAttribute());
+                    row.put(EvtReaderUtil.ATTRIBUTE,evtObjectVo.getEvtObjectAttribute());
                     rows.add(row);
                 }
 

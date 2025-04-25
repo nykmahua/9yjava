@@ -15,7 +15,7 @@ public class ReqEvtContentVo {
     private String platform;
     private String noPlatform;
     private String noTime;
-    private String noInteractorm;
+    private String noInteractor;
     private List<String> keywords;
     private List<String> notContainKeywords;
     private List<String> filterIds;
@@ -53,12 +53,12 @@ public class ReqEvtContentVo {
         this.noTime = noTime;
     }
 
-    public String getNoInteractorm() {
-        return noInteractorm;
+    public String getNoInteractor() {
+        return noInteractor;
     }
 
-    public void setNoInteractorm(String noInteractorm) {
-        this.noInteractorm = noInteractorm;
+    public void setNoInteractor(String noInteractor) {
+        this.noInteractor = noInteractor;
     }
 
     public int getPageSize() {

@@ -13,6 +13,8 @@ import com.vire.code.scenario.module.entity.model.EvtResource;
 import com.vire.code.scenario.module.entity.vo.EvtResourceVo;
 import com.vire.code.scenario.module.mapper.EvtResourceMapper;
 import com.vire.code.scenario.module.service.IEvtResourceService;
+import com.vire.code.scenario.scenario.entity.model.EvtParesContent;
+import com.vire.code.scenario.scenario.mapper.EvtParesContentMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang.StringUtils;
 import org.springframework.stereotype.Service;
@@ -28,6 +30,9 @@ public class IEvtResourceServiceImp extends ServiceImpl<EvtResourceMapper,EvtRes
 
     @Resource
     private EvtResourceMapper evtResourceMapper;
+
+    @Resource
+    private EvtParesContentMapper evtParesContentMapper;
 
     @Resource
     private MinioFeignClient minioFeignClient;
@@ -132,9 +137,11 @@ public class IEvtResourceServiceImp extends ServiceImpl<EvtResourceMapper,EvtRes
         }
 
         Set<String> deleteFileIds = new HashSet<>();
+        Set<String> deleteEvtIds = new HashSet<>();
         for (EvtResource evtResource : evtResources) {
             if(fileIds.contains(evtResource.getFileId())){
                 deleteFileIds.add(evtResource.getFileId());
+                deleteEvtIds.add(evtResource.getId());
             }
         }
 
@@ -142,6 +149,11 @@ public class IEvtResourceServiceImp extends ServiceImpl<EvtResourceMapper,EvtRes
         LambdaQueryWrapper<EvtResource> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.in(EvtResource::getFileId,deleteFileIds);
         evtResourceMapper.delete(queryWrapper);
+
+        //权限校验完进行删除
+        LambdaQueryWrapper<EvtParesContent> contentWrapper = new LambdaQueryWrapper<>();
+        contentWrapper.in(EvtParesContent::getEvtId,deleteEvtIds);
+        evtParesContentMapper.delete(contentWrapper);
         for (String fileId : deleteFileIds) {
             log.info("用户:{} 正在删除evt文件,fileId:{}",userId,fileId);
             minioFeignClient.delete(Long.valueOf(fileId));

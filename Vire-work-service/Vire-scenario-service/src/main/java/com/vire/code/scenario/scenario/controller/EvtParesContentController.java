@@ -29,7 +29,7 @@ public class EvtParesContentController {
     @Resource
     private IEvtParesContentService iEvtParesContentService;
 
-    @ApiOperation("事件输出设置")
+    @ApiOperation("evt事件阅读器")
     @PostMapping("/getEvtContent")
     public Result<Page<EvtObjectVo>> getEvtContent(@RequestBody ReqEvtContentVo evtContentVo) {
         if (StringUtils.isEmpty(evtContentVo.getEvtId())) {
