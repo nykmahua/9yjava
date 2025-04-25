@@ -1,10 +1,7 @@
 package com.vire.code.scenario.module.Listener;
 
 import com.alibaba.fastjson2.JSONArray;
-import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.sun.org.apache.bcel.internal.generic.NEW;
 import com.vire.code.base.feign.MinioFeignClient;
 import com.vire.code.scenario.module.entity.model.EvtResource;
 import com.vire.code.scenario.module.event.EvtFileParesEvent;
@@ -13,11 +10,9 @@ import com.vire.code.scenario.scenario.entity.pojo.EvtRow;
 import com.vire.code.scenario.scenario.entity.vo.EvtObjectVo;
 import com.vire.code.scenario.scenario.service.IEventService;
 import com.vire.code.scenario.scenario.service.IEvtParesContentService;
-import com.vire.code.scenario.scenario.utils.EvtFieldUtil;
 import com.vire.code.scenario.scenario.utils.EvtReaderUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.checkerframework.checker.units.qual.C;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
@@ -120,7 +115,7 @@ public class EvtFileParesEventListener {
 
     private List<EvtObjectVo> paresEvtFile(InputStream inputStream,String fileId) {
 
-        Map<String, String> evtFieldMap = EvtFieldUtil.evtFieldMap;
+        Map<String, String> evtFieldMap = EvtReaderUtil.evtFieldMap;
         BufferedReader br = null;
         List<EvtObjectVo> evtObjectList = new ArrayList<>();
         try {
@@ -140,16 +135,16 @@ public class EvtFileParesEventListener {
                 }
 
                 //确认是否是事件的开始
-                if(EvtFieldUtil.evtIsStart(line) && evtObject == null){ //判断是否开启新的事件，如果开启，首个事件不添加到事件list中
+                if(EvtReaderUtil.evtIsStart(line) && evtObject == null){ //判断是否开启新的事件，如果开启，首个事件不添加到事件list中
                     evtObject = new EvtObjectVo();
-                    evtObject.setStatus(EvtFieldUtil.STATUS_1);
-                    EvtFieldUtil.headerLinePare(line, evtObject);
+                    evtObject.setStatus(EvtReaderUtil.STATUS_1);
+                    EvtReaderUtil.headerLinePare(line, evtObject);
                     continue;
-                }else if(EvtFieldUtil.evtIsStart(line) && evtObject != null){ // 判断 是否开启新的事件，如果开启新的事件，将上一个事件添加到集合中，创建当前事件
+                }else if(EvtReaderUtil.evtIsStart(line) && evtObject != null){ // 判断 是否开启新的事件，如果开启新的事件，将上一个事件添加到集合中，创建当前事件
                     evtObjectList.add(evtObject);
                     evtObject = new EvtObjectVo();
-                    evtObject.setStatus(EvtFieldUtil.STATUS_1);
-                    EvtFieldUtil.headerLinePare(line, evtObject);
+                    evtObject.setStatus(EvtReaderUtil.STATUS_1);
+                    EvtReaderUtil.headerLinePare(line, evtObject);
                     continue;
                 }
 
@@ -175,7 +170,7 @@ public class EvtFileParesEventListener {
                 EvtRow evtRowAtom = new EvtRow();
 
                 // 对LLA 特殊行进行解析
-                if(EvtFieldUtil.specialFieldLLAHandle( line,  header,  rows,  evtRowAtom))continue;
+                if(EvtReaderUtil.specialFieldLLAHandle( line,  header,  rows,  evtRowAtom))continue;
 
                 //对事件进行匹配
                 Matcher matcher = pattern.matcher(line);
@@ -186,11 +181,12 @@ public class EvtFileParesEventListener {
                     if(value.length() >0 && value.charAt(value.length() -1)=='\\'){
                         value = value.substring(0,value.length()-1);
                     }
+                    value =EvtReaderUtil.VALUE_SEPARATOR +value.trim()+EvtReaderUtil.VALUE_SEPARATOR;
                     //事件保存
                     evtRowAtom.put(key,value);
                 }
 
-                EvtFieldUtil.addEvtRow(header, rows, evtRowAtom);
+                EvtReaderUtil.addEvtRow(header, rows, evtRowAtom);
             }
         } catch (Exception e) {
             log.error("evt文件解析失败，失败原因：{}",e.getMessage());
