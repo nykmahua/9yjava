@@ -144,16 +144,21 @@ public class IEvtResourceServiceImp extends ServiceImpl<EvtResourceMapper,EvtRes
                 deleteEvtIds.add(evtResource.getId());
             }
         }
+//deleteFileIds
+        if(!deleteFileIds.isEmpty()){
+            //权限校验完进行删除
+            LambdaQueryWrapper<EvtResource> queryWrapper = new LambdaQueryWrapper<>();
+            queryWrapper.in(EvtResource::getFileId,deleteFileIds);
+            evtResourceMapper.delete(queryWrapper);
+        }
 
-        //权限校验完进行删除
-        LambdaQueryWrapper<EvtResource> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.in(EvtResource::getFileId,deleteFileIds);
-        evtResourceMapper.delete(queryWrapper);
+        if(!deleteEvtIds.isEmpty()){
+            //权限校验完进行删除
+            LambdaQueryWrapper<EvtParesContent> contentWrapper = new LambdaQueryWrapper<>();
+            contentWrapper.in(EvtParesContent::getEvtId,deleteEvtIds);
+            evtParesContentMapper.delete(contentWrapper);
+        }
 
-        //权限校验完进行删除
-        LambdaQueryWrapper<EvtParesContent> contentWrapper = new LambdaQueryWrapper<>();
-        contentWrapper.in(EvtParesContent::getEvtId,deleteEvtIds);
-        evtParesContentMapper.delete(contentWrapper);
         for (String fileId : deleteFileIds) {
             log.info("用户:{} 正在删除evt文件,fileId:{}",userId,fileId);
             minioFeignClient.delete(Long.valueOf(fileId));

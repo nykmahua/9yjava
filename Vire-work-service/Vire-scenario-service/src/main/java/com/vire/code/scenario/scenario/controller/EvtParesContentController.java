@@ -1,6 +1,8 @@
 package com.vire.code.scenario.scenario.controller;
 
+import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.sun.org.apache.bcel.internal.generic.NEW;
 import com.vire.code.base.utils.JacksonUtil;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.scenario.scenario.entity.form.SetEventItemReq;
@@ -19,7 +21,9 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/event")

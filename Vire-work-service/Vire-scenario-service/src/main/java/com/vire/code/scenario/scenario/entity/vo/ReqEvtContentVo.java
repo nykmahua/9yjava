@@ -3,6 +3,7 @@ package com.vire.code.scenario.scenario.entity.vo;
 import lombok.ToString;
 
 import java.util.List;
+import java.util.Map;
 
 @ToString
 public class ReqEvtContentVo {

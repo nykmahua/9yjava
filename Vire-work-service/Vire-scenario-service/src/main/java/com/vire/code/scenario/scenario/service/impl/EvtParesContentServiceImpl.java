@@ -1,10 +1,13 @@
 package com.vire.code.scenario.scenario.service.impl;
 
-import com.alibaba.fastjson.JSONArray;
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson.*;
+
+import com.alibaba.fastjson.parser.Feature;
+import com.alibaba.fastjson.serializer.SerializerFeature;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+
 import com.vire.code.scenario.scenario.entity.model.EvtParesContent;
 import com.vire.code.scenario.scenario.entity.pojo.EvtRow;
 import com.vire.code.scenario.scenario.entity.vo.EvtObjectVo;
@@ -18,9 +21,9 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
+import java.io.StringReader;
+import java.lang.reflect.Type;
+import java.util.*;
 
 @Service
 public class EvtParesContentServiceImpl extends ServiceImpl<EvtParesContentMapper,EvtParesContent> implements IEvtParesContentService {
@@ -67,22 +70,20 @@ public class EvtParesContentServiceImpl extends ServiceImpl<EvtParesContentMappe
         if(evtContentVo.getKeywords() != null &&!evtContentVo.getKeywords().isEmpty()){
             List<String> keywords = evtContentVo.getKeywords();
             for (String keyword : keywords) {
-                String query=EvtReaderUtil.VALUE_SEPARATOR+keyword+EvtReaderUtil.VALUE_SEPARATOR;
-                queryWrapper.like(EvtParesContent::getEvtRows,query);
+                queryWrapper.like(EvtParesContent::getEvtRows,keyword);
             }
         }
 
         if(evtContentVo.getNotContainKeywords() != null &&!evtContentVo.getNotContainKeywords().isEmpty()){
             List<String> notContainKeywords = evtContentVo.getNotContainKeywords();
             for (String notContainKeyword : notContainKeywords) {
-            String query=EvtReaderUtil.VALUE_SEPARATOR+notContainKeyword+EvtReaderUtil.VALUE_SEPARATOR;
-                queryWrapper.notLike(EvtParesContent::getEvtRows,query);
+                queryWrapper.notLike(EvtParesContent::getEvtRows,notContainKeyword);
             }
         }
         queryWrapper.orderByAsc(EvtParesContent::getTime);
         Page<EvtParesContent> evtParesContentPage = evtParesContentMapper.selectPage(page, queryWrapper);
-        Page<EvtObjectVo> resultPage = getEvtObjectVoPage(evtParesContentPage);
-        return resultPage;
+
+        return getEvtObjectVoPage(evtParesContentPage);
     }
 
     @NotNull
@@ -98,35 +99,27 @@ public class EvtParesContentServiceImpl extends ServiceImpl<EvtParesContentMappe
 
             try {
                 if(evtParesContent.getEvtRows() != null && evtParesContent.getEvtRows().length() != 0){
-                    String evtRowsStr = evtParesContent.getEvtRows().replace(EvtReaderUtil.VALUE_SEPARATOR,"");
-
-                    List<EvtRow> evtRows = JSONArray.parseArray(evtRowsStr).toJavaList(EvtRow.class);
+                    String evtRowsStr = evtParesContent.getEvtRows().replaceAll("<\\d+>","");
+                    List<EvtRow> evtRows = JSON.parseArray(evtRowsStr, EvtRow.class, Feature.OrderedField);
                     String rowKey = evtParesContent.getRowKey();
-
                     boolean attribute = rowKey.contains(EvtReaderUtil.ATTRIBUTE);
                     boolean fieldList = rowKey.contains(EvtReaderUtil.FIELD_LIST);
 
                     if(!StringUtils.isEmpty(rowKey)){
-
                         EvtRow evtRow1 = evtRows.remove(evtRows.size() - 1);
-
                         if( attribute && fieldList){
-
                             EvtRow evtRow2 = evtRows.remove(evtRows.size() - 1);
                             if(evtRow1.containsKey(EvtReaderUtil.FIELD_LIST) ){
                                 evtObjectVo.setFieldList(JSONArray.parseArray( JSONObject.toJSONString(evtRow1.get(EvtReaderUtil.FIELD_LIST))).toJavaList(String.class));
                                 evtObjectVo.setEvtObjectAttribute(JSONObject.parseObject(JSONObject.toJSONString(evtRow2.getJSONObject(EvtReaderUtil.ATTRIBUTE))).toJavaObject(Map.class));
                             }else {
-
                                 evtObjectVo.setFieldList(JSONArray.parseArray(JSONObject.toJSONString(evtRow2.get(EvtReaderUtil.FIELD_LIST))).toJavaList(String.class));
                                 evtObjectVo.setEvtObjectAttribute(JSONObject.parseObject(JSONObject.toJSONString(evtRow1.getJSONObject(EvtReaderUtil.ATTRIBUTE))).toJavaObject(Map.class));
                             }
                         }else {
-
                             if(evtRow1.containsKey(EvtReaderUtil.FIELD_LIST)){
                                 evtObjectVo.setFieldList(JSONArray.parseArray(JSONObject.toJSONString(evtRow1.get(EvtReaderUtil.FIELD_LIST))).toJavaList(String.class));
                             }
-
                             if(evtRow1.containsKey(EvtReaderUtil.ATTRIBUTE)){
                                 evtObjectVo.setEvtObjectAttribute(JSONObject.parseObject(JSONObject.toJSONString(evtRow1.getJSONObject(EvtReaderUtil.ATTRIBUTE))).toJavaObject(Map.class));
                             }
@@ -135,7 +128,7 @@ public class EvtParesContentServiceImpl extends ServiceImpl<EvtParesContentMappe
                     evtObjectVo.setRows(evtRows);
                 }
             }catch (Exception e){
-
+                log.error(e.getMessage());
             }
 
             evtObjectVo.setTime(evtParesContent.getTime());

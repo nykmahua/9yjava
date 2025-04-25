@@ -129,6 +129,7 @@ public class EvtFileParesEventListener {
             //一次事件是一个对象
             EvtObjectVo evtObject = null;
             //每行是个row 是个 json对象，
+            int column = 0;
             while ((line = br.readLine())!= null){
                 if(StringUtils.isEmpty(line)){
                     continue;
@@ -136,15 +137,17 @@ public class EvtFileParesEventListener {
 
                 //确认是否是事件的开始
                 if(EvtReaderUtil.evtIsStart(line) && evtObject == null){ //判断是否开启新的事件，如果开启，首个事件不添加到事件list中
+                    column = 0;
                     evtObject = new EvtObjectVo();
                     evtObject.setStatus(EvtReaderUtil.STATUS_1);
-                    EvtReaderUtil.headerLinePare(line, evtObject);
+                    column = EvtReaderUtil.headerLinePare(line, evtObject,column);
                     continue;
                 }else if(EvtReaderUtil.evtIsStart(line) && evtObject != null){ // 判断 是否开启新的事件，如果开启新的事件，将上一个事件添加到集合中，创建当前事件
+                    column = 0;
                     evtObjectList.add(evtObject);
                     evtObject = new EvtObjectVo();
                     evtObject.setStatus(EvtReaderUtil.STATUS_1);
-                    EvtReaderUtil.headerLinePare(line, evtObject);
+                    column =   EvtReaderUtil.headerLinePare(line, evtObject,column);
                     continue;
                 }
 
@@ -156,7 +159,7 @@ public class EvtFileParesEventListener {
                         if(index != -1){
                             line = line.substring(index+key.length());
                             if(line.length()>0 && Character.isWhitespace(line.charAt(0))){
-                                line=line.substring(1,line.length());
+                                line=line.substring(1);
                             }
                         }
                         header = evtFieldMap.get(key);
@@ -170,20 +173,29 @@ public class EvtFileParesEventListener {
                 EvtRow evtRowAtom = new EvtRow();
 
                 // 对LLA 特殊行进行解析
-                if(EvtReaderUtil.specialFieldLLAHandle( line,  header,  rows,  evtRowAtom))continue;
+                int offset = EvtReaderUtil.specialFieldLLAHandle(line, header, rows, evtRowAtom, column);
+                if (offset > column) {
+                    column = offset;
+                    continue;
+                }
 
                 //对事件进行匹配
                 Matcher matcher = pattern.matcher(line);
                 while (matcher.find()){
+                    ++column;
                     String key = matcher.group(1);
                     String value = matcher.group(2);
                     // 事件的value最后一行可能存在 \ ，过滤掉
                     if(value.length() >0 && value.charAt(value.length() -1)=='\\'){
                         value = value.substring(0,value.length()-1);
                     }
-                    value =EvtReaderUtil.VALUE_SEPARATOR +value.trim()+EvtReaderUtil.VALUE_SEPARATOR;
+                    value = EvtReaderUtil.seqNum(column) +value.trim()+ EvtReaderUtil.seqNum(column);
                     //事件保存
-                    evtRowAtom.put(key,value);
+                    if( evtRowAtom.containsKey(key)){
+                        evtRowAtom.put(key+"_"+column,value);
+                    }else {
+                        evtRowAtom.put(key,value);
+                    }
                 }
 
                 EvtReaderUtil.addEvtRow(header, rows, evtRowAtom);

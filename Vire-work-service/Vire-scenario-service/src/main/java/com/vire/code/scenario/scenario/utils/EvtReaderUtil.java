@@ -46,6 +46,9 @@ public class EvtReaderUtil {
 
     public static final String VALUE_SEPARATOR  ="||";
 
+    public static String seqNum(int column){
+        return "<" + column + ">";
+    }
 
     /**
      *  把当前evt的一次事件中发生的各种状态记录下来，存到事件rowList中
@@ -71,13 +74,14 @@ public class EvtReaderUtil {
      * @param line 新事件的首行
      * @param evtObject 事件对象
      */
-    public static void headerLinePare(String line, EvtObjectVo evtObject) {
+    public static int headerLinePare(String line, EvtObjectVo evtObject,int column) {
         Pattern pattern = Pattern.compile("(\\w+):\\s+(\\w+)");
         Matcher matcher = pattern.matcher(line);
         StringBuilder buffer = new StringBuilder();
         int firstKeyValueIndex = -1;
 
         while (matcher.find()) {
+
             if (firstKeyValueIndex == -1) {
                 firstKeyValueIndex = matcher.start();
             }
@@ -86,8 +90,14 @@ public class EvtReaderUtil {
                 evtObject.setEvtObjectAttribute(new HashMap<>());
             }
             String key = matcher.group(1);
-            String value =EvtReaderUtil.VALUE_SEPARATOR+ matcher.group(2).trim()+EvtReaderUtil.VALUE_SEPARATOR;
-            evtObject.getEvtObjectAttribute().put(key, value);
+            ++column;
+            String value = EvtReaderUtil.seqNum(column)+ matcher.group(2).trim()+ EvtReaderUtil.seqNum(column);
+            if(  evtObject.getEvtObjectAttribute().containsKey(key)){
+                evtObject.getEvtObjectAttribute().put(key+"_"+column, value);
+            }else {
+                evtObject.getEvtObjectAttribute().put(key, value);
+            }
+
         }
 
         if (firstKeyValueIndex != -1) {
@@ -109,8 +119,9 @@ public class EvtReaderUtil {
                     if (i > 2) {
                         if (evtObject.getFieldList() == null) {
                             evtObject.setFieldList(new ArrayList<>());
-                            evtObject.getFieldList().add(parts[i]);
                         }
+                        ++column;
+                        evtObject.getFieldList().add(EvtReaderUtil.seqNum(column) +parts[i]+EvtReaderUtil.seqNum(column));
                     }
                     buffer.append(parts[i]).append(" ");
                 } else {
@@ -118,6 +129,7 @@ public class EvtReaderUtil {
                 }
             }
         }
+        return column;
     }
 
 
@@ -145,7 +157,7 @@ public class EvtReaderUtil {
      * @param evtRowAtom 最小不可分的事件行
      * @return 是否是LLA特殊行
      */
-    public static boolean specialFieldLLAHandle(String line, String header, List<EvtRow> rows, EvtRow evtRowAtom) {
+    public static int specialFieldLLAHandle(String line, String header, List<EvtRow> rows, EvtRow evtRowAtom,int column) {
         if(line.contains(EvtReaderUtil.SPECIAL_FIELD_LLA)){
             Pattern pattern2 = Pattern.compile("(\\w+)(?=:\\s)(:\\s+((?:(?!\\w+:\\s).)*))");
             Matcher matcher = pattern2.matcher(line);
@@ -160,13 +172,18 @@ public class EvtReaderUtil {
                 if(value.length() >0 && value.startsWith(":")){
                     value = value.substring(1);
                 }
-                value = EvtReaderUtil.VALUE_SEPARATOR+value.trim() + EvtReaderUtil.VALUE_SEPARATOR;
-                evtRowAtom.put(key,value);
+                ++column;
+                value =  EvtReaderUtil.seqNum(column)+value.trim() +  EvtReaderUtil.seqNum(column);
+                if(evtRowAtom.containsKey(key)){
+                    evtRowAtom.put(key+"_"+column,value);
+                }else {
+                    evtRowAtom.put(key,value);
+                }
             }
             addEvtRow(header, rows, evtRowAtom);
-            return true;
+            return column;
         }
-        return false;
+        return column;
     }
 
 }
