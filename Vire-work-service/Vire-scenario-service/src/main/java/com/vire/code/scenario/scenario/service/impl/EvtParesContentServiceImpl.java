@@ -111,18 +111,18 @@ public class EvtParesContentServiceImpl extends ServiceImpl<EvtParesContentMappe
                         if( attribute && fieldList){
                             EvtRow evtRow2 = evtRows.remove(evtRows.size() - 1);
                             if(evtRow1.containsKey(EvtReaderUtil.FIELD_LIST) ){
-                                evtObjectVo.setFieldList(JSONArray.parseArray( JSONObject.toJSONString(evtRow1.get(EvtReaderUtil.FIELD_LIST))).toJavaList(String.class));
-                                evtObjectVo.setEvtObjectAttribute(JSONObject.parseObject(JSONObject.toJSONString(evtRow2.getJSONObject(EvtReaderUtil.ATTRIBUTE))).toJavaObject(Map.class));
+                                evtObjectVo.setFieldList(JSON.parseArray( JSONObject.toJSONString(evtRow1.get(EvtReaderUtil.FIELD_LIST))  , String.class, Feature.OrderedField));
+                                evtObjectVo.setEvtObjectAttribute(JSON.parseObject(JSONObject.toJSONString(evtRow1.getJSONObject(EvtReaderUtil.ATTRIBUTE)),LinkedHashMap.class,Feature.OrderedField));
                             }else {
-                                evtObjectVo.setFieldList(JSONArray.parseArray(JSONObject.toJSONString(evtRow2.get(EvtReaderUtil.FIELD_LIST))).toJavaList(String.class));
-                                evtObjectVo.setEvtObjectAttribute(JSONObject.parseObject(JSONObject.toJSONString(evtRow1.getJSONObject(EvtReaderUtil.ATTRIBUTE))).toJavaObject(Map.class));
+                                evtObjectVo.setFieldList(JSON.parseArray( JSONObject.toJSONString(evtRow1.get(EvtReaderUtil.FIELD_LIST))  , String.class, Feature.OrderedField));
+                                evtObjectVo.setEvtObjectAttribute(JSON.parseObject(JSONObject.toJSONString(evtRow1.getJSONObject(EvtReaderUtil.ATTRIBUTE)),LinkedHashMap.class,Feature.OrderedField));
                             }
                         }else {
                             if(evtRow1.containsKey(EvtReaderUtil.FIELD_LIST)){
-                                evtObjectVo.setFieldList(JSONArray.parseArray(JSONObject.toJSONString(evtRow1.get(EvtReaderUtil.FIELD_LIST))).toJavaList(String.class));
+                                evtObjectVo.setFieldList(JSON.parseArray( JSONObject.toJSONString(evtRow1.get(EvtReaderUtil.FIELD_LIST))  , String.class, Feature.OrderedField));
                             }
                             if(evtRow1.containsKey(EvtReaderUtil.ATTRIBUTE)){
-                                evtObjectVo.setEvtObjectAttribute(JSONObject.parseObject(JSONObject.toJSONString(evtRow1.getJSONObject(EvtReaderUtil.ATTRIBUTE))).toJavaObject(Map.class));
+                                evtObjectVo.setEvtObjectAttribute(JSON.parseObject(JSONObject.toJSONString(evtRow1.getJSONObject(EvtReaderUtil.ATTRIBUTE)),LinkedHashMap.class,Feature.OrderedField));
                             }
                         }
                     }

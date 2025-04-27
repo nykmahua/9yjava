@@ -3,10 +3,7 @@ package com.vire.code.scenario.scenario.entity.vo;
 import com.vire.code.scenario.scenario.entity.pojo.EvtObjectAttribute;
 import com.vire.code.scenario.scenario.entity.pojo.EvtRow;
 
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 public class EvtObjectVo {
     private String id;
@@ -17,7 +14,7 @@ public class EvtObjectVo {
     private String platform;
     private String status;
     private List<String> fieldList;
-    private Map<String,String> evtObjectAttribute;
+    private LinkedHashMap<String,String> evtObjectAttribute;
 
     private List<EvtRow> rows = new ArrayList<EvtRow>();
 
@@ -86,11 +83,12 @@ public class EvtObjectVo {
         this.platform = platform;
     }
 
-    public Map<String, String> getEvtObjectAttribute() {
+
+    public LinkedHashMap<String, String> getEvtObjectAttribute() {
         return evtObjectAttribute;
     }
 
-    public void setEvtObjectAttribute(Map<String, String> evtObjectAttribute) {
+    public void setEvtObjectAttribute(LinkedHashMap<String, String> evtObjectAttribute) {
         this.evtObjectAttribute = evtObjectAttribute;
     }
 

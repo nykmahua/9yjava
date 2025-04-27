@@ -4,10 +4,7 @@ import com.vire.code.scenario.scenario.entity.pojo.EvtRow;
 import com.vire.code.scenario.scenario.entity.vo.EvtObjectVo;
 import org.apache.commons.lang3.StringUtils;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -87,7 +84,7 @@ public class EvtReaderUtil {
             }
 
             if (evtObject.getEvtObjectAttribute() == null) {
-                evtObject.setEvtObjectAttribute(new HashMap<>());
+                evtObject.setEvtObjectAttribute(new LinkedHashMap<>());
             }
             String key = matcher.group(1);
             ++column;
