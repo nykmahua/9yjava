@@ -9,21 +9,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class EvtReaderUtil {
-    public static final Map<String,String> evtFieldMap = new HashMap<>();
-    static {
-        EvtReaderUtil.evtFieldMap.put(EvtReaderUtil.TARGET_TRUTH,"Target_Truth");
-        EvtReaderUtil.evtFieldMap.put(EvtReaderUtil.ORIGINATOR,"Originator");
-        EvtReaderUtil.evtFieldMap.put(EvtReaderUtil.TRACK,"Track");
-        EvtReaderUtil.evtFieldMap.put(EvtReaderUtil.TRUTH,"Truth");
-        EvtReaderUtil.evtFieldMap.put(EvtReaderUtil.ASSIGNEE,"Assignee->");
-    }
-
-    //时间内容每行标头关键字
-    public static final String  TARGET_TRUTH  ="Target_Truth:";
-    public static final String  ORIGINATOR = "Originator:";
-    public static final String  TRACK = "Track:";
-    public static final String  TRUTH = "Truth:";
-    public static final String  ASSIGNEE = "Assignee->";
 
     public static final String  SPECIAL_FIELD_LLA = "LLA";
     //是否带标头的状态
@@ -99,33 +84,42 @@ public class EvtReaderUtil {
 
         if (firstKeyValueIndex != -1) {
             String[] parts = line.split(" ");
-
             for (int i = 0; i < parts.length; i++) {
                 if (buffer.length() + parts[i].length() < firstKeyValueIndex) {
-                    switch (i) {
-                        case 0:
-                            evtObject.setTime(parts[i]);
-                            break;
-                        case 1:
-                            evtObject.setPlatform(parts[i]);
-                            break;
-                        case 2:
-                            evtObject.setInteractor(parts[i]);
-                            break;
-                    }
-                    if (i > 2) {
-                        if (evtObject.getFieldList() == null) {
-                            evtObject.setFieldList(new ArrayList<>());
-                        }
-                        ++column;
-                        evtObject.getFieldList().add(EvtReaderUtil.seqNum(column) +parts[i]+EvtReaderUtil.seqNum(column));
-                    }
-                    buffer.append(parts[i]).append(" ");
+                    column = setColumn(evtObject, column, buffer, parts, i);
                 } else {
                     break;
                 }
             }
+        }else {
+            String[] parts = line.split(" ");
+            for (int i = 0; i < parts.length; i++) {
+                column = setColumn(evtObject, column, buffer, parts, i);
+            }
         }
+        return column;
+    }
+
+    private static int setColumn(EvtObjectVo evtObject, int column, StringBuilder buffer, String[] parts, int i) {
+        switch (i) {
+            case 0:
+                evtObject.setTime(parts[i]);
+                break;
+            case 1:
+                evtObject.setPlatform(parts[i]);
+                break;
+            case 2:
+                evtObject.setInteractor(parts[i]);
+                break;
+        }
+        if (i > 2) {
+            if (evtObject.getFieldList() == null) {
+                evtObject.setFieldList(new ArrayList<>());
+            }
+            ++column;
+            evtObject.getFieldList().add(EvtReaderUtil.seqNum(column) + parts[i]+EvtReaderUtil.seqNum(column));
+        }
+        buffer.append(parts[i]).append(" ");
         return column;
     }
 
@@ -142,7 +136,11 @@ public class EvtReaderUtil {
         String prefix = str.substring(0,8);
         //正则表达式，匹配 00:00:00 格式字符串
         String pattern = "^([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d$";
-        return prefix.matches(pattern);
+        String patternStr = "^\\s*(\\s|\\d)\\d*\\.\\d{5}.*$";
+        Pattern pattern2 = Pattern.compile(patternStr);
+        Matcher matcher = pattern2.matcher(str);
+        boolean matches =matcher.matches();
+        return prefix.matches(pattern)||matches;
     }
 
     /**

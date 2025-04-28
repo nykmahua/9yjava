@@ -115,7 +115,6 @@ public class EvtFileParesEventListener {
 
     private List<EvtObjectVo> paresEvtFile(InputStream inputStream,String fileId) {
 
-        Map<String, String> evtFieldMap = EvtReaderUtil.evtFieldMap;
         BufferedReader br = null;
         List<EvtObjectVo> evtObjectList = new ArrayList<>();
         try {
@@ -123,8 +122,8 @@ public class EvtFileParesEventListener {
             String line = null;
 
             //正则过滤evt文件，AI 人肉检索的，不做多解释
-            String regex= "(?:\\w[\\w_]*:)?(\\w[\\w_]*):\\s*((?:(?!\\s+\\w[\\w_]*:).)+)";  //可用需优化
-            Set<String> keys = evtFieldMap.keySet();
+            String regex= "(?:\\w[\\w_]*:)?(\\w[\\w_]*):\\s*((?:(?!\\s+\\w[\\w_]*:).)+)";  //
+
             Pattern pattern = Pattern.compile(regex);
             //一次事件是一个对象
             EvtObjectVo evtObject = null;
@@ -134,7 +133,6 @@ public class EvtFileParesEventListener {
                 if(StringUtils.isEmpty(line)){
                     continue;
                 }
-
                 //确认是否是事件的开始
                 if(EvtReaderUtil.evtIsStart(line) && evtObject == null){ //判断是否开启新的事件，如果开启，首个事件不添加到事件list中
                     column = 0;
@@ -153,20 +151,18 @@ public class EvtFileParesEventListener {
 
                 //对有标头的事件进行解析
                 String header = "";
-                for (String key : keys) {
-                    if( line.contains(key)){
-                        int index = line.indexOf(key);
-                        if(index != -1){
-                            line = line.substring(index+key.length());
-                            if(line.length()>0 && Character.isWhitespace(line.charAt(0))){
-                                line=line.substring(1);
-                            }
-                        }
-                        header = evtFieldMap.get(key);
-                        break;
-                    }
+
+                Pattern patternMark = Pattern.compile("^\\s*([^:\\s]+:)(\\s+)([^:\\s]+:)(\\s+)[^:\\s].*$");
+                Matcher matcherMark = patternMark.matcher(line);
+                if(matcherMark.find()){
+                    header = matcherMark.group(1);
+                    line =  line.substring(line.indexOf(header)+header.length());
+                    header = header.substring(0,header.length()-1)+"_"+column;
                 }
 
+                if(evtObject == null){
+                    evtObject = new EvtObjectVo();
+                }
                 //取出事件集合
                 List<EvtRow> rows = evtObject.getRows();
                 //创建事件的最小记录单元

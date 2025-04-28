@@ -16,7 +16,7 @@ public class EvtObjectVo {
     private List<String> fieldList;
     private LinkedHashMap<String,String> evtObjectAttribute;
 
-    private List<EvtRow> rows = new ArrayList<EvtRow>();
+    private List<EvtRow> rows ;
 
 
     public String getId() {
@@ -28,7 +28,14 @@ public class EvtObjectVo {
     }
 
     public List<EvtRow> getRows() {
-        return rows;
+        if(this.rows == null){
+            synchronized (this){
+                if(this.rows == null){
+                    this.rows = new ArrayList<>();
+                }
+            }
+        }
+        return this.rows;
     }
 
     public String getEvtId() {
