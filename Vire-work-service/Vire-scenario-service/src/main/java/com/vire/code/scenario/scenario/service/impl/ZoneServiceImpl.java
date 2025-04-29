@@ -1,6 +1,8 @@
 package com.vire.code.scenario.scenario.service.impl;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.vire.code.scenario.module.utils.JsonObjectUtil;
+import com.vire.code.scenario.scenario.entity.form.ZoneDeleteReq;
 import com.vire.code.scenario.scenario.utils.LibResultUtil;
 import com.vire.code.scenario.scenario.service.IZoneService;
 import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
@@ -25,4 +27,21 @@ public class ZoneServiceImpl implements IZoneService {
         return LibResultUtil.handleObject(zoneInfo, JsonNode.class);
     }
 
+    @Override
+    public void addZoneInfo(String scenarioEditId, JsonNode addPara) {
+        String zoneInfo = ScenarioNativeUtil.getInstance().AddZone(ScenarioCacheUtil.getNativeId(scenarioEditId), JsonObjectUtil.toJsonString(addPara));
+        LibResultUtil.validate(zoneInfo);
+    }
+
+    @Override
+    public void editZoneInfo(String scenarioEditId, JsonNode editPara) {
+        String zoneInfo = ScenarioNativeUtil.getInstance().EditZone(ScenarioCacheUtil.getNativeId(scenarioEditId), JsonObjectUtil.toJsonString(editPara));
+        LibResultUtil.validate(zoneInfo);
+    }
+
+    @Override
+    public void deleteZoneInfo(String scenarioEditId, ZoneDeleteReq deleteZonePara) {
+        String zoneInfo = ScenarioNativeUtil.getInstance().DeleteZone(ScenarioCacheUtil.getNativeId(scenarioEditId), deleteZonePara.getPlatformName(), deleteZonePara.getZoneName());
+        LibResultUtil.validate(zoneInfo);
+    }
 }

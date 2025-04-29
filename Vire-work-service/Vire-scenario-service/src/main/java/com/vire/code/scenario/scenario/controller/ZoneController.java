@@ -2,14 +2,13 @@ package com.vire.code.scenario.scenario.controller;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.vire.code.entity.vo.Result;
+import com.vire.code.scenario.scenario.entity.form.ZoneDeleteReq;
 import com.vire.code.scenario.scenario.service.IZoneService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
 
 /**
  * <p>
@@ -46,5 +45,41 @@ public class ZoneController {
     public Result<JsonNode> getLocalZoneInfo(@RequestParam String scenarioEditId) {
         JsonNode zoneList = zoneService.getLocalZoneInfo(scenarioEditId);
         return Result.success(zoneList);
+    }
+
+    /**
+     * 添加区域
+     *
+     * @param scenarioEditId
+     * @param addZonePara    添加区域的参数, 数据格式如下
+     * @return
+     */
+    @ApiOperation(value = "添加区域", notes = "添加区域")
+    @PostMapping("/addZone")
+    public Result<?> addZoneInfo(@RequestParam String scenarioEditId, @RequestBody JsonNode addZonePara) {
+        zoneService.addZoneInfo(scenarioEditId, addZonePara);
+        return Result.success();
+    }
+
+    @ApiOperation(value = "编辑区域", notes = "编辑区域")
+    @PostMapping("/updateZone")
+    public Result<?> editZoneInfo(@RequestParam String scenarioEditId, @RequestBody JsonNode editZonePara) {
+        zoneService.editZoneInfo(scenarioEditId, editZonePara);
+        return Result.success();
+    }
+
+
+    /**
+     * 删除区域
+     *
+     * @param scenarioEditId 想定编辑ID
+     * @param deleteZonePara 删除区域的参数信息, 包括zoneName, reference_platform
+     * @return
+     */
+    @ApiOperation(value = "删除区域", notes = "删除区域")
+    @PostMapping("/delete")
+    public Result<?> deleteZoneInfo(@RequestParam String scenarioEditId, @RequestBody @Validated ZoneDeleteReq deleteZonePara) {
+        zoneService.deleteZoneInfo(scenarioEditId, deleteZonePara);
+        return Result.success();
     }
 }
