@@ -63,8 +63,4 @@ spring:
   cloud:
     nacos:
       config:
-        server-addr: 192.168.1.102:8848
-        name: gateway
-        namespace: ewx
-        group: local_lhr
-        file-extension: yml
+        enabled: false

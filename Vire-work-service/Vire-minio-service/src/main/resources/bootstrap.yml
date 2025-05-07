@@ -65,12 +65,4 @@ spring:
   cloud:
     nacos:
       config:
-        server-addr: 192.168.1.102:8848
-        name: minio
-        namespace: ewx
-        group: local_lhr
-        #        shared-configs:
-        #          - data-id: common.yml
-        #            group: ${spring.cloud.nacos.discovery.group}
-        #            refresh: true
-        file-extension: yml
+        enabled: false

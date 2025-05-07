@@ -19,7 +19,7 @@ logging:
 spring:
   datasource:
     driver-class-name: dm.jdbc.driver.DmDriver
-    url: jdbc:dm://192.168.1.102:5236/EWX_CLOUD_USER_LHR?characterEncoding=UTF-8&useUnicode=true&useSSL=false&serverTimezone=GMT
+    url: jdbc:dm://localhost:5236/EWX_CLOUD_USER_LHR?characterEncoding=UTF-8&useUnicode=true&useSSL=false&serverTimezone=GMT
     username: EWX_CLOUD_USER_LHR
     password: product_123456
     hikari:
@@ -34,7 +34,7 @@ spring:
         - 192.168.1
     nacos:
       discovery:
-        server-addr: 192.168.1.102:8848
+        server-addr: localhost:38848
         namespace: ewx
         group: local_lhr
 
