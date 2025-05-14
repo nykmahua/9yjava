@@ -1,0 +1,106 @@
+package com.vire.code.behavior.entity.form;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.vire.code.behavior.enums.BehaviorCategoryNodeTypeEnum;
+import com.vire.code.behavior.enums.BehaviorCategoryDataTypeEnum;
+import io.swagger.annotations.ApiModelProperty;
+import lombok.Data;
+import org.springframework.web.multipart.MultipartFile;
+
+import javax.validation.constraints.NotBlank;
+import javax.validation.constraints.NotNull;
+
+/**
+ * @author luohuanran@vire.cn
+ * @date 2025/3/13 9:47
+ */
+@Data
+public class BehaviorCategoryAddForm {
+    /**
+     * 名称
+     */
+    @ApiModelProperty(value = "节点名称", required = true)
+    @NotBlank(message = "名称不能为空")
+    private String name;
+
+    @ApiModelProperty(value = "父节点ID", notes = "当无父级节点时, 传值0", required = true)
+    @NotNull(message = "父节点不能为空")
+    private Long parentId = 0L;
+
+    @ApiModelProperty(value = "行为类型, STATE:状态机/TREE:行为树")
+    private String behaviorType;
+
+    @ApiModelProperty(value = "标签, ")
+    private String label;
+
+    /**
+     * 树形节点分类
+     *
+     * @see BehaviorCategoryNodeTypeEnum
+     */
+    @ApiModelProperty(value = "节点的类型, CATEGORY: 分类, DATA: 数据节点", required = true)
+    @NotBlank(message = "节点的类型不能为空")
+    private String nodeType;
+
+    @ApiModelProperty(value = "节点描述")
+    private String desc;
+
+    /**
+     * 数据的分类, 行为/原子行为节点/逻辑节点
+     *
+     * @see BehaviorCategoryDataTypeEnum
+     */
+    @ApiModelProperty(hidden = true)
+    private String type;
+
+    // 行为节点参数
+    @ApiModelProperty(value = "添加行为树节点时传入")
+    private String actionJson = "";
+    @ApiModelProperty(value = "添加行为树节点时传入")
+    private String schemaJson = "";
+
+    // 原子行为节点参数
+    /**
+     * 名称
+     */
+    @ApiModelProperty(value = "原子行为节点名称, 添加原子行为节点时传入")
+    private String actionName;
+
+    /**
+     * 描述
+     */
+    @ApiModelProperty(value = "原子行为节点描述, 添加原子行为节点时传入")
+    private String actionDesc;
+
+    /**
+     * 文件名
+     */
+    @ApiModelProperty(value = "原子行为节点文件名, 添加原子行为节点时传入")
+    private String fileName;
+
+
+    /**
+     * 使用条件
+     */
+    @ApiModelProperty(value = "原子行为节点使用条件")
+    private String useCondition;
+
+    /**
+     * 每个原子行为解析后单独的json数据
+     */
+    @ApiModelProperty(value = "原子行为节点，每个原子行为解析后单独的json数据")
+    private String json;
+
+    /**
+     * 解析后的内容存放的minio地址
+     */
+    @ApiModelProperty(value = "解析后的内容存放的minio地址")
+    private String minioPath;
+
+    /**
+     * 文件
+     */
+    @ApiModelProperty(value = "文件")
+    @JsonInclude(value = JsonInclude.Include.NON_NULL)
+    private MultipartFile file;
+}

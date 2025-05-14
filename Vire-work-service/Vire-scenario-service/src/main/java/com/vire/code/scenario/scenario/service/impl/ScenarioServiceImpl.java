@@ -1280,6 +1280,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             //无模型库,转发到minio服务
             InputStream inputStream = minioFeignClient.downloadFile(scenario.getFileId());
             CommonUtil.setHeaderFileName(response, scenario.getScenarioName() + ".zip");
+
             IoUtil.copy(inputStream, outputStream);
         } else {
             CommonUtil.setHeaderFileName(response, scenario.getScenarioName() + ".zip");

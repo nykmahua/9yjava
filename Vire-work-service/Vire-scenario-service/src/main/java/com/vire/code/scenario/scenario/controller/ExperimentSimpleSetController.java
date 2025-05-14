@@ -4,10 +4,7 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.lang.func.LambdaUtil;
 import com.vire.code.base.common.ResultPage;
 import com.vire.code.entity.vo.Result;
-import com.vire.code.scenario.scenario.entity.form.SimpleSetCreateFreePara;
-import com.vire.code.scenario.scenario.entity.form.SimpleSetCreateFullDesignPara;
-import com.vire.code.scenario.scenario.entity.form.SimpleSetRandomMultiSimplePara;
-import com.vire.code.scenario.scenario.entity.form.SimpleSetResponseSurfacePara;
+import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.ExperimentSimpleSet;
 import com.vire.code.scenario.scenario.entity.vo.ExperimentSimpleSetVo;
 import com.vire.code.scenario.scenario.service.IExperimentSimpleSetService;
@@ -97,11 +94,22 @@ public class ExperimentSimpleSetController {
     @ApiOperation(value = "创建样本集-自由设计")
     @PostMapping("/createSimpleSetFreeDesign")
     public Result<ExperimentSimpleSetVo> createSimpleSetFreeDesign(@Validated @RequestBody SimpleSetCreateFreePara para) {
-
         ExperimentSimpleSetVo vo = simpleSetService.createSimpleSetFreeDesign(para);
-
         return Result.success(vo);
     }
 
+    @ApiOperation(value = "创建样本集-拉丁超立方设计")
+    @PostMapping("/createSimpleSetLatinHyperCubeDesign")
+    public Result<ExperimentSimpleSetVo> createSimpleSetLatinHyperCubeDesign(@Validated @RequestBody SimpleSetCreateLatinHyperCubePara para) {
+        ExperimentSimpleSetVo vo = simpleSetService.createSimpleSetLatinHyperCubeDesign(para);
+        return Result.success(vo);
+    }
+
+    @ApiOperation(value = "创建样本集-网格设计")
+    @PostMapping("/createSimpleSetGridDesign")
+    public Result<ExperimentSimpleSetVo> createSimpleSetGridDesign(@Validated @RequestBody SimpleSetCreateGridPara para) {
+        ExperimentSimpleSetVo vo = simpleSetService.createSimpleSetGridDesign(para);
+        return Result.success(vo);
+    }
 
 }

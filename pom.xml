@@ -70,7 +70,8 @@
         <vire.equipment-interface.version>1.0-SNAPSHOT</vire.equipment-interface.version>
         <redission.version>3.15.2</redission.version>
 
-
+        <protobuf.version>3.17.3</protobuf.version>
+        <guava.version>21.0</guava.version>
         <spring.active/>
         <docker.imageSuffix/>
 

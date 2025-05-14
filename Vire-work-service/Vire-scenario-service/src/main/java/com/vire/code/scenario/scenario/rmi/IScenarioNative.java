@@ -309,6 +309,25 @@ public interface IScenarioNative extends RemoteLibrary {
 
     /*--------------------------行为树-----------------------------*/
 
+    String AddProcessorLC(int scenarioId, String data);
+
+    /**
+     * 获取平台的行为树列表
+     * @param scenario_id
+     * @return
+     */
+    String GetPlatsBehaviorTreeLC(int scenario_id);
+
+    /**
+     * 编辑平添的行为树时间
+     * @param aScenarioId
+     * @param aJsonStr
+     * @return
+     */
+    String EditPlatsBehaviorTreeLC(int aScenarioId, String aJsonStr);
+
+    String DeleteProcessorLC(int scenarioId, String platName, String procName);
+
     /**
      * 获取平台行为树
      */

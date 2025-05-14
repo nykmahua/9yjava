@@ -12,6 +12,10 @@ public enum ExperimentDesignMethod {
     FULL_2K,//2^k实验设计
     FULL_3K,//田口实验设计
     RESPONSE_SURFACE,//响应曲面实验设计
+    GRID, //网格设计
+    LATIN_HYPER_CUBE, //拉丁超方实验设计
 
-    FREE; //自由设计
+    FREE, //自由设计
+
+    ;
 }

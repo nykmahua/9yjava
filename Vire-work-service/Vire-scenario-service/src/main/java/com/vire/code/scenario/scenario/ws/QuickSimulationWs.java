@@ -232,7 +232,7 @@ public class QuickSimulationWs {
 
     private void startQuickSimulation(Session session, String scenarioEditId, String startUpFile) {
         ProcessBuilder builder = new ProcessBuilder();
-        Path path = Paths.get(ewxBinPath, "EWX.Mission");
+        Path path = Paths.get(ewxBinPath, "DASIM.Mission");
         String localPath = ScenarioCacheUtil.getScenarioLocalCopy(scenarioEditId);
         cachePath = localPath;
         builder.directory(new File(localPath));

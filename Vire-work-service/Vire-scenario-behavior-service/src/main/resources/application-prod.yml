@@ -1,0 +1,126 @@
+# 备份环境
+#端口
+server:
+  port: 18099
+#cas单点登陆123
+cas:
+  flag: true
+  # cas服务端地址
+  server-url-prefix: http://127.0.0.1:9527/sign/authz/cas
+  # cas服务端登陆地址
+#  server-login-url: http://127.0.0.1/login
+  #排除的url
+  excludeUrl: /authorization,/control
+
+#spring配置
+spring:
+  application:
+    name: Vire-scenario-behavior-service
+  servlet:
+    multipart:
+      max-file-size: 200MB
+      max-request-size: 200MB
+  redis:
+    database: 5
+    host: 127.0.0.1
+    port: 6379
+    password: cetc2024
+  datasource:
+    dynamic:
+      primary: master
+      strict: false
+      datasource:
+        master:
+          driver-class-name: com.mysql.cj.jdbc.Driver
+          url: jdbc:mysql://127.0.0.1:3306/vire?useUnicode=true&characterEncoding=UTF-8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=GMT%2b8
+          username: root
+          password: Cetc@2024
+          type: com.alibaba.druid.pool.DruidDataSource
+          initialsize: 5
+          minIdle: 5
+          maxActive: 20
+          maxWait: 60000
+          validationquery: select 1 from dual
+        slave:
+          driver-class-name: com.mysql.cj.jdbc.Driver
+          url: jdbc:mysql://127.0.0.1:3306/demotrain_exchange?useUnicode=true&characterEncoding=UTF-8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=GMT%2b8
+          username: root
+          password: Cetc@2024
+          type: com.alibaba.druid.pool.DruidDataSource
+          initialsize: 5
+          minIdle: 5
+          maxActive: 20
+          maxWait: 60000
+          validationquery: select 1 from dual
+        test:
+          driver-class-name: com.mysql.cj.jdbc.Driver
+          url: jdbc:mysql://127.0.0.1:3306/vr_test?useUnicode=true&characterEncoding=UTF-8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=GMT%2b8
+          username: root
+          password: Cetc@2024
+          type: com.alibaba.druid.pool.DruidDataSource
+          initialsize: 5
+          minIdle: 5
+          maxActive: 20
+          maxWait: 60000
+          validationquery: select 1 from dual
+        mtest:
+          driver-class-name: com.mysql.cj.jdbc.Driver
+          url: jdbc:mysql://192.168.1.18:3306/test?useUnicode=true&characterEncoding=UTF-8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=GMT%2b8
+          username: root
+          password: Cetc@2024
+          type: com.alibaba.druid.pool.DruidDataSource
+          initialsize: 5
+          minIdle: 5
+          maxActive: 20
+          maxWait: 60000
+          validationquery: select 1 from dual
+        sjgc:
+          driver-class-name: com.mysql.cj.jdbc.Driver
+          url: jdbc:mysql://127.0.0.1:3306/sjgc?useUnicode=true&characterEncoding=UTF-8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=GMT%2b8
+          username: root
+          password: Cetc@2024
+          type: com.alibaba.druid.pool.DruidDataSource
+          initialsize: 5
+          minIdle: 5
+          maxActive: 20
+          maxWait: 60000
+          validationquery: select 1 from dual
+
+
+#minio配置
+minio:
+  #endpoint: http://192.168.1.21:9000
+  #access-key: minio
+  #secret-Key: Cetc@2024
+  endpoint: http://127.0.0.1:9001
+  access-key: minio
+  secret-Key: Cetc@2024
+  bucket-name-scenario: vire-scenario    #想定的桶
+  bucket-name-model: vire-model    #模型的桶
+
+#基础数据地址
+basic:
+  address: 127.0.0.1:9612
+
+#筹划地址
+ch:
+  address: 127.0.0.1:9083/telegraphic-api/sys/user/listAll
+
+#仿真通信地址
+grpc:
+  address: 127.0.0.1
+  port: 50052
+
+cjsj:
+  train-time-address: 127.0.0.1:9801/demotrain-api/train/demotrainTrainTime/queryByDemotrainTrainId # 演训活动时间查询接口
+  train-plan-address: 127.0.0.1:9801/demotrain-api/train/demotrainTrain/queryTrainPlanIdById # 根据演训活动id获取计划id的接口
+  seat-person-address: 127.0.0.1:9801/demotrain-api/seatperson/xlgkSeatPerson/list # 获取席位人员的接口
+
+#模型解析工具地址
+model:
+  import-tools-path: D:\wwwroot\vrkj\Java\jdk1.8.0_281\bin
+  download-path: D:\wwwroot\vrkj\temp\new\EwxModule
+
+#星图推送地址
+xt:
+  address: http://192.168.1.65:10062/report/task

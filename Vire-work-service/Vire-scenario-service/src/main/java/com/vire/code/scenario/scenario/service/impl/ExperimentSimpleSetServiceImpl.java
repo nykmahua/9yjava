@@ -13,10 +13,7 @@ import com.vire.code.base.utils.JacksonUtil;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.scenario.designgenerate.SimpleSetGenerator;
 import com.vire.code.scenario.scenario.entity.dto.ExperimentDesignFactorFullDto;
-import com.vire.code.scenario.scenario.entity.form.SimpleSetCreateFreePara;
-import com.vire.code.scenario.scenario.entity.form.SimpleSetCreateFullDesignPara;
-import com.vire.code.scenario.scenario.entity.form.SimpleSetRandomMultiSimplePara;
-import com.vire.code.scenario.scenario.entity.form.SimpleSetResponseSurfacePara;
+import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.ExperimentFactor;
 import com.vire.code.scenario.scenario.entity.model.ExperimentFactorDesign;
 import com.vire.code.scenario.scenario.entity.model.ExperimentSimpleSet;
@@ -151,6 +148,28 @@ public class ExperimentSimpleSetServiceImpl implements IExperimentSimpleSetServi
         return BeanUtil.copyProperties(simpleSet, ExperimentSimpleSetVo.class);
     }
 
+    @Override
+    public ExperimentSimpleSetVo createSimpleSetLatinHyperCubeDesign(SimpleSetCreateLatinHyperCubePara para) {
+        List<ExperimentDesignFactorFullDto> factorList = getDesignFactor(para.getDesignId());
+        //全面设计生成样本
+        List<Map<String, Double>> valueList = SimpleSetGenerator.randomGenerate(factorList, para.getDataSize());
+        HashMap<String, Object> methodParams = new HashMap<>();
+        methodParams.put("dataSize", para.getDataSize());
+        ExperimentSimpleSet simpleSet = createSimpleSet(para.getDesignId(), ExperimentDesignMethod.LATIN_HYPER_CUBE,
+                JacksonUtil.toJsonStr(methodParams), valueList, para.getDataSetName(), false);
+        return BeanUtil.copyProperties(simpleSet, ExperimentSimpleSetVo.class);
+    }
+
+    @Override
+    public ExperimentSimpleSetVo createSimpleSetGridDesign(SimpleSetCreateGridPara para) {
+        List<ExperimentDesignFactorFullDto> factorList = getDesignFactor(para.getDesignId());
+        List<Map<String, Double>> valueList = SimpleSetGenerator.grid(factorList, para.getFactorValueCount());
+        HashMap<String, Object> methodParams = new HashMap<>();
+        methodParams.put("factorValueCount", para.getFactorValueCount());
+        ExperimentSimpleSet simpleSet = createSimpleSet(para.getDesignId(), ExperimentDesignMethod.GRID,
+                JacksonUtil.toJsonStr(methodParams), valueList, para.getDataSetName(), false);
+        return BeanUtil.copyProperties(simpleSet, ExperimentSimpleSetVo.class);
+    }
 
     private ExperimentSimpleSet createSimpleSet(Long designId, ExperimentDesignMethod method, String methodPara,
                                                 List<?> valueList, String dataSetName, boolean preview) {

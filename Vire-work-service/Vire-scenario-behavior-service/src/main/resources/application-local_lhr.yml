@@ -1,0 +1,26 @@
+#spring配置
+spring:
+  datasource:
+    driver-class-name: dm.jdbc.driver.DmDriver
+    url: jdbc:dm://localhost:5236/EWX_CLOUD_SCENARIO_BEHAVIOR_LHR?characterEncoding=UTF-8&useUnicode=true&useSSL=false&serverTimezone=GMT
+    username: EWX_CLOUD_SCENARIO_BEHAVIOR_LHR
+    password: product_123456
+  cloud:
+    nacos:
+      discovery:
+        server-addr: localhost:38848
+        group: local_lhr
+        namespace: ewx
+#minio配置
+minio:
+  endpoint: http://192.168.20.81:39000
+  accesskey: ewxminioadmin
+  secretkey: ewxminioadmin
+  bucket-name-scenario: vire-scenario    #想定的桶
+  bucket-name-model: vire-model    #模型的桶
+
+#模型解析工具地址
+model:
+#  import-tools-path: D:\workspace_lhr\soft\dasim_cloud_2025R1-lc-run\services\server\engine\jdk1.8.0_281\bin
+  import-tools-path: D:\workspace_lhr\soft\dasim_cloud_2025R1-lc-run\services\server\engine\EWX\bin
+  download-path: D:\modelDownload\EwxModule

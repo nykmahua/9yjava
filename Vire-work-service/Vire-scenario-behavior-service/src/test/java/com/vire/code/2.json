@@ -1,0 +1,289 @@
+{
+  "processorName": "流程图测试",
+  "nodes": [
+    {
+      "nodeId": "d1c865f4-5db7-42eb-9ce3-a6db8315b2de",
+      "nodeIndex": 1,
+      "parentId": "root"
+    },
+    {
+      "nodeId": "2e20d3ec-4dfe-4acb-a2a4-39ee7e81e954",
+      "nodeType": 2,
+      "variables": [],
+      "nodeIndex": 1,
+      "parentId": "d1c865f4-5db7-42eb-9ce3-a6db8315b2de",
+      "children": [
+        "cc1ec05b-4f65-47d8-8eb8-c1e07539bdca",
+        "9cd78c25-ac82-4cb3-8af1-f410b1192189"
+      ],
+      "name": "组合",
+      "pname": "开始"
+    },
+    {
+      "nodeId": "6fd05973-79f9-4a4b-ae19-14384020678a",
+      "nodeType": 1,
+      "variables": [],
+      "nodeIndex": 4,
+      "parentId": "2e20d3ec-4dfe-4acb-a2a4-39ee7e81e954",
+      "children": [
+        "766b9d50-e930-4933-be3b-07353c3f923c"
+      ],
+      "name": "选择节点",
+      "pname": "组合"
+    },
+    {
+      "nodeId": "84f5f99e-9e49-49bd-9b60-2da63b4343b7",
+      "nodeType": 2,
+      "variables": [],
+      "nodeIndex": 1,
+      "parentId": "6fd05973-79f9-4a4b-ae19-14384020678a",
+      "children": [
+        "766b9d50-e930-4933-be3b-07353c3f923c",
+        "766b9d50-e930-4933-be3b-07353c3f923c",
+        "ae4fc8ac-ab61-4a3d-aa18-00e118b94722",
+        "de4e4e87-c73b-4c89-b834-c479510818f8"
+      ],
+      "name": "组合",
+      "pname": "选择节点"
+    },
+    {
+      "nodeId": "677100c0-9cee-4bdc-8f8c-8de4d118ae71",
+      "nodeType": 2,
+      "variables": [],
+      "nodeIndex": 2,
+      "parentId": "6fd05973-79f9-4a4b-ae19-14384020678a",
+      "children": [
+        "d2f62632-d271-492c-855c-60a77dd99c45",
+        "3b3d7795-9f03-46a6-8063-ab4e8db5a1d2"
+      ],
+      "name": "组合",
+      "pname": "选择节点"
+    },
+    {
+      "nodeId": "0d4f6198_722c_57bc_7640_21d0cfd9a298",
+      "nodeType": 4,
+      "variables": [],
+      "nodeIndex": 1,
+      "parentId": "677100c0-9cee-4bdc-8f8c-8de4d118ae71",
+      "children": [
+        "766b9d50-e930-4933-be3b-07353c3f923c"
+      ],
+      "name": "逆变节点",
+      "pname": "组合"
+    },
+    {
+      "nodeId": "cc1ec05b-4f65-47d8-8eb8-c1e07539bdca",
+      "nodeType": 8,
+      "variables": [
+        {
+          "declaration": "stateName",
+          "value": "",
+          "type": "string",
+          "unit": "",
+          "label": "状态名称",
+          "min": "",
+          "max": ""
+        }
+      ],
+      "nodeIndex": 2,
+      "parentId": "2e20d3ec-4dfe-4acb-a2a4-39ee7e81e954",
+      "nodeName": "IsSpecifyState",
+      "nodeChineseName": "判断当前状态",
+      "fileName": "condition_IsSpecifyState.txt",
+      "name": "判断当前状态",
+      "pname": "组合"
+    },
+    {
+      "nodeId": "9cd78c25-ac82-4cb3-8af1-f410b1192189",
+      "nodeType": 9,
+      "variables": [
+        {
+          "declaration": "stateName",
+          "value": "",
+          "type": "string",
+          "unit": "",
+          "label": "状态名称",
+          "min": "",
+          "max": ""
+        }
+      ],
+      "nodeIndex": 3,
+      "parentId": "2e20d3ec-4dfe-4acb-a2a4-39ee7e81e954",
+      "nodeName": "NextState",
+      "nodeChineseName": "切换至下一状态",
+      "fileName": "behavior_NextState.txt",
+      "name": "切换至下一状...",
+      "pname": "组合"
+    },
+    {
+      "nodeId": "766b9d50-e930-4933-be3b-07353c3f923c",
+      "nodeType": 8,
+      "variables": [
+        {
+          "declaration": "timeBegin",
+          "value": "0.0",
+          "type": "double",
+          "unit": "s",
+          "label": "开始时刻",
+          "min": "0",
+          "max": ""
+        },
+        {
+          "declaration": "timeEnd",
+          "value": "0.0",
+          "type": "double",
+          "unit": "s",
+          "label": "结束时刻",
+          "min": "0",
+          "max": ""
+        }
+      ],
+      "nodeIndex": 2,
+      "parentId": "84f5f99e-9e49-49bd-9b60-2da63b4343b7",
+      "nodeName": "InAbsoluteTimePeriod",
+      "nodeChineseName": "位于时间段内（仿真绝对时间）",
+      "fileName": "condition_IsInAbsoluteTimePeriod.txt",
+      "name": "位于时间段内...",
+      "pname": "组合"
+    },
+    {
+      "nodeId": "766b9d50-e930-4933-be3b-07353c3f923c",
+      "nodeType": 8,
+      "variables": [
+        {
+          "declaration": "timeBegin",
+          "value": "0.0",
+          "type": "double",
+          "unit": "s",
+          "label": "开始时刻",
+          "min": "0",
+          "max": ""
+        },
+        {
+          "declaration": "timeEnd",
+          "value": "0.0",
+          "type": "double",
+          "unit": "s",
+          "label": "结束时刻",
+          "min": "0",
+          "max": ""
+        }
+      ],
+      "nodeIndex": 3,
+      "parentId": "84f5f99e-9e49-49bd-9b60-2da63b4343b7",
+      "nodeName": "InAbsoluteTimePeriod",
+      "nodeChineseName": "位于时间段内（仿真绝对时间）",
+      "fileName": "condition_IsInAbsoluteTimePeriod.txt",
+      "name": "位于时间段内...",
+      "pname": "组合"
+    },
+    {
+      "nodeId": "ae4fc8ac-ab61-4a3d-aa18-00e118b94722",
+      "nodeType": 9,
+      "variables": [
+        {
+          "declaration": "recordTimeVarName",
+          "value": "DefaultName_RecordTime",
+          "type": "string",
+          "unit": "",
+          "label": "时刻名称",
+          "min": "",
+          "max": ""
+        }
+      ],
+      "nodeIndex": 4,
+      "parentId": "84f5f99e-9e49-49bd-9b60-2da63b4343b7",
+      "nodeName": "RecordCurTime",
+      "nodeChineseName": "开始计时",
+      "fileName": "behavior_RecordCurTime.txt",
+      "name": "开始计时",
+      "pname": "组合"
+    },
+    {
+      "nodeId": "de4e4e87-c73b-4c89-b834-c479510818f8",
+      "nodeType": 9,
+      "variables": [
+        {
+          "declaration": "targetName",
+          "value": "",
+          "type": "string",
+          "unit": "",
+          "label": "目标名称",
+          "min": "",
+          "max": ""
+        },
+        {
+          "declaration": "weaponName",
+          "value": "",
+          "type": "string",
+          "unit": "",
+          "label": "使用武器的名称",
+          "min": "",
+          "max": ""
+        }
+      ],
+      "nodeIndex": 5,
+      "parentId": "84f5f99e-9e49-49bd-9b60-2da63b4343b7",
+      "nodeName": "SrikeSpecifyTarget",
+      "nodeChineseName": "打击指定目标",
+      "fileName": "behavior_SrikeSpecifyTarget.txt",
+      "name": "打击指定目标",
+      "pname": "组合"
+    },
+    {
+      "nodeId": "d2f62632-d271-492c-855c-60a77dd99c45",
+      "nodeType": 8,
+      "variables": [],
+      "nodeIndex": 2,
+      "parentId": "677100c0-9cee-4bdc-8f8c-8de4d118ae71",
+      "nodeName": "IsCurTargetAlive",
+      "nodeChineseName": "当前目标存活",
+      "fileName": "condition_IsCurTargetAlive.txt",
+      "name": "当前目标存活",
+      "pname": "组合"
+    },
+    {
+      "nodeId": "3b3d7795-9f03-46a6-8063-ab4e8db5a1d2",
+      "nodeType": 9,
+      "variables": [],
+      "nodeIndex": 3,
+      "parentId": "677100c0-9cee-4bdc-8f8c-8de4d118ae71",
+      "nodeName": "TurnOffBehaviorTree",
+      "nodeChineseName": "关闭行为树",
+      "fileName": "behavior_TurnOffBehaviorTree.txt",
+      "name": "关闭行为树",
+      "pname": "组合"
+    },
+    {
+      "nodeId": "93f89738_e9e8_e401_3082_39544fa72291",
+      "nodeType": 8,
+      "variables": [
+        {
+          "declaration": "timeBegin",
+          "value": "0.0",
+          "type": "double",
+          "unit": "s",
+          "label": "开始时刻",
+          "min": "0",
+          "max": ""
+        },
+        {
+          "declaration": "timeEnd",
+          "value": "0.0",
+          "type": "double",
+          "unit": "s",
+          "label": "结束时刻",
+          "min": "0",
+          "max": ""
+        }
+      ],
+      "nodeIndex": 2,
+      "parentId": "0d4f6198_722c_57bc_7640_21d0cfd9a298",
+      "nodeName": "InAbsoluteTimePeriod",
+      "nodeChineseName": "位于时间段内（仿真绝对时间）",
+      "fileName": "condition_IsInAbsoluteTimePeriod.txt",
+      "name": "位于时间段内...",
+      "pname": "逆变节点"
+    }
+  ]
+}

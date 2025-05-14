@@ -9,6 +9,8 @@ import com.vire.code.scenario.scenario.enums.experiment.FactorType;
 import com.vire.code.scenario.scenario.enums.experiment.ResponseSurfaceDesignType;
 import lombok.extern.slf4j.Slf4j;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.*;
 
 /**
@@ -207,6 +209,89 @@ public class SimpleSetGenerator {
         }
 
         return result;
+    }
+
+    /**
+     * 拉丁超方设计LHS
+     * 1、将每个变量的取值范围分为均匀的m个区间
+     * 2、将每个变量的区间顺序进行随机打散
+     * 3、按打散后的顺序从每个变量的每个区间中随机抽取一个值
+     *
+     * @param data  实验的因子数据
+     * @param count 生成的样本集包含的样本个数
+     */
+    public static List<Map<String, Double>> latinHyperCube(List<ExperimentDesignFactorFullDto> data, int count) {
+        if (data == null || data.size() == 0) {
+            throw new ServiceException("因子不能为空");
+        }
+        if (count <= 0) {
+            throw new ServiceException("样本数量不能小于1");
+        }
+        List<Map<String, Double>> result = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            result.add(new HashMap<>());
+        }
+        for (ExperimentDesignFactorFullDto factor : data) {
+            double max = MapUtil.getDouble(factor.getMethodParams(), "max");
+            double min = MapUtil.getDouble(factor.getMethodParams(), "min");
+
+            double percent = BigDecimal.valueOf(max - min).divide(BigDecimal.valueOf(count), 2, RoundingMode.HALF_UP).doubleValue();
+
+            // 给当前因子取值范围生成多个区域
+            int[] randomIndices = RandomUtil.randomInts(count);
+            for (int k = 0; k < count; k++) {
+                int randomIndex = randomIndices[k];
+                if (randomIndex == count - 1) {
+                    result.get(k).put(factor.getName(), RandomUtil.randomDouble(max - percent, max));
+                } else {
+                    result.get(k).put(factor.getName(), RandomUtil.randomDouble(min + randomIndex * percent, min + (randomIndex + 1) * percent));
+                }
+            }
+        }
+        return result;
+    }
+
+    /**
+     * 网格设计
+     * 1、将每个变量的取值范围分为均匀的m个区间
+     * 2、组成多个格子进行踩点
+     *
+     * @param data  实验的因子数据
+     * @param count 每个因子拆分的取值范围
+     */
+    public static List<Map<String, Double>> grid(List<ExperimentDesignFactorFullDto> data, int count) {
+        if (data == null || data.size() == 0) {
+            throw new ServiceException("因子不能为空");
+        }
+        if (count <= 0) {
+            throw new ServiceException("样本数量不能小于1");
+        }
+        List<Map<String, Double>> result = new ArrayList<>();
+        generateFullDataRandom(data, 0, new HashMap<>(), result, count);
+        return result;
+    }
+
+    private static void generateFullDataRandom(List<ExperimentDesignFactorFullDto> data, int index, Map<Integer, Integer> indices, List<Map<String, Double>> result, int count) {
+        for (int k = 0; k < count; k++) {
+            indices.put(index, k);
+            if (index + 1 >= data.size()) {
+                Map<String, Double> map = new LinkedHashMap<>();
+                indices.forEach((key, mIndex) -> {
+                    ExperimentDesignFactorFullDto factor = data.get(key);
+                    double max = MapUtil.getDouble(factor.getMethodParams(), "max");
+                    double min = MapUtil.getDouble(factor.getMethodParams(), "min");
+                    double percent = BigDecimal.valueOf(max - min).divide(BigDecimal.valueOf(count), 2, RoundingMode.HALF_UP).doubleValue();
+                    if (mIndex == count - 1) {
+                        map.put(factor.getName(), RandomUtil.randomDouble(max - percent, max));
+                    } else {
+                        map.put(factor.getName(), RandomUtil.randomDouble(min + mIndex * percent, min + (mIndex + 1) * percent));
+                    }
+                });
+                result.add(map);
+            } else {
+                generateFullDataRandom(data, index + 1, indices, result, count);
+            }
+        }
     }
 
     public static void main(String[] args) {

@@ -21,7 +21,7 @@ logging:
 spring:
   datasource:
     driver-class-name: dm.jdbc.driver.DmDriver
-    url: jdbc:dm://192.168.1.102:5236/EWX_CLOUD_TASK_LHR?characterEncoding=UTF-8&useUnicode=true&useSSL=false&serverTimezone=GMT
+    url: jdbc:dm://192.168.20.81:5236/EWX_CLOUD_TASK_LHR?characterEncoding=UTF-8&useUnicode=true&useSSL=false&serverTimezone=GMT
     username: EWX_CLOUD_TASK_LHR
     password: product_123456
     hikari:
@@ -33,15 +33,12 @@ spring:
     # 配置网络优先级, 本地windows存在多个网卡, 可能获取不到正确可访问的IP
     inetutils:
       preferred-networks:
-        - 192.168.1
+        - 192.168.20
     nacos:
       discovery:
-        server-addr: 192.168.1.102:8848
+        server-addr: 192.168.20.81:38848
         namespace: ewx
         group: local_lhr
 
-#auto-migration:
-#  db:
-#    enable: false
 
 

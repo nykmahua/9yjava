@@ -1,0 +1,44 @@
+server:
+  port: 18091
+#spring配置
+spring:
+  profiles:
+    active: local
+  main:
+    allow-bean-definition-overriding: true
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+  servlet:
+    multipart:
+      max-file-size: 200MB
+      max-request-size: 200MB
+  task:
+    scheduling:
+      pool:
+        size: 8
+      thread-name-prefix: scenario-behavior-scheduler-
+
+#mybatis配置
+mybatis-plus:
+  mapper-locations: classpath:/mapper/**/*Mapper.xml
+  type-aliases-package: com.vire.**.mapper
+#  configuration:
+#    # 开启控制台sql日志打印
+#    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+#log日志配置
+logging:
+  level:
+    root: INFO
+  file:
+    max-size: 10MB
+    name: logs/scenario-behavior.log
+
+auto-migration:
+  db:
+    enable: true
+    url: ${spring.datasource.url}
+    user: ${spring.datasource.username}
+    password: ${spring.datasource.password}
+    dbaUser: ${AUTO_MIGRATION_DBAUSER:SYSDBA}
+    dbaPassword: ${AUTO_MIGRATION_DBAPASSWORD:SYSDBA}

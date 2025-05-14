@@ -1,0 +1,83 @@
+# 测试环境
+#端口
+server:
+  port: 18091
+#cas单点登陆123
+cas:
+  flag: false
+  # cas服务端地址
+  server-url-prefix: http://192.168.1.52:9527/sign/authz/cas
+  # cas服务端登陆地址
+  server-login-url: http://192.168.1.52/sign/authz/cas/login
+  #排除的url
+  excludeUrl: /authorization,/control
+
+#spring配置
+spring:
+  application:
+    name: scenario-behavior-service
+  servlet:
+    multipart:
+      max-file-size: 200MB
+      max-request-size: 200MB
+  task:
+    scheduling:
+      pool:
+        # 线程池core-size
+        size: 8
+      thread-name-prefix: scenario-scheduler-
+  datasource:
+    driver-class-name: dm.jdbc.driver.DmDriver
+    url: jdbc:dm://localhost:5236/EWX_CLOUD_SCENARIO_BEHAVIOR?characterEncoding=UTF-8&useUnicode=true&useSSL=false&serverTimezone=GMT
+    username: EWX_CLOUD_SCENARIO_BEHAVIOR
+    password: product_123456
+
+#minio配置
+minio:
+  #endpoint: http://192.168.1.21:9000
+  #access-key: minio
+  #secret-Key: Cetc@2024
+  endpoint: http://192.168.20.6:39000
+  accesskey: ewxminioadmin
+  secretkey: ewxminioadmin
+  bucket-name-scenario: vire-scenario    #想定的桶
+  bucket-name-model: vire-model    #模型的桶
+
+#基础数据地址
+basic:
+  address: 192.168.1.59:9612
+
+#筹划地址
+ch:
+  address: http://192.168.1.54:8080/jeecg-boot/sys/user/listAll
+
+#仿真通信地址
+grpc:
+  address: 192.168.20.106
+  port: 50052
+
+cjsj:
+  train-time-address: 192.168.1.21:8080/jeecg-boot/train/demotrainTrainTime/queryByDemotrainTrainId # 演训活动时间查询接口
+  train-plan-address: 192.168.1.21:8080/jeecg-boot/train/demotrainTrain/queryTrainPlanIdById # 根据演训活动id获取计划id的接口
+  seat-person-address: 192.168.1.21:8080/jeecg-boot/seatperson/xlgkSeatPerson/list # 获取席位人员的接口
+
+#模型解析工具地址
+model:
+  import-tools-path: E:\new\jdk1.8.0_281\bin
+#  import-tools-path: C:\Program Files\Java\jdk1.8.0_151\bin
+  download-path: C:\modelDownload\EwxModule
+
+#星图推送地址
+xt:
+  address: http://192.168.1.65:10062/report/task
+  gzk: http://192.168.1.65:10063/resource/mapping/rule/list/by/%d
+  xdk: http://192.168.1.65:10062/resource/list/all
+
+auto-migration:
+  db:
+    enable: true
+    url: ${spring.datasource.url}
+    user: ${spring.datasource.username}
+    password: ${spring.datasource.password}
+    dbaUser: ${AUTO_MIGRATION_DBAUSER:SYSDBA}
+    dbaPassword: ${AUTO_MIGRATION_DBAPASSWORD:SYSDBA}

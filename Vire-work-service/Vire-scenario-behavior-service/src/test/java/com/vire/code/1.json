@@ -1,0 +1,1378 @@
+{
+  "belongList": [
+    {
+      "goal": "蓝军参谋本部奉命组成联合作战司令部，组织实施TW地区岛屿防卫作战，采取“外岛为屏卫、本岛为核心、分区而有重点”的防卫部署，凭借TW海峡天堑和本岛防御体系，在M军的支援下，实施疏散隐蔽、防空反导、制压作战、反封锁作战和联合反登陆作战等军事行动，阻止红军的一系列作战行动，挫败红军作战企图，实现“以武护独”的目的。\n",
+      "id": "0a0f84555fec2544f59a2f6f0a43de27",
+      "organizationList": [],
+      "remark": "",
+      "scenarioId": "542b4e3cc1f1860625782b95239b66b7",
+      "shortName": "",
+      "side": "蓝方",
+      "sideName": "台湾"
+    },
+    {
+      "goal": "红军统帅部根据党中央的战略意图，决定以东部战略方向联合指挥机构为基础迅速组建FTD联合作战指挥部（以下简称“联指”），采取“集中精锐，慑战并举，瘫封控夺，整体制胜”的作战指导，发起FTD联合作战。综合运用联合火力打击、联合封锁、夺占外岛和联合防空作战等方式与手段，毁瘫蓝军作战体系，大幅削弱其战争潜力，并根据作战进程，乘势实施登岛作战，坚决粉碎TD势力的分裂图谋，实现祖国统一。为了确保FTD联合作战的顺利进行，严密监视M军动向，慑止和打击其军事介入行动。西部战略方向调整防御部署，实施力量前置，采取有效措施瞰制Y军，稳定边境态势，同时做好社会维稳工作；北部战略方向做好随时执行连锁反应背景下ZC边境地区各类应急军事行动的准备，确保主要战略方向作战的顺利实施。",
+      "id": "52c3ab48f126c9f3561ec0aa170579e6",
+      "organizationList": [],
+      "remark": "",
+      "scenarioId": "542b4e3cc1f1860625782b95239b66b7",
+      "shortName": "CH",
+      "side": "红方",
+      "sideName": "中国"
+    }
+  ],
+  "enemyNotice": [],
+  "map": [
+    {
+      "name": "长沙地图",
+      "range": "长沙市",
+      "scale": "1:1000",
+      "type": "作战地图",
+      "year": "1979"
+    }
+  ],
+  "scenarioName": "第1集群杨梅地区登陆战役想定",
+  "stageList": [
+    {
+      "changeCondition": "接收预先号令",
+      "endTimeT0": "T+.1.2.0.0",
+      "id": "18ebd63c6a20c4b14a122c09ee8589f4",
+      "organizationList": [
+        {
+          "id": "f3d4878055d88c3ff6ed7e6eef1e55e5",
+          "longitude": 121.36897213106792,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第1后备打击旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "6bb738dec7b025a2698bcbfdbdfdb922",
+          "longitude": 117.4086973743091,
+          "organizaLevel": 4,
+          "organizaName": "红方",
+          "organizaPinyin": "右翼登陆突击群",
+          "organizaType": "01"
+        },
+        {
+          "id": "d1b3e6631a6696214651e5151b5b5289",
+          "longitude": 121.21150912990822,
+          "organizaLevel": 6,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第1电战中队",
+          "organizaType": "01",
+          "parentId": "80957b91e9deea183064eeeb39557ee7"
+        },
+        {
+          "id": "d62f7bb2349abff3c19620bf0b028eb9",
+          "longitude": 121.05899401487073,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "新竹城乡守备旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "6540c18e9b6efb169e156ec655b83c36",
+          "longitude": 121.10181518701856,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第4后备打击旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "b095e50f248c7fad06c3e1293c1a58aa",
+          "longitude": 121.283338789389,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第3守备旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "74acfdea3c4ef2811b0b352dabe8e871",
+          "longitude": 121.3280093352489,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第2后备打击旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "3a081ef5d18e86c1c33e2bc24605dfff",
+          "longitude": 121.14061282479851,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第871特战旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "89be941b90aaf1c395eaccc38389c067",
+          "longitude": 116.77643912066243,
+          "organizaLevel": 3,
+          "organizaName": "红方",
+          "organizaPinyin": "前进指挥所",
+          "organizaType": "01"
+        },
+        {
+          "id": "c7646cba11a9d6e80400d417addfa943",
+          "longitude": 116.65246075546756,
+          "organizaLevel": 3,
+          "organizaName": "红方",
+          "organizaPinyin": "预备指挥所",
+          "organizaType": "01"
+        },
+        {
+          "id": "075bb2013323df519a70e7dc703b926c",
+          "longitude": 116.89603108624358,
+          "organizaLevel": 5,
+          "organizaName": "红方",
+          "organizaPinyin": "指挥控制营",
+          "organizaType": "01",
+          "parentId": "a9c594d9a6af84a4a19f2e406c9a529e"
+        },
+        {
+          "id": "14c0ee355af5743b2bbaa1c0271e715c",
+          "longitude": 116.8889881492085,
+          "organizaLevel": 4,
+          "organizaName": "红方",
+          "organizaPinyin": "左翼登陆突击群",
+          "organizaType": "01"
+        },
+        {
+          "id": "8480159fe085eeeb9addd1b81cddb4d1",
+          "longitude": 116.96106317721419,
+          "organizaLevel": 4,
+          "organizaName": "红方",
+          "organizaPinyin": "空中火力突击群",
+          "organizaType": "01"
+        },
+        {
+          "id": "3d833e620cb753acafb9042efa5c88e7",
+          "longitude": 121.24893870231847,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "桃园城乡守备旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "80c75fa104c6ac5958d9e52e601ac62f",
+          "longitude": 121.36114973407544,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第601航空旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "662250c9ecfc209f64ced22e4c6b42b4",
+          "longitude": 121.20800176464682,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第3后备打击旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "a9c594d9a6af84a4a19f2e406c9a529e",
+          "longitude": 116.6716745596902,
+          "organizaLevel": 4,
+          "organizaName": "红方",
+          "organizaPinyin": "信息保障群",
+          "organizaType": "01"
+        },
+        {
+          "id": "df3fcd76374106044367e3ad2fa70119",
+          "longitude": 117.25637047169027,
+          "organizaLevel": 5,
+          "organizaName": "红方",
+          "organizaPinyin": "工程兵预备队",
+          "organizaType": "01"
+        },
+        {
+          "id": "f2d83e964529d7568a1823e671d8f49d",
+          "longitude": 116.73381984273091,
+          "organizaLevel": 5,
+          "organizaName": "红方",
+          "organizaPinyin": "反坦克预备队",
+          "organizaType": "01"
+        },
+        {
+          "id": "f1903b5a394f7741e8c1cb443065ddf2",
+          "longitude": 121.01266754519878,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第542装甲旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "3c2f003630021bc1fcbebbbfb250b78e",
+          "longitude": 117.11723777633566,
+          "organizaLevel": 4,
+          "organizaName": "红方",
+          "organizaPinyin": "特种作战群",
+          "organizaType": "01"
+        },
+        {
+          "id": "0a4f01a73aaf2138d91c45e791f35f4d",
+          "longitude": 121.04963486553545,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "资通电军",
+          "organizaType": "01"
+        },
+        {
+          "id": "181fd897306f10a2767a90a9ef668b90",
+          "longitude": 116.6883379311618,
+          "organizaLevel": 4,
+          "organizaName": "红方",
+          "organizaPinyin": "防空群",
+          "organizaType": "01"
+        },
+        {
+          "id": "7f632781852cbee80bcb0d7c478a0f4c",
+          "longitude": 116.63497545715146,
+          "organizaLevel": 3,
+          "organizaName": "红方",
+          "organizaPinyin": "基本指挥所",
+          "organizaType": "01"
+        },
+        {
+          "id": "b6a1f9fd610b6cb2c89e583c8546559b",
+          "longitude": 116.5863070931543,
+          "organizaLevel": 4,
+          "organizaName": "红方",
+          "organizaPinyin": "先遣突击群",
+          "organizaType": "01"
+        },
+        {
+          "id": "ff8aa6cb038e3cbb87826c9871a6e15c",
+          "longitude": 116.6215166427135,
+          "organizaLevel": 4,
+          "organizaName": "红方",
+          "organizaPinyin": "左翼纵深突击群",
+          "organizaType": "01"
+        },
+        {
+          "id": "947e7c97a75eafddeda07f36599484d6",
+          "longitude": 121.30257180065061,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第903海岸守备旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "9d720d3965050c18e03d720fe520e282",
+          "longitude": 121.1718013329705,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第5后备打击旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "a14e2d403b2b91ce31a53bd11e568dad",
+          "longitude": 116.52035906262876,
+          "organizaLevel": 4,
+          "organizaName": "红方",
+          "organizaPinyin": "右翼纵深突击群",
+          "organizaType": "01"
+        },
+        {
+          "id": "f593b75462180c61f44becf7f8bce58a",
+          "longitude": 121.25292621304045,
+          "organizaLevel": 3,
+          "organizaName": "蓝方",
+          "organizaPinyin": "蓝地指挥部",
+          "organizaType": "01"
+        },
+        {
+          "id": "ffef04d7b1d9c202a0258ce19c36d3ad",
+          "longitude": 121.28183422980771,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第901海岸守备旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "ba7068157f76f89d2226c3ae40c5cd72",
+          "longitude": 121.49561421788223,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第269机步旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "4a86448148146de698ac80cb9171ff6d",
+          "longitude": 117.0567479214418,
+          "organizaLevel": 5,
+          "organizaName": "红方",
+          "organizaPinyin": "障碍设置队",
+          "organizaType": "01"
+        },
+        {
+          "id": "6ba3b94396f821a73f4003e46118b53c",
+          "longitude": 116.67989497057796,
+          "organizaLevel": 5,
+          "organizaName": "红方",
+          "organizaPinyin": "运动保障队",
+          "organizaType": "01"
+        },
+        {
+          "id": "646524dc921be69a4986760648bb5ce4",
+          "longitude": 117.1530656213619,
+          "organizaLevel": 5,
+          "organizaName": "红方",
+          "organizaPinyin": "防化预备队",
+          "organizaType": "01"
+        },
+        {
+          "id": "2b47adc4eb9c267b6c616d02d7a76a49",
+          "longitude": 116.5071044110946,
+          "organizaLevel": 2,
+          "organizaName": "红方",
+          "organizaPinyin": "战区联指中心",
+          "organizaType": "01"
+        },
+        {
+          "id": "f3ac14f1f8e245be23228d32326aaad6",
+          "longitude": 117.35437473310245,
+          "organizaLevel": 4,
+          "organizaName": "红方",
+          "organizaPinyin": "中央登陆突击群",
+          "organizaType": "01"
+        },
+        {
+          "id": "f5003eddd83f8810865a1907956c1b32",
+          "longitude": 121.14256451151071,
+          "organizaLevel": 3,
+          "organizaName": "蓝方",
+          "organizaPinyin": "关渡指挥部",
+          "organizaType": "01"
+        },
+        {
+          "id": "ccfaf32eb37edb2d6c7b849be7a5bcc1",
+          "longitude": 121.26636504008547,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "淡水城乡守备旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "2480ae97b4dada448a6399b6aefbc99a",
+          "longitude": 116.78702597647909,
+          "organizaLevel": 4,
+          "organizaName": "红方",
+          "organizaPinyin": "火力突击群",
+          "organizaType": "01"
+        },
+        {
+          "id": "12caa9b8f61408907a28db5a59cc03ad",
+          "longitude": 116.8913699392045,
+          "organizaLevel": 5,
+          "organizaName": "红方",
+          "organizaPinyin": "战役预备队",
+          "organizaType": "01"
+        },
+        {
+          "id": "7cec5003118d33bd284aec0b151d30be",
+          "longitude": 121.43305067777185,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第21炮指部",
+          "organizaType": "01"
+        },
+        {
+          "id": "064f684fd1efe3a0aa6e75232f4d1582",
+          "longitude": 116.63864290476229,
+          "organizaLevel": 3,
+          "organizaName": "红方",
+          "organizaPinyin": "后方指挥所",
+          "organizaType": "01"
+        }
+      ],
+      "scenarioId": "542b4e3cc1f1860625782b95239b66b7",
+      "stageEndTime": "2027/03/01 02:00:00",
+      "stageName": "集结装载",
+      "stageStartTime": "2027/02/28 00:00:00",
+      "stageTarget": "5月20日之前完成力量调集和战役展开，结合临战准备，采取军事演习、新武器试验等行动，并与政治外交和经济斗争紧密配合，营造对T作战态势，显示以武力解决TW问题的坚定决心和能力，遏制危机，控制局势。",
+      "startTimeT0": "T+.0.0.0.0",
+      "taskList": [
+        {
+          "endCondition": "保障装备正常",
+          "endTime": "2027/02/28 08:00:00",
+          "id": "12168a79997ad3fd35adcbbd9d0b4a87",
+          "platformId": "1727146130645-9e7a3a3b7ad7f3812833bb954ccec53e",
+          "platformName": "修理1营",
+          "stageId": "18ebd63c6a20c4b14a122c09ee8589f4",
+          "startTime": "2027/02/28 06:00:00",
+          "taskDesc": "保障装备正常",
+          "taskName": "保障装备正常"
+        },
+        {
+          "endTime": "2027/02/28 00:01:00",
+          "id": "463b397955632668636ea5e550e0246e",
+          "platformId": "81d6eb782b6e2868631d50fb4cb68270",
+          "stageId": "18ebd63c6a20c4b14a122c09ee8589f4",
+          "startTime": "2027/02/28 00:00:30",
+          "taskDesc": "打击仙游节点",
+          "taskName": "打击仙游节点"
+        },
+        {
+          "endTime": "2027/03/01 00:00:00",
+          "id": "54763005ff9503e94a10f4d6c8b611c2",
+          "platformId": "81d6eb782b6e2868631d50fb4cb68270",
+          "stageId": "18ebd63c6a20c4b14a122c09ee8589f4",
+          "startTime": "2027/02/28 00:00:00",
+          "taskName": "下达干扰"
+        }
+      ]
+    },
+    {
+      "changeCondition": "接到火力打击命令",
+      "endTimeT0": "T+.2.4.0.0",
+      "id": "4f6ee8eea7cf76fe0e73ca3124223e4e",
+      "organizationList": [
+        {
+          "id": "f1903b5a394f7741e8c1cb443065ddf2",
+          "longitude": 121.01266754519878,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第542装甲旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "89be941b90aaf1c395eaccc38389c067",
+          "longitude": 116.77643912066243,
+          "organizaLevel": 3,
+          "organizaName": "红方",
+          "organizaPinyin": "前进指挥所",
+          "organizaType": "01"
+        },
+        {
+          "id": "80c75fa104c6ac5958d9e52e601ac62f",
+          "longitude": 121.36114973407544,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第601航空旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "12caa9b8f61408907a28db5a59cc03ad",
+          "longitude": 116.8913699392045,
+          "organizaLevel": 5,
+          "organizaName": "红方",
+          "organizaPinyin": "战役预备队",
+          "organizaType": "01"
+        },
+        {
+          "id": "ccfaf32eb37edb2d6c7b849be7a5bcc1",
+          "longitude": 121.26636504008547,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "淡水城乡守备旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "2480ae97b4dada448a6399b6aefbc99a",
+          "longitude": 116.78702597647909,
+          "organizaLevel": 4,
+          "organizaName": "红方",
+          "organizaPinyin": "火力突击群",
+          "organizaType": "01"
+        },
+        {
+          "id": "14c0ee355af5743b2bbaa1c0271e715c",
+          "longitude": 116.8889881492085,
+          "organizaLevel": 4,
+          "organizaName": "红方",
+          "organizaPinyin": "左翼登陆突击群",
+          "organizaType": "01"
+        },
+        {
+          "id": "b095e50f248c7fad06c3e1293c1a58aa",
+          "longitude": 121.283338789389,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第3守备旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "ff8aa6cb038e3cbb87826c9871a6e15c",
+          "longitude": 116.6215166427135,
+          "organizaLevel": 4,
+          "organizaName": "红方",
+          "organizaPinyin": "左翼纵深突击群",
+          "organizaType": "01"
+        },
+        {
+          "id": "f593b75462180c61f44becf7f8bce58a",
+          "longitude": 121.25292621304045,
+          "organizaLevel": 3,
+          "organizaName": "蓝方",
+          "organizaPinyin": "蓝地指挥部",
+          "organizaType": "01"
+        },
+        {
+          "id": "662250c9ecfc209f64ced22e4c6b42b4",
+          "longitude": 121.20800176464682,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第3后备打击旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "064f684fd1efe3a0aa6e75232f4d1582",
+          "longitude": 116.63864290476229,
+          "organizaLevel": 3,
+          "organizaName": "红方",
+          "organizaPinyin": "后方指挥所",
+          "organizaType": "01"
+        },
+        {
+          "id": "f3ac14f1f8e245be23228d32326aaad6",
+          "longitude": 117.35437473310245,
+          "organizaLevel": 4,
+          "organizaName": "红方",
+          "organizaPinyin": "中央登陆突击群",
+          "organizaType": "01"
+        },
+        {
+          "id": "3c2f003630021bc1fcbebbbfb250b78e",
+          "longitude": 117.11723777633566,
+          "organizaLevel": 4,
+          "organizaName": "红方",
+          "organizaPinyin": "特种作战群",
+          "organizaType": "01"
+        },
+        {
+          "id": "ffef04d7b1d9c202a0258ce19c36d3ad",
+          "longitude": 121.28183422980771,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第901海岸守备旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "6bb738dec7b025a2698bcbfdbdfdb922",
+          "longitude": 117.4086973743091,
+          "organizaLevel": 4,
+          "organizaName": "红方",
+          "organizaPinyin": "右翼登陆突击群",
+          "organizaType": "01"
+        },
+        {
+          "id": "f3d4878055d88c3ff6ed7e6eef1e55e5",
+          "longitude": 121.36897213106792,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第1后备打击旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "646524dc921be69a4986760648bb5ce4",
+          "longitude": 117.1530656213619,
+          "organizaLevel": 5,
+          "organizaName": "红方",
+          "organizaPinyin": "防化预备队",
+          "organizaType": "01"
+        },
+        {
+          "id": "df3fcd76374106044367e3ad2fa70119",
+          "longitude": 117.25637047169027,
+          "organizaLevel": 5,
+          "organizaName": "红方",
+          "organizaPinyin": "工程兵预备队",
+          "organizaType": "01"
+        },
+        {
+          "id": "7cec5003118d33bd284aec0b151d30be",
+          "longitude": 121.43305067777185,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第21炮指部",
+          "organizaType": "01"
+        },
+        {
+          "id": "7f632781852cbee80bcb0d7c478a0f4c",
+          "longitude": 116.63497545715146,
+          "organizaLevel": 3,
+          "organizaName": "红方",
+          "organizaPinyin": "基本指挥所",
+          "organizaType": "01"
+        },
+        {
+          "id": "ba7068157f76f89d2226c3ae40c5cd72",
+          "longitude": 121.49561421788223,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第269机步旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "3d833e620cb753acafb9042efa5c88e7",
+          "longitude": 121.24893870231847,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "桃园城乡守备旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "d62f7bb2349abff3c19620bf0b028eb9",
+          "longitude": 121.05899401487073,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "新竹城乡守备旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "74acfdea3c4ef2811b0b352dabe8e871",
+          "longitude": 121.3280093352489,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第2后备打击旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "a14e2d403b2b91ce31a53bd11e568dad",
+          "longitude": 116.52035906262876,
+          "organizaLevel": 4,
+          "organizaName": "红方",
+          "organizaPinyin": "右翼纵深突击群",
+          "organizaType": "01"
+        },
+        {
+          "id": "f2d83e964529d7568a1823e671d8f49d",
+          "longitude": 116.73381984273091,
+          "organizaLevel": 5,
+          "organizaName": "红方",
+          "organizaPinyin": "反坦克预备队",
+          "organizaType": "01"
+        },
+        {
+          "id": "6ba3b94396f821a73f4003e46118b53c",
+          "longitude": 116.67989497057796,
+          "organizaLevel": 5,
+          "organizaName": "红方",
+          "organizaPinyin": "运动保障队",
+          "organizaType": "01"
+        },
+        {
+          "id": "b6a1f9fd610b6cb2c89e583c8546559b",
+          "longitude": 116.5863070931543,
+          "organizaLevel": 4,
+          "organizaName": "红方",
+          "organizaPinyin": "先遣突击群",
+          "organizaType": "01"
+        },
+        {
+          "id": "c7646cba11a9d6e80400d417addfa943",
+          "longitude": 116.65246075546756,
+          "organizaLevel": 3,
+          "organizaName": "红方",
+          "organizaPinyin": "预备指挥所",
+          "organizaType": "01"
+        },
+        {
+          "id": "8480159fe085eeeb9addd1b81cddb4d1",
+          "longitude": 116.96106317721419,
+          "organizaLevel": 4,
+          "organizaName": "红方",
+          "organizaPinyin": "空中火力突击群",
+          "organizaType": "01"
+        },
+        {
+          "id": "9d720d3965050c18e03d720fe520e282",
+          "longitude": 121.1718013329705,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第5后备打击旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "a9c594d9a6af84a4a19f2e406c9a529e",
+          "longitude": 116.6716745596902,
+          "organizaLevel": 4,
+          "organizaName": "红方",
+          "organizaPinyin": "信息保障群",
+          "organizaType": "01"
+        },
+        {
+          "id": "6540c18e9b6efb169e156ec655b83c36",
+          "longitude": 121.10181518701856,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第4后备打击旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "181fd897306f10a2767a90a9ef668b90",
+          "longitude": 116.6883379311618,
+          "organizaLevel": 4,
+          "organizaName": "红方",
+          "organizaPinyin": "防空群",
+          "organizaType": "01"
+        },
+        {
+          "id": "3a081ef5d18e86c1c33e2bc24605dfff",
+          "longitude": 121.14061282479851,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第871特战旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "947e7c97a75eafddeda07f36599484d6",
+          "longitude": 121.30257180065061,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第903海岸守备旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "4a86448148146de698ac80cb9171ff6d",
+          "longitude": 117.0567479214418,
+          "organizaLevel": 5,
+          "organizaName": "红方",
+          "organizaPinyin": "障碍设置队",
+          "organizaType": "01"
+        },
+        {
+          "id": "f5003eddd83f8810865a1907956c1b32",
+          "longitude": 121.14256451151071,
+          "organizaLevel": 3,
+          "organizaName": "蓝方",
+          "organizaPinyin": "关渡指挥部",
+          "organizaType": "01"
+        }
+      ],
+      "scenarioId": "542b4e3cc1f1860625782b95239b66b7",
+      "stageEndTime": "2027/03/02 04:00:00",
+      "stageName": "海上航渡",
+      "stageStartTime": "2027/03/01 02:00:00",
+      "stageTarget": "实施联合火力打击，瘫痪蓝军作战体系。于6月25日起，采取“信火一体，先机夺控，重点毁瘫，持续施压”的战法，实施软硬一体打击，瘫痪蓝军作战体系，大幅削弱蓝方战争潜力，强烈震慑蓝方意志，为后续作战创造条件。于6月30日18时前完成首次打击，大幅削弱其制压、防空、反封锁和信息战能力，基本夺取战场控制权；于7月7日12时前完成持续打击，瘫痪其作战体系，有效控制战场局势；于7月17日15时前完成后续打击，大幅削弱蓝方战争潜力，动摇其经济与社会基础，迫使蓝军就范。",
+      "startTimeT0": "T+.1.2.0.0",
+      "taskList": [
+        {
+          "endCondition": "配合中央突击集群行动",
+          "endTime": "2027/03/01 05:00:00",
+          "id": "c90017f97a751542bbd2d28756879a2a",
+          "platformId": "1727146265617-075bb2013323df519a70e7dc703b926c",
+          "platformName": "指挥控制营",
+          "stageId": "4f6ee8eea7cf76fe0e73ca3124223e4e",
+          "startTime": "2027/03/01 02:00:00",
+          "taskDesc": "配合中央突击集群行动",
+          "taskName": "配合中央突击集群行动"
+        }
+      ]
+    },
+    {
+      "changeCondition": "接到联合封锁作战命令",
+      "endTimeT0": "T+.3.6.0.0",
+      "id": "020020b025e17e73225cbfaf88fa557d",
+      "organizationList": [
+        {
+          "id": "80c75fa104c6ac5958d9e52e601ac62f",
+          "longitude": 121.36114973407544,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第601航空旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "6bb738dec7b025a2698bcbfdbdfdb922",
+          "longitude": 117.4086973743091,
+          "organizaLevel": 4,
+          "organizaName": "红方",
+          "organizaPinyin": "右翼登陆突击群",
+          "organizaType": "01"
+        },
+        {
+          "id": "f3ac14f1f8e245be23228d32326aaad6",
+          "longitude": 117.35437473310245,
+          "organizaLevel": 4,
+          "organizaName": "红方",
+          "organizaPinyin": "中央登陆突击群",
+          "organizaType": "01"
+        },
+        {
+          "id": "f1903b5a394f7741e8c1cb443065ddf2",
+          "longitude": 121.01266754519878,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第542装甲旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "7cec5003118d33bd284aec0b151d30be",
+          "longitude": 121.43305067777185,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第21炮指部",
+          "organizaType": "01"
+        },
+        {
+          "id": "f3d4878055d88c3ff6ed7e6eef1e55e5",
+          "longitude": 121.36897213106792,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第1后备打击旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "3d833e620cb753acafb9042efa5c88e7",
+          "longitude": 121.24893870231847,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "桃园城乡守备旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "14c0ee355af5743b2bbaa1c0271e715c",
+          "longitude": 116.8889881492085,
+          "organizaLevel": 4,
+          "organizaName": "红方",
+          "organizaPinyin": "左翼登陆突击群",
+          "organizaType": "01"
+        },
+        {
+          "id": "f593b75462180c61f44becf7f8bce58a",
+          "longitude": 121.25292621304045,
+          "organizaLevel": 3,
+          "organizaName": "蓝方",
+          "organizaPinyin": "蓝地指挥部",
+          "organizaType": "01"
+        },
+        {
+          "id": "89be941b90aaf1c395eaccc38389c067",
+          "longitude": 116.77643912066243,
+          "organizaLevel": 3,
+          "organizaName": "红方",
+          "organizaPinyin": "前进指挥所",
+          "organizaType": "01"
+        },
+        {
+          "id": "74acfdea3c4ef2811b0b352dabe8e871",
+          "longitude": 121.3280093352489,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第2后备打击旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "662250c9ecfc209f64ced22e4c6b42b4",
+          "longitude": 121.20800176464682,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第3后备打击旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "d62f7bb2349abff3c19620bf0b028eb9",
+          "longitude": 121.05899401487073,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "新竹城乡守备旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "947e7c97a75eafddeda07f36599484d6",
+          "longitude": 121.30257180065061,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第903海岸守备旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "6540c18e9b6efb169e156ec655b83c36",
+          "longitude": 121.10181518701856,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第4后备打击旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "ccfaf32eb37edb2d6c7b849be7a5bcc1",
+          "longitude": 121.26636504008547,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "淡水城乡守备旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "3a081ef5d18e86c1c33e2bc24605dfff",
+          "longitude": 121.14061282479851,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第871特战旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "b095e50f248c7fad06c3e1293c1a58aa",
+          "longitude": 121.283338789389,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第3守备旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "ba7068157f76f89d2226c3ae40c5cd72",
+          "longitude": 121.49561421788223,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第269机步旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "ffef04d7b1d9c202a0258ce19c36d3ad",
+          "longitude": 121.28183422980771,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第901海岸守备旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "f5003eddd83f8810865a1907956c1b32",
+          "longitude": 121.14256451151071,
+          "organizaLevel": 3,
+          "organizaName": "蓝方",
+          "organizaPinyin": "关渡指挥部",
+          "organizaType": "01"
+        },
+        {
+          "id": "9d720d3965050c18e03d720fe520e282",
+          "longitude": 121.1718013329705,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第5后备打击旅",
+          "organizaType": "01"
+        }
+      ],
+      "scenarioId": "542b4e3cc1f1860625782b95239b66b7",
+      "stageEndTime": "2027/03/03 06:00:00",
+      "stageName": "抢滩登陆",
+      "stageStartTime": "2027/03/02 04:00:00",
+      "stageTarget": "实施联合封锁作战，削弱蓝军战争潜力。于7月18日宣布实施封锁，采取“近控远袭，封港断线，持续遮断，打耗结合”的战法，充分利用联合火力打击作战效果，综合运用兵力、火力、障碍等多种封锁手段实施封锁作战。7月24日18时展开海、空封锁兵力，建立环岛、立体、纵深有重点的封锁体系。于11月15日前，通过持续的联合封锁作战和有效的抗御M军干预等一系列行动，切断T岛与外界的海、空联系，大幅削弱蓝方的战争潜力和作战能力，涣散其军心士气。",
+      "startTimeT0": "T+.2.4.0.0",
+      "taskList": [
+        {
+          "endCondition": "",
+          "endTime": "2027/03/03 06:00:00",
+          "id": "b2f8e679068c42d6ccaf20959126780c",
+          "platformId": "0ed01964e254dfc5d2738f0f01f1f837",
+          "platformName": "中央登陆突击群",
+          "stageId": "020020b025e17e73225cbfaf88fa557d",
+          "startTime": "2027/03/02 04:00:00",
+          "taskDesc": "根据上级指示抢占湖口",
+          "taskName": "抢占湖口"
+        },
+        {
+          "endCondition": "",
+          "endTime": "2027/03/03 06:00:00",
+          "id": "e1265b2c84eb6f5a6995543a1d084375",
+          "platformId": "0cbdb828fd8f5aaa9c71dad173eb2e36",
+          "platformName": "右翼登陆突击群",
+          "stageId": "020020b025e17e73225cbfaf88fa557d",
+          "startTime": "2027/03/02 04:00:00",
+          "taskDesc": "抢占湖口",
+          "taskName": "抢占湖口"
+        },
+        {
+          "endCondition": "",
+          "endTime": "2027/03/03 06:00:00",
+          "id": "fcc1d406ba918699e3f655d5f881da17",
+          "platformId": "35f76c2574a633897e8124300440abcb",
+          "platformName": "左翼登陆突击群",
+          "stageId": "020020b025e17e73225cbfaf88fa557d",
+          "startTime": "2027/03/02 04:00:00",
+          "taskDesc": "根据上级指示抢占新屋",
+          "taskName": "抢占新屋"
+        }
+      ]
+    },
+    {
+      "changeCondition": "接到实施登岛作战命令",
+      "endTimeT0": "T+.4.8.0.0",
+      "id": "aebcf9f4d0abbc2db0f57cf159e6f358",
+      "organizationList": [
+        {
+          "id": "4a86448148146de698ac80cb9171ff6d",
+          "longitude": 117.0567479214418,
+          "organizaLevel": 5,
+          "organizaName": "红方",
+          "organizaPinyin": "障碍设置队",
+          "organizaType": "01"
+        },
+        {
+          "id": "f593b75462180c61f44becf7f8bce58a",
+          "longitude": 121.25292621304045,
+          "organizaLevel": 3,
+          "organizaName": "蓝方",
+          "organizaPinyin": "蓝地指挥部",
+          "organizaType": "01"
+        },
+        {
+          "id": "7cec5003118d33bd284aec0b151d30be",
+          "longitude": 121.43305067777185,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第21炮指部",
+          "organizaType": "01"
+        },
+        {
+          "id": "ccfaf32eb37edb2d6c7b849be7a5bcc1",
+          "longitude": 121.26636504008547,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "淡水城乡守备旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "947e7c97a75eafddeda07f36599484d6",
+          "longitude": 121.30257180065061,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第903海岸守备旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "89be941b90aaf1c395eaccc38389c067",
+          "longitude": 116.77643912066243,
+          "organizaLevel": 3,
+          "organizaName": "红方",
+          "organizaPinyin": "前进指挥所",
+          "organizaType": "01"
+        },
+        {
+          "id": "f2d83e964529d7568a1823e671d8f49d",
+          "longitude": 116.73381984273091,
+          "organizaLevel": 5,
+          "organizaName": "红方",
+          "organizaPinyin": "反坦克预备队",
+          "organizaType": "01"
+        },
+        {
+          "id": "ff8aa6cb038e3cbb87826c9871a6e15c",
+          "longitude": 116.6215166427135,
+          "organizaLevel": 4,
+          "organizaName": "红方",
+          "organizaPinyin": "左翼纵深突击群",
+          "organizaType": "01"
+        },
+        {
+          "id": "6540c18e9b6efb169e156ec655b83c36",
+          "longitude": 121.10181518701856,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第4后备打击旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "df3fcd76374106044367e3ad2fa70119",
+          "longitude": 117.25637047169027,
+          "organizaLevel": 5,
+          "organizaName": "红方",
+          "organizaPinyin": "工程兵预备队",
+          "organizaType": "01"
+        },
+        {
+          "id": "f1903b5a394f7741e8c1cb443065ddf2",
+          "longitude": 121.01266754519878,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第542装甲旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "181fd897306f10a2767a90a9ef668b90",
+          "longitude": 116.6883379311618,
+          "organizaLevel": 4,
+          "organizaName": "红方",
+          "organizaPinyin": "防空群",
+          "organizaType": "01"
+        },
+        {
+          "id": "3c2f003630021bc1fcbebbbfb250b78e",
+          "longitude": 117.11723777633566,
+          "organizaLevel": 4,
+          "organizaName": "红方",
+          "organizaPinyin": "特种作战群",
+          "organizaType": "01"
+        },
+        {
+          "id": "662250c9ecfc209f64ced22e4c6b42b4",
+          "longitude": 121.20800176464682,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第3后备打击旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "3d833e620cb753acafb9042efa5c88e7",
+          "longitude": 121.24893870231847,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "桃园城乡守备旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "74acfdea3c4ef2811b0b352dabe8e871",
+          "longitude": 121.3280093352489,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第2后备打击旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "064f684fd1efe3a0aa6e75232f4d1582",
+          "longitude": 116.63864290476229,
+          "organizaLevel": 3,
+          "organizaName": "红方",
+          "organizaPinyin": "后方指挥所",
+          "organizaType": "01"
+        },
+        {
+          "id": "12caa9b8f61408907a28db5a59cc03ad",
+          "longitude": 116.8913699392045,
+          "organizaLevel": 5,
+          "organizaName": "红方",
+          "organizaPinyin": "战役预备队",
+          "organizaType": "01"
+        },
+        {
+          "id": "c7646cba11a9d6e80400d417addfa943",
+          "longitude": 116.65246075546756,
+          "organizaLevel": 3,
+          "organizaName": "红方",
+          "organizaPinyin": "预备指挥所",
+          "organizaType": "01"
+        },
+        {
+          "id": "6ba3b94396f821a73f4003e46118b53c",
+          "longitude": 116.67989497057796,
+          "organizaLevel": 5,
+          "organizaName": "红方",
+          "organizaPinyin": "运动保障队",
+          "organizaType": "01"
+        },
+        {
+          "id": "f3d4878055d88c3ff6ed7e6eef1e55e5",
+          "longitude": 121.36897213106792,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第1后备打击旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "ffef04d7b1d9c202a0258ce19c36d3ad",
+          "longitude": 121.28183422980771,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第901海岸守备旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "2480ae97b4dada448a6399b6aefbc99a",
+          "longitude": 116.78702597647909,
+          "organizaLevel": 4,
+          "organizaName": "红方",
+          "organizaPinyin": "火力突击群",
+          "organizaType": "01"
+        },
+        {
+          "id": "3a081ef5d18e86c1c33e2bc24605dfff",
+          "longitude": 121.14061282479851,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第871特战旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "d62f7bb2349abff3c19620bf0b028eb9",
+          "longitude": 121.05899401487073,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "新竹城乡守备旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "f5003eddd83f8810865a1907956c1b32",
+          "longitude": 121.14256451151071,
+          "organizaLevel": 3,
+          "organizaName": "蓝方",
+          "organizaPinyin": "关渡指挥部",
+          "organizaType": "01"
+        },
+        {
+          "id": "a9c594d9a6af84a4a19f2e406c9a529e",
+          "longitude": 116.6716745596902,
+          "organizaLevel": 4,
+          "organizaName": "红方",
+          "organizaPinyin": "信息保障群",
+          "organizaType": "01"
+        },
+        {
+          "id": "0a4f01a73aaf2138d91c45e791f35f4d",
+          "longitude": 121.04963486553545,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "资通电军",
+          "organizaType": "01"
+        },
+        {
+          "id": "646524dc921be69a4986760648bb5ce4",
+          "longitude": 117.1530656213619,
+          "organizaLevel": 5,
+          "organizaName": "红方",
+          "organizaPinyin": "防化预备队",
+          "organizaType": "01"
+        },
+        {
+          "id": "8480159fe085eeeb9addd1b81cddb4d1",
+          "longitude": 116.96106317721419,
+          "organizaLevel": 4,
+          "organizaName": "红方",
+          "organizaPinyin": "空中火力突击群",
+          "organizaType": "01"
+        },
+        {
+          "id": "a14e2d403b2b91ce31a53bd11e568dad",
+          "longitude": 116.52035906262876,
+          "organizaLevel": 4,
+          "organizaName": "红方",
+          "organizaPinyin": "右翼纵深突击群",
+          "organizaType": "01"
+        },
+        {
+          "id": "b095e50f248c7fad06c3e1293c1a58aa",
+          "longitude": 121.283338789389,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第3守备旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "7f632781852cbee80bcb0d7c478a0f4c",
+          "longitude": 116.63497545715146,
+          "organizaLevel": 3,
+          "organizaName": "红方",
+          "organizaPinyin": "基本指挥所",
+          "organizaType": "01"
+        },
+        {
+          "id": "9d720d3965050c18e03d720fe520e282",
+          "longitude": 121.1718013329705,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第5后备打击旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "80c75fa104c6ac5958d9e52e601ac62f",
+          "longitude": 121.36114973407544,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第601航空旅",
+          "organizaType": "01"
+        },
+        {
+          "id": "ba7068157f76f89d2226c3ae40c5cd72",
+          "longitude": 121.49561421788223,
+          "organizaLevel": 4,
+          "organizaName": "蓝方",
+          "organizaPinyin": "第269机步旅",
+          "organizaType": "01"
+        }
+      ],
+      "scenarioId": "542b4e3cc1f1860625782b95239b66b7",
+      "stageEndTime": "2027/03/04 08:00:00",
+      "stageName": "巩固与扩大登陆场",
+      "stageStartTime": "2027/03/03 06:00:00",
+      "stageTarget": "乘势实施登岛作战，全面控制T岛局势。于11月20日08时05分始，按照“直取台北，速决制胜”的作战指导，采取“多方式快速输送，多方向立体登陆，分区域割裂围歼”的战法，充分利用前期的作战效果，夺控蓝方本岛，彻底解决“TW”问题，实现祖国统一。",
+      "startTimeT0": "T+.3.6.0.0",
+      "taskList": [
+        {
+          "endCondition": "完成既定作战任务",
+          "endTime": "2027/03/04 08:00:00",
+          "id": "3a1da3430c986eed46abcedd6e625d42",
+          "platformId": "9d47fd3724f1f86c22b26d57ee6034cf",
+          "platformName": "基本指挥所",
+          "stageId": "aebcf9f4d0abbc2db0f57cf159e6f358",
+          "startTime": "2027/03/03 06:00:00",
+          "taskDesc": "对下属群队实施指挥控制",
+          "taskName": "作战指挥"
+        },
+        {
+          "endTime": "2027/03/03 06:01:25",
+          "id": "6b8baf93af5ac7544468b96404ea5f8c",
+          "platformId": "45006b9ad17f69e0fec3ead904650417",
+          "stageId": "aebcf9f4d0abbc2db0f57cf159e6f358",
+          "startTime": "2027/03/03 06:00:55",
+          "taskDesc": "打击泉州节点",
+          "taskName": "打击泉州节点"
+        },
+        {
+          "endCondition": "",
+          "endTime": "2027/03/04 08:00:00",
+          "id": "914fff5ad9bd455e71108d45f22a02e0",
+          "platformId": "216d28244a497a3ca904c4f4f37f5be1",
+          "platformName": "左翼纵深突击群",
+          "stageId": "aebcf9f4d0abbc2db0f57cf159e6f358",
+          "startTime": "2027/03/03 06:00:00",
+          "taskDesc": "根据上级指示抢占杨梅地区",
+          "taskName": "抢占杨梅地区"
+        },
+        {
+          "endCondition": "",
+          "endTime": "2027/03/03 06:01:00",
+          "id": "ad7572956fd578bc282bda054b0a36a9",
+          "platformId": "45006b9ad17f69e0fec3ead904650417",
+          "platformName": "",
+          "stageId": "aebcf9f4d0abbc2db0f57cf159e6f358",
+          "startTime": "2027/03/03 06:00:30",
+          "taskDesc": "打击莆田节点",
+          "taskName": "打击莆田节点"
+        },
+        {
+          "endCondition": "",
+          "endTime": "2027/03/04 08:00:00",
+          "id": "bb6f3b4b1ef321bc8571fa84597a5630",
+          "platformId": "9b996b033739cf5ed7a05504d3ce5c26",
+          "platformName": "右翼纵深突击群",
+          "stageId": "aebcf9f4d0abbc2db0f57cf159e6f358",
+          "startTime": "2027/03/03 06:00:00",
+          "taskDesc": "根据上级指示抢占杨梅地区",
+          "taskName": "抢占杨梅地区"
+        },
+        {
+          "endCondition": "",
+          "endTime": "2027/03/03 06:50:00",
+          "id": "bc5126af661cd56baabb79dd393768f4",
+          "platformId": "45006b9ad17f69e0fec3ead904650417",
+          "platformName": "",
+          "stageId": "aebcf9f4d0abbc2db0f57cf159e6f358",
+          "startTime": "2027/03/03 06:00:45",
+          "taskDesc": "开启干扰",
+          "taskName": "开启干扰"
+        },
+        {
+          "endCondition": "攻占XX高地",
+          "endTime": "2027/03/03 08:00:00",
+          "id": "cb26d797a6c8d87782294256985fe243",
+          "platformId": "1727261742402-aebcf9f4d0abbc2db0f57cf159e6f358",
+          "platformName": "左翼登陆突击群",
+          "stageId": "aebcf9f4d0abbc2db0f57cf159e6f358",
+          "startTime": "2027/03/03 06:00:00",
+          "taskDesc": "攻占XX高地",
+          "taskName": "攻占XX高地"
+        },
+        {
+          "endTime": "2027/03/03 06:01:00",
+          "id": "e6e85b6c47fd38cbc771083282688a91",
+          "platformId": "45006b9ad17f69e0fec3ead904650417",
+          "stageId": "aebcf9f4d0abbc2db0f57cf159e6f358",
+          "startTime": "2027/03/03 06:00:20",
+          "taskDesc": "打击泉州节点",
+          "taskName": "打击左翼纵深突击群"
+        }
+      ]
+    }
+  ],
+  "supplement": {},
+  "warGoal": "战区联指统一指挥编成内陆军、海军、空军、火箭军、武装警察部队及地方参战力量，按照“直取要害，速决制胜”的作战指导，采取“多方式快速输送，多方向立体登陆，分区域割裂围歼”的战法，充分利用前期联打、联封的作战效果，在保持制空、制海和制信息权，以及周密做好各类保障工作的基础上，实施岛屿进攻作战，力争用较短的时间，夺占蓝方本岛，彻底解决“TW”问题，实现祖国统一。\n战区联指首长决心采用集群式布势，将编成内作战力量编为登陆作战集群、岛上作战集群、海上作战集群、空中作战集群、导弹作战集群、信息作战集群、战役预备队等，第一阶段，实施联合火力打击、联合封锁、夺占外岛和联合防空作战，毁瘫T岛作战体系，削弱T军作战能力60％以上;第二阶段，实施登陆作战，集中运用各登陆作战集群、第1导弹作战集群、海上机动作战北集群、福州方向空中作战集群等力量，按照“直取要害，速决制胜”的作战指导，采取“多方式快速输送，多方向立体登陆，分区域割裂围歼”的战法，充分利用前期的作战效果，在保持制空、制海和制信息权，以及周密做好各类保障工作的基础上，建立战役登陆场，保障岛上作战集群投入作战。第三阶段，岛上作战，综合运用机动作战、城市作战、山地作战和空（机）降作战等样式，在信息战、特种战的支援配合下，迅速夺取T北地区林口和湖口两大台地，而后直取T北市，进而控制全岛局势。第四阶段，结束作战与稳定岛上局势，各登岛作战部队控制T岛北部地区，建立联合防御体系，清剿残敌作战、打击潜藏“T独”分子破坏活动，恢复岛上社会秩序。运用与战役各阶段作战行动相适应的战法，有步骤地完成军委联指赋予的作战任务。",
+  "warReason": "20××年以来，T执政当局大肆推行“T独”政策，“急独”势力气焰嚣张，岛内统一认同呈明显下降趋势。为阻止我和平崛起，M方持续强化对华遏制战略，T方当局认为“独立”有机可乘，挺而走险，加紧推进“T独”步伐。20XX年5月上旬，T方当局发表声明，拒绝两岸和平谈判，并声称TW已是事实上的“主权国家”。同时展开了一系列政治外交活动，T军全面加强战备整备，完善防卫作战部署，加紧采购武器装备。M方加大与T方高层接触力度，向T方交付一批先进武器装备，其航母打击大队也在T岛东部海域频频举行联合军演。\n针对T方当局分裂行径和M方遏华图谋，我方综合运用政治、经济、外交、法律和军事等手段进行了一系列针对锋相对的斗争，但T方当局仍然一意孤行。我党中央、中央军委依据《反分裂国家法》，决定实施对T战略决战，武力收复T岛，粉碎强敌和“T独”图谋，实现祖国统一。\n20××年6月30日，我军委联合作战指挥中心（以下简称军委联指）向各战区、各军兵种下达作战命令，由东部战区联合作战指挥中心统一指挥参战陆军、海军、空军、火箭军和联勤保障、国防动员、武装警察、地方支前等参战力量等，在战略支援部队的支援下，以“集中精锐，慑战并举，瘫封控夺，整体制胜”为作战指导，综合运用多种作战方式与手段，实施对T战略决战，坚决粉碎TD势力的分裂图谋，实现祖国统一。\n东部战区联合作战指挥中心（以下简称东部战区联指）遵循“瘫体攻心夺T、慑阻扰打制M、联合速决制胜”的战役方针，统筹内线打T与外线抗强行动。对T联合岛屿进攻战役分为四个阶段：展开与威慑、夺取综合制权与瘫敌作战体系、登陆与岛上作战、结束作战和稳定控制行动。同时，防卫作战、应对强敌干预、联合后装保障、舆论战法律战心理战等行动贯穿战役全程。\n至20××年8月12日，我已对T实施了一系列战略威慑行动，各参战部队已全部按计划机动至预定集结（待机）地域、海域，完成战役展开并进行相应的战前准备，形成战役部署和有利的战前态势，特种作战力量采取多种方式已渗透上岛；先期参战的陆海空兵力已完成部署前推，建立了海上封控区；同时，我军组织参战力量进行了多次联合夺岛演习、地基反航母实兵演练、海空巡航等活动，其间组织了环岛火力试射、杀手锏武器试验，对T军和M等方产生了一定的慑止作用。\n与此同时，T方对我军事行动也作出了相应反应。T军奉命提升了战备等级，各级指挥所转换为联战机制，并加强了监侦预警，密切监视我军动态。部队提升了防护警戒，建立了空中、海上、海岸警戒幕及后方防护带。同时在全岛展开了后备动员。M、R军也作出了相应反应，M军加大了太空、海空侦察的力度，加强了亚太地区的军事力量，展开了“航行自由”等军事行动，为T军提供武器和物资，并对我展开了心理战攻势。\n我军委联指及东部战区联指首长在对当前战争态势进行全面析、判断的基础上，决定根据战役进程和既定构想，于8月22日0时起发起夺取综合制权与瘫敌作战体系的战役行动，并于9月1日0时开始实施联合登陆作战。\n东部战区联指所属参战力量，陆军由东部战区、南部战区陆军，以及北部战区、中部战区陆军部分力量编成；海军由东部战区、南部战区海军，以及北部战区海军部分力量和海军陆战队部分力量编成；空军由东部战区、南部战区空军，以及中部战区、北部战区空军部分力量和空降军主要力量编成；火箭军由第701、702、703、705基地及其他基地常规导弹力量共12个旅（其中抗强4个旅）等编成；战略支援部队由军事航天部队、网络空间部队、信息通信基地部分力量编成；国防动员力量由作战地区6个相关省军区（警备区）及广东省粤东地区部分力量等编成；联勤保障力量由无锡联勤保障中心和陆军、海军、空军、火箭军主要后装保障力量编成；武警力量由6个机动支队和作战地区6个省（市）武警总队等力量编成；地方支前力量由民用海、空运输及技术支前等力量编成。\n东部战区联指，将上述参战力量编组为登岛作战北集群、登岛作战南集群、空中作战北集群、空中作战南集群、空中输送群、北部海上机动编队、南部海上机动编队、东部海上机动编队、航母编队、常导作战集群、网电作战集群、联合防卫作战集群、抗强作战集群、特种作战集群、后装保障集群、战役预备队等“11群5队”。\n其中，登岛作战北集群，由陆军第2、第3、第13集团军，海军支援掩护、登陆输送力量，空军空降兵等力量编成。编组北部联合登陆群、第 1 陆上作战群、第 2 陆上作战群、北部空降作战群、北部海上输送群。担任主要方向登岛作战任务。"
+}
