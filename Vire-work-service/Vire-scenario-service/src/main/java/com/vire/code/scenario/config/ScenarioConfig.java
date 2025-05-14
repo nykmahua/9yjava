@@ -16,9 +16,9 @@ import org.springframework.stereotype.Component;
 public class ScenarioConfig {
 
     /**
-     * 场景缓存时长
+     * 场景缓存时长,1分钟
      */
-    private int localCacheTtl = 60 * 60;
+    private int localCacheTtl = 60;
 
     private RecentConfig recent = new RecentConfig();
 

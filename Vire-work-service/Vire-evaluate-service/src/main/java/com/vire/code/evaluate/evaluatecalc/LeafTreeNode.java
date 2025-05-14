@@ -1,24 +1,28 @@
 package com.vire.code.evaluate.evaluatecalc;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.text.csv.CsvData;
+import cn.hutool.core.text.csv.CsvReadConfig;
+import cn.hutool.core.text.csv.CsvUtil;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.vire.code.base.components.ApplicationContext;
+import com.vire.code.base.utils.CommonUtil;
 import com.vire.code.evaluate.entity.dto.EvaluationDataInfoDto;
 import com.vire.code.evaluate.entity.dto.IndicatorSystemNodeFullDto;
-import com.vire.code.evaluate.exceptionhandler.EeServiceException;
-import com.vire.code.evaluate.utils.OperatorUtil;
 import com.vire.code.evaluate.entity.dto.OperatorInfoDto;
 import com.vire.code.evaluate.entity.dto.SystemNodePropertiesDto;
-import com.vire.code.evaluate.entity.model.EvaluationData;
-import com.vire.code.evaluate.entity.model.EvaluationDataInfo;
-import com.vire.code.evaluate.entity.model.IndicatorEvaluationRecord;
-import com.vire.code.evaluate.entity.model.IndicatorSystemDataSetConfig;
+import com.vire.code.evaluate.entity.model.*;
+import com.vire.code.evaluate.exceptionhandler.EeServiceException;
+import com.vire.code.evaluate.mapper.EvaluationFileDataMapper;
+import com.vire.code.evaluate.service.IDataItemInfoService;
 import com.vire.code.evaluate.service.IEvaluationDataService;
 import com.vire.code.evaluate.service.IIndicatorSystemNodeService;
+import com.vire.code.evaluate.utils.OperatorUtil;
+import com.vire.code.exception.ServiceException;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -49,6 +53,15 @@ public class LeafTreeNode extends CalcTreeNode {
      * itemId - variableName
      */
     Map<Integer, String> idNameMap;
+
+    /**
+     * 静态文件数据，itemId - [fileData]
+     */
+    private Map<Integer, List<EvaluationFileData>> fileDataListMap;
+    /**
+     * 静态数据, itemId - value
+     */
+    private Map<Integer, Double> itemIdStaticDataMap;
 
     private final String indicatorFormula;
 
@@ -89,19 +102,44 @@ public class LeafTreeNode extends CalcTreeNode {
         //生成指标评估结果
         IndicatorEvaluationRecord record = generateRecord(recordId, normalized, weight);
         indicatorEvaluationRecords.add(record);
+
+        LOGGER.info("节点`{}`计算结果：{}", nodeFullDto.getName(), normalized);
         return normalized;
     }
 
     protected void verify() {
+        IDataItemInfoService itemInfoService = ApplicationContext.getBean(IDataItemInfoService.class);
+        Map<Integer, DataItemInfo> itemInfoMap = new HashMap<>(0);
+        if (idNameMap.size() > 0) {
+            itemInfoMap = CommonUtil.toMap(itemInfoService.listByIds(idNameMap.keySet()), DataItemInfo::getId);
+        }
         //查询关联数据信息
         getEvaluationDataInfos();
         Map<Integer, List<EvaluationDataInfo>> map = dataInfos.stream().collect(Collectors.groupingBy(EvaluationDataInfo::getDataItemId));
         //数据项检查
         for (Integer itemId : idNameMap.keySet()) {
-            List<EvaluationDataInfo> dataInfo = map.get(itemId);
-            if (dataInfo == null) {
-                LOGGER.error("节点绑定的数据中，缺少数据项,配置项：{},节点名称：{},数据项id:{}", dataSetConfig, nodeFullDto.getName(), itemId);
-                throw new EeServiceException("节点(" + nodeFullDto.getName() + ")中，缺少变量(" + idNameMap.get(itemId) + ")对应数据项");
+            DataItemInfo dataItemInfo = itemInfoMap.get(itemId);
+            if (dataItemInfo == null) {
+                LOGGER.error("找不到数据项：{}", itemId);
+                throw new ServiceException("数据项缺失");
+            }
+            switch (dataItemInfo.getItemType()) {
+                case DYNAMIC:
+                    List<EvaluationDataInfo> dataInfo = map.get(itemId);
+                    if (dataInfo == null) {
+                        LOGGER.error("节点绑定的数据中，缺少数据项,配置项：{},节点名称：{},数据项id:{}", dataSetConfig, nodeFullDto.getName(), itemId);
+                        throw new EeServiceException("节点(" + nodeFullDto.getName() + ")中，缺少变量(" + idNameMap.get(itemId) + ")对应数据项");
+                    }
+                    break;
+                case STATIC:
+                    EvaluationFileDataMapper fileDataMapper = ApplicationContext.getBean(EvaluationFileDataMapper.class);
+                    Integer count = fileDataMapper.selectCount(Wrappers.<EvaluationFileData>lambdaQuery()
+                            .eq(EvaluationFileData::getItemName, dataItemInfo.getName())
+                            .eq(EvaluationFileData::getDataSetId, dataSetConfig.getDataSetId()));
+                    if (count == 0) {
+                        LOGGER.error("节点绑定的数据中，缺少数据项,配置项：{},节点名称：{},数据项id:{}", dataSetConfig, nodeFullDto.getName(), itemId);
+                        throw new EeServiceException("节点(" + nodeFullDto.getName() + ")中，缺少变量(" + idNameMap.get(itemId) + ")对应数据项");
+                    }
             }
         }
     }
@@ -129,6 +167,35 @@ public class LeafTreeNode extends CalcTreeNode {
 
             itemIdDataMap.put(itemId, avg);
         }
+        itemIdStaticDataMap = new HashMap<>();
+        //计算文件数据
+        for (Map.Entry<Integer, List<EvaluationFileData>> entry : fileDataListMap.entrySet()) {
+            Integer itemId = entry.getKey();
+            List<EvaluationFileData> list = entry.getValue();
+
+            double avg = 0;
+            for (EvaluationFileData fileData : list) {
+                String fileContent = fileData.getFileContent();
+                double avg2 = 0;
+                switch (fileData.getFileType()) {
+                    case CSV:
+                        CsvData csvData = CsvUtil.getReader(new CsvReadConfig().setHeaderLineNo(0))
+                                .readFromStr(fileContent);
+                        avg2 = csvData.getRows().stream().mapToDouble(row -> {
+                                    try {
+                                        return Double.parseDouble(row.getByName(fileData.getItemName()));
+                                    } catch (NumberFormatException e) {
+                                        return 0;
+                                    }
+                                }).average()
+                                .orElse(0);
+                    default:
+                        break;
+                }
+                avg = (avg + avg2) / 2;
+            }
+            itemIdStaticDataMap.put(itemId, avg);
+        }
     }
 
     private List<CallResult> getCallResults() {
@@ -143,12 +210,34 @@ public class LeafTreeNode extends CalcTreeNode {
             });
         });
 
+        //如果没有动态数据，给一个默认的0时刻数据
+        if (timeDataMap.isEmpty()) {
+            timeDataMap.put(0D, new HashMap<>());
+        }
+
+        //为每一个时间添加静态数据
+        for (Map<String, Object> map : timeDataMap.values()) {
+            itemIdStaticDataMap.forEach((k, v) -> {
+                map.put(idNameMap.get(k), v);
+            });
+        }
+
         //------释放数据-------
         dataInfoDtoListMap = null;
         itemIdDataMap = null;
 
-        double min = nodePropertiesDto.getMin().doubleValue();
-        double max = nodePropertiesDto.getMax().doubleValue();
+        Double min;
+        Double max;
+        if (nodePropertiesDto.getMin() != null) {
+            min = nodePropertiesDto.getMin().doubleValue();
+        } else {
+            min = null;
+        }
+        if (nodePropertiesDto.getMax() != null) {
+            max = nodePropertiesDto.getMax().doubleValue();
+        } else {
+            max = null;
+        }
 
         // 数据清洗，按数据范围筛选数据
         List<Map.Entry<Double, Map<String, Object>>> entryList = timeDataMap.entrySet().stream()
@@ -156,7 +245,7 @@ public class LeafTreeNode extends CalcTreeNode {
                     boolean isInvalid = entry.getValue().values().stream().anyMatch(e -> {
                         if (e instanceof Double) {
                             double v = (Double) e;
-                            return v < min || v > max;
+                            return (min != null && v < min) || (max != null && v > max);
                         }
                         //其他格式数据，不需要
                         return true;
@@ -197,22 +286,24 @@ public class LeafTreeNode extends CalcTreeNode {
      * 指标值归一化
      */
     private double normalize(double ori) {
-        double min = nodePropertiesDto.getMin().doubleValue();
-        double max = nodePropertiesDto.getMax().doubleValue();
-
-        //TODO 将变量按公式计算出值的最大最小值，存在问题
-        Map<String, Object> minMap = generateVariablesMap(min);
-        double minCalc = Formula.calc(indicatorFormula, minMap);
-        Map<String, Object> maxMap = generateVariablesMap(max);
-        double maxCalc = Formula.calc(indicatorFormula, maxMap);
-        if (ori > maxCalc) {
-            ori = maxCalc;
-        }
-        if (ori < minCalc) {
-            ori = minCalc;
-        }
-        // 归一化
-        return (ori - minCalc) / (maxCalc - minCalc);
+        //直接取0-1之间的数据，超出后截断
+        return Math.min(Math.max(0, ori), 1);
+//        double min = nodePropertiesDto.getMin().doubleValue();
+//        double max = nodePropertiesDto.getMax().doubleValue();
+//
+//        //TODO 将变量按公式计算出值的最大最小值，存在问题
+//        Map<String, Object> minMap = generateVariablesMap(min);
+//        double minCalc = Formula.calc(indicatorFormula, minMap);
+//        Map<String, Object> maxMap = generateVariablesMap(max);
+//        double maxCalc = Formula.calc(indicatorFormula, maxMap);
+//        if (ori > maxCalc) {
+//            ori = maxCalc;
+//        }
+//        if (ori < minCalc) {
+//            ori = minCalc;
+//        }
+//        // 归一化
+//        return (ori - minCalc) / (maxCalc - minCalc);
     }
 
     private Map<String, Object> generateVariablesMap(double value) {
@@ -275,6 +366,29 @@ public class LeafTreeNode extends CalcTreeNode {
             return dataInfoDto;
         }).collect(Collectors.groupingBy(EvaluationDataInfoDto::getDataItemId));
 
+        //查询文件数据
+        fileDataListMap = new HashMap<>();
+        IDataItemInfoService itemInfoService = ApplicationContext.getBean(IDataItemInfoService.class);
+        if (idNameMap.size() > 0) {
+            List<DataItemInfo> dataItemInfos = itemInfoService.listByIds(idNameMap.keySet());
+            if (dataItemInfos.size() > 0) {
+                List<String> names = dataItemInfos.stream().map(DataItemInfo::getName).collect(Collectors.toList());
+                EvaluationFileDataMapper fileDataMapper = ApplicationContext.getBean(EvaluationFileDataMapper.class);
+                List<EvaluationFileData> fileData = fileDataMapper.selectList(Wrappers.<EvaluationFileData>lambdaQuery()
+                        .in(EvaluationFileData::getItemName, names)
+                        .eq(EvaluationFileData::getDataSetId, dataSetConfig.getDataSetId()));
+                fileDataListMap = fileData.stream().collect(Collectors.groupingBy(e -> {
+                    for (DataItemInfo info : dataItemInfos) {
+                        if (info.getName().equals(e.getItemName())) {
+                            return info.getId();
+                        }
+                    }
+                    //根据名称查询出来的数据，一定能够找到
+                    throw new ServiceException("程序异常");
+                }));
+            }
+        }
+
     }
 
     /**
@@ -303,11 +417,6 @@ public class LeafTreeNode extends CalcTreeNode {
         SystemNodePropertiesDto propertiesDto = nodeFullDto.getPropertiesDto();
         if (propertiesDto == null) {
             throw new EeServiceException("节点" + nodeFullDto.getName() + "无指标属性");
-        }
-        BigDecimal minD = propertiesDto.getMin();
-        BigDecimal maxD = propertiesDto.getMax();
-        if (minD == null || maxD == null) {
-            throw new EeServiceException("节点" + nodeFullDto.getName() + "无数据范围");
         }
 
         nodePropertiesDto = propertiesDto;

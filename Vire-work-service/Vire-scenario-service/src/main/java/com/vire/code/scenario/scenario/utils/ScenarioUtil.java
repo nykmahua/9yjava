@@ -4,12 +4,11 @@ import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.io.LineHandler;
 import cn.hutool.core.lang.Assert;
-import cn.hutool.core.lang.UUID;
+import com.vire.code.base.utils.CharsetUtil;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.utils.RegexUtils;
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipFile;
-import org.apache.commons.compress.utils.SeekableInMemoryByteChannel;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.io.file.SimplePathVisitor;
 import org.slf4j.Logger;
@@ -18,16 +17,13 @@ import org.slf4j.LoggerFactory;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.attribute.BasicFileAttributes;
-import java.util.ArrayList;
-import java.util.Enumeration;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.function.BiConsumer;
 import java.util.regex.Pattern;
 
@@ -60,14 +56,6 @@ public class ScenarioUtil {
      */
     public static final String TXT_SUFFIX = "txt";
 
-    /**
-     * 想定本地缓存目录
-     */
-    private static final String SCENARIO_CACHE_PATH_PARENT = Paths.get(FileUtil.getTmpDirPath(), "scenarioCache").toAbsolutePath().toString();
-
-    public static File getScenarioCachePath() {
-        return new File(SCENARIO_CACHE_PATH_PARENT, UUID.fastUUID().toString(true));
-    }
 
     public static Map<String, Object> readToMap(InputStream is) {
         HashMap<String, Object> map = new HashMap<>();
@@ -81,11 +69,13 @@ public class ScenarioUtil {
         return map;
     }
 
-    public static void readScenarioZip(byte[] zipBytes,
+    public static void readScenarioZip(File file,
                                        List<Map<String, Object>> rstInfoMapList,
                                        Map<String, String> startUpTxtMap) {
-        readZip(zipBytes, (element, zipFile) -> {
-            String name = element.getName();
+        readZip(file, (element, zipFile) -> {
+            //尝试使用指定编码
+            Charset charset = Charset.forName(zipFile.getEncoding());
+            String name = CharsetUtil.decodeStringDefault(element.getRawName(), charset);
             readRstToMap(rstInfoMapList, element, zipFile, name);
             readStartUpTxt(startUpTxtMap, element, zipFile, name);
         });
@@ -192,11 +182,9 @@ public class ScenarioUtil {
         });
     }
 
-    private static List<ZipArchiveEntry> readZip(byte[] zipBytes, BiConsumer<ZipArchiveEntry, ZipFile> func) {
-        SeekableInMemoryByteChannel seekable = new SeekableInMemoryByteChannel(zipBytes);
+    private static List<ZipArchiveEntry> readZip(File file, BiConsumer<ZipArchiveEntry, ZipFile> func) {
         ArrayList<ZipArchiveEntry> entryList = new ArrayList<>();
-        try (ZipFile zipFile = new ZipFile(seekable, "GBK")) {
-
+        try (ZipFile zipFile = new ZipFile(file, "UTF-8")) {
             Enumeration<ZipArchiveEntry> entries = zipFile.getEntries();
             while (entries.hasMoreElements()) {
                 ZipArchiveEntry element = entries.nextElement();

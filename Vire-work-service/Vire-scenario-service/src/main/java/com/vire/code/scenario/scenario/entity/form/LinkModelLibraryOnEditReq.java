@@ -5,6 +5,7 @@ import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
+import javax.validation.Valid;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
 import java.util.List;
@@ -22,12 +23,14 @@ public class LinkModelLibraryOnEditReq {
 
     @ApiModelProperty(value = "模型库关联对象", required = true)
     @NotNull(message = "模型库关联对象不能为null")
+    @Valid
     private List<LinkParam> libraryLink;
 
     @Data
     @ApiModel("模型库关联对象")
     public static class LinkParam {
         @ApiModelProperty(value = "模型库id", required = true)
+        @NotNull(message = "模型库id不能为空")
         private Long libraryId;
         @ApiModelProperty(value = "模型库版本id",notes = "为空时，表示追踪最新版")
         private Long versionId;

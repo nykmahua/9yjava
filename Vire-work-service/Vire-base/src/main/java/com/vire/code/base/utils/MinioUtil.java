@@ -3,7 +3,6 @@ package com.vire.code.base.utils;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.lang.UUID;
-import cn.hutool.core.util.ZipUtil;
 import com.vire.code.base.components.ApplicationContext;
 import com.vire.code.base.feign.MinioFeignClient;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
@@ -11,14 +10,9 @@ import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
-import java.io.IOException;
 import java.io.InputStream;
-import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Arrays;
@@ -78,9 +72,7 @@ public class MinioUtil {
         File unzip;
         try {
             try {
-                unzip = ZipUtil.unzip(file, destDir, Charset.forName("GBK"));
-            } catch (Exception e) {
-                unzip = ZipUtil.unzip(file, destDir, StandardCharsets.UTF_8);
+                unzip = ParallelUtil.unzip(file, destDir, StandardCharsets.UTF_8);
             } finally {
                 FileUtil.del(file.getParentFile());
             }
@@ -95,7 +87,7 @@ public class MinioUtil {
     @SneakyThrows
     private static Long zipAndUploadFile(File srcFile, String bucket, String... ignoreFiles) {
         File zipFile = new File(srcFile.getParent(), srcFile.getName() + ".zip");
-        ZipUtil.zip(zipFile, Charset.forName("GBK"), true, pathname -> {
+        ParallelUtil.zip(zipFile, StandardCharsets.UTF_8, true, pathname -> {
             String path = pathname.getAbsolutePath();
             return Arrays.stream(ignoreFiles).noneMatch(path::contains);
         }, srcFile);
@@ -106,11 +98,9 @@ public class MinioUtil {
         }
     }
 
-    private static Long uploadFile(String bucket, File file) throws IOException {
+    private static Long uploadFile(String bucket, File file) {
         MinioFeignClient feignClient = ApplicationContext.getBean(MinioFeignClient.class);
-        MockMultipartFile multipartFile = new MockMultipartFile("file", file.getName(),
-                MediaType.APPLICATION_OCTET_STREAM_VALUE, Files.newInputStream(file.toPath()));
-        Result<MinioFileCommonVo> result = feignClient.addFile(bucket, multipartFile);
+        Result<MinioFileCommonVo> result = feignClient.addFileWithInputStream(bucket, file);
         if (result.isFail()) {
             throw new ServiceException("上传文件失败");
         }
@@ -129,9 +119,9 @@ public class MinioUtil {
         return uploadFile(SCENARIO_FILE_BUCKET, file);
     }
 
-    public static MinioFileCommonVo uploadPluginResource(MultipartFile file) {
+    public static MinioFileCommonVo uploadPluginResource(File file) {
         MinioFeignClient feignClient = ApplicationContext.getBean(MinioFeignClient.class);
-        Result<MinioFileCommonVo> result = feignClient.addFile(PLUGIN_RESOURCE_BUCKET, file);
+        Result<MinioFileCommonVo> result = feignClient.addFileWithInputStream(PLUGIN_RESOURCE_BUCKET, file);
         if (result.isFail()) {
             throw new ServiceException("上传文件失败");
         }

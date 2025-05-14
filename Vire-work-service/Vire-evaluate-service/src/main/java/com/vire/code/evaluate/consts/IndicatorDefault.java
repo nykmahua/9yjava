@@ -18,10 +18,11 @@ public class IndicatorDefault {
     static {
         HashMap<Object, Object> map = new HashMap<>();
         map.put("type", "double");
-        map.put("min", 0d);
-        map.put("max", 1d);
-        map.put("aimValue",1d);
-        map.put("correlation",0);
+        //默认无最大最小值
+        map.put("min", null);
+        map.put("max", null);
+        map.put("aimValue", 1d);
+        map.put("correlation", 0);
         DEFAULT_PROPERTIES = JSONUtil.toJsonStr(map);
     }
 }

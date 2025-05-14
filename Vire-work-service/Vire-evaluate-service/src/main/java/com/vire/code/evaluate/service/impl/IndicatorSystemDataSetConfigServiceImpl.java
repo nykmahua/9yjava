@@ -102,7 +102,7 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
         ArrayList<IndicatorEvaluationRecord> indicatorEvaluationRecords = new ArrayList<>();
         //递归计算
         double res = root.call(record.getId(), 1d, indicatorEvaluationRecords);
-        System.out.println(res);
+        LOGGER.info("最终计算结果：{}", res);
 
         //保存所有指标记录
         indicatorEvaluationRecordService.saveBatch(indicatorEvaluationRecords);

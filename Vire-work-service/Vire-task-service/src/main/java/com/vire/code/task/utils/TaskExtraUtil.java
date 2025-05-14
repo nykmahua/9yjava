@@ -33,6 +33,9 @@ public class TaskExtraUtil {
         if (Objects.nonNull(form.getScenarioId())) {
             jsonObject.put("scenarioId", form.getScenarioId());
         }
+        if (Objects.nonNull(form.getReason())) {
+            jsonObject.put("reason", form.getReason());
+        }
         return jsonObject.toJSONString();
     }
 

@@ -42,6 +42,14 @@ public class ExecUtil {
         return exec(cmdarray, envMap, dir, timeout, commandName, stringBuilder);
     }
 
+    public static void execNormalExit(String[] cmdArray, Map<String, String> envMap, File dir, int timeout,
+                                      String commandName, StringBuilder stringBuilder) throws IOException {
+        int exitCode = exec(cmdArray, envMap, dir, timeout, commandName, stringBuilder);
+        if (exitCode != 0) {
+            throw new ServiceException(commandName + "执行未正常退出：" + exitCode);
+        }
+    }
+
     /**
      * @param cmdArray
      * @param envMap

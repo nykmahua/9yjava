@@ -17,8 +17,11 @@ public class ExperimentSimpleSet {
     private Long designId;
     private String designMethod;
     private String methodParams;
+    //样本数量
+    private Long dataSize;
     private String data;
-
+    @TableField("DATA_SET_NAME")
+    private String dataSetName;
     @TableField(value = "created_time", fill = FieldFill.INSERT)
     private LocalDateTime createdTime;
     @TableField(value = "updated_time", fill = FieldFill.INSERT_UPDATE)

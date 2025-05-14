@@ -11,13 +11,11 @@ import com.vire.code.base.feign.TaskFeignClient;
 import com.vire.code.base.utils.JacksonUtil;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
-import com.vire.code.scenario.config.FileConfig;
 import com.vire.code.scenario.scenario.entity.form.ReplayRecordAddReq;
 import com.vire.code.scenario.scenario.entity.form.ReplayRecordEmptyAddReq;
 import com.vire.code.scenario.scenario.service.IReplayRecordService;
 import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
 import com.vire.code.scenario.scenario.utils.WsUtil;
-import com.vire.code.utils.SpringContextUtils;
 import lombok.experimental.ExtensionMethod;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,7 +48,6 @@ public class QuickSimulationWs {
     private static Integer port;
     private static InetUtils inetUtils;
 
-
     @Value(value = "${server.port}")
     public void setPort(Integer port) {
         QuickSimulationWs.port = port;
@@ -82,9 +79,9 @@ public class QuickSimulationWs {
 
     private static final String NODE_ID = UUID.fastUUID().toString(true);
     // 0空闲 1任务运行中 2任务饱和
-    private static final Integer STATUS = 0;
+    private static Integer STATUS = 0;
     // 0 样本仿真任务 1 人在回路任务 2 快速仿真任务
-    private static final Integer TYPE = 2;
+    private static Integer TYPE = 2;
 
     private final static ConcurrentHashMap<String, Process> processMap = new ConcurrentHashMap<>();
     private final static ConcurrentHashMap<String, NodeHeartBeatForm.TaskHeartBeatInfo> taskInfos = new ConcurrentHashMap<>();
@@ -117,13 +114,13 @@ public class QuickSimulationWs {
 
     @OnOpen
     public void onOpen(Session session) {
+
         String scenarioEditId = session.getStringQueryParam("scenarioEditId", true);
         long scenarioId = session.getLongQueryParam("scenarioId", true);
         String startUpFile = session.getStringQueryParam("startUpFile", true);
-        Long runMode = session.getLongQueryParam("runMode", false);
-        log.info("建立一个快速仿真websocket连接,sessionId:{}, scenarioEditId:{}, scenarioId:{},startUpFile:{},runMode:{}",
-                session.getId(), scenarioEditId, scenarioId, startUpFile, runMode);
-        startQuickSimulation(session, scenarioEditId, startUpFile, runMode);
+
+        log.info("建立一个快速仿真websocket连接,sessionId:{}, scenarioEditId:{}, scenarioId:{},startUpFile:{}", session.getId(), scenarioEditId, scenarioId, startUpFile);
+        startQuickSimulation(session, scenarioEditId, startUpFile);
     }
 
     @OnClose
@@ -131,11 +128,7 @@ public class QuickSimulationWs {
         log.info("一个快速仿真websocket连接已关闭，sessionId: {}, reason:{}", session.getId(), closeReason);
         Process process = processMap.remove(session.getId());
         if (Objects.nonNull(process) && process.isAlive()) {
-            try {
-                process.destroyForcibly().waitFor();
-            } catch (InterruptedException e) {
-                log.error("等待快速仿真进程停止错误", e);
-            }
+            process.destroyForcibly();
         }
 
         boolean successFlag = process.exitValue() == 0;
@@ -168,11 +161,10 @@ public class QuickSimulationWs {
         Long scenarioId = session.getLongQueryParam("scenarioId", true);
         Long userId = session.getLongQueryParam("userId", true);
 
-        String outPutDir = getOutPutDir();
-        File outputDir = new File(cachePath, outPutDir);
-        boolean outputDirExist = outputDir.exists() && outputDir.isDirectory() && Objects.requireNonNull(outputDir.listFiles()).length > 0;
         //上传回放文件
-        if (!outputDirExist) {
+        String outPutDir = getOutPutDir(session);
+        File outputDir = new File(cachePath, outPutDir);
+        if (!outputDir.exists() || outputDir.isFile()) {
             log.info("回放文件夹不存在：{}", outputDir);
         } else {
             try {
@@ -187,21 +179,17 @@ public class QuickSimulationWs {
                 //设置一个空的回放文件状态
                 replayRecordService.emptyAddReplayRecord(emptyAddReq, 0L);
 
-                FileConfig fileConfig = SpringContextUtils.getBean(FileConfig.class);
+                // 上传回放文件的逻辑
+                File zipFile = new File(cachePath, "output-" + UUID.fastUUID().toString(true) + ".zip");
+                log.info("压缩回放文件:{}", zipFile);
+                ZipUtil.zip(outputDir.getAbsolutePath(), zipFile.getAbsolutePath(), false);
 
                 //上传回放文件
                 ReplayRecordAddReq req = new ReplayRecordAddReq();
                 req.setName(name);
                 req.setSourceId(scenarioId);
                 req.setDescribed("");
-                if (fileConfig.isLocalModel()) {
-                    req.setLocalOutputDir(outputDir.getAbsolutePath());
-                } else {
-                    File zipFile = new File(cachePath, "output-" + UUID.fastUUID().toString(true) + ".zip");
-                    log.info("压缩回放文件:{}", zipFile);
-                    ZipUtil.zip(outputDir.getAbsolutePath(), zipFile.getAbsolutePath(), false);
-                    req.setFile(Collections.singletonList(new InputStreamMultipartFile("file", zipFile)));
-                }
+                req.setFile(Collections.singletonList(new InputStreamMultipartFile("file", zipFile)));
                 req.setUserId(userId);
                 replayRecordService.addReplayFileForScenario(req, 0L);
             } catch (Exception e) {
@@ -217,29 +205,9 @@ public class QuickSimulationWs {
     }
 
     /**
-     * 发送结束消息
-     */
-    private void sendCompleteMsg(boolean successFlag, Session session) {
-        if (!session.isOpen()) {
-            return;
-        }
-        HashMap<String, Object> msgMap = new HashMap<>();
-        msgMap.put("type", "SIMULATION_COMPLETED");
-        msgMap.put("msg", successFlag);
-        //上传回放文件
-        String outPutDir = getOutPutDir();
-        File outputDir = new File(cachePath, outPutDir);
-        boolean outputDirExist = outputDir.exists() && outputDir.isDirectory() && Objects.requireNonNull(outputDir.listFiles()).length > 0;
-        if (successFlag && !outputDirExist) {
-            msgMap.put("showMsg", "当前想定可能未配置回放记录，请检查");
-        }
-        session.sendMessage(JacksonUtil.toJsonStr(msgMap));
-    }
-
-    /**
      * 获取回放文件夹目录
      */
-    private String getOutPutDir() {
+    private String getOutPutDir(Session session) {
         List<String> listFileDirNew = listFileDir(cachePath);
         String outPutDir = "output";
         for (String dir : listFileDirNew) {
@@ -262,19 +230,13 @@ public class QuickSimulationWs {
         }
     }
 
-    private void startQuickSimulation(Session session, String scenarioEditId, String startUpFile, Long runMode) {
+    private void startQuickSimulation(Session session, String scenarioEditId, String startUpFile) {
         ProcessBuilder builder = new ProcessBuilder();
-        Path path = Paths.get(ewxBinPath, "DASIM.Mission");
+        Path path = Paths.get(ewxBinPath, "EWX.Mission");
         String localPath = ScenarioCacheUtil.getScenarioLocalCopy(scenarioEditId);
         cachePath = localPath;
         builder.directory(new File(localPath));
-        if (Objects.equals(runMode, 1L)) {
-            builder.command(path.toAbsolutePath().toString(), "-fs", new File(localPath, startUpFile).getAbsolutePath());
-        } else if (Objects.equals(runMode, 2L)) {
-            builder.command(path.toAbsolutePath().toString(), "-rt", new File(localPath, startUpFile).getAbsolutePath());
-        } else {
-            builder.command(path.toAbsolutePath().toString(), new File(localPath, startUpFile).getAbsolutePath());
-        }
+        builder.command(path.toAbsolutePath().toString(), new File(localPath, startUpFile).getAbsolutePath());
         builder.redirectErrorStream(true);
         // 先清空日志文件
         try {
@@ -318,17 +280,10 @@ public class QuickSimulationWs {
                 }
 
                 if (session.isOpen()) {
-                    if (process.isAlive()) {
-                        try {
-                            Thread.sleep(100);
-                            if (process.isAlive()) {
-                                process.destroyForcibly().waitFor();
-                            }
-                        } catch (InterruptedException e) {
-                            log.error("等待快速仿真进程停止错误", e);
-                        }
-                    }
-                    sendCompleteMsg(process.exitValue() == 0, session);
+                    HashMap<String, Object> msgMap = new HashMap<>();
+                    msgMap.put("type", "SIMULATION_COMPLETED");
+                    msgMap.put("msg", process.exitValue() == 0);
+                    session.sendMessage(JacksonUtil.toJsonStr(msgMap));
                     //进程结束，关闭连接
                     session.close();
                 }
@@ -408,12 +363,13 @@ public class QuickSimulationWs {
                 log.error("心跳请求异常, {}", e.getMessage());
             }
             try {
-                // 10秒一次心跳
-                Thread.sleep(10_000);
+                Thread.sleep(3000);
             } catch (InterruptedException e) {
                 stop = true;
                 log.error("心跳线程中断异常");
             }
+
+
         }
     }
 
@@ -423,12 +379,9 @@ public class QuickSimulationWs {
         info.setType(TYPE);
         // 进行中
         info.setStatus(1);
-        long scenarioId = session.getLongQueryParam("scenarioId", true);
-        info.setScenarioId(scenarioId);
         String scenarioName = WsUtil.getStringQueryParam(session, "scenarioName", true);
         info.setScenarioName(scenarioName);
         info.setStartupFileName(WsUtil.getStringQueryParam(session, "startUpFile", true));
-        info.setUserId(session.getLongQueryParam("userId", true));
         return info;
     }
 
@@ -437,11 +390,9 @@ public class QuickSimulationWs {
         notifyForm.setTaskId(info.getId());
         notifyForm.setType(info.getType());
         notifyForm.setStatus(info.getStatus());
-        notifyForm.setScenarioId(info.getScenarioId());
         notifyForm.setScenarioName(info.getScenarioName());
         notifyForm.setStartupFileName(info.getStartupFileName());
         notifyForm.setNodeId(NODE_ID);
-        notifyForm.setUserId(info.getUserId());
         return notifyForm;
     }
 
@@ -450,11 +401,9 @@ public class QuickSimulationWs {
         notifyForm.setTaskId(info.getId());
         notifyForm.setType(info.getType());
         notifyForm.setStatus(3);
-        notifyForm.setScenarioId(info.getScenarioId());
         notifyForm.setScenarioName(info.getScenarioName());
         notifyForm.setStartupFileName(info.getStartupFileName());
         notifyForm.setNodeId(NODE_ID);
-        notifyForm.setUserId(info.getUserId());
         // 从日志中读取日志
         if (FileUtil.exist(tmpFile)) {
             notifyForm.setMessage(FileUtil.readUtf8String(tmpFile));
@@ -470,7 +419,6 @@ public class QuickSimulationWs {
         notifyForm.setScenarioName(info.getScenarioName());
         notifyForm.setStartupFileName(info.getStartupFileName());
         notifyForm.setNodeId(NODE_ID);
-        notifyForm.setUserId(info.getUserId());
         // 从日志中读取日志
         if (FileUtil.exist(tmpFile)) {
             notifyForm.setMessage(FileUtil.readUtf8String(tmpFile));

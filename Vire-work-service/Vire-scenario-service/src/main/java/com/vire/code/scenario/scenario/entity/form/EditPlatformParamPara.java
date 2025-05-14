@@ -5,6 +5,7 @@ import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
+import javax.validation.Valid;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotEmpty;
 import javax.validation.constraints.NotNull;
@@ -29,6 +30,7 @@ public class EditPlatformParamPara {
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String scenarioEditId;
     @ApiModelProperty("参数")
+    @Valid
     private List<Param> params = new ArrayList<>();
 
     @Data

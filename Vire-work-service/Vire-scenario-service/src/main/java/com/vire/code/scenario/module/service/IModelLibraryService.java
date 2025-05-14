@@ -32,6 +32,8 @@ public interface IModelLibraryService extends IService<ModelLibrary> {
 
     List<LibraryModelInfoImport> dealPlatformCategoryInfoAndDescriptionInModelLibraryDirWhenImport(String modelLibraryDir, Long libraryId, String libraryUniqueId, Long startCommitId);
 
+    List<String> dealPlatformCategoryInfoAndDescriptionInModelLibraryDirWhenExport(String modelLibraryDir, Long libraryId, List<Long> modelIds);
+
     void supplementaryInfo(MultipartFile file) throws Exception;
 
     /**

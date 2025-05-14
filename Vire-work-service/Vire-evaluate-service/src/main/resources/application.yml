@@ -30,10 +30,6 @@ spring:
       jdbc-url: ${spring.datasource.url}
       username: ${spring.datasource.username}
       password: ${spring.datasource.password}
-#  redis:
-#    host: 192.168.0.10
-#    port: 6379
-#    database: 3
 auto-migration:
   db:
     enable: true
@@ -48,7 +44,7 @@ logging:
     max-size: 50MB
     path: logs/evaluate/
 
-indicatorDefaultOperatorId: 1
+indicatorDefaultOperatorId: 9 #默认平均值算子
 segmentNumByFormula: 500
 segmentFormulaData: list.avg(value)
 segmentFormulaTime: list.mid(value)

@@ -5,6 +5,7 @@ import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
+import javax.validation.Valid;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotEmpty;
 import javax.validation.constraints.NotNull;
@@ -27,6 +28,7 @@ public class EditGlobalComponentPara {
     @NotEmpty(message = "组件名称不能为空")
     private String componentName;
 
+    @Valid
     private List<Param> params = new ArrayList<>();
 
     @Data

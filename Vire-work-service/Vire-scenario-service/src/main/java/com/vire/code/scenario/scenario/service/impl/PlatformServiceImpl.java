@@ -2,6 +2,8 @@ package com.vire.code.scenario.scenario.service.impl;
 
 import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.fasterxml.jackson.databind.node.TextNode;
 import com.vire.code.base.utils.CommonUtil;
 import com.vire.code.base.utils.JacksonUtil;
 import com.vire.code.base.utils.TreeUtil;
@@ -255,9 +257,41 @@ public class PlatformServiceImpl implements IPlatformService {
         LibResultUtil.validate(res);
     }
 
-    public static void main(String[] args) {
-        int ia = 10_0000_00;
-        System.out.println(ia);
+    @Override
+    public List<TreeUtil.Node<JsonNode>> getScenarioXmtrParametersTree(String scenarioEditId, boolean hasXmtr) {
+        int nativeId = ScenarioCacheUtil.getNativeId(scenarioEditId);
+        String res = ScenarioNativeUtil.getInstance().GetScenarioXmtrParameters(nativeId, false);
+        List<JsonNode> jsonNodes = LibResultUtil.handleList(res, JsonNode.class);
+        Map<String, List<JsonNode>> platformGrouped = jsonNodes.stream().collect(Collectors.groupingBy(n -> n.get("platformName").textValue()));
+        return platformGrouped.entrySet().stream().map(e -> {
+            TreeUtil.Node<JsonNode> node = new TreeUtil.Node<>();
+            ObjectNode map = JacksonUtil.MAPPER.createObjectNode();
+            map.set("platformName", TextNode.valueOf(e.getKey()));
+            node.setNodeValue(map);
+            List<TreeUtil.Node<JsonNode>> platformChildren = e.getValue().stream().map(partJson -> {
+                TreeUtil.Node<JsonNode> node2 = new TreeUtil.Node<>();
+                ObjectNode mm = JacksonUtil.MAPPER.createObjectNode();
+                mm.set("partName", partJson.get("partName"));
+                node2.setNodeValue(map);
+                node2.setNodeValue(partJson);
+                return node2;
+            }).collect(Collectors.toList());
+            node.setChildren(platformChildren);
+            return node;
+        }).collect(Collectors.toList());
+    }
+
+    /**
+     * 获取辐射源轨迹
+     */
+    @Override
+    public List<JsonNode> GetScenarioXmtrPosWithTimelineList(GetScenarioXmtrPosWithTimelineListPara para) {
+        int nativeId = ScenarioCacheUtil.getNativeId(para.getScenarioEditId());
+        String platformListJson = JacksonUtil.toJsonStr(para.getPlatformList());
+        String string = ScenarioNativeUtil.getInstance()
+                .GetScenarioXmtrPosWithTimelineList(nativeId, para.getHasRcvr(), para.getInterval(), platformListJson);
+
+        return LibResultUtil.handleList(string, JsonNode.class);
     }
 
 }

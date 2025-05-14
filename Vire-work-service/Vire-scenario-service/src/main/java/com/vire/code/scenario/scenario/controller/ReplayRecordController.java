@@ -10,6 +10,7 @@ import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.vo.ReplayRecordSourceInfoVo;
 import com.vire.code.scenario.scenario.entity.vo.ReplayRecordVo;
 import com.vire.code.scenario.scenario.service.IReplayRecordService;
+import com.vire.code.user_auth_starter.annotation.NoLogin;
 import com.vire.code.utils.StringUtils;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -94,6 +95,7 @@ public class ReplayRecordController {
      */
     @ApiOperation(value = "想定运行后的回放文件保存")
     @PostMapping("/save")
+    @NoLogin
     public Result<?> saveReplayFile(ReplayRecordAddReq req) {
         if (StringUtils.isBlank(req.getName())) {
             throw new ServiceException("回放文件名称不能为空");
@@ -112,6 +114,7 @@ public class ReplayRecordController {
 
     @ApiOperation(value = "生成空回放文件, 后续进行更新")
     @PostMapping("/emptySave")
+    @NoLogin
     public Result<?> genEmptyReplayRecord(@RequestBody @Validated ReplayRecordEmptyAddReq req) {
         if (StringUtils.isBlank(req.getName())) {
             throw new ServiceException("回放文件名称不能为空");
@@ -127,7 +130,7 @@ public class ReplayRecordController {
         }
         log.debug("上传回放文件, sourceId:{}, userId:{}, uniqueId:{}, 回放文件名称:{}",
                 req.getSourceId(), req.getUserId(), req.getUniqueId(), req.getName());
-        Long replayRecordId = replayRecordService.emptyAddReplayRecord(req, LoginUtil.currentUserId());
+        Long replayRecordId = replayRecordService.emptyAddReplayRecord(req, req.getUserId());
         return Result.success(replayRecordId);
     }
 
@@ -173,6 +176,7 @@ public class ReplayRecordController {
 
     @ApiOperation(value = "导出指定回放记录")
     @GetMapping("/download")
+    @NoLogin
     public void download(@RequestParam("id") Long id) {
         ServletRequestAttributes servletRequest = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
         if (Objects.isNull(servletRequest)) {
@@ -183,6 +187,7 @@ public class ReplayRecordController {
 
     @ApiOperation("下载指定的回放文件")
     @GetMapping("/downloadReplayFile")
+    @NoLogin
     public void downloadReplayFile(@RequestParam("id") Long id, @RequestParam("fileName") String fileName) {
         ServletRequestAttributes servletRequest = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
         if (Objects.isNull(servletRequest)) {
@@ -193,6 +198,7 @@ public class ReplayRecordController {
 
     @ApiOperation("下载多个回放文件")
     @GetMapping("/downloadReplayFiles")
+    @NoLogin
     public void downloadReplayFiles(@RequestParam("id") Long id, @RequestParam("fileIds") String fileIds) {
         ServletRequestAttributes servletRequest = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
         if (Objects.isNull(servletRequest)) {

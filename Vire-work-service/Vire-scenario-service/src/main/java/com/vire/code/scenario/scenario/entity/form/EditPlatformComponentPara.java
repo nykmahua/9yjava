@@ -5,6 +5,7 @@ import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
+import javax.validation.Valid;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotEmpty;
 import javax.validation.constraints.NotNull;
@@ -26,6 +27,7 @@ public class EditPlatformComponentPara {
     @NotEmpty(message = "平台名称不能为空")
     private String platName;
 
+    @Valid
     private List<Param> params = new ArrayList<>();
 
     @Data

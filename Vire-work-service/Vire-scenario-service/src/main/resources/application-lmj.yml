@@ -29,9 +29,9 @@ logging:
 mybatis-plus:
   mapper-locations: classpath:/mappers/**/*Mapper.xml
   type-aliases-package: com.vire.code.mapper
-#  configuration:
-#    # 开启控制台sql日志打印
-#    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  configuration:
+    # 开启控制台sql日志打印
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
 
 
 ewx:

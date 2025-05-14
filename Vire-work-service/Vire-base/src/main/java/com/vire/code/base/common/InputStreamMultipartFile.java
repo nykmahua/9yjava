@@ -3,6 +3,7 @@ package com.vire.code.base.common;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.IoUtil;
 import lombok.SneakyThrows;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.MediaType;
 import org.springframework.lang.Nullable;
 import org.springframework.web.multipart.MultipartFile;
@@ -23,6 +24,7 @@ public class InputStreamMultipartFile implements MultipartFile {
     private InputStream is;
     private String originalName = "";
     private long size = -1;
+    private String contentType = null;
 
     @SneakyThrows
     public InputStreamMultipartFile(String filedName, File file) {
@@ -52,7 +54,11 @@ public class InputStreamMultipartFile implements MultipartFile {
 
     @Override
     public String getContentType() {
-        return MediaType.APPLICATION_OCTET_STREAM_VALUE;
+        return StringUtils.isEmpty(contentType) ? MediaType.APPLICATION_OCTET_STREAM_VALUE : contentType;
+    }
+
+    public void setContentType(String contentType) {
+        this.contentType = contentType;
     }
 
     @SneakyThrows

@@ -1,23 +1,27 @@
 package com.vire.code.base.utils;
 
+import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.util.ArrayUtil;
 import cn.hutool.core.util.ModifierUtil;
 import cn.hutool.core.util.ReflectUtil;
 import cn.hutool.core.util.URLUtil;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
 import javax.servlet.http.HttpServletResponse;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Field;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.Map;
+import java.net.URI;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.*;
 import java.util.function.Function;
 
 /**
@@ -94,6 +98,47 @@ public class CommonUtil {
             }
         }
         return false;
+    }
+
+    public static Path getTmpPath(String... subNames) {
+        return Paths.get(FileUtil.getTmpDirPath(), subNames);
+    }
+
+
+    public static void extraResourceToPath(String resourcePath, Path binPath) {
+        PathMatchingResourcePatternResolver resolver = new PathMatchingResourcePatternResolver();
+        try {
+            ClassPathResource pathResource = new ClassPathResource(resourcePath);
+            if (pathResource.isReadable()) {
+                File file = binPath.resolve(Objects.requireNonNull(pathResource.getFilename())).toFile();
+                FileUtil.writeFromStream(pathResource.getInputStream(), file);
+                return;
+            }
+            URI uri = pathResource.getURI();
+            Path basePath = pathInJar(uri);
+            Resource[] resources = resolver.getResources("classpath:" + resourcePath + "/**/*");
+            for (Resource resource : resources) {
+                Path path = pathInJar(resource.getURI());
+                Path filePath = binPath.resolve(basePath.relativize(path));
+                if (resource.isReadable()) {
+                    FileUtil.writeFromStream(resource.getInputStream(), filePath.toFile());
+                } else {
+                    FileUtil.mkdir(filePath);
+                }
+            }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private static Path pathInJar(URI uri) {
+        if (uri.getScheme().equalsIgnoreCase("jar")) {
+            String splitStr = "jar!";
+            String uriString = uri.toString();
+            return Paths.get(uriString.substring(uriString.indexOf(splitStr) + splitStr.length()));
+        } else {
+            return Paths.get(uri);
+        }
     }
 
 }

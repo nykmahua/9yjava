@@ -5,6 +5,7 @@ import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
+import javax.validation.Valid;
 import javax.validation.constraints.NotBlank;
 
 /**
@@ -25,9 +26,11 @@ public class EditPlatInsInternalLinkPara {
     private Boolean isDelete;
 
     @ApiModelProperty(value = "源组件")
+    @Valid
     private Component srcComponent;
 
     @ApiModelProperty(value = "目标组件")
+    @Valid
     private Component tgtComponent;
 
     @Data

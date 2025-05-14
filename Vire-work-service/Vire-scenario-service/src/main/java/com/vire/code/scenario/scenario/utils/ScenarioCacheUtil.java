@@ -3,12 +3,14 @@ package com.vire.code.scenario.scenario.utils;
 import cn.hutool.cache.CacheUtil;
 import cn.hutool.cache.impl.TimedCache;
 import cn.hutool.core.collection.CollectionUtil;
+import cn.hutool.core.date.StopWatch;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.lang.UUID;
-import cn.hutool.core.util.ZipUtil;
+import cn.hutool.crypto.SecureUtil;
 import cn.hutool.extra.spring.SpringUtil;
 import com.vire.code.base.components.ApplicationContext;
 import com.vire.code.base.utils.MinioUtil;
+import com.vire.code.base.utils.ParallelUtil;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.module.entity.model.ModelLibrary;
 import com.vire.code.scenario.module.entity.model.ModelLibraryVersion;
@@ -27,8 +29,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
 import java.io.File;
-import java.nio.charset.Charset;
-import java.nio.file.LinkOption;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
@@ -38,6 +40,7 @@ import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * @author limeijin@vire.cn
@@ -60,6 +63,28 @@ public class ScenarioCacheUtil {
      */
     private static final Long LOCK_TIMEOUT = 600_000L;
     private static final TimedCache<String, Object> lockMap = CacheUtil.newTimedCache(LOCK_TIMEOUT);
+
+    /**
+     * 想定本地缓存目录
+     */
+    private static final Path SCENARIO_CACHE_PATH_PARENT = Paths.get(FileUtil.getTmpDirPath(), "scenarioCache").toAbsolutePath();
+
+    /**
+     * 获取一个想定缓存目录
+     */
+    public static File getScenarioCacheUuidPath() {
+        return SCENARIO_CACHE_PATH_PARENT.resolve(UUID.fastUUID().toString(true)).toFile();
+    }
+
+    static {
+        try {
+            log.info("删除想定缓存文件夹");
+            Files.deleteIfExists(cacheCopyPath);
+            Files.deleteIfExists(SCENARIO_CACHE_PATH_PARENT);
+        } catch (Exception ignored) {
+        }
+    }
+
 
     public static List<OpenScenarioInfo> getCacheInfoList() {
         return new ArrayList<>(scenarioInfoCache.values());
@@ -156,6 +181,8 @@ public class ScenarioCacheUtil {
         openScenarioInfo.setScenarioName(scenarioName);
         openScenarioInfo.setNativeId(counter.getAndAdd(1));
         openScenarioInfo.setLibraryPaths(libraryPaths);
+        openScenarioInfo.setSavedFileMd5(genFilesMds(localPath));
+
         scenarioInfoCache.put(scenarioEditId, openScenarioInfo);
 
 //        // 将缓存记录至数据库, 存在即更新
@@ -171,10 +198,37 @@ public class ScenarioCacheUtil {
 //        }
     }
 
+    @SneakyThrows
+    private static String genFilesMds(String localPath) {
+        try (Stream<Path> pathStream = Files.walk(Paths.get(localPath))) {
+            String collect = pathStream.map(p -> {
+                        File file = p.toFile();
+                        return file.getAbsolutePath() + "$" + file.lastModified() + "$" + file.length();
+                    }).sorted()
+                    .collect(Collectors.joining());
+            return SecureUtil.md5(collect);
+        }
+    }
+
+    public static String resetSavedFileMd5(String scenarioEditId) {
+        OpenScenarioInfo info = scenarioInfoCache.get(scenarioEditId);
+        info.setSavedFileMd5(genFilesMds(info.getLocalPath()));
+        return info.getSavedFileMd5();
+    }
+
+
+    public static boolean fileHasChange(String scenarioEditId) {
+        OpenScenarioInfo info = scenarioInfoCache.get(scenarioEditId);
+        String fileMd5 = info.getSavedFileMd5();
+        String oldMd5 = genFilesMds(info.getLocalPath());
+        return !fileMd5.equals(oldMd5);
+    }
+
     public static String getScenarioLocalCopy(String scenarioEditId) {
         String localPath = getScenarioLocalCache(scenarioEditId);
         Path path = cacheCopyPath.resolve(UUID.randomUUID().toString(true));
-        return FileUtil.copy(Paths.get(localPath), path, LinkOption.NOFOLLOW_LINKS).toFile().getAbsolutePath();
+        ParallelUtil.copyFile(Paths.get(localPath), path);
+        return path.toString();
     }
 
     /**
@@ -244,7 +298,7 @@ public class ScenarioCacheUtil {
             FileUtil.del(FileUtil.getParent(path, 1));
             log.info("删除想定缓存：{}", path);
         } catch (Exception e) {
-            log.error("删除想定缓存失败：{}", path, e);
+            log.error("删除想定缓存失败,路径:{}：{}", path, e.getMessage());
         }
     }
 
@@ -256,7 +310,7 @@ public class ScenarioCacheUtil {
         String localPath = info.getLocalPath();
         File localPathFile = new File(localPath);
         List<String> libraryPaths = info.getLibraryPaths();
-        ZipUtil.zip(zipFile, Charset.forName("GBK"), true, f -> {
+        ParallelUtil.zip(zipFile, StandardCharsets.UTF_8, true, f -> {
             String subPath = localPathFile.toPath().relativize(f.toPath()).toString();
             return StringUtils.isEmpty(subPath) || libraryPaths.stream().noneMatch(subPath::startsWith);
         }, localPathFile);
@@ -274,7 +328,7 @@ public class ScenarioCacheUtil {
         if (Objects.isNull(scenario.getFileId())) {
             throw new ServiceException("想定无对应的压缩文件");
         } else {
-            File file = MinioUtil.downloadAndUnzipFile(scenario.getFileId(), ScenarioUtil.getScenarioCachePath());
+            File file = MinioUtil.downloadAndUnzipFile(scenario.getFileId(), getScenarioCacheUuidPath());
             String[] list = file.list();
             assert list != null;
             if (list.length != 1) {
@@ -282,7 +336,7 @@ public class ScenarioCacheUtil {
             }
             targetPath = file.getAbsolutePath() + "/" + list[0];
 
-            //如果关联了模型库，则创建模型库符号链接
+            //如果关联了模型库，则添加模型库到想定
             List<ScenarioLibraryLink> libraryLinkList = scenarioLibraryLinkMapper.getByScenarioId(scenarioId);
             for (ScenarioLibraryLink libraryLink : libraryLinkList) {
                 Long libraryId = libraryLink.getLibraryId();
@@ -299,6 +353,8 @@ public class ScenarioCacheUtil {
      * 初始化想定模型库
      */
     private static void addLibraryToCacheDir(Long scenarioId, Long libraryId, Long versionId, String libraryPath, File projectDir, List<String> libraryPaths) {
+        StopWatch watch = new StopWatch();
+        watch.start();
         log.info("添加模型库到想定中，想定目录：{}", projectDir);
         IModelLibraryService libraryService = ApplicationContext.getBean(IModelLibraryService.class);
         ModelLibrary library = libraryService.getById(libraryId);
@@ -319,7 +375,8 @@ public class ScenarioCacheUtil {
         ModelLibraryCacheUtil.copyToTargetByVersion(scenarioId, libraryId, libraryVersion, fullPath.toString());
         //记录仓库文件夹位置
         libraryPaths.add(libraryPath);
-
+        watch.stop();
+        log.info("添加模型库耗时到想定耗时：{} s", watch.getTotalTimeSeconds());
     }
 
     public static void commitLibraryToCacheDir(File projectDir, List<String> libraryPaths) {
@@ -388,6 +445,7 @@ public class ScenarioCacheUtil {
         private String startUpFile;
         private Long userId;
         private int nativeId;
+        private String savedFileMd5;
         private List<String> libraryPaths;
     }
 }

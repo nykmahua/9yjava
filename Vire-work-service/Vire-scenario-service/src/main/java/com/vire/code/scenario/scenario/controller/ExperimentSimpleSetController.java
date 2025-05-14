@@ -1,15 +1,26 @@
 package com.vire.code.scenario.scenario.controller;
 
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.lang.func.LambdaUtil;
+import com.vire.code.base.common.ResultPage;
 import com.vire.code.entity.vo.Result;
-import com.vire.code.scenario.scenario.entity.vo.ExperimentSimpleSetVo;
 import com.vire.code.scenario.scenario.entity.form.SimpleSetCreateFreePara;
 import com.vire.code.scenario.scenario.entity.form.SimpleSetCreateFullDesignPara;
+import com.vire.code.scenario.scenario.entity.form.SimpleSetRandomMultiSimplePara;
+import com.vire.code.scenario.scenario.entity.form.SimpleSetResponseSurfacePara;
+import com.vire.code.scenario.scenario.entity.model.ExperimentSimpleSet;
+import com.vire.code.scenario.scenario.entity.vo.ExperimentSimpleSetVo;
 import com.vire.code.scenario.scenario.service.IExperimentSimpleSetService;
+import com.vire.code.scenario.scenario.service.provider.ExperimentSimpleSetProvider;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import io.swagger.annotations.ApiParam;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Map;
 
 /**
  * @author limeijin@vire.cn
@@ -22,6 +33,42 @@ public class ExperimentSimpleSetController {
 
     @Autowired
     private IExperimentSimpleSetService simpleSetService;
+    @Autowired
+    private ExperimentSimpleSetProvider simpleSetProvider;
+
+    @ApiOperation(value = "查询方案详情")
+    @GetMapping("/getById")
+    public Result<ExperimentSimpleSetVo> getById(@RequestParam Long simpleSetId) {
+        ExperimentSimpleSet simpleSet = simpleSetProvider.lambdaQuery()
+                .select(ExperimentSimpleSet.class, info -> !info.getColumn().equals(LambdaUtil.getFieldName(ExperimentSimpleSet::getData)))
+                .eq(ExperimentSimpleSet::getId, simpleSetId)
+                .one();
+        ExperimentSimpleSetVo vo = BeanUtil.copyProperties(simpleSet, ExperimentSimpleSetVo.class);
+        return Result.success(vo);
+    }
+
+    @ApiOperation(value = "方案id查询所有样本集合")
+    @GetMapping("/getSimpleSetInfoListByDesignId")
+    public Result<List<ExperimentSimpleSetVo>> getSimpleSetInfoListByDesignId(@RequestParam Long designId) {
+        List<ExperimentSimpleSetVo> vo = simpleSetService.getSimpleSetInfoListByDesignId(designId);
+        return Result.success(vo);
+    }
+
+    @ApiOperation(value = "样本id查询分页样本数据")
+    @GetMapping("/getPagedSimpleSetById")
+    public Result<ResultPage<Map<String, Object>>> getPagedSimpleSetById(@RequestParam @ApiParam(value = "数据集id", required = true) Long simpleSetId,
+                                                                         @RequestParam @ApiParam(value = "分页页码", required = true) Long current,
+                                                                         @RequestParam @ApiParam(value = "分页大小", required = true) Long size) {
+        ResultPage<Map<String, Object>> resultPage = simpleSetService.getPagedSimpleSetById(simpleSetId, current, size);
+        return Result.success(resultPage);
+    }
+
+    @ApiOperation(value = "创建样本集-大样本随机实验")
+    @PostMapping("/createSimpleSetRandomMultiSimple")
+    public Result<ExperimentSimpleSetVo> createSimpleSetRandomMultiSimple(@Validated @RequestBody SimpleSetRandomMultiSimplePara para) {
+        ExperimentSimpleSetVo vo = simpleSetService.createSimpleSetRandomMultiSimple(para);
+        return Result.success(vo);
+    }
 
 
     @ApiOperation(value = "方案id查询样本")
@@ -36,6 +83,14 @@ public class ExperimentSimpleSetController {
     @PostMapping("/createSimpleSetFullDesign")
     public Result<ExperimentSimpleSetVo> createSimpleSetFullDesign(@Validated @RequestBody SimpleSetCreateFullDesignPara para) {
         ExperimentSimpleSetVo vo = simpleSetService.createSimpleSetFullDesign(para);
+        return Result.success(vo);
+    }
+
+
+    @ApiOperation(value = "创建样本集-响应曲面设计")
+    @PostMapping("/createSimpleSetResponseSurface")
+    public Result<ExperimentSimpleSetVo> createSimpleSetResponseSurface(@Validated @RequestBody SimpleSetResponseSurfacePara para) {
+        ExperimentSimpleSetVo vo = simpleSetService.createSimpleSetResponseSurface(para);
         return Result.success(vo);
     }
 

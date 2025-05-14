@@ -5,32 +5,19 @@ import cn.hutool.core.date.StopWatch;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.IoUtil;
 import com.vire.code.base.utils.ExecUtil;
+import com.vire.code.base.utils.ParallelUtil;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.config.VcsConfig;
 import com.vire.code.scenario.module.utils.LocalCacheUtil;
 import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
 import dm.jdbc.util.StringUtil;
 import lombok.Data;
+import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.tools.zip.ZipEntry;
-import org.eclipse.jgit.api.AddCommand;
-import org.eclipse.jgit.api.ArchiveCommand;
-import org.eclipse.jgit.api.CreateBranchCommand;
-import org.eclipse.jgit.api.Git;
-import org.eclipse.jgit.api.PushCommand;
-import org.eclipse.jgit.api.ResetCommand;
-import org.eclipse.jgit.api.RmCommand;
-import org.eclipse.jgit.api.Status;
+import org.eclipse.jgit.api.*;
 import org.eclipse.jgit.api.errors.GitAPIException;
-import org.eclipse.jgit.lib.FileMode;
-import org.eclipse.jgit.lib.MutableObjectId;
-import org.eclipse.jgit.lib.ObjectId;
-import org.eclipse.jgit.lib.ObjectIdRef;
-import org.eclipse.jgit.lib.ObjectLoader;
-import org.eclipse.jgit.lib.ObjectReader;
-import org.eclipse.jgit.lib.ObjectStream;
-import org.eclipse.jgit.lib.Ref;
-import org.eclipse.jgit.lib.StoredConfig;
+import org.eclipse.jgit.lib.*;
 import org.eclipse.jgit.merge.MergeStrategy;
 import org.eclipse.jgit.revwalk.RevCommit;
 import org.eclipse.jgit.revwalk.RevWalk;
@@ -47,13 +34,8 @@ import java.io.OutputStream;
 import java.net.URISyntaxException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
+import java.util.concurrent.Future;
 import java.util.zip.ZipOutputStream;
 
 /**
@@ -104,6 +86,13 @@ public class VcsService {
 
     @Autowired
     private VcsConfig vcsConfig;
+
+    private static final boolean existGitInEnv;
+
+    static {
+        existGitInEnv = existGitInEnv();
+    }
+
 
     /**
      * 创建远程仓库
@@ -263,6 +252,7 @@ public class VcsService {
      * @param branchName
      * @param localDir
      */
+    @SneakyThrows
     public void initAndCheckOutBranchOnCertainCommit(String repositoryName, String commitHash, String branchName, String localDir) {
         Boolean local = vcsConfig.getLocal();
         if (Objects.nonNull(local) && local) {
@@ -288,20 +278,32 @@ public class VcsService {
                 config.save();
 
                 // 拉取远程主分支
-                git.pull().call();
+                if (existGitInEnv) {
+                    ExecUtil.execNormalExit(new String[]{"git", "pull"}, null, new File(localDir), 60, "git拉取模型库", null);
+                } else {
+                    git.pull().call();
+                }
                 if (existRemoteBranch(git, branchName)) {
                     git.branchCreate().setStartPoint("refs/remotes/origin/" + branchName)
                             .setUpstreamMode(CreateBranchCommand.SetupUpstreamMode.SET_UPSTREAM)
                             .setName(branchName).call();
-                    git.checkout().setName(branchName).call();
+                    if (existGitInEnv) {
+                        ExecUtil.execNormalExit(new String[]{"git", "checkout", branchName}, null, new File(localDir), 60, "git拉取模型库", null);
+                    } else {
+                        git.checkout().setName(branchName).call();
+                    }
                 } else {
                     git.checkout().setCreateBranch(true).setName(branchName).setStartPoint(commitHash).call();
                     config.setString("branch", branchName, "remote", remoteName);
                     config.setString("branch", branchName, "merge", "refs/heads/" + branchName);
                     config.save();
-                    git.push().setForce(true).call();
+                    if (existGitInEnv) {
+                        ExecUtil.execNormalExit(new String[]{"git", "push", "-f"}, null, new File(localDir), 60, "git拉取模型库", null);
+                    } else {
+                        git.push().setForce(true).call();
+                    }
                 }
-                git.status().call();
+//                git.status().call();
                 return;
             } catch (IOException | GitAPIException | URISyntaxException e) {
                 try {
@@ -357,6 +359,7 @@ public class VcsService {
         StopWatch stopWatch = new StopWatch();
         stopWatch.start();
         Git git = null;
+
         try {
             git = Git.open(new File(localDir));
             ObjectId tree = ObjectId.fromString(commitHash);
@@ -368,6 +371,8 @@ public class VcsService {
             walk.setRecursive(true);
 
             Path targetPath = Paths.get(targetLocalPath);
+
+            List<Future<Void>> futureList = new ArrayList<>();
             while (walk.next()) {
                 String name = walk.getPathString();
                 FileMode mode = walk.getFileMode(0);
@@ -375,9 +380,14 @@ public class VcsService {
                     walk.getObjectId(idBuf, 0);
                     File file = targetPath.resolve(name).toFile();
                     ObjectStream objectStream = reader.open(idBuf).openStream();
-                    FileUtil.writeFromStream(objectStream, file);
+                    Future<Void> future = ParallelUtil.submit(() -> {
+                        FileUtil.writeFromStream(objectStream, file);
+                        return null;
+                    });
+                    futureList.add(future);
                 }
             }
+            ParallelUtil.awaitAll(futureList);
         } catch (IOException e) {
             log.error("本地模式, 复制仓库异常", e);
             throw new ServiceException("复制仓库失败");
@@ -897,7 +907,7 @@ public class VcsService {
         private String dir;
     }
 
-    private boolean existGitInEnv() {
+    private static boolean existGitInEnv() {
         boolean exists = false;
         try {
             int code = ExecUtil.exec("git --version", null, new File("."), 50, "获取Git版本", null);
@@ -906,10 +916,5 @@ public class VcsService {
 
         }
         return exists;
-    }
-
-    public static void main(String[] args) {
-        new VcsService().cloneShallowRemoteRepositoryToLocal("http://192.168.1.200:5000/EWXA/ewx_model1/model_instance.git", "uuTduWDbMhokTjzc4q7y", "master", "vire_model_lj");
-        System.out.println();
     }
 }

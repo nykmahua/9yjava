@@ -1,9 +1,9 @@
 package com.vire.code.evaluate.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.vire.code.evaluate.entity.vo.EvaluationDataListVo;
 import com.vire.code.evaluate.entity.vo.IndicatorEvaluationRecordVo;
 import com.vire.code.evaluate.entity.vo.TreeNode;
-import com.vire.code.evaluate.entity.model.EvaluationData;
 import com.vire.code.evaluate.entity.model.IndicatorEvaluationRecord;
 
 import java.util.List;
@@ -39,7 +39,7 @@ public interface IIndicatorEvaluationRecordService extends IService<IndicatorEva
      * @param nodeId     节点id
      * @param dataItemId 数据项id
      */
-    List<EvaluationData> getItemData(Integer configId, Integer nodeId, Integer dataItemId);
+    EvaluationDataListVo getItemData(Integer configId, Integer nodeId, Integer dataItemId);
 
     Map<String, Object> dataStatistic(Integer recordId, Integer oneLevel, Integer parentNodeId,
                                       Integer evaluateAim, Integer resultLevel, Integer capabilitySensitive);

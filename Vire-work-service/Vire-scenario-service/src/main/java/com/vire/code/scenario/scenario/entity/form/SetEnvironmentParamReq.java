@@ -5,6 +5,7 @@ import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
+import javax.validation.Valid;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotEmpty;
 import javax.validation.constraints.NotNull;
@@ -24,6 +25,7 @@ public class SetEnvironmentParamReq {
 
     @ApiModelProperty(value = "参数列表", required = true)
     @NotEmpty(message = "参数列表不能为空")
+    @Valid
     private List<NameValueParam> paramList = new ArrayList<>();
 
     @Data

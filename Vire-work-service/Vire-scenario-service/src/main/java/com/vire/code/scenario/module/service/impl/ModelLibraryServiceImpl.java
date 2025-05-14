@@ -22,10 +22,7 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.feign.InnerUserFeign;
-import com.vire.code.base.utils.CommonUtil;
-import com.vire.code.base.utils.ExcelUtil;
-import com.vire.code.base.utils.LoginUtil;
-import com.vire.code.base.utils.ResultHandleUtil;
+import com.vire.code.base.utils.*;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.common.core.sync.SyncRemoteRepositoryManager;
@@ -42,21 +39,8 @@ import com.vire.code.scenario.module.entity.form.ModelTreeForm;
 import com.vire.code.scenario.module.entity.form.ReleaseVersionAddForm;
 import com.vire.code.scenario.module.entity.form.ResetVersionAddForm;
 import com.vire.code.scenario.module.entity.form.para.ParaSaveModelLibrary;
-import com.vire.code.scenario.module.entity.model.BehaviorNode;
-import com.vire.code.scenario.module.entity.model.BehaviorProcessorMap;
-import com.vire.code.scenario.module.entity.model.ModelCategoryForm;
-import com.vire.code.scenario.module.entity.model.ModelLibrary;
-import com.vire.code.scenario.module.entity.model.ModelLibraryCommit;
-import com.vire.code.scenario.module.entity.model.ModelLibraryVersion;
-import com.vire.code.scenario.module.entity.model.ModelLiteratureMap;
-import com.vire.code.scenario.module.entity.model.ModelMetaInfo;
-import com.vire.code.scenario.module.entity.model.ParaModule;
-import com.vire.code.scenario.module.entity.model.ParaModuleJson;
-import com.vire.code.scenario.module.entity.vo.ModelCategoryFormTreeVo;
-import com.vire.code.scenario.module.entity.vo.ModelLibraryVersionAggVo;
-import com.vire.code.scenario.module.entity.vo.ModelLibraryVersionVo;
-import com.vire.code.scenario.module.entity.vo.ModelLibraryVo;
-import com.vire.code.scenario.module.entity.vo.ModelMetaInfoVo;
+import com.vire.code.scenario.module.entity.model.*;
+import com.vire.code.scenario.module.entity.vo.*;
 import com.vire.code.scenario.module.enums.ModelCategoryEnum;
 import com.vire.code.scenario.module.enums.ParaModuleIsDeletedEnum;
 import com.vire.code.scenario.module.enums.SideTypeEnum;
@@ -67,25 +51,8 @@ import com.vire.code.scenario.module.feign.IntegrationModelExportReq;
 import com.vire.code.scenario.module.mapper.ModelLibraryCommitMapper;
 import com.vire.code.scenario.module.mapper.ModelLibraryMapper;
 import com.vire.code.scenario.module.mapper.ModelLibraryVersionMapper;
-import com.vire.code.scenario.module.service.IBehaviorNodeService;
-import com.vire.code.scenario.module.service.IBehaviorProcessorMapService;
-import com.vire.code.scenario.module.service.IModelCategoryFormService;
-import com.vire.code.scenario.module.service.IModelLibraryService;
-import com.vire.code.scenario.module.service.IModelLiteratureMapService;
-import com.vire.code.scenario.module.service.IModelMetaInfoService;
-import com.vire.code.scenario.module.service.IParaModuleJsonService;
-import com.vire.code.scenario.module.service.IParaModuleService;
-import com.vire.code.scenario.module.service.PlatformCacheService;
-import com.vire.code.scenario.module.service.VcsService;
-import com.vire.code.scenario.module.utils.ComponentTypeUtil;
-import com.vire.code.scenario.module.utils.JsonObjectUtil;
-import com.vire.code.scenario.module.utils.LocalCacheUtil;
-import com.vire.code.scenario.module.utils.ModelImportUtil;
-import com.vire.code.scenario.module.utils.ModelJniInvokeManager;
-import com.vire.code.scenario.module.utils.ModelLibraryImportUtil;
-import com.vire.code.scenario.module.utils.ModelLibraryUtil;
-import com.vire.code.scenario.module.utils.YamUtil;
-import com.vire.code.scenario.module.utils.ZipUtil;
+import com.vire.code.scenario.module.service.*;
+import com.vire.code.scenario.module.utils.*;
 import com.vire.code.utils.BaseUtils;
 import com.vire.code.utils.SpringContextUtils;
 import feign.Response;
@@ -103,25 +70,13 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
-import java.io.ByteArrayInputStream;
-import java.io.File;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
+import java.io.*;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -280,14 +235,12 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
         try {
             LOGGER.info("将文件保存到临时目录：{}", diskFile.getAbsolutePath());
             //将文件存储在本地
-            //noinspection ResultOfMethodCallIgnored
-            diskFile.createNewFile();
             file.transferTo(diskFile);
 
             //解压到磁盘的目录
             LOGGER.info("正在解压文件到临时目录dest:{}", outputDir);
             File outFile = FileUtil.file(outputDir);
-            ZipUtil.unzip(diskFile, outFile);
+            ParallelUtil.unzip(diskFile, outFile);
 
             // 获取压缩包中的第一个文件夹
             String[] list = outFile.list();
@@ -500,8 +453,12 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
      *
      * @param modelLibraryDir 模型库的目录
      * @param libraryId       模型库ID
+     * @param modelIds
+     * @return
      */
-    public void dealPlatformCategoryInfoAndDescriptionInModelLibraryDirWhenExport(String modelLibraryDir, Long libraryId) {
+    @Override
+    public List<String> dealPlatformCategoryInfoAndDescriptionInModelLibraryDirWhenExport(String modelLibraryDir, Long libraryId, List<Long> modelIds) {
+        List<String> files = new ArrayList<>();
         // 处理体系文件
         String systemFilePath = Paths.get(modelLibraryDir, GlobalConst.SYSTEM_FILE_PATH).toAbsolutePath().toString();
         if (FileUtil.exist(systemFilePath)) {
@@ -524,6 +481,8 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
         constructMap(modelCategoryFormTreeVos, map);
         YamUtil.writeYaml(map, systemFilePath);
 
+        files.add(systemFilePath);
+
         // 处理描述文件的导出
         String platformDescriptionFilePath = Paths.get(modelLibraryDir, GlobalConst.DESCRIPTION_FILE_PATH).toAbsolutePath().toString();
         if (FileUtil.exist(platformDescriptionFilePath)) {
@@ -531,6 +490,7 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
         }
         List<ParaModule> list = paraModuleService.list(new LambdaQueryWrapper<ParaModule>()
                 .eq(ParaModule::getIsDeleted, ParaModuleIsDeletedEnum.NO.getCode())
+                        .in(CollectionUtil.isNotEmpty(modelIds),ParaModule::getId,modelIds)
                 .eq(ParaModule::getLibraryId, libraryId)
                 .eq(ParaModule::getType, "platform"));
         if (CollectionUtil.isNotEmpty(list)) {
@@ -550,11 +510,13 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
                 FileOutputStream fileOutputStream = new FileOutputStream(platformDescriptionFilePath);
                 org.springframework.core.io.Resource classPathResource = new ClassPathResource("templates/model_description_template.xlsx");
                 ExcelUtil.exportDescriptionExcelNoConfig(fileOutputStream, data, classPathResource.getInputStream());
+                files.add(platformDescriptionFilePath);
             } catch (Exception e) {
                 log.error("生成描述文件异常", e);
                 throw new ServiceException("生成描述文件异常");
             }
         }
+        return files;
     }
 
     public void constructMap(List<ModelCategoryFormTreeVo> tmpList, Map<String, Object> map) {
@@ -1524,11 +1486,11 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
         String name = FileUtil.getName(localPath);
         String tmpDirPath = Paths.get(modelLibraryDownloadTmp, name).toAbsolutePath().toString();
         FileUtil.copyContent(FileUtil.file(localPath), FileUtil.file(tmpDirPath), true);
-        dealPlatformCategoryInfoAndDescriptionInModelLibraryDirWhenExport(tmpDirPath, id);
+        dealPlatformCategoryInfoAndDescriptionInModelLibraryDirWhenExport(tmpDirPath, id, null);
 
         // filePath：zip文件位置
         String filePath = Paths.get(modelLibraryDownloadTmp, "download.zip").toAbsolutePath().toString();
-        cn.hutool.core.util.ZipUtil.zip(FileUtil.file(filePath), StandardCharsets.UTF_8, true, pathName -> {
+        ParallelUtil.zip(FileUtil.file(filePath), StandardCharsets.UTF_8, true, pathName -> {
             // 去掉.git目录
             File file = Paths.get(tmpDirPath, ".git").toFile();
             return !FileUtil.isSub(file, pathName);

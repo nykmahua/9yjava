@@ -1,5 +1,8 @@
 package com.vire.code.scenario.scenario.service;
 
+import com.vire.code.base.utils.TreeUtil;
+import com.vire.code.scenario.scenario.entity.form.AddAllExperimentFactorPara;
+import com.vire.code.scenario.scenario.enums.experiment.ExperimentFactorMethod;
 import com.vire.code.scenario.scenario.entity.form.AddExperimentFactorPara;
 import com.vire.code.scenario.scenario.entity.form.EditExperimentFactorPara;
 import com.vire.code.scenario.scenario.entity.form.GenerateExperimentFactorDataPara;
@@ -27,7 +30,7 @@ public interface IExperimentFactorService {
     /**
      * 根据设计方法及参数生成数据
      */
-    List<Double> generateData(long factorId,String method, Map<String, Object> methodPara);
+    double[] generateData(long factorId, ExperimentFactorMethod method, Map<String, Object> methodPara);
 
     /**
      * 设置因子设计方法及参数，生成数据
@@ -49,5 +52,9 @@ public interface IExperimentFactorService {
     /**
      * 删除因子
      */
-    void deleteFactorFromDesign(Long factorId);
+    void deleteFactorFromDesign(List<Long> factorIds);
+
+    List<TreeUtil.Node<Object>> getParamTree(String scenarioEditId);
+
+    void addAllFactorInDesign(AddAllExperimentFactorPara para);
 }

@@ -24,6 +24,7 @@ import com.vire.code.scenario.module.service.IModelLibraryService;
 import com.vire.code.scenario.module.service.IParaModuleService;
 import com.vire.code.scenario.module.service.PlatformCacheService;
 import com.vire.code.scenario.module.utils.EnumUtils;
+import com.vire.code.user_auth_starter.annotation.NoLogin;
 import com.vire.code.utils.StringUtils;
 import io.swagger.annotations.*;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -250,6 +251,7 @@ public class ParaModuleController {
     @ApiOperation(value = "模型导出")
     @PostMapping(value = "/exportModels")
     @Lock4j(name = CustomerLockExecutor.MODEL_LIBRARY_LOCK, keys = {"#exportModelReq.libraryId"}, acquireTimeout = 2000L)
+    @NoLogin
     public void exportModels(HttpServletResponse response, @RequestBody @Validated ExportModelReq exportModelReq) {
         paraModuleService.exportModels(response, exportModelReq);
     }

@@ -15,6 +15,7 @@ import com.vire.code.scenario.scenario.entity.model.Scenario;
 import com.vire.code.scenario.scenario.entity.vo.*;
 import com.vire.code.scenario.scenario.service.IScenarioService;
 import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
+import com.vire.code.scenario.scenario.ws.ScenarioEditWs;
 import com.vire.code.user_auth_starter.annotation.HasPermission;
 import com.vire.code.user_auth_starter.annotation.NoLogin;
 import com.vire.code.user_auth_starter.constants.PermissionConstants;
@@ -22,6 +23,7 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiImplicitParam;
 import io.swagger.annotations.ApiImplicitParams;
 import io.swagger.annotations.ApiOperation;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -30,6 +32,7 @@ import org.springframework.web.multipart.MultipartFile;
 import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -138,9 +141,14 @@ public class ScenarioController {
     @GetMapping("/downloadWithSimpleSet")
     @NoLogin//禁用登录校验
     public void downloadWithSimpleSet(@RequestParam Long scenarioId,
-                                      @RequestParam Long designId,
+                                      @RequestParam Long simpleSetId,
+                                      @RequestParam(required = false) String simpleIndexes,
                                       HttpServletResponse response) {
-        scenarioService.downloadWithSimpleSet(scenarioId, designId, response);
+        int[] simpleIndexArray = null;
+        if (StringUtils.isNotBlank(simpleIndexes)) {
+            simpleIndexArray = Arrays.stream(simpleIndexes.split(",")).mapToInt(Integer::parseInt).toArray();
+        }
+        scenarioService.downloadWithSimpleSet(scenarioId, simpleSetId, simpleIndexArray, response);
     }
 
     /**
@@ -172,9 +180,13 @@ public class ScenarioController {
      */
     @ApiOperation(value = "关闭想定")
     @GetMapping("/close")
+    @NoLogin
     // TODO 如何和打开想定那里进行加锁，避免不一致的问题
     public Result<String> close(@RequestParam String scenarioEditId) {
-        scenarioService.close(scenarioEditId);
+        if (!ScenarioEditWs.hasActiveClient(scenarioEditId)) {
+            //没有客户端使用Websocket连接时，关闭
+            scenarioService.close(scenarioEditId);
+        }
         return Result.success("关闭完成");
     }
 
@@ -401,6 +413,8 @@ public class ScenarioController {
     @PostMapping("/updateFile/{scenarioId}")
     public Result<String> updateFile(@RequestParam String scenarioEditId,
                                      @RequestBody Map<String, String> data) {
+        //移除多余的想定编辑id
+        data.remove("scenarioEditId");
         scenarioService.updateFile(scenarioEditId, data);
 
 //        ScenarioEditWs.broadcastEvent(scenarioEditId, ScenarioEditWs.Event.of(ScenarioEditWs.EventType.FILE_UPDATE, JsonObjectUtil.toJsonString(data)));

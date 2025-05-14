@@ -10,6 +10,7 @@ import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * @author limeijin@vire.cn
@@ -42,19 +43,29 @@ public class JacksonUtil {
     }
 
     @SneakyThrows
-    public static <T> List<T> readListValue(String json, T t) {
-        return MAPPER.readValue(json, new TypeReference<List<T>>() {
-        });
+    @SuppressWarnings({"unchecked"})
+    public static <K, V> Map<K, V> readMapValue(String json) {
+        return readValue(json, Map.class);
     }
 
     @SneakyThrows
-    public static <T> T[] readArrayValue(String json, Class<T> clazz) {
-        return MAPPER.readValue(json, MAPPER.getTypeFactory().constructArrayType(clazz));
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static <K, V> List<Map<K, V>> readMapListValue(String json) {
+        return (List) readListValue(json, Map.class);
     }
 
     @SneakyThrows
     public static String toJsonStr(Object o) {
         return MAPPER.writeValueAsString(o);
+    }
+
+    @SuppressWarnings("unchecked")
+    public static <V> Map<String, V> beanToMap(Object obj) {
+        try {
+            return MAPPER.convertValue(obj, Map.class);
+        } catch (Exception e) {
+            return readMapValue(toJsonStr(obj));
+        }
     }
 
     public static boolean validate(String json) {

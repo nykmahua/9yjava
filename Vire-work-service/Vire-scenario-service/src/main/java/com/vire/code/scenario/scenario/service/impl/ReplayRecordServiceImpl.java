@@ -439,6 +439,10 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
     public Long addReplayFile(ReplayRecordDto replayRecordDto) {
         ReplayRecord replayRecord = replayRecordConvert.toEntity(replayRecordDto);
         // 更新人默认为创建人
+        if(replayRecord.getCreatedBy() == null) {
+            long createdBy = replayRecordDto.getUserId()  == null?0L:replayRecordDto.getUserId() ;
+            replayRecord.setCreatedBy(createdBy);
+        }
         replayRecord.setUpdatedBy(replayRecord.getCreatedBy());
         replayRecord.setState(ReplayRecordStateEnum.UPLOADED.getCode());
 

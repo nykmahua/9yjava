@@ -211,7 +211,7 @@ public class TroopFormationServiceImpl implements ITroopFormationService {
             for (TroopFormationLayout layout : layoutList) {
                 double x = parentXMeter + parentGridSizeMeter * layout.getX();
                 double y = parentYMeter - parentGridSizeMeter * layout.getY();
-                double z = parentZMeter + parentGridSizeMeter * layout.getZ();
+                double z = parentZMeter + layout.getZ();//高度固定为m
                 //写入平台到想定中
                 double[] coordinates = calculateNewCoordinates(req.getLongitude().doubleValue(), req.getLatitude().doubleValue(), x, y, req.getHeading().doubleValue());
                 BigDecimal lon = BigDecimal.valueOf(coordinates[0]).round(MathContext.DECIMAL64).stripTrailingZeros();
@@ -233,7 +233,7 @@ public class TroopFormationServiceImpl implements ITroopFormationService {
                 for (TroopFormationLayout layout : layoutList) {
                     double x = parentXMeter + parentGridSizeMeter * layout.getX();
                     double y = parentYMeter - parentGridSizeMeter * layout.getY();
-                    double z = parentZMeter + parentGridSizeMeter * layout.getZ();
+                    double z = parentZMeter + layout.getZ();//高度固定为m
 
                     //当前节点为分组，需要递归向下传递
                     String gridSizeStr = node.getNodeValue().getGridSize();

@@ -1,6 +1,7 @@
 package com.vire.code.scenario.scenario.entity.model;
 
 import com.baomidou.mybatisplus.annotation.*;
+import com.vire.code.scenario.scenario.enums.experiment.ExperimentDesignMethod;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -21,7 +22,7 @@ public class ExperimentDesign {
     /**
      * 设计方法
      */
-    private String designMethod;
+    private ExperimentDesignMethod designMethod;
     /**
      * 描述
      */

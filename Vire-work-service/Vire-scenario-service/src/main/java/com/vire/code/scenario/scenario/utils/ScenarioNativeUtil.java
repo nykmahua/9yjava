@@ -6,7 +6,7 @@ import com.vire.code.scenario.scenario.rmi.IScenarioNative;
 import com.vire.code.scenario.scenario.rmi.RemoteLibrary;
 import com.vire.code.scenario.scenario.rmi.RmiScenarioNativeUtil;
 import com.vire.code.scenario.scenario.rmi.RmiUtil;
-import lombok.Getter;
+import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
@@ -36,8 +36,20 @@ import java.util.concurrent.Executors;
 @DependsOn(value = "rmiUtil")
 public class ScenarioNativeUtil implements ApplicationRunner {
 
-    @Getter
+    public static volatile boolean starting = true;
+
     public static IScenarioNative instance;
+
+    @SneakyThrows
+    public static IScenarioNative getInstance() {
+        while (instance == null) {
+            if (defaultServerInfo == null && !starting) {
+                throw new ServiceException("编辑器进程启动失败");
+            }
+            Thread.sleep(10);
+        }
+        return instance;
+    }
 
     @Value("${rmiRegistryPort:31099}")
     private Integer rmiRegistryPort = 31099;
@@ -88,6 +100,7 @@ public class ScenarioNativeUtil implements ApplicationRunner {
         defaultServerInfo = startServer("default");
         instanceIdToServerInfoMap.put("default", defaultServerInfo);
         proxyLib();
+        starting = false;
     }
 
     public RmiUtil.ServerInfo startServer(String serverName) {

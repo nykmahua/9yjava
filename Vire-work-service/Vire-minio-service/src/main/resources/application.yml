@@ -27,10 +27,7 @@ spring:
       jdbc-url: ${spring.datasource.url}
       username: ${spring.datasource.username}
       password: ${spring.datasource.password}
-  redis:
-    host: 192.168.0.10
-    port: 6379
-    database: 3
+
 
 mybatis-plus:
   mapper-locations: classpath:/mappers/**/*Mapper.xml

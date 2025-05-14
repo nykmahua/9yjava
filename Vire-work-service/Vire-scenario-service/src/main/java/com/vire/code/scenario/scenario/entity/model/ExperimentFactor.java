@@ -33,6 +33,10 @@ public class ExperimentFactor {
      */
     private String name;
     /**
+     * 因子中文名称
+     */
+    private String nameZh;
+    /**
      * 因子类型
      */
     private String type;
@@ -53,10 +57,9 @@ public class ExperimentFactor {
      */
     private String platformName;
     /**
-     * 平台类型名称
+     * 组件名称
      */
-    private String plattypeName;
-
+    private String componentName;
 
     @TableField(value = "created_time", fill = FieldFill.INSERT)
     private LocalDateTime createdTime;

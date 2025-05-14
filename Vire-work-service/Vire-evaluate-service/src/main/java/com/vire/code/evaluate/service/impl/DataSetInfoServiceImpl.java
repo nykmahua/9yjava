@@ -3,35 +3,48 @@ package com.vire.code.evaluate.service.impl;
 import cn.hutool.cache.impl.TimedCache;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.date.DateUtil;
+import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.io.IORuntimeException;
+import cn.hutool.core.text.csv.CsvReadConfig;
+import cn.hutool.core.text.csv.CsvUtil;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.vire.code.base.feign.ScenarioFeignClient;
 import com.vire.code.base.utils.CommonUtil;
+import com.vire.code.base.utils.ParallelUtil;
+import com.vire.code.entity.vo.Result;
 import com.vire.code.evaluate.consts.DataInfoSourceType;
 import com.vire.code.evaluate.consts.DataSetSourceType;
+import com.vire.code.evaluate.consts.enums.FileDataTypeEnum;
+import com.vire.code.evaluate.entity.form.SaveSimulationDataCsvZipPara;
+import com.vire.code.evaluate.entity.model.*;
 import com.vire.code.evaluate.entity.vo.DataSetInfoVo;
 import com.vire.code.evaluate.entity.vo.TroopTreeVo;
-import com.vire.code.evaluate.entity.model.DataItemInfo;
-import com.vire.code.evaluate.entity.model.DataSetInfo;
-import com.vire.code.evaluate.entity.model.EvaluationData;
-import com.vire.code.evaluate.entity.model.EvaluationDataInfo;
-import com.vire.code.entity.vo.Result;
 import com.vire.code.evaluate.mapper.DataSetInfoMapper;
+import com.vire.code.evaluate.mapper.EvaluationFileDataMapper;
 import com.vire.code.evaluate.service.IDataItemInfoService;
 import com.vire.code.evaluate.service.IDataSetInfoService;
 import com.vire.code.evaluate.service.IEvaluationDataInfoService;
 import com.vire.code.evaluate.service.IEvaluationDataService;
+import com.vire.code.evaluate.utils.TmpUtil;
+import com.vire.code.exception.ServiceException;
+import lombok.SneakyThrows;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.File;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -44,6 +57,7 @@ import java.util.stream.Collectors;
  */
 @Service
 @Transactional(rollbackFor = Exception.class)
+@Slf4j
 public class DataSetInfoServiceImpl extends ServiceImpl<DataSetInfoMapper, DataSetInfo> implements IDataSetInfoService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(DataSetInfoServiceImpl.class);
@@ -71,6 +85,8 @@ public class DataSetInfoServiceImpl extends ServiceImpl<DataSetInfoMapper, DataS
     private IEvaluationDataService evaluationDataService;
     @Autowired
     private IEvaluationDataInfoService evaluationDataInfoService;
+    @Autowired
+    private EvaluationFileDataMapper evaluationFileDataMapper;
 
     @Override
     public List<TroopTreeVo> troopTree(Integer dataSetId) {
@@ -121,25 +137,33 @@ public class DataSetInfoServiceImpl extends ServiceImpl<DataSetInfoMapper, DataS
         return BeanUtil.copyToList(list, DataSetInfoVo.class);
     }
 
-    private DataSetInfo getDataSetInfo(Long scenarioId, Long startTime) {
-        return dataSetInfoTimedCache.get(scenarioId + "_" + startTime, true, () -> {
-            LocalDateTime startLocalDateTime = DateUtil.date(startTime * 1000L).toLocalDateTime();
-            String format = DateUtil.format(startLocalDateTime, "yyyy-MM-dd HH:mm:ss");
+    private DataSetInfo getDataSetInfo(Long scenarioId, Long startTime, Long endTime) {
+        return dataSetInfoTimedCache.get(scenarioId + "_" + startTime, true,
+                () -> createDataSetInfo(scenarioId, startTime, endTime));
+    }
 
-            DataSetInfo dataSetInfo = new DataSetInfo();
-            dataSetInfo.setDataSource(DataSetSourceType.SCENARIO);
-            //id+时间作为名称
-            JsonNode scenarioInfo = getScenarioInfo(scenarioId);
-            if (scenarioInfo == null) {
-                dataSetInfo.setName(scenarioId + "_" + format);
-            } else {
-                dataSetInfo.setName(scenarioInfo.get("scenarioName").asText() + "_" + format);
-            }
-            dataSetInfo.setBeginTime(startLocalDateTime);
-            dataSetInfo.setScenarioId(scenarioId);
-            save(dataSetInfo);
-            return dataSetInfo;
-        });
+    private DataSetInfo createDataSetInfo(Long scenarioId, Long startTime, Long endTime) {
+        LocalDateTime startLocalDateTime = DateUtil.date(startTime * 1000L).toLocalDateTime();
+        LocalDateTime endLocalDateTime = null;
+        if (endTime != null) {
+            endLocalDateTime = DateUtil.date(endTime * 1000L).toLocalDateTime();
+        }
+        String format = DateUtil.format(startLocalDateTime, "yyyy-MM-dd HH:mm:ss");
+
+        DataSetInfo dataSetInfo = new DataSetInfo();
+        dataSetInfo.setDataSource(DataSetSourceType.SCENARIO);
+        //id+时间作为名称
+        JsonNode scenarioInfo = getScenarioInfo(scenarioId);
+        if (scenarioInfo == null) {
+            dataSetInfo.setName(scenarioId + "_" + format);
+        } else {
+            dataSetInfo.setName(scenarioInfo.get("scenarioName").asText() + "_" + format);
+        }
+        dataSetInfo.setBeginTime(startLocalDateTime);
+        dataSetInfo.setScenarioId(scenarioId);
+        dataSetInfo.setEndTime(endLocalDateTime);
+        save(dataSetInfo);
+        return dataSetInfo;
     }
 
     private JsonNode getScenarioInfo(Long scenarioId) {
@@ -172,7 +196,7 @@ public class DataSetInfoServiceImpl extends ServiceImpl<DataSetInfoMapper, DataS
         Long startTime = simulationData.get("simulationFlag").asLong();
 
         //写入数据集
-        DataSetInfo dataSetInfo = getDataSetInfo(scenarioId, startTime);
+        DataSetInfo dataSetInfo = getDataSetInfo(scenarioId, startTime, null);
 
         //读取数据项信息到缓存
         getItemNameIdMap();
@@ -195,6 +219,71 @@ public class DataSetInfoServiceImpl extends ServiceImpl<DataSetInfoMapper, DataS
 
         //写入数据
         evaluationDataService.saveBatch(evaluationDataList);
+    }
+
+    @SneakyThrows
+    @Override
+    public void saveSimulationDataCsvZip(SaveSimulationDataCsvZipPara para) {
+        MultipartFile zipFile = para.getFile();
+        if (zipFile.isEmpty()) {
+            log.info("上传的压缩文件是空文件，已忽略请求");
+            return;
+        }
+
+        Path tmpPath = TmpUtil.getEvaluateUuidDir().resolve(Optional.ofNullable(para.getFile().getOriginalFilename()).orElse("file.zip"));
+        Files.createDirectories(tmpPath.getParent());
+        para.getFile().transferTo(tmpPath.toFile());
+        File unzipDir;
+        try {
+            unzipDir = ParallelUtil.unzip(tmpPath.toFile(), TmpUtil.getEvaluateUuidDir().toFile(), Charset.defaultCharset());
+        } finally {
+            FileUtil.del(tmpPath);
+        }
+        try {
+            ArrayList<File> files = new ArrayList<>();
+            FileUtil.walkFiles(unzipDir, f -> {
+                String suffix = FileUtil.getSuffix(f).toUpperCase();
+                boolean match = Arrays.stream(FileDataTypeEnum.values()).anyMatch(e -> e.name().equalsIgnoreCase(suffix));
+                if (match) {
+                    FileDataTypeEnum.valueOf(suffix);
+                    files.add(f);
+                } else {
+                    if (log.isDebugEnabled()) {
+                        log.debug("文件格式错误，忽略上传的文件:{}", f);
+                    }
+                }
+            });
+
+            //创建数据集
+            DataSetInfo dataSetInfo = createDataSetInfo(para.getScenarioId(), para.getStartTime(), para.getEndTime());
+            //存储所有文件到数据库
+            CsvReadConfig csvReadConfig = CsvReadConfig.defaultConfig().setHeaderLineNo(0);
+            for (File file : files) {
+                EvaluationFileData data = new EvaluationFileData();
+                String suffix = FileUtil.getSuffix(file).toUpperCase();
+                FileDataTypeEnum fileType = FileDataTypeEnum.valueOf(suffix);
+                data.setFileType(fileType);
+                data.setDataSetId(Long.valueOf(dataSetInfo.getId()));
+                data.setFileName(file.getName());
+                List<String> header = CsvUtil.getReader(csvReadConfig).read(file, StandardCharsets.UTF_8).getHeader();
+                if (header == null || header.isEmpty()) {
+                    throw new ServiceException("文件没有标题:" + file.getName());
+                }
+                data.setItemFor(header.get(0));
+                data.setItemName(header.get(1));
+                String csvData = FileUtil.readUtf8String(file);
+                data.setFileContent(csvData);
+                evaluationFileDataMapper.insert(data);
+            }
+            log.info("存储仿真采集数据CSV文件成功,共{}条", files.size());
+        } finally {
+            try {
+                FileUtil.del(unzipDir);
+            } catch (IORuntimeException e) {
+                log.error("删除仿真采集数据CSV文件失败", e);
+            }
+        }
+
     }
 
     private void addEvaluateData(List<EvaluationData> evaluationDataList, String modulePath, JsonNode data, double time, Integer dataSetId, int sourceType) {

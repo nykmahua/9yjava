@@ -7,6 +7,7 @@ import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
+import javax.validation.Valid;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
@@ -27,6 +28,7 @@ public class PlatformMultiAddForm implements Serializable {
 
     @ApiModelProperty(value = "平台列表", required = true)
     @NotNull(message = "平台列表不能为空")
+    @Valid
     List<PlatformInfo> platformList = new ArrayList<>();
 
     @Data

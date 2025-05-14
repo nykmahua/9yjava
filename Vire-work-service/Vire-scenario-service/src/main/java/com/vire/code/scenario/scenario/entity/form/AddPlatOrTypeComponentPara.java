@@ -5,6 +5,7 @@ import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
+import javax.validation.Valid;
 import javax.validation.constraints.NotBlank;
 
 /**
@@ -23,6 +24,7 @@ public class AddPlatOrTypeComponentPara {
     @ApiModelProperty("平台类型名称")
     private String platTypeName;
     @ApiModelProperty("组件")
+    @Valid
     private Component component;
 
     @Data

@@ -4,6 +4,8 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.scenario.scenario.entity.form.AddExperimentDesignPara;
+import com.vire.code.scenario.scenario.entity.form.CopyExperimentDesignPara;
+import com.vire.code.scenario.scenario.entity.form.EditExperimentDesignPara;
 import com.vire.code.scenario.scenario.entity.model.ExperimentDesign;
 import com.vire.code.scenario.scenario.entity.vo.ExperimentDesignVo;
 import com.vire.code.scenario.scenario.service.IExperimentDesignService;
@@ -36,6 +38,20 @@ public class ExperimentDesignController {
     public Result<String> addDesign(@RequestBody @Validated AddExperimentDesignPara para) {
         experimentDesignService.addDesign(para);
         return Result.success("添加成功");
+    }
+
+    @ApiOperation(value = "编辑实验方案")
+    @PostMapping("/editDesign")
+    public Result<String> editDesign(@RequestBody @Validated EditExperimentDesignPara para) {
+        experimentDesignService.editDesign(para);
+        return Result.success("编辑成功");
+    }
+
+    @ApiOperation(value = "复制实验方案")
+    @PostMapping("/copyDesign")
+    public Result<String> copyDesign(@RequestBody @Validated CopyExperimentDesignPara para) {
+        experimentDesignService.copyDesign(para);
+        return Result.success("复制成功");
     }
 
     @ApiOperation(value = "查询实验方案列表")

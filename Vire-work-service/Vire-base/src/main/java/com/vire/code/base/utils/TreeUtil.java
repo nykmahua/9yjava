@@ -1,13 +1,12 @@
 package com.vire.code.base.utils;
 
+import cn.hutool.core.collection.CollectionUtil;
+import com.fasterxml.jackson.annotation.JsonAnyGetter;
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import lombok.Data;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -96,14 +95,58 @@ public class TreeUtil {
         return null;
     }
 
+    /**
+     * 遍历树结构
+     */
+    public static <T> void walk(List<Node<T>> paramTree, BiFunction<List<Node<T>>, Node<T>, Boolean> func) {
+        if (CollectionUtil.isEmpty(paramTree)) {
+            return;
+        }
+        ArrayList<Node<T>> path = new ArrayList<>();
+        for (Node<T> node : paramTree) {
+            boolean walk = walkRecursive(node, path, func);
+            if (!walk) {
+                break;
+            }
+        }
+    }
+
+    private static <T> boolean walkRecursive(Node<T> root, List<Node<T>> path, BiFunction<List<Node<T>>, Node<T>, Boolean> func) {
+        Boolean walk0 = func.apply(path, root);
+        if (walk0 != null && !walk0) {
+            return false;
+        }
+        if (CollectionUtil.isEmpty(root.getChildren())) {
+            return true;
+        }
+        path.add(root);
+        for (Node<T> child : root.getChildren()) {
+            boolean walk = walkRecursive(child, path, func);
+            if (!walk) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     @Data
     public static class Node<T> {
         @JsonIgnore
         private Object id;
         @JsonIgnore
         private Object parentId;
-        @JsonUnwrapped
+        @JsonIgnore
         private T nodeValue;
+
+        @SuppressWarnings("unchecked")
+        @JsonAnyGetter
+        public Map<String, Object> anyGetter() {
+            if (nodeValue instanceof Map) {
+                return (Map<String, Object>) nodeValue;
+            }
+            return JacksonUtil.MAPPER.convertValue(nodeValue, Map.class);
+        }
+
         private List<Node<T>> children = new ArrayList<>();
     }
 }

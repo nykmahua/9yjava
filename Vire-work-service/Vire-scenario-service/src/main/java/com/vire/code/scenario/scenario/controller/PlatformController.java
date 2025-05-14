@@ -2,8 +2,8 @@ package com.vire.code.scenario.scenario.controller;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.vire.code.base.utils.JacksonUtil;
+import com.vire.code.base.utils.TreeUtil;
 import com.vire.code.entity.vo.Result;
-import com.vire.code.scenario.module.utils.JsonObjectUtil;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.vo.PlatformDetailVo;
 import com.vire.code.scenario.scenario.entity.vo.PlatformVo;
@@ -11,18 +11,16 @@ import com.vire.code.scenario.scenario.service.IPlatformService;
 import com.vire.code.scenario.scenario.utils.LibResultUtil;
 import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
 import com.vire.code.scenario.scenario.utils.ScenarioNativeUtil;
-import com.vire.code.scenario.scenario.ws.ScenarioEditWs;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import io.swagger.annotations.ApiParam;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import javax.validation.Valid;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -290,4 +288,20 @@ public class PlatformController {
         return Result.success("成功");
     }
 
+    @ApiOperation(value = "获取想定所有平台的发射机", notes = "获取想定所有平台的发射机")
+    @GetMapping("/getScenarioXmtrParametersTree")
+    public Result<List<TreeUtil.Node<JsonNode>>> getScenarioXmtrParametersTree(
+            @RequestParam String scenarioEditId,
+            @RequestParam(required = false, defaultValue = "false") @ApiParam("是否包含接收机") Boolean hasXmtr) {
+        List<TreeUtil.Node<JsonNode>> node = platformService.getScenarioXmtrParametersTree(scenarioEditId, hasXmtr);
+        return Result.success(node);
+    }
+
+
+    @ApiOperation(value = "获取辐射源轨迹", notes = "获取辐射源轨迹")
+    @PostMapping("/GetScenarioXmtrPosWithTimelineList")
+    public Result<List<JsonNode>> GetScenarioXmtrPosWithTimelineList(@Valid @RequestBody GetScenarioXmtrPosWithTimelineListPara para) {
+        List<JsonNode> node = platformService.GetScenarioXmtrPosWithTimelineList(para);
+        return Result.success(node);
+    }
 }

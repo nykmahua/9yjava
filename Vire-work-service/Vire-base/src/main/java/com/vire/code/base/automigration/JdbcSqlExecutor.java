@@ -223,7 +223,7 @@ public class JdbcSqlExecutor {
                     "(\n" +
                     "\t\"ID\" INT identity(1, 1) not null ,\n" +
                     "\t\"VERSION\" VARCHAR(50) not null ,\n" +
-                    "\t\"DESCRIPTION\" VARCHAR(50),\n" +
+                    "\t\"DESCRIPTION\" VARCHAR(100),\n" +
                     "\t\"TYPE\" VARCHAR(50) not null ,\n" +
                     "\t\"SCRIPT\" VARCHAR(150) not null ,\n" +
                     "\t\"INSTALLED_BY\" VARCHAR(50) not null ,\n" +

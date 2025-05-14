@@ -31,6 +31,7 @@ import org.springframework.stereotype.Service;
 
 import javax.servlet.ServletOutputStream;
 import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -67,8 +68,13 @@ public class PluginResourceServiceImpl implements PluginResourceService {
 
     @Override
     public void uploadPluginResource(UploadPluginResourceReq req) {
-        MinioFileCommonVo fileCommonVo = MinioUtil.uploadPluginResource(req.getFile());
+        MinioFileCommonVo fileCommonVo = null;
+        Path tmpPath = null;
         try {
+            tmpPath = CommonUtil.getTmpPath("scenario", UUID.fastUUID().toString(true), req.getFile().getOriginalFilename());
+            Files.createDirectories(tmpPath.getParent());
+            req.getFile().transferTo(tmpPath);
+            fileCommonVo = MinioUtil.uploadPluginResource(tmpPath.toFile());
             PluginResource resource = new PluginResource();
             BeanUtil.copyProperties(req, resource);
             resource.setFileId(fileCommonVo.getId());
@@ -87,13 +93,17 @@ public class PluginResourceServiceImpl implements PluginResourceService {
                 throw new ServiceException("文件已经存在");
             }
             pluginResourceProvider.save(resource);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | IOException e) {
             try {
                 MinioUtil.delByFileID(fileCommonVo.getId());
             } catch (Exception e2) {
                 log.error("删除上传的文件失败", e2);
             }
-            throw e;
+            throw new RuntimeException(e);
+        } finally {
+            if (tmpPath != null) {
+                FileUtil.del(tmpPath);
+            }
         }
 
     }

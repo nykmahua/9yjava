@@ -69,7 +69,7 @@ public class SchemaHistoryManager {
             runnable.run();
             history.setSuccess(1);
         } catch (Exception e) {
-            log.error("任务执行失败：", e);
+            log.error("任务执行失败，{}：", history.getScript(), e);
             history.setSuccess(0);
             exception = e;
         } finally {

@@ -1,10 +1,10 @@
 package com.vire.code.evaluate.controller;
 
 import com.vire.code.evaluate.consts.Constants;
+import com.vire.code.evaluate.entity.vo.EvaluationDataListVo;
 import com.vire.code.evaluate.entity.vo.IndicatorEvaluationRecordVo;
 import com.vire.code.evaluate.entity.vo.TreeNode;
 import com.vire.code.evaluate.exceptionhandler.EeServiceException;
-import com.vire.code.evaluate.entity.model.EvaluationData;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.evaluate.service.IIndicatorEvaluationRecordService;
 import io.swagger.annotations.Api;
@@ -72,11 +72,11 @@ public class IndicatorEvaluationRecordController {
 
 
     @GetMapping("/getItemData")
-    @ApiOperation("获取三级指标节点的来源数据（分段合并处理）")
-    public Result<List<EvaluationData>> getItemData(@RequestParam Integer configId,
-                                 @RequestParam Integer nodeId,
-                                 @RequestParam Integer dataItemId) {
-        List<EvaluationData> records = recordService.getItemData(configId, nodeId, dataItemId);
+    @ApiOperation("获取三级指标节点的来源数据（时间数据将分段合并处理）")
+    public Result<EvaluationDataListVo> getItemData(@RequestParam Integer configId,
+                                                    @RequestParam Integer nodeId,
+                                                    @RequestParam Integer dataItemId) {
+        EvaluationDataListVo records = recordService.getItemData(configId, nodeId, dataItemId);
         return Result.success(records);
     }
 

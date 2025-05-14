@@ -8,6 +8,7 @@ import com.vire.code.evaluate.entity.vo.WeightItemVo;
 import com.vire.code.evaluate.exceptionhandler.EeServiceException;
 import com.vire.code.evaluate.entity.model.IndicatorEvaluationRecord;
 import com.vire.code.evaluate.entity.model.IndicatorSystemDataSetConfig;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.math3.linear.Array2DRowRealMatrix;
 import org.apache.commons.math3.linear.RealMatrix;
 
@@ -22,6 +23,7 @@ import java.util.List;
  * @author limeijin@vire.cn
  * @since 2024/7/17 11:28
  */
+@Slf4j
 public class WeightTreeNode extends CalcTreeNode {
 
     List<WeightItemVo> weightItemVos;
@@ -61,7 +63,7 @@ public class WeightTreeNode extends CalcTreeNode {
         //生成指标评估结果
         IndicatorEvaluationRecord record = generateRecord(recordId, v, weight);
         indicatorEvaluationRecords.add(record);
-
+        log.info("节点`{}`计算结果：{}", nodeFullDto.getName(), v);
         return v;
     }
 

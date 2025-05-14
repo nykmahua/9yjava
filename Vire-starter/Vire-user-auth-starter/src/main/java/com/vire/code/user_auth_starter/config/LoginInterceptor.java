@@ -2,7 +2,6 @@ package com.vire.code.user_auth_starter.config;
 
 import com.vire.code.base.constants.AuthConstants;
 import com.vire.code.base.constants.AuthErrorType;
-import com.vire.code.base.entity.vo.UserInfoDto;
 import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.interceptor.UserInterceptor;
@@ -70,6 +69,12 @@ public class LoginInterceptor implements HandlerInterceptor {
                 if (Objects.isNull(userId)) {
                     return false;
                 }
+            }
+
+            if (userId == 0) {
+                log.info("用户未登录，拦截请求：{}", method.getMethod().getName());
+                unauthorized(response, AuthErrorType.USER_INVALID, "用户未登录");
+                return false;
             }
 
             // 用户有效, 存在

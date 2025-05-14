@@ -3,6 +3,7 @@ package com.vire.code.evaluate.controller;
 import cn.hutool.core.collection.CollectionUtil;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.vire.code.entity.vo.Result;
+import com.vire.code.evaluate.entity.form.SaveSimulationDataCsvZipPara;
 import com.vire.code.evaluate.service.IDataSetInfoService;
 import com.vire.code.user_auth_starter.annotation.NoLogin;
 import io.swagger.annotations.Api;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import javax.validation.Valid;
 import java.util.List;
 
 /**
@@ -29,7 +31,7 @@ public class DataSetController {
     @Autowired
     private IDataSetInfoService dataSetInfoService;
 
-    @ApiOperation("保存仿真数据")
+    @ApiOperation("保存仿真数据(内部接口)")
     @PostMapping("/saveSimulationData")
     @NoLogin
     public Result<String> saveSimulationData(@RequestBody List<JsonNode> simulationData) {
@@ -41,5 +43,12 @@ public class DataSetController {
         return Result.success("保存成功");
     }
 
+    @ApiOperation("保存仿真数据，通过压缩的csv文件(内部接口)")
+    @PostMapping("/saveSimulationDataCsvZip")
+    @NoLogin
+    public Result<String> saveSimulationDataCsvZip(@Valid SaveSimulationDataCsvZipPara para) {
+        dataSetInfoService.saveSimulationDataCsvZip(para);
+        return Result.success("保存成功");
+    }
 
 }

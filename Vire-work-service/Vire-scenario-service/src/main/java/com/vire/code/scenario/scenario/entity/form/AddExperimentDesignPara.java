@@ -1,5 +1,6 @@
 package com.vire.code.scenario.scenario.entity.form;
 
+import com.vire.code.scenario.scenario.enums.experiment.ExperimentDesignMethod;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
@@ -24,7 +25,8 @@ public class AddExperimentDesignPara {
      * 设计方法
      */
     @ApiModelProperty(value = "设计方法", required = true)
-    private String designMethod;
+    @NotNull(message = "设计方法不能为空")
+    private ExperimentDesignMethod designMethod;
     /**
      * 描述
      */

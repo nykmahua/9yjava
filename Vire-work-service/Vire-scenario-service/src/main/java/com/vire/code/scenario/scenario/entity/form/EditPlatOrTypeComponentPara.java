@@ -5,6 +5,7 @@ import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
+import javax.validation.Valid;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotEmpty;
 import javax.validation.constraints.NotNull;
@@ -30,6 +31,7 @@ public class EditPlatOrTypeComponentPara {
     private String platTypeName;
 
     @ApiModelProperty(value = "组件信息", required = true)
+    @Valid
     private Component component;
 
     @Data
@@ -48,6 +50,7 @@ public class EditPlatOrTypeComponentPara {
         private String componentTypeName;
 
         @ApiModelProperty("参数列表")
+        @Valid
         private List<Param> paramList = new ArrayList<>();
 
     }

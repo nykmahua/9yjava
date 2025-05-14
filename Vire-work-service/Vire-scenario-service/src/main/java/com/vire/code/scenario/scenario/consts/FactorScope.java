@@ -7,4 +7,5 @@ package com.vire.code.scenario.scenario.consts;
 public interface FactorScope {
     String ENTITY = "实体";
     String MACRO = "宏定义";
+    String ENV = "环境";
 }

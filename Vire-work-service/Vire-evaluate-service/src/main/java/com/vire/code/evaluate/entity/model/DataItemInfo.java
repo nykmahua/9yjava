@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.vire.code.evaluate.consts.enums.DataItemTypeEnum;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -48,5 +49,11 @@ public class DataItemInfo implements Serializable {
      */
     @TableField("ENGLISH_NAME")
     private String englishName;
+
+    /**
+     * 数据项类型
+     */
+    @TableField("ITEM_TYPE")
+    private DataItemTypeEnum itemType;
 
 }

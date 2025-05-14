@@ -6,6 +6,7 @@ import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
+import javax.validation.Valid;
 import javax.validation.constraints.NotBlank;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,6 +21,7 @@ public class ModifyCommanderChainPara {
     @NotBlank(message = "想定编辑id不能为空")
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String scenarioEditId;
+    @Valid
     private List<CommanderChain> relationList = new ArrayList<>();
 
     @Data

@@ -22,8 +22,8 @@ public class TaskResultNotifyForm {
     private Integer status;
     @ApiModelProperty(value = "任务message")
     private String message;
-    @ApiModelProperty(value = "任务原因")
-    private Integer reason;
+    @ApiModelProperty(value = "任务结束原因")
+    private String reason;
     @ApiModelProperty(value = "nodeId")
     private String nodeId;
     @ApiModelProperty(value = "任务进度")

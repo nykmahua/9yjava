@@ -49,9 +49,14 @@ public interface Constants {
     Integer IS_CASE_YES = 1;
 
     /**
-     * 想定中，多样本输出的参数文件夹
+     * 想定中，大样本输出的参数文件夹
      */
     String SCENARIO_MULTI_SIMPLE_DIR_NAME = "_experiment_";
+
+    /**
+     * 想定中，指标采集脚本文件夹
+     */
+    String SCENARIO_METRICS_DIR_NAME = "_metrics_";
 
     /**
      * 想定中，包含模型库的文件

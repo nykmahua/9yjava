@@ -13,6 +13,7 @@ import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.web.servlet.context.ServletWebServerApplicationContext;
@@ -46,12 +47,23 @@ public class RmiUtil implements ApplicationRunner {
     private static String curServerPort = "30003";
     private static final String SERVER_NAME_PREFIX = "scenarioRmi-";
     private static final String JAVA_OPTS = "-Xms10M -XX:NewRatio=1 -XX:MaxTenuringThreshold=5 -XX:MinHeapFreeRatio=0 -XX:MaxHeapFreeRatio=20 -XX:+UseSerialGC -Dfile.encoding=UTF-8";
-    private static final String JAVA_OPTS_DEBUG = "-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=32123";
+    private static final String JAVA_OPTS_DEBUG = "-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=";
     private static boolean remoteDebug = true;
+    private static int rmiRemoteDebugPort = 32123;
 
     private static String jarFilePath = "";
     private static String logFilePath = "logs";
     private static final String host = "127.0.0.1";
+
+    @Value("${rmiRemoteDebug:true}")
+    public void setRemoteDebug(boolean remoteDebug) {
+        RmiUtil.remoteDebug = remoteDebug;
+    }
+
+    @Value("${rmiRemoteDebugPort:32123}")
+    public void setRmiRemoteDebugPort(int rmiRemoteDebugPort) {
+        RmiUtil.rmiRemoteDebugPort = rmiRemoteDebugPort;
+    }
 
     @Autowired
     private Environment environment;
@@ -136,7 +148,7 @@ public class RmiUtil implements ApplicationRunner {
             builder.environment().put("JAVA_TOOL_OPTIONS", JAVA_OPTS);
             builder.command(javaBinPath, "-Dloader.path=" + loaderPath, "-jar", jarFilePath, "rmi", serverName, registryPort + "", curServerPort, classPathParam);
         } else {
-            builder.environment().put("JAVA_TOOL_OPTIONS", JAVA_OPTS + (remoteDebug ? " " + JAVA_OPTS_DEBUG : ""));
+            builder.environment().put("JAVA_TOOL_OPTIONS", JAVA_OPTS + (remoteDebug ? " " + JAVA_OPTS_DEBUG + rmiRemoteDebugPort : ""));
             builder.command(javaBinPath, "-cp", classpath, RmiServer.class.getName(), serverName, registryPort + "", curServerPort, classPathParam);
         }
 

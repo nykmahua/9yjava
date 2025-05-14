@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.vire.code.base.utils.JacksonUtil;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.scenario.scenario.entity.form.GetHighlightInfoPara;
+import com.vire.code.scenario.scenario.entity.form.GoToDefinitionsPara;
 import com.vire.code.scenario.scenario.entity.form.GoToPlatformPara;
 import com.vire.code.scenario.scenario.entity.form.GoToTypePara;
 import com.vire.code.scenario.scenario.utils.LibResultUtil;

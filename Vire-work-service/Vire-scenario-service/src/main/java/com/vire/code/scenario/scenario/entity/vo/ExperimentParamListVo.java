@@ -1,13 +1,21 @@
 package com.vire.code.scenario.scenario.entity.vo;
 
+import dm.jdbc.util.StringUtil;
 import io.swagger.annotations.ApiModelProperty;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
 
 /**
  * @author limeijin@vire.cn
  * @since 2024/11/7 16:02
  */
 @Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class ExperimentParamListVo {
     /**
      * 作用域
@@ -43,9 +51,36 @@ public class ExperimentParamListVo {
      */
     @ApiModelProperty("平台名称")
     private String platformName;
+
     /**
-     * 平台类型名称
+     * 平台组件名称
      */
-    @ApiModelProperty("平台类型名称")
-    private String plattypeName;
+    @ApiModelProperty("平台组件名称")
+    private String componentName;
+
+    public String getPathName() {
+        StringBuilder pathName = new StringBuilder();
+        if (!StringUtil.isEmpty(platformName)) {
+            pathName.append(platformName).append(".");
+        }
+        if (!StringUtil.isEmpty(componentName)) {
+            pathName.append(componentName).append(".");
+        }
+        return pathName.append(paramName).toString();
+    }
+
+    public String getPathNameZh() {
+        if (StringUtils.isNotEmpty(label)) {
+            StringBuilder pathName = new StringBuilder();
+            if (!StringUtil.isEmpty(platformName)) {
+                pathName.append(platformName).append(".");
+            }
+            if (!StringUtil.isEmpty(componentName)) {
+                pathName.append(componentName).append(".");
+            }
+            return pathName.append(label).toString();
+        } else {
+            return "";
+        }
+    }
 }

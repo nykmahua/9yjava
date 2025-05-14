@@ -1,8 +1,14 @@
 package com.vire.code.scenario.scenario.service;
 
+import com.vire.code.base.common.ResultPage;
+import com.vire.code.scenario.scenario.entity.form.SimpleSetRandomMultiSimplePara;
+import com.vire.code.scenario.scenario.entity.form.SimpleSetResponseSurfacePara;
 import com.vire.code.scenario.scenario.entity.vo.ExperimentSimpleSetVo;
 import com.vire.code.scenario.scenario.entity.form.SimpleSetCreateFreePara;
 import com.vire.code.scenario.scenario.entity.form.SimpleSetCreateFullDesignPara;
+
+import java.util.List;
+import java.util.Map;
 
 /**
  * @author limeijin@vire.cn
@@ -13,6 +19,14 @@ public interface IExperimentSimpleSetService {
      * 方案id查询样本
      */
     ExperimentSimpleSetVo getSimpleSetByDesignId(Long designId);
+    List<ExperimentSimpleSetVo> getSimpleSetInfoListByDesignId(Long designId);
+
+    ResultPage<Map<String, Object>> getPagedSimpleSetById(Long simpleSetId, Long pageNo, Long size);
+
+    /**
+     * 创建样本集-大样本随机实验
+     */
+    ExperimentSimpleSetVo createSimpleSetRandomMultiSimple(SimpleSetRandomMultiSimplePara para);
 
     /**
      * 创建样本集全面设计
@@ -23,4 +37,9 @@ public interface IExperimentSimpleSetService {
      * 创建样本集自由设计
      */
     ExperimentSimpleSetVo createSimpleSetFreeDesign(SimpleSetCreateFreePara para);
+
+    /**
+     * 创建样本集-响应曲面设计
+     */
+    ExperimentSimpleSetVo createSimpleSetResponseSurface(SimpleSetResponseSurfacePara para);
 }

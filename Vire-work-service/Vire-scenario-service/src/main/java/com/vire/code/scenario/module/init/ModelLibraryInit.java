@@ -3,6 +3,7 @@ package com.vire.code.scenario.module.init;
 import cn.hutool.core.io.FileUtil;
 import com.vire.code.base.automigration.SchemaHistoryManager;
 import com.vire.code.base.automigration.entity.SchemaHistory;
+import com.vire.code.base.common.InputStreamMultipartFile;
 import com.vire.code.base.components.ApplicationContext;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.utils.LoginUtil;
@@ -21,7 +22,6 @@ import org.springframework.cloud.client.loadbalancer.LoadBalancerClient;
 import org.springframework.core.annotation.Order;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
-import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -104,7 +104,7 @@ public class ModelLibraryInit implements ApplicationRunner {
         para.setCommon(CommonConstants.TRUE);
         ModelLibrary saveLibrary = modelLibraryService.save(para);
         InputStream inputStream = resource.getInputStream();
-        MockMultipartFile file = new MockMultipartFile("file", fileName, "", inputStream);
+        InputStreamMultipartFile file = new InputStreamMultipartFile("file", inputStream, fileName, resource.contentLength());
         modelLibraryService.importByFile(saveLibrary.getId(), file, null);
     }
 

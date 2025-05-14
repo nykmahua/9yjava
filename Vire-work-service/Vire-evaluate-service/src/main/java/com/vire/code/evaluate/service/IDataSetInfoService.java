@@ -2,6 +2,7 @@ package com.vire.code.evaluate.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.vire.code.evaluate.entity.form.SaveSimulationDataCsvZipPara;
 import com.vire.code.evaluate.entity.vo.DataSetInfoVo;
 import com.vire.code.evaluate.entity.vo.TroopTreeVo;
 import com.vire.code.evaluate.entity.model.DataSetInfo;
@@ -29,4 +30,9 @@ public interface IDataSetInfoService extends IService<DataSetInfo> {
      * 保存数据到数据集
      */
     void saveSimulationData(JsonNode simulationData);
+
+    /**
+     * 保存仿真数据，通过压缩的csv文件
+     */
+    void saveSimulationDataCsvZip(SaveSimulationDataCsvZipPara para);
 }

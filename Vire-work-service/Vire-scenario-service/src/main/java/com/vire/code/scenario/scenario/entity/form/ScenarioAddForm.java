@@ -7,6 +7,7 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 import org.apache.commons.lang3.StringUtils;
 
+import javax.validation.Valid;
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.util.ArrayList;
@@ -95,14 +96,16 @@ public class ScenarioAddForm implements Serializable {
 
     @ApiModelProperty(value = "模型库关联对象")
     @NotNull(message = "模型库关联对象不能为null")
-    private List<LinkModelLibraryOnEditReq.LinkParam> libraryLink = new ArrayList<>();
+    @Valid
+    private List<LinkParam> libraryLink = new ArrayList<>();
 
     @Data
-    @ApiModel("模型库关联对象")
+    @ApiModel("ScenarioAddForm-LinkParam")
     public static class LinkParam {
         @ApiModelProperty(value = "模型库id", required = true)
+        @NotNull(message = "模型库id不能为空")
         private Long libraryId;
-        @ApiModelProperty(value = "模型库版本id", notes = "为空时，表示追踪最新版")
+        @ApiModelProperty(value = "模型库版本id",notes = "为空时，表示追踪最新版")
         private Long versionId;
     }
 

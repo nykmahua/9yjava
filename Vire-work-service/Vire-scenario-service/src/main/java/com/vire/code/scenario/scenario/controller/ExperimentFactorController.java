@@ -1,19 +1,26 @@
 package com.vire.code.scenario.scenario.controller;
 
+import cn.hutool.core.lang.TypeReference;
+import cn.hutool.core.map.MapUtil;
+import com.vire.code.base.utils.TreeUtil;
 import com.vire.code.entity.vo.Result;
+import com.vire.code.scenario.scenario.entity.form.AddAllExperimentFactorPara;
 import com.vire.code.scenario.scenario.entity.form.AddExperimentFactorPara;
 import com.vire.code.scenario.scenario.entity.form.EditExperimentFactorPara;
-import com.vire.code.scenario.scenario.service.IExperimentFactorService;
 import com.vire.code.scenario.scenario.entity.form.GenerateExperimentFactorDataPara;
 import com.vire.code.scenario.scenario.entity.vo.ExperimentFactorFullVo;
 import com.vire.code.scenario.scenario.entity.vo.ExperimentParamListVo;
+import com.vire.code.scenario.scenario.enums.experiment.ExperimentFactorMethod;
+import com.vire.code.scenario.scenario.service.IExperimentFactorService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * @author limeijin@vire.cn
@@ -26,6 +33,14 @@ public class ExperimentFactorController {
 
     @Autowired
     private IExperimentFactorService factorService;
+
+    @ApiOperation(value = "获取参数树")
+    @GetMapping("/getParamTree")
+    public Result<List<TreeUtil.Node<Object>>> getParamTree(@RequestParam String scenarioEditId) {
+        List<TreeUtil.Node<Object>> list = factorService.getParamTree(scenarioEditId);
+        return Result.success(list);
+    }
+
 
     @ApiOperation(value = "获取可选平台参数列表")
     @GetMapping("/getParamListFromPlatform")
@@ -44,6 +59,12 @@ public class ExperimentFactorController {
         return Result.success(list);
     }
 
+    @ApiOperation(value = "设置实验方案的所有因子")
+    @PostMapping("/addAllFactorInDesign")
+    public Result<String> addAllFactorInDesign(@Validated @RequestBody AddAllExperimentFactorPara para) {
+        factorService.addAllFactorInDesign(para);
+        return Result.success("添加成功");
+    }
 
     @ApiOperation(value = "添加因子到实验方案")
     @PostMapping("/addFactorToDesign")
@@ -61,26 +82,28 @@ public class ExperimentFactorController {
 
     @ApiOperation(value = "删除因子")
     @PostMapping("/deleteFactorFromDesign")
-    public Result<String> deleteFactorFromDesign(@RequestParam Long factorId) {
-        factorService.deleteFactorFromDesign(factorId);
+    public Result<String> deleteFactorFromDesign(@RequestBody Map<String, Object> paraMap) {
+        List<Long> factorIds = MapUtil.getQuietly(paraMap, "factorIds", new TypeReference<List<Long>>() {}, new ArrayList<>());
+        factorService.deleteFactorFromDesign(factorIds);
         return Result.success("删除成功");
     }
 
 
     @ApiOperation(value = "根据设计方法及参数生成数据")
     @PostMapping("/generateData")
-    public Result<List<Double>> generateData(@Validated @RequestBody GenerateExperimentFactorDataPara para) {
-
-        List<Double> data = factorService.generateData(para.getFactorId(), para.getMethod(), para.getMethodPara());
+    public Result<double[]> generateData(@Validated @RequestBody GenerateExperimentFactorDataPara para) {
+        ExperimentFactorMethod experimentFactorMethod = ExperimentFactorMethod.valueOf(para.getMethod());
+        double[] data = factorService.generateData(para.getFactorId(), experimentFactorMethod, para.getMethodPara());
         return Result.success(data);
     }
 
-    @ApiOperation(value = "设置因子设计方法及参数，生成数据")
+    @ApiOperation(value = "设置普通因子设计方法及参数，将生成数据")
     @PostMapping("/setFactorDesign")
     public Result<String> setFactorDesign(@Validated @RequestBody List<GenerateExperimentFactorDataPara> paras) {
         factorService.setFactorsDesign(paras);
         return Result.success("成功");
     }
+
 
     @ApiOperation(value = "获取添加的实验因子表")
     @GetMapping("/getDesignFactors")

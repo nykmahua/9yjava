@@ -111,7 +111,7 @@ public interface IScenarioNative extends RemoteLibrary {
     /**
      * 修改平台组件参数(脚本变量除外)
      */
-    String EditPlatComponent(int scenarioId, String platName, String componentName,String componentType, String paramName, String value);
+    String EditPlatComponent(int scenarioId, String platName, String componentName, String componentType, String paramName, String value);
 
     /**
      * 修改平台组件参数(脚本变量)
@@ -463,4 +463,17 @@ public interface IScenarioNative extends RemoteLibrary {
      */
     String GoToType(int nativeId, String jsonStr);
 
+
+    /*-------------------------电磁分析相关接口-----------------------------*/
+
+    /**
+     * 获取想定所有平台的发射机
+     */
+    String GetScenarioXmtrParameters(int nativeId, boolean hasXmtr);
+
+    /**
+     * 获取辐射源轨迹接口, 按照仿真时长和仿真间隔进行快速仿真和采样，提供所有发射机接收机在每个时刻的位置姿态。
+     * 参数hasRcvr表示是否要采集接收器，interval表示间隔，比如2.0表示每隔两秒采集一次。
+     */
+    String GetScenarioXmtrPosWithTimelineList(int nativeId, boolean hasRcvr, double interval,String platformListJson);
 }

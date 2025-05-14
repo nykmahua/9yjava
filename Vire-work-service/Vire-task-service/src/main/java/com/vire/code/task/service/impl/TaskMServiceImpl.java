@@ -4,6 +4,7 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.lang.UUID;
+import cn.hutool.core.util.ArrayUtil;
 import cn.hutool.core.util.ZipUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
@@ -14,9 +15,11 @@ import com.vire.code.base.enums.TaskStatusEnum;
 import com.vire.code.base.enums.TaskTypeEnum;
 import com.vire.code.base.feign.MinioFeignClient;
 import com.vire.code.base.feign.ScenarioFeignClient;
+import com.vire.code.base.feign.entity.vo.ExperimentSimpleSetVo;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
 import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.base.utils.ResultHandleUtil;
+import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.task.constants.Constants;
 import com.vire.code.task.entity.form.ExperimentBatchQueryForm;
@@ -66,6 +69,12 @@ public class TaskMServiceImpl extends ServiceImpl<TaskMMapper, TaskM> implements
     @Transactional(rollbackFor = Exception.class)
     @Override
     public void runDesignTask(SimpleSetTaskAddForm simpleSetTaskAddForm) {
+        Result<ExperimentSimpleSetVo> simpleSetById = scenarioFeignClient.getSimpleSetById(simpleSetTaskAddForm.getSimpleSetId());
+        if (simpleSetById.isFail()) {
+            log.info("查询样本信息失败：{}", simpleSetById);
+            throw new ServiceException("查询样本信息失败");
+        }
+
         String extra = JSON.toJSONString(simpleSetTaskAddForm);
         SimpleDateFormat format = new SimpleDateFormat("yyyyMMddHHmmss");
         String timestamp = format.format(new Date());
@@ -74,13 +83,13 @@ public class TaskMServiceImpl extends ServiceImpl<TaskMMapper, TaskM> implements
         taskM.setType(TaskTypeEnum.SIMULATION.getCode());
         taskM.setCreatedBy(LoginUtil.currentUserId());
         taskM.setExtra(extra);
-        taskM.setDesignId(simpleSetTaskAddForm.getDesignId());
-        taskM.setBatchId(String.format("%s#%s", simpleSetTaskAddForm.getDesignId(), timestamp));
+        taskM.setDesignId(simpleSetById.getData().getDesignId());
+        taskM.setBatchId(String.format("%s#%s#%s", simpleSetById.getData().getDesignId(), simpleSetTaskAddForm.getSimpleSetId(), timestamp));
         taskM.setScenarioId(simpleSetTaskAddForm.getScenarioId());
         save(taskM);
 
         log.info("获取大样本试验方案:{}", extra);
-        ExperimentDesignVo designVo = ResultHandleUtil.handle(() -> scenarioFeignClient.getById(simpleSetTaskAddForm.getDesignId()), "获取试验方案失败");
+        ExperimentDesignVo designVo = ResultHandleUtil.handle(() -> scenarioFeignClient.getById(simpleSetById.getData().getDesignId()), "获取试验方案失败");
         String startupFile = designVo.getStartupFile();
         String uuid = UUID.fastUUID().toString(true);
         String cacheDir = Paths.get(Constants.TASK_CACHE_TMP_PATH, uuid).toAbsolutePath().toString();
@@ -88,7 +97,13 @@ public class TaskMServiceImpl extends ServiceImpl<TaskMMapper, TaskM> implements
         List<String> variableFiles = new ArrayList<>();
         File file = new File(cacheDir, "task.zip");
         FileInputStream fileInputStream;
-        try (Response response = scenarioFeignClient.downloadWithSimpleSet(simpleSetTaskAddForm.getScenarioId(), simpleSetTaskAddForm.getDesignId())) {
+        int[] simpleIndexes = simpleSetTaskAddForm.getSimpleIndexes();
+        String simpleIndexesStr = "";
+        if (ArrayUtil.isNotEmpty(simpleIndexes)) {
+            simpleIndexesStr = ArrayUtil.join(simpleIndexes, ",");
+        }
+        try (Response response = scenarioFeignClient.downloadWithSimpleSet(simpleSetTaskAddForm.getScenarioId(),
+                simpleSetTaskAddForm.getSimpleSetId(), simpleIndexesStr)) {
 
             InputStream inputStream = response.body().asInputStream();
             FileUtil.writeFromStream(inputStream, file);

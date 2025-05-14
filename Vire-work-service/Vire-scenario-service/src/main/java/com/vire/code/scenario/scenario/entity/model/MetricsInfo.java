@@ -1,0 +1,33 @@
+package com.vire.code.scenario.scenario.entity.model;
+
+import com.baomidou.mybatisplus.annotation.*;
+import lombok.Data;
+
+import java.time.LocalDateTime;
+
+/**
+ * @author limeijin@vire.cn
+ * @since 2025/4/22 15:06
+ */
+@Data
+@TableName("SXD_METRICS_INFO")
+public class MetricsInfo {
+    @TableId(type = IdType.AUTO)
+    private Long id;
+    private String metricsName;
+    private String metricsType;
+    private String txtFileName;
+    private String txtContent;
+    private Integer systemBuildIn;
+
+    @TableField(value = "created_time", fill = FieldFill.INSERT)
+    private LocalDateTime createdTime;
+    @TableField(value = "updated_time", fill = FieldFill.INSERT_UPDATE)
+    private LocalDateTime updatedTime;
+    @TableField(value = "created_by", fill = FieldFill.INSERT)
+    private Long createdBy;
+    @TableField(value = "updated_by", fill = FieldFill.INSERT_UPDATE)
+    private Long updatedBy;
+
+    private Integer isDelete;
+}

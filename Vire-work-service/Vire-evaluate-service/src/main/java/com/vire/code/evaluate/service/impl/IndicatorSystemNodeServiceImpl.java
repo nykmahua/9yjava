@@ -5,6 +5,7 @@ import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.utils.ExcelUtil;
 import com.vire.code.evaluate.config.ConfigValue;
@@ -23,10 +24,12 @@ import com.vire.code.evaluate.entity.model.*;
 import com.vire.code.evaluate.entity.vo.*;
 import com.vire.code.evaluate.evaluatecalc.Formula;
 import com.vire.code.evaluate.exceptionhandler.EeServiceException;
+import com.vire.code.evaluate.mapper.IndicatorEvaluationRecordMapper;
 import com.vire.code.evaluate.mapper.IndicatorSystemNodeMapper;
 import com.vire.code.evaluate.service.*;
 import com.vire.code.evaluate.service.impl.weightgenerate.WeightGenerator;
 import com.vire.code.evaluate.utils.OperatorUtil;
+import com.vire.code.exception.ServiceException;
 import com.vire.code.utils.RegexUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
@@ -76,6 +79,9 @@ public class IndicatorSystemNodeServiceImpl extends ServiceImpl<IndicatorSystemN
 
     @Autowired
     private ConfigValue configValue;
+
+    @Autowired
+    private IndicatorEvaluationRecordMapper indicatorEvaluationRecordMapper;
 
     /**
      * excel导入指标体系，标题行数
@@ -258,6 +264,7 @@ public class IndicatorSystemNodeServiceImpl extends ServiceImpl<IndicatorSystemN
             List<Integer> subIds = subNodes.stream().map(IndicatorSystemNode::getId).collect(Collectors.toList());
             List<Integer> weightIds = subNodes.stream().map(IndicatorSystemNode::getWeightAllocationId).collect(Collectors.toList());
 
+            checkNodeDelete(ids);
             //删除节点
             boolean ok = removeByIds(ids);
             if (!ok) {
@@ -278,6 +285,15 @@ public class IndicatorSystemNodeServiceImpl extends ServiceImpl<IndicatorSystemN
         updateWeightByParentNodeId(node.getParentId());
 
         return true;
+    }
+
+    private void checkNodeDelete(List<Integer> ids) {
+        //检查节点是否被结果引用
+        Integer count = indicatorEvaluationRecordMapper.selectCount(Wrappers.<IndicatorEvaluationRecord>lambdaQuery()
+                .in(IndicatorEvaluationRecord::getIndicatorNodeId, ids));
+        if (count > 0) {
+            throw new ServiceException("节点存在计算结果，不能删除");
+        }
     }
 
     @Override
@@ -519,7 +535,7 @@ public class IndicatorSystemNodeServiceImpl extends ServiceImpl<IndicatorSystemN
                 .collect(Collectors.toMap(IndicatorInfo::getId, IndicatorInfo::getLevel));
         return nodeIds.stream().collect(Collectors.toMap(id -> id, id -> {
             Integer indicatorId = nodeIndicator.get(id);
-            return idLevel.get(indicatorId);
+            return idLevel.get(indicatorId) == null ? 0 : idLevel.get(indicatorId);
         }));
     }
 

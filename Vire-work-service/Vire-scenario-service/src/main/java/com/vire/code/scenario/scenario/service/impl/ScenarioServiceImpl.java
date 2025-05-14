@@ -15,15 +15,14 @@ import cn.hutool.core.text.csv.CsvUtil;
 import cn.hutool.core.text.csv.CsvWriter;
 import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.core.util.ZipUtil;
 import com.alibaba.fastjson.JSON;
 import com.baomidou.lock.LockInfo;
 import com.baomidou.lock.LockTemplate;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.vire.code.base.common.InputStreamMultipartFile;
 import com.vire.code.base.constants.CommonConstants;
@@ -36,12 +35,7 @@ import com.vire.code.base.feign.InnerUserFeign;
 import com.vire.code.base.feign.MinioFeignClient;
 import com.vire.code.base.feign.TaskFeignClient;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
-import com.vire.code.base.utils.BaseTreeUtil;
-import com.vire.code.base.utils.CommonUtil;
-import com.vire.code.base.utils.JacksonUtil;
-import com.vire.code.base.utils.LoginUtil;
-import com.vire.code.base.utils.MinioUtil;
-import com.vire.code.base.utils.TreeUtil;
+import com.vire.code.base.utils.*;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.common.core.sync.SyncRemoteRepositoryManager;
@@ -63,53 +57,26 @@ import com.vire.code.scenario.scenario.consts.Constants;
 import com.vire.code.scenario.scenario.entity.convert.IScenarioConvert;
 import com.vire.code.scenario.scenario.entity.convert.IScenarioCustomConvert;
 import com.vire.code.scenario.scenario.entity.dto.SetMulitSampleParamDto;
-import com.vire.code.scenario.scenario.entity.form.EditGlobalComponentPara;
-import com.vire.code.scenario.scenario.entity.form.EditPlatTypeComponentPara;
-import com.vire.code.scenario.scenario.entity.form.FileOptionPara;
-import com.vire.code.scenario.scenario.entity.form.LinkModelLibraryOnEditReq;
-import com.vire.code.scenario.scenario.entity.form.RecentAccessAddReq;
-import com.vire.code.scenario.scenario.entity.form.ScenarioAddForm;
-import com.vire.code.scenario.scenario.entity.form.ScenarioEditForm;
-import com.vire.code.scenario.scenario.entity.form.ScenarioSaveAsReq;
-import com.vire.code.scenario.scenario.entity.form.ScenarioSearchInGroupForm;
-import com.vire.code.scenario.scenario.entity.form.SetStartUpTxtPara;
-import com.vire.code.scenario.scenario.entity.model.ExperimentDesign;
-import com.vire.code.scenario.scenario.entity.model.ExperimentSimpleSet;
-import com.vire.code.scenario.scenario.entity.model.Group;
-import com.vire.code.scenario.scenario.entity.model.Scenario;
-import com.vire.code.scenario.scenario.entity.model.ScenarioLibraryLink;
-import com.vire.code.scenario.scenario.entity.vo.ComponentTreeListVo;
-import com.vire.code.scenario.scenario.entity.vo.ExperimentFactorFullVo;
-import com.vire.code.scenario.scenario.entity.vo.FileTreeVo;
-import com.vire.code.scenario.scenario.entity.vo.PlatformTypeDetailVo;
-import com.vire.code.scenario.scenario.entity.vo.PlatformTypeVo;
-import com.vire.code.scenario.scenario.entity.vo.ScenarioLibraryLinkVo;
-import com.vire.code.scenario.scenario.entity.vo.ScenarioListInfoVo;
-import com.vire.code.scenario.scenario.entity.vo.ScenarioVo;
+import com.vire.code.scenario.scenario.entity.form.*;
+import com.vire.code.scenario.scenario.entity.model.*;
+import com.vire.code.scenario.scenario.entity.vo.*;
+import com.vire.code.scenario.scenario.mapper.MetricsInfoMapper;
 import com.vire.code.scenario.scenario.mapper.ScenarioLibraryLinkMapper;
 import com.vire.code.scenario.scenario.mapper.ScenarioMapper;
-import com.vire.code.scenario.scenario.service.IExperimentFactorService;
-import com.vire.code.scenario.scenario.service.IGroupService;
-import com.vire.code.scenario.scenario.service.IRecentAccessScenarioService;
-import com.vire.code.scenario.scenario.service.IScenarioRecycleService;
-import com.vire.code.scenario.scenario.service.IScenarioService;
+import com.vire.code.scenario.scenario.mapper.SimulationMetricsMapper;
+import com.vire.code.scenario.scenario.service.*;
 import com.vire.code.scenario.scenario.service.provider.ExperimentDesignProvider;
 import com.vire.code.scenario.scenario.service.provider.ExperimentSimpleSetProvider;
-import com.vire.code.scenario.scenario.utils.LibResultUtil;
-import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
-import com.vire.code.scenario.scenario.utils.ScenarioNativeUtil;
-import com.vire.code.scenario.scenario.utils.ScenarioUtil;
-import com.vire.code.scenario.scenario.utils.ServerInstanceUtil;
-import com.vire.code.scenario.scenario.utils.TtlListener;
+import com.vire.code.scenario.scenario.utils.*;
 import com.vire.code.utils.BaseUtils;
 import com.vire.code.utils.SpringContextUtils;
 import lombok.SneakyThrows;
+import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -124,22 +91,8 @@ import java.io.InputStream;
 import java.math.BigDecimal;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.FileSystem;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.nio.file.*;
+import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
@@ -216,6 +169,10 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
     @Autowired
     private VcsService vcsService;
+    @Autowired
+    private SimulationMetricsMapper simulationMetricsMapper;
+    @Autowired
+    private MetricsInfoMapper metricsInfoMapper;
 
     /**
      * 监听器刷新间隔
@@ -246,7 +203,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         try {
             ScenarioCacheUtil.OpenScenarioInfo info = ScenarioCacheUtil.getCacheInfo(scenarioEditId);
             if (info != null) {
-                LOGGER.info("加载的想定已过期:{}", info);
+                LOGGER.info("释放加载的想定资源:{}", info);
                 ScenarioNativeUtil.getInstance().RemoveScenario(info.getNativeId());
             } else {
                 LOGGER.info("想定资源已经释放，scenarioEditId：{}", scenarioEditId);
@@ -421,7 +378,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         //关联模型库
         if (CollectionUtil.isNotEmpty(scenarioAddForm.getLibraryLink())) {
             ArrayList<ScenarioLibraryLink> allLinkList = new ArrayList<>();
-            for (LinkModelLibraryOnEditReq.LinkParam linkParam : scenarioAddForm.getLibraryLink()) {
+            for (ScenarioAddForm.LinkParam linkParam : scenarioAddForm.getLibraryLink()) {
                 ModelLibrary newLibrary = libraryService.getById(linkParam.getLibraryId());
                 if (newLibrary == null || Objects.equals(newLibrary.getIsDelete(), CommonConstants.TRUE)) {
                     throw new ServiceException("关联的模型库不存在");
@@ -782,133 +739,139 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             throw new ServiceException("项目不存在");
         }
 
-        //rst描述文件信息
-        List<Map<String, Object>> rstInfoMapList = new ArrayList<>();
-        //启动文件信息
-        Map<String, String> startUpTxt = new HashMap<>();
-        //读取压缩包信息
-        byte[] bytes = file.getBytes();
-        ScenarioUtil.readScenarioZip(bytes, rstInfoMapList, startUpTxt);
-        Set<String> startUpTxtFileNameSet = startUpTxt.keySet();
-        if (startUpTxtFileNameSet.isEmpty()) {
-            throw new ServiceException("解析不到启动文件");
-        }
+        Path tmpPath = CommonUtil.getTmpPath("scenario", UUID.fastUUID().toString(true), file.getOriginalFilename());
+        Files.createDirectories(tmpPath.getParent());
+        file.transferTo(tmpPath);
 
-        Map<String, Object> scenarioInfo;
-
-        LOGGER.info("解析的rst文件信息:{}", rstInfoMapList);
-        scenarioInfo = rstInfoMapList.stream().filter(m -> StringUtils.isNotEmpty((CharSequence) m.get("title"))).findFirst().orElseGet(() -> {
-            Map<String, Object> map = new HashMap<>();
-            LOGGER.info("没有找到rst文件，默认为上传文件名：{}", file.getOriginalFilename());
-            //设置默认值
-            String title;
-            String originalFilename = file.getOriginalFilename();
-            title = originalFilename.substring(0, originalFilename.lastIndexOf('.'));
-            map.put("title", title);
-            LOGGER.info("生成默认值：{}", map);
-            return map;
-        });
-
-        ScenarioAddForm addForm = new ScenarioAddForm();
-        // 想定名称
-        scenarioName = StringUtils.isNotEmpty(scenarioName) ? scenarioName : (String) scenarioInfo.get("title");
-        LOGGER.info("导入想定，名称：{}", scenarioName);
-        addForm.setScenarioName(scenarioName);
-        // 判断想定/案例名称是否重复
-        LambdaQueryChainWrapper<Scenario> queryChainWrapper = lambdaQuery()
-                .eq(Scenario::getScenarioName, scenarioName)
-                .eq(Scenario::getGroupId, groupId)
-                .eq(Scenario::getIsDelete, CommonConstants.FALSE)
-                .eq(Scenario::getIsCase, isCase);
-        if (Objects.equals(isCase, Constants.IS_CASE_NO)) {
-            // 是想定, 增加用户识别
-            queryChainWrapper.eq(Scenario::getUserId, userId);
-        }
-        Integer count = queryChainWrapper.count();
-        if (count > 0) {
-            throw new ServiceException("想定名称已经存在，不能重复上传");
-        }
-        boolean needCheckDuplicate = false;
-
-        //上传minio获得文件id
-        InputStreamMultipartFile multipartFile = new InputStreamMultipartFile("file", new ByteArrayInputStream(bytes), file.getOriginalFilename(), bytes.length);
-        Result<MinioFileCommonVo> addFileResult = minioFeignClient.addFile(Constants.SCENARIO_FILE_BUCKET, multipartFile);
-        if (addFileResult.isFail()) {
-            throw new ServiceException("minio上传想定文件失败");
-        }
-        long fileId = addFileResult.getData().getId();
-
-        // 想定封面
-        String coverName = (String) scenarioInfo.get(ScenarioUtil.COVER_NAME);
-        byte[] coverBytes = (byte[]) scenarioInfo.get(ScenarioUtil.COVER_BYTES);
-        String fullPath = null;
-        if (coverBytes != null) {
-            LOGGER.info("上传封面：{}", coverName);
-            String suffix = FileUtil.getSuffix(coverName);
-            MockMultipartFile coverFile = new MockMultipartFile("file", coverName, "image/" + suffix, coverBytes);
-            //上传封面，获取封面地址
-            Result<MinioFileCommonVo> addCoverResult = minioFeignClient.addFile(Constants.SCENARIO_COVER_BUCKET, coverFile);
-            if (addCoverResult.isFail()) {
-                throw new ServiceException("minio上传封面失败");
+        try {
+            //rst描述文件信息
+            List<Map<String, Object>> rstInfoMapList = new ArrayList<>();
+            //启动文件信息
+            Map<String, String> startUpTxt = new HashMap<>();
+            //读取压缩包信息
+            ScenarioUtil.readScenarioZip(tmpPath.toFile(), rstInfoMapList, startUpTxt);
+            Set<String> startUpTxtFileNameSet = startUpTxt.keySet();
+            if (startUpTxtFileNameSet.isEmpty()) {
+                throw new ServiceException("解析不到启动文件");
             }
-            fullPath = addCoverResult.getData().getFullPath();
-        }
 
-        addForm.setFileId(fileId);
-        addForm.setGroupId(groupId);
+            Map<String, Object> scenarioInfo;
 
-        //按字母排序
-        List<String> list = new ArrayList<>(startUpTxtFileNameSet);
-        list.sort(String::compareTo);
-        String startUp = JSON.toJSONString(list);
-        addForm.setStartUpTxt(startUp);
-        String defaultStartup = (String) scenarioInfo.get("startup");
-        if (StringUtils.isEmpty(defaultStartup) || !list.contains(defaultStartup)) {
-            //优先选择含有end_time的文件,其次使用第一个txt文件
-            defaultStartup = list.stream()
-                    .filter(name -> startUpTxt.get(name).contains("end_time"))
-                    .findFirst()
-                    .orElseGet(() -> list.get(0));
-        }
-        addForm.setUsedStartTxt(defaultStartup);
+            LOGGER.info("解析的rst文件信息:{}", rstInfoMapList);
+            scenarioInfo = rstInfoMapList.stream().filter(m -> StringUtils.isNotEmpty((CharSequence) m.get("title"))).findFirst().orElseGet(() -> {
+                Map<String, Object> map = new HashMap<>();
+                LOGGER.info("没有找到rst文件，默认为上传文件名：{}", file.getOriginalFilename());
+                //设置默认值
+                String title;
+                String originalFilename = file.getOriginalFilename();
+                title = originalFilename.substring(0, originalFilename.lastIndexOf('.'));
+                map.put("title", title);
+                LOGGER.info("生成默认值：{}", map);
+                return map;
+            });
 
-        //移除所有不需要的元素
-        Iterator<Map.Entry<String, Object>> iterator = scenarioInfo.entrySet().iterator();
-        while (iterator.hasNext()) {
-            Map.Entry<String, Object> entry = iterator.next();
-            String key = entry.getKey();
-            if (key.startsWith("__") && key.endsWith("__")) {
-                iterator.remove();
+            ScenarioAddForm addForm = new ScenarioAddForm();
+            // 想定名称
+            scenarioName = StringUtils.isNotEmpty(scenarioName) ? scenarioName : (String) scenarioInfo.get("title");
+            LOGGER.info("导入想定，名称：{}", scenarioName);
+            addForm.setScenarioName(scenarioName);
+            // 判断想定/案例名称是否重复
+            LambdaQueryChainWrapper<Scenario> queryChainWrapper = lambdaQuery()
+                    .eq(Scenario::getScenarioName, scenarioName)
+                    .eq(Scenario::getGroupId, groupId)
+                    .eq(Scenario::getIsDelete, CommonConstants.FALSE)
+                    .eq(Scenario::getIsCase, isCase);
+            if (Objects.equals(isCase, Constants.IS_CASE_NO)) {
+                // 是想定, 增加用户识别
+                queryChainWrapper.eq(Scenario::getUserId, userId);
             }
+            Integer count = queryChainWrapper.count();
+            if (count > 0) {
+                throw new ServiceException("想定名称已经存在，不能重复上传");
+            }
+            boolean needCheckDuplicate = false;
+
+            //上传minio获得文件id
+            Result<MinioFileCommonVo> addFileResult = minioFeignClient.addFileWithInputStream(Constants.SCENARIO_FILE_BUCKET, tmpPath.toFile());
+            if (addFileResult.isFail()) {
+                throw new ServiceException("minio上传想定文件失败");
+            }
+            long fileId = addFileResult.getData().getId();
+
+            // 想定封面
+            String coverName = (String) scenarioInfo.get(ScenarioUtil.COVER_NAME);
+            byte[] coverBytes = (byte[]) scenarioInfo.get(ScenarioUtil.COVER_BYTES);
+            String fullPath = null;
+            if (coverBytes != null) {
+                LOGGER.info("上传封面：{}", coverName);
+                InputStreamMultipartFile coverFile = new InputStreamMultipartFile("file",
+                        new ByteArrayInputStream(coverBytes), coverName, coverBytes.length);
+                //上传封面，获取封面地址
+                Result<MinioFileCommonVo> addCoverResult = minioFeignClient.addFile(Constants.SCENARIO_COVER_BUCKET, coverFile);
+                if (addCoverResult.isFail()) {
+                    throw new ServiceException("minio上传封面失败");
+                }
+                fullPath = addCoverResult.getData().getFullPath();
+            }
+
+            addForm.setFileId(fileId);
+            addForm.setGroupId(groupId);
+
+            //按字母排序
+            List<String> list = new ArrayList<>(startUpTxtFileNameSet);
+            list.sort(String::compareTo);
+            String startUp = JSON.toJSONString(list);
+            addForm.setStartUpTxt(startUp);
+            String defaultStartup = (String) scenarioInfo.get("startup");
+            if (StringUtils.isEmpty(defaultStartup) || !list.contains(defaultStartup)) {
+                //优先选择含有end_time的文件,其次使用第一个txt文件
+                defaultStartup = list.stream()
+                        .filter(name -> startUpTxt.get(name).contains("end_time"))
+                        .findFirst()
+                        .orElseGet(() -> list.get(0));
+            }
+            addForm.setUsedStartTxt(defaultStartup);
+
+            //移除所有不需要的元素
+            Iterator<Map.Entry<String, Object>> iterator = scenarioInfo.entrySet().iterator();
+            while (iterator.hasNext()) {
+                Map.Entry<String, Object> entry = iterator.next();
+                String key = entry.getKey();
+                if (key.startsWith("__") && key.endsWith("__")) {
+                    iterator.remove();
+                }
+            }
+
+            String summary = (String) scenarioInfo.get("summary");
+            addForm.setDescribed(summary);
+            addForm.setCoverUrl(fullPath);
+            addForm.setIsCase(isCase);
+
+            //添加rst标签
+            String tags = scenarioInfo.getOrDefault("tags", "").toString();
+            ArrayList<String> tagList = new ArrayList<>();
+            if (!tags.equals("n/a")) {
+                //使用多种分隔符进行分隔
+                List<String> collect = Arrays.stream(tags.split(Constants.SCENARIO_RST_TAG_SPLIT))
+                        .filter(StringUtils::isNotBlank)
+                        .collect(Collectors.toList());
+                tagList.addAll(collect);
+            }
+            addForm.setTags(JacksonUtil.toJsonStr(tagList));
+
+            // 不再次检查名称是否重复
+            long scenarioId = saveScenario(addForm, userId, needCheckDuplicate, false);
+            Scenario scenario = getById(scenarioId);
+            ScenarioVo scenarioVo = BeanUtil.copyProperties(scenario, ScenarioVo.class);
+
+            Result<String> proxyUrl = minioFeignClient.getProxyUrl(fullPath);
+            if (proxyUrl.isSuccess() && StringUtils.isNotBlank(scenarioVo.getCoverUrl())) {
+                scenarioVo.setCoverUrl(proxyUrl.getData());
+            }
+            return scenarioVo;
+        } finally {
+            FileUtil.del(tmpPath);
         }
-
-        String summary = (String) scenarioInfo.get("summary");
-        addForm.setDescribed(summary);
-        addForm.setCoverUrl(fullPath);
-        addForm.setIsCase(isCase);
-
-        //添加rst标签
-        String tags = scenarioInfo.getOrDefault("tags", "").toString();
-        ArrayList<String> tagList = new ArrayList<>();
-        if (!tags.equals("n/a")) {
-            //使用多种分隔符进行分隔
-            List<String> collect = Arrays.stream(tags.split(Constants.SCENARIO_RST_TAG_SPLIT))
-                    .filter(StringUtils::isNotBlank)
-                    .collect(Collectors.toList());
-            tagList.addAll(collect);
-        }
-        addForm.setTags(JacksonUtil.toJsonStr(tagList));
-
-        // 不再次检查名称是否重复
-        long scenarioId = saveScenario(addForm, userId, needCheckDuplicate, false);
-        Scenario scenario = getById(scenarioId);
-        ScenarioVo scenarioVo = BeanUtil.copyProperties(scenario, ScenarioVo.class);
-
-        Result<String> proxyUrl = minioFeignClient.getProxyUrl(fullPath);
-        if (proxyUrl.isSuccess() && StringUtils.isNotBlank(scenarioVo.getCoverUrl())) {
-            scenarioVo.setCoverUrl(proxyUrl.getData());
-        }
-        return scenarioVo;
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -1244,6 +1207,12 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     @Transactional(rollbackFor = Exception.class)
     @Override
     public void saveToFile(String scenarioEditId) {
+        //检查文件是否发生改动
+        if (!ScenarioCacheUtil.fileHasChange(scenarioEditId)) {
+            LOGGER.info("文件没有改变，跳过后续步骤");
+            return;
+        }
+
         LOGGER.info("保存想定工程到minio");
         //上传文件到minio
         String localPath = ScenarioCacheUtil.getScenarioLocalCache(scenarioEditId);
@@ -1274,11 +1243,13 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         updateById(scenario);
 
         //删除旧的想定文件
-
         Result<String> result = minioFeignClient.delete(oldScenario.getFileId());
         if (result.isFail()) {
             LOGGER.warn("删除旧的想定文件失败id:{},消息：{}", oldScenario.getFileId().toString(), result.getMsg());
         }
+
+        //重置已经保存的MD5
+        ScenarioCacheUtil.resetSavedFileMd5(scenarioEditId);
 
     }
 
@@ -1318,7 +1289,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             for (ScenarioLibraryLink link : linkList) {
                 files.add(Paths.get(localPath, link.getLibraryPath(), ".git").toFile());
             }
-            ZipUtil.zip(outputStream, Charset.forName("GBK"), true, pathName -> {
+            ParallelUtil.zip(outputStream, StandardCharsets.UTF_8, true, pathName -> {
                 // 去掉.git目录
                 for (File file : files) {
                     if (FileUtil.isSub(file, pathName)) {
@@ -1336,16 +1307,19 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
     @SneakyThrows
     @Override
-    public void downloadWithSimpleSet(Long scenarioId, Long designId, HttpServletResponse response) {
+    public void downloadWithSimpleSet(Long scenarioId, Long simpleSetId, int[] simpleIndexArray, HttpServletResponse response) {
         //设置文件名为时间戳
         CommonUtil.setHeaderFileName(response, System.currentTimeMillis() + ".zip");
         response.getOutputStream().flush();
 
-        ExperimentDesign design = designProvider.getById(designId);
+        ExperimentSimpleSet simpleSet = simpleSetProvider.getById(simpleSetId);
+        if (simpleSet == null) {
+            throw new ServiceException("样本不存在");
+        }
+        ExperimentDesign design = designProvider.getById(simpleSet.getDesignId());
         if (design == null) {
             throw new ServiceException("方案找不到");
         }
-        String startupFileName = FileUtil.getPrefix(design.getStartupFile());
 
         //获取本地缓存
         String localPath = ScenarioCacheUtil.getScenarioLocalPathNew(scenarioId, new ArrayList<>());
@@ -1354,33 +1328,56 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             //项目文件夹
             File projectDir = new File(localPath);
 
-            ExperimentSimpleSet simpleSet = simpleSetProvider.lambdaQuery()
-                    .eq(ExperimentSimpleSet::getIsDelete, CommonConstants.FALSE)
-                    .eq(ExperimentSimpleSet::getDesignId, designId)
-                    .one();
-            if (simpleSet == null) {
-                throw new ServiceException("样本不存在");
-            }
-
             String dataJson = simpleSet.getData();
             if (StringUtils.isEmpty(dataJson)) {
                 //json为空
                 throw new ServiceException("样本为空");
             }
-            List<Map<String, Object>> dataMap = JacksonUtil.readValue(dataJson, new TypeReference<List<Map<String, Object>>>() {
-            });
+            List<Map<String, Object>> dataMap = JacksonUtil.readMapListValue(dataJson);
+            List<Map<String, Object>> finalDataMap = dataMap;
+            if (ArrayUtils.isNotEmpty(simpleIndexArray)) {
+                dataMap = Arrays.stream(simpleIndexArray)
+                        .mapToObj(finalDataMap::get)
+                        .collect(Collectors.toList());
+            }
 
-            replaceToMacro(designId, design, localPath, dataMap);
+            replaceToMacro(design.getId(), design, localPath, dataMap);
 
+            String startupFileName = FileUtil.getPrefix(design.getStartupFile());
             writeMultiSimpleFiles(startupFileName, projectDir, dataMap);
 
+            //写入数据采集脚本文件
+//            List<SimulationMetrics> metrics = simulationMetricsMapper.selectList(Wrappers.lambdaQuery(SimulationMetrics.class)
+//                    .eq(SimulationMetrics::getDesignId, design.getId())
+//                    .eq(SimulationMetrics::getIsDelete, CommonConstants.FALSE)
+//                    .eq(SimulationMetrics::getType, SimulationMetricsType.EXPERIMENT));
+//            writeMetricsFiles(design.getStartupFile(), projectDir, metrics);
+
             LOGGER.info("压缩并返回数据流");
-            ZipUtil.zip(response.getOutputStream(), Charset.forName("gbk"), true, name -> true, projectDir);
+            ParallelUtil.zip(response.getOutputStream(), StandardCharsets.UTF_8, true, name -> true, projectDir);
 
         } finally {
             //删除复制的文件夹
             ScenarioCacheUtil.safeCleanCache(localPath);
         }
+    }
+
+    private void writeMetricsFiles(String startupFileName, File projectDir, List<SimulationMetrics> metrics) {
+        if (CollectionUtil.isEmpty(metrics)) {
+            LOGGER.info("没有需要采集的指标项，跳过采集文件添加");
+            return;
+        }
+        Path metricsPath = Paths.get(projectDir.getAbsolutePath(), Constants.SCENARIO_METRICS_DIR_NAME);
+        List<Long> metricsIds = metrics.stream().map(SimulationMetrics::getMetricsId).collect(Collectors.toList());
+        List<MetricsInfo> metricsInfos = metricsInfoMapper.selectList(Wrappers.lambdaQuery(MetricsInfo.class)
+                .in(MetricsInfo::getId, metricsIds));
+        //将txt文件写入文件
+        File startupFile = new File(projectDir, startupFileName);
+        for (MetricsInfo metricsInfo : metricsInfos) {
+            FileUtil.appendUtf8String("include_once " + metricsInfo.getTxtFileName(), startupFile);
+            FileUtil.writeUtf8String(metricsInfo.getTxtContent(), metricsPath.resolve(metricsInfo.getTxtFileName()).toFile());
+        }
+
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -1679,7 +1676,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         List<ExperimentFactorFullVo> designFactors = factorService.getDesignFactors(designId);
         Map<String, List<ExperimentFactorFullVo>> collect = designFactors.stream()
                 .filter(e -> StringUtils.isNotBlank(e.getPlatformName()))
-                .collect(Collectors.groupingBy(ExperimentFactorFullVo::getPlattypeName));
+                .collect(Collectors.groupingBy(ExperimentFactorFullVo::getPlatformName));
         List<SetMulitSampleParamDto> platformFactors = collect.values().stream()
                 .map(list -> {
                     SetMulitSampleParamDto dto = new SetMulitSampleParamDto();
@@ -1892,7 +1889,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
                 }
             });
             String zipFileStr = Paths.get(zipDir, "sync.zip").toAbsolutePath().toString();
-            ZipUtil.zip(dirPath, zipFileStr, true);
+            ParallelUtil.zip(dirPath, zipFileStr, true);
             stopWatch.stop();
             LOGGER.debug("压缩想定文件夹, {}, 耗时:{}", dirPath, stopWatch.getTotalTimeSeconds());
 
@@ -1931,8 +1928,8 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             byte[] coverBytes = (byte[]) scenarioInfo.get(ScenarioUtil.COVER_BYTES);
             String fullPath = null;
             if (coverBytes != null) {
-                String suffix = FileUtil.getSuffix(coverName);
-                MockMultipartFile coverFile = new MockMultipartFile("file", coverName, "image/" + suffix, coverBytes);
+                InputStreamMultipartFile coverFile = new InputStreamMultipartFile("file",
+                        new ByteArrayInputStream(coverBytes), coverName, coverBytes.length);
                 //上传封面，获取封面地址
                 Result<MinioFileCommonVo> addCoverResult = minioFeignClient.addFile(Constants.SCENARIO_COVER_BUCKET, coverFile);
                 if (addCoverResult.isFail()) {
@@ -2035,7 +2032,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             stopWatch.start();
             LOGGER.debug("压缩想定文件夹, {}", dirPath);
             String zipFileStr = Paths.get(zipDir, "sync.zip").toAbsolutePath().toString();
-            ZipUtil.zip(dirPath, zipFileStr, true);
+            ParallelUtil.zip(dirPath, zipFileStr, true);
             stopWatch.stop();
             LOGGER.debug("压缩想定文件夹, {}, 耗时:{}", dirPath, stopWatch.getTotalTimeSeconds());
 
@@ -2074,8 +2071,8 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             byte[] coverBytes = (byte[]) scenarioInfo.get(ScenarioUtil.COVER_BYTES);
             String fullPath = null;
             if (coverBytes != null) {
-                String suffix = FileUtil.getSuffix(coverName);
-                MockMultipartFile coverFile = new MockMultipartFile("file", coverName, "image/" + suffix, coverBytes);
+                InputStreamMultipartFile coverFile = new InputStreamMultipartFile("file",
+                        new ByteArrayInputStream(coverBytes), coverName, coverBytes.length);
                 //上传封面，获取封面地址
                 Result<MinioFileCommonVo> addCoverResult = minioFeignClient.addFile(Constants.SCENARIO_COVER_BUCKET, coverFile);
                 if (addCoverResult.isFail()) {
@@ -2139,8 +2136,4 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
     }
 
-    public static void main(String[] args) {
-        byte[] bytes = FileUtil.readBytes("D:\\workspace_lhr\\tmp\\ModelCommonCache\\SyncRemoteScenario\\afee9419d879467ebffd72d951aaf4fb\\sync.zip");
-        System.out.println();
-    }
 }

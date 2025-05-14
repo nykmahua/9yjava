@@ -6,6 +6,7 @@ import com.vire.code.base.entity.req.RecycleAddForm;
 import com.vire.code.base.entity.vo.ExperimentDesignVo;
 import com.vire.code.base.feign.entity.para.ScenarioListByIdsPara;
 import com.vire.code.base.feign.entity.para.SetPluginAutoLoadReq;
+import com.vire.code.base.feign.entity.vo.ExperimentSimpleSetVo;
 import com.vire.code.base.feign.entity.vo.PluginResourceListVo;
 import com.vire.code.base.feign.entity.vo.ScenarioVo;
 import com.vire.code.entity.vo.Result;
@@ -56,10 +57,15 @@ public interface ScenarioFeignClient {
     Result<?> addRecycle(@RequestBody RecycleAddForm form);
 
     @GetMapping("/scenario/downloadWithSimpleSet")
-    Response downloadWithSimpleSet(@RequestParam Long scenarioId, @RequestParam Long designId);
+    Response downloadWithSimpleSet(@RequestParam Long scenarioId,
+                                   @RequestParam Long simpleSetId,
+                                   @RequestParam(required = false) String simpleIndexes);
 
     @GetMapping("/experimentDesign/getById")
     Result<ExperimentDesignVo> getById(@RequestParam Long designId);
+
+    @GetMapping("/experimentSimpleSet/getById")
+    Result<ExperimentSimpleSetVo> getSimpleSetById(@RequestParam Long simpleSetId);
 
     @GetMapping("/experimentDesign/getByIds")
     Result<Map<Long, ExperimentDesignVo>> infoMap(@RequestParam String designIds);

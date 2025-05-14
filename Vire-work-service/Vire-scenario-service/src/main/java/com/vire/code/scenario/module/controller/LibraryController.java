@@ -85,6 +85,7 @@ public class LibraryController {
      */
     @ApiOperation(value = "导出模型信息")
     @GetMapping(value = "/exportModelInfo")
+    @NoLogin
     public void exportModelInfo(HttpServletResponse response) {
         modelLibraryService.exportModelInfo(response);
     }
@@ -203,6 +204,7 @@ public class LibraryController {
 
     @ApiOperation(value = "模型库下载")
     @GetMapping("/download/{id}")
+    @NoLogin
     public void downloadLibrary(@PathVariable Long id, HttpServletResponse response) {
         modelLibraryService.downloadLibrary(id, response);
     }

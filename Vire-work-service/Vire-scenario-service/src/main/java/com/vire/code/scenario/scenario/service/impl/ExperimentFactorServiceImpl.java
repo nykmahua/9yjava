@@ -2,38 +2,44 @@ package com.vire.code.scenario.scenario.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.bean.copier.CopyOptions;
+import cn.hutool.core.collection.CollectionUtil;
+import cn.hutool.core.lang.func.LambdaUtil;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.utils.CommonUtil;
 import com.vire.code.base.utils.JacksonUtil;
+import com.vire.code.base.utils.TreeUtil;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.scenario.consts.Constants;
 import com.vire.code.scenario.scenario.consts.FactorScope;
 import com.vire.code.scenario.scenario.designgenerate.DesignGenerator;
 import com.vire.code.scenario.scenario.entity.dto.MultiSimpleParamDto;
-import com.vire.code.scenario.scenario.entity.form.AddExperimentFactorPara;
-import com.vire.code.scenario.scenario.entity.form.EditExperimentFactorPara;
-import com.vire.code.scenario.scenario.entity.form.GenerateExperimentFactorDataPara;
-import com.vire.code.scenario.scenario.entity.form.ModuleParam;
+import com.vire.code.scenario.scenario.entity.form.*;
+import com.vire.code.scenario.scenario.entity.model.ExperimentDesign;
 import com.vire.code.scenario.scenario.entity.model.ExperimentFactor;
 import com.vire.code.scenario.scenario.entity.model.ExperimentFactorDesign;
 import com.vire.code.scenario.scenario.entity.vo.ExperimentFactorFullVo;
+import com.vire.code.scenario.scenario.entity.vo.ExperimentParamGroupVo;
 import com.vire.code.scenario.scenario.entity.vo.ExperimentParamListVo;
+import com.vire.code.scenario.scenario.entity.vo.PlatformDetailVo;
+import com.vire.code.scenario.scenario.enums.experiment.*;
 import com.vire.code.scenario.scenario.service.IExperimentFactorService;
+import com.vire.code.scenario.scenario.service.IPlatformService;
+import com.vire.code.scenario.scenario.service.provider.ExperimentDesignProvider;
 import com.vire.code.scenario.scenario.service.provider.ExperimentFactorDesignProvider;
 import com.vire.code.scenario.scenario.service.provider.ExperimentFactorProvider;
 import com.vire.code.scenario.scenario.service.provider.ModuleParamProvider;
 import com.vire.code.scenario.scenario.utils.LibResultUtil;
+import com.vire.code.scenario.scenario.utils.NativeCommonUtil;
 import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
 import com.vire.code.scenario.scenario.utils.ScenarioNativeUtil;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -52,31 +58,40 @@ public class ExperimentFactorServiceImpl implements IExperimentFactorService {
     private ExperimentFactorDesignProvider factorDesignProvider;
 
     @Autowired
+    private ExperimentDesignProvider designProvider;
+
+    @Autowired
     private ModuleParamProvider moduleParamProvider;
+
+
+    @Autowired
+    private IPlatformService platformService;
 
     /**
      * 添加因子到实验方案
      */
     @Override
     public void addFactorToDesign(AddExperimentFactorPara para) {
+
+        Integer count1 = factorProvider.lambdaQuery()
+                .eq(ExperimentFactor::getIsDelete, CommonConstants.FALSE)
+                .eq(ExperimentFactor::getDesignId, para.getDesignId())
+                .eq(ExperimentFactor::getPlatformName, para.getPlatformName())
+                .eq(ExperimentFactor::getComponentName, para.getComponentName())
+                .eq(ExperimentFactor::getParamName, para.getParamName())
+                .count();
+        if (count1 > 0) {
+            throw new ServiceException("因子已经添加");
+        }
+
         //检查实验方案下因子名称是否重复添加
-        Integer count = factorProvider.lambdaQuery()
+        Integer count2 = factorProvider.lambdaQuery()
                 .eq(ExperimentFactor::getIsDelete, CommonConstants.FALSE)
                 .eq(ExperimentFactor::getDesignId, para.getDesignId())
                 .eq(ExperimentFactor::getName, para.getName())
                 .count();
-        if (count > 0) {
-            throw new ServiceException("因子名称重复");
-        }
-
-        Integer count2 = factorProvider.lambdaQuery()
-                .eq(ExperimentFactor::getIsDelete, CommonConstants.FALSE)
-                .eq(ExperimentFactor::getDesignId, para.getDesignId())
-                .eq(ExperimentFactor::getPlatformName, para.getPlatformName())
-                .eq(ExperimentFactor::getParamName, para.getParamName())
-                .count();
         if (count2 > 0) {
-            throw new ServiceException("因子已经添加");
+            throw new ServiceException("因子名称重复");
         }
 
         //默认放置在最后
@@ -93,6 +108,20 @@ public class ExperimentFactorServiceImpl implements IExperimentFactorService {
         ExperimentFactor factor = BeanUtil.copyProperties(para, ExperimentFactor.class);
         factor.setOrderNum(maxOrder);
         factor.setIsDelete(0);
+        if (StringUtils.isEmpty(factor.getNameZh())) {
+            List<TreeUtil.Node<Object>> paramTree = getParamTree(para.getScenarioEditId());
+            TreeUtil.walk(paramTree, (path, node) -> {
+                Map<String, Object> map = JacksonUtil.beanToMap(node.getNodeValue());
+                String pathFiledName = LambdaUtil.getFieldName(ExperimentParamListVo::getPathName);
+                if (map.containsKey(pathFiledName) && Objects.equals(map.get(pathFiledName), para.getName())) {
+                    //找到参数
+                    ExperimentParamListVo nodeValue = (ExperimentParamListVo) node.getNodeValue();
+                    factor.setNameZh(nodeValue.getPathNameZh());
+                    return false;
+                }
+                return true;
+            });
+        }
         factorProvider.save(factor);
     }
 
@@ -125,21 +154,53 @@ public class ExperimentFactorServiceImpl implements IExperimentFactorService {
      * 根据设计方法及参数生成数据
      */
     @Override
-    public List<Double> generateData(long factorId, String method, Map<String, Object> methodPara) {
+    public double[] generateData(long factorId, ExperimentFactorMethod method, Map<String, Object> methodPara) {
         ExperimentFactor factor = factorProvider.getById(factorId);
         if (factor == null) {
             throw new ServiceException("因子不存在");
         }
+        if (Objects.equals(factor.getType(), FactorType.RANDOM.name())) {
+            throw new ServiceException("随机因子不能生成数据");
+        }
         log.info("获取生成的参数,factorId:{},dataType:{},method：{}, para:{}", factorId, factor.getParamType(), method, methodPara);
-        return DesignGenerator.generateData(factor.getParamType(), method, methodPara);
+        return DesignGenerator.generateData(DataType.fromString(factor.getParamType()), method, methodPara);
     }
 
     /**
-     * 设置因子设计方法及参数，生成数据
+     * 设置因子设计方法及参数，生成数据(随机因子不生成数据)
      */
     @Override
     public void setFactorsDesign(List<GenerateExperimentFactorDataPara> paras) {
         for (GenerateExperimentFactorDataPara para : paras) {
+            ExperimentFactor factor = factorProvider.getById(para.getFactorId());
+            if (factor == null) {
+                throw new ServiceException("因子不存在");
+            }
+            ExperimentDesign experimentDesign = designProvider.getById(factor.getDesignId());
+            if (experimentDesign == null) {
+                log.error("找不到实验方案，factorId:{}, designId：{}", factor.getId(), factor.getDesignId());
+                throw new ServiceException("找不到实验方案");
+            }
+            ExperimentDesignMethod designMethod = experimentDesign.getDesignMethod();
+            //2K和田口 始终使用 等间隔均匀设计方法，响应曲面设计不直接生成水平值
+            switch (designMethod) {
+                case FULL_2K:
+                    para.setMethod(ExperimentFactorMethod.UNIFORM_INTERVAL_DESIGN.name());
+                    para.getMethodPara().put("count", 2);
+                    break;
+                case FULL_3K:
+                    para.setMethod(ExperimentFactorMethod.UNIFORM_INTERVAL_DESIGN.name());
+                    para.getMethodPara().put("count", 3);
+                    break;
+                case RESPONSE_SURFACE:
+                    para.setMethod(ExperimentFactorMethod.NONE.name());
+                default:
+                    break;
+            }
+
+            //过滤多余的参数
+            filterParams(para.getMethod(), para.getMethodPara());
+
             log.info("设置因子,id:{},method:{},para:{}", para.getFactorId(), para.getMethod(), para.getMethodPara());
             ExperimentFactorDesign factorDesign = factorDesignProvider.lambdaQuery()
                     .eq(ExperimentFactorDesign::getIsDelete, CommonConstants.FALSE)
@@ -153,13 +214,26 @@ public class ExperimentFactorServiceImpl implements IExperimentFactorService {
                 factorDesign.setIsDelete(0);
             }
             factorDesign.setDesignMethod(para.getMethod());
-            ExperimentFactor factor = factorProvider.getById(para.getFactorId());
-            if (factor == null) {
-                throw new ServiceException("因子不存在");
+            String methodParamsStr = JacksonUtil.toJsonStr(para.getMethodPara());
+            factorDesign.setMethodParams(methodParamsStr);
+            if (factor.getType().equals(FactorType.NORMAL.name())) {
+                ExperimentFactorMethod method;
+                try {
+                    method = ExperimentFactorMethod.valueOf(para.getMethod());
+                } catch (Exception e) {
+                    throw new ServiceException("设计方法不支持：" + para.getMethod());
+                }
+                double[] data = DesignGenerator.generateData(DataType.fromString(factor.getParamType()), method, para.getMethodPara());
+                String values = JacksonUtil.toJsonStr(data);
+                factorDesign.setData(values);
+            } else {
+                try {
+                    ExperimentFactorRandomMethod.valueOf(para.getMethod());
+                } catch (Exception e) {
+                    throw new ServiceException("随机方法不支持：" + para.getMethod());
+                }
             }
-            List<Double> data = DesignGenerator.generateData(factor.getParamType(), para.getMethod(), para.getMethodPara());
-            String values = JacksonUtil.toJsonStr(data);
-            factorDesign.setData(values);
+
             if (insert) {
                 log.info("新增因子设计:{}", factorDesign);
                 factorDesignProvider.save(factorDesign);
@@ -169,6 +243,37 @@ public class ExperimentFactorServiceImpl implements IExperimentFactorService {
             }
         }
 
+    }
+
+    private void filterParams(String method, Map<String, Object> methodPara) {
+        if (StringUtils.isEmpty(method) || Objects.equals(ExperimentFactorMethod.NONE.name(), method)) {
+            return;
+        }
+        List<String> allowKeys = Collections.emptyList();
+        try {
+            ExperimentFactorMethod factorMethod = ExperimentFactorMethod.valueOf(method);
+            switch (factorMethod) {
+                case UNIFORM_INTERVAL_DESIGN:
+                    allowKeys = Arrays.asList("min", "max", "count");
+                    break;
+                case EQUAL_INTERVAL_DESIGN:
+                    allowKeys = Arrays.asList("base", "count", "interval");
+                    break;
+                case FREE:
+                    allowKeys = Collections.singletonList("data");
+                    break;
+            }
+        } catch (IllegalArgumentException ignored) {
+        }
+        List<String> needRemoveKeys = new ArrayList<>();
+        for (Map.Entry<String, Object> entry : methodPara.entrySet()) {
+            if (!allowKeys.contains(entry.getKey())) {
+                needRemoveKeys.add(entry.getKey());
+            }
+        }
+        for (String needRemoveKey : needRemoveKeys) {
+            methodPara.remove(needRemoveKey);
+        }
     }
 
     @Override
@@ -256,11 +361,354 @@ public class ExperimentFactorServiceImpl implements IExperimentFactorService {
     }
 
     @Override
-    public void deleteFactorFromDesign(Long factorId) {
-        ExperimentFactor factor = new ExperimentFactor();
-        factor.setId(factorId);
-        factor.setIsDelete(CommonConstants.TRUE);
-        factorProvider.updateById(factor);
+    public void deleteFactorFromDesign(List<Long> factorIds) {
+        if (CollectionUtil.isNotEmpty(factorIds)) {
+            factorProvider.lambdaUpdate()
+                    .eq(ExperimentFactor::getIsDelete, CommonConstants.FALSE)
+                    .in(ExperimentFactor::getId, factorIds)
+                    .set(ExperimentFactor::getIsDelete, CommonConstants.TRUE)
+                    .update();
+        }
+    }
+
+    @Override
+    public List<TreeUtil.Node<Object>> getParamTree(String scenarioEditId) {
+        int nativeId = ScenarioCacheUtil.getNativeId(scenarioEditId);
+        String res = ScenarioNativeUtil.getInstance().GetMulitSampleParam(nativeId);
+        MultiSimpleParamDto paramDto = LibResultUtil.handleObject(res, MultiSimpleParamDto.class);
+
+        //宏参数
+        TreeUtil.Node<Object> macroRootNode = getMacroRootNode(paramDto);
+
+        //添加环境参数
+//        TreeUtil.Node<Object> envRootNode = getEnvironmentRootNode();
+
+        //平台
+        TreeUtil.Node<Object> platformRootNode = getPlatformRootNode(scenarioEditId, paramDto);
+
+        //添加到结果
+        List<TreeUtil.Node<Object>> treeList = new ArrayList<>();
+        treeList.add(macroRootNode);
+//        treeList.add(envRootNode);
+        treeList.add(platformRootNode);
+
+        return treeList;
+    }
+
+    @Override
+    public void addAllFactorInDesign(AddAllExperimentFactorPara para) {
+        List<ExperimentFactor> allAddedFactors = factorProvider.lambdaQuery()
+                .eq(ExperimentFactor::getIsDelete, CommonConstants.FALSE)
+                .eq(ExperimentFactor::getDesignId, para.getDesignId())
+                .list();
+
+        //获取最大排序
+        int maxOrderNum = allAddedFactors.stream().mapToInt(ExperimentFactor::getOrderNum).max().orElse(0);
+
+        //获取参数树
+        List<TreeUtil.Node<Object>> paramTree = getParamTree(para.getScenarioEditId());
+        HashMap<String, ExperimentParamListVo> nameMap = new HashMap<>();
+        TreeUtil.walk(paramTree, (path, node) -> {
+            if (node.getNodeValue() instanceof ExperimentParamListVo) {
+                ExperimentParamListVo nodeValue = (ExperimentParamListVo) node.getNodeValue();
+                nameMap.put(nodeValue.getPathName(), nodeValue);
+            }
+            return true;
+        });
+
+        HashSet<String> needDeleteNameSet = new HashSet<>();
+        for (ExperimentFactor factor : allAddedFactors) {
+            boolean noneMatch = para.getFactors().stream().noneMatch(f -> Objects.equals(f.getName(), factor.getName()));
+            if (noneMatch) {
+                //之前添加，现在没有了，需要删除
+                needDeleteNameSet.add(factor.getName());
+            }
+        }
+        if (needDeleteNameSet.size() > 0) {
+            log.info("删除字段：{}", needDeleteNameSet);
+            factorProvider.lambdaUpdate()
+                    .eq(ExperimentFactor::getIsDelete, CommonConstants.FALSE)
+                    .eq(ExperimentFactor::getDesignId, para.getDesignId())
+                    .in(ExperimentFactor::getName, needDeleteNameSet)
+                    .set(ExperimentFactor::getIsDelete, CommonConstants.TRUE)
+                    .update();
+        }
+
+        Set<String> addedFactorName = para.getFactors().stream()
+                .map(AddAllExperimentFactorPara.Item::getName)
+                .collect(Collectors.toSet());
+        //检查名称重复
+        if (addedFactorName.size() < para.getFactors().size()) {
+            throw new ServiceException("名称重复");
+        }
+
+        for (AddAllExperimentFactorPara.Item item : para.getFactors()) {
+            boolean anyMatch = allAddedFactors.stream().anyMatch(added ->
+                    Objects.equals(item.getName(), added.getName()));
+            if (anyMatch) {
+                //重复添加
+                continue;
+            }
+
+            //之前没有添加，需要添加的
+            ExperimentParamListVo experimentParamListVo = nameMap.get(item.getPathName());
+            if (experimentParamListVo == null) {
+                log.error("找不到因子{}", item.getPathName());
+                throw new ServiceException("找不到这个因子路径");
+            }
+            ExperimentFactor factor = BeanUtil.copyProperties(item, ExperimentFactor.class);
+            BeanUtil.copyProperties(experimentParamListVo, factor, CopyOptions.create().setIgnoreNullValue(true).setOverride(false));
+            factor.setParamType(experimentParamListVo.getValueType());
+            factor.setDesignId(para.getDesignId());
+            //默认放置在最后
+            maxOrderNum += 1;
+            factor.setOrderNum(maxOrderNum);
+
+            factor.setIsDelete(0);
+            if (StringUtils.isEmpty(factor.getNameZh())) {
+                factor.setNameZh(experimentParamListVo.getPathNameZh());
+            }
+            factorProvider.save(factor);
+        }
+
+    }
+
+
+    /**
+     * 宏参数
+     */
+    private TreeUtil.Node<Object> getMacroRootNode(MultiSimpleParamDto paramDto) {
+        //宏参数
+        List<MultiSimpleParamDto.MacroParam> macroParamList = paramDto.getMacroParam();
+        ExperimentParamGroupVo macroGroupNode = new ExperimentParamGroupVo();
+        macroGroupNode.setGroupName("宏定义");
+        macroGroupNode.setGroupType("宏定义");
+        TreeUtil.Node<Object> macroRootNode = new TreeUtil.Node<>();
+        macroRootNode.setNodeValue(macroGroupNode);
+        for (MultiSimpleParamDto.MacroParam param : macroParamList) {
+            ExperimentParamListVo vo = new ExperimentParamListVo();
+            vo.setParamName(param.getMacroName());
+            vo.setParamUnit("");
+            vo.setPlatformName("");
+            vo.setScope(FactorScope.MACRO);
+            vo.setValueType(Constants.MACRO_VALUE_TYPE);
+            TreeUtil.Node<Object> node = new TreeUtil.Node<>();
+            node.setNodeValue(vo);
+            macroRootNode.getChildren().add(node);
+        }
+        return macroRootNode;
+    }
+
+    /**
+     * 环境参数
+     */
+    private TreeUtil.Node<Object> getEnvironmentRootNode() {
+        ExperimentParamGroupVo envNode = new ExperimentParamGroupVo();
+        envNode.setGroupName("环境参数");
+        envNode.setGroupType("环境");
+        TreeUtil.Node<Object> envRootNode = new TreeUtil.Node<>();
+        envRootNode.setNodeValue(envNode);
+
+        TreeUtil.Node<Object> landCoverNode = new TreeUtil.Node<>();
+        ExperimentParamListVo landCoverVo = ExperimentParamListVo.builder()
+                .paramName("land_cover").label("地表覆盖")
+                .scope(FactorScope.ENV).valueType(DataType.ENUM.dataName()).build();
+        landCoverNode.setNodeValue(landCoverVo);
+        envRootNode.getChildren().add(landCoverNode);
+
+        TreeUtil.Node<Object> landFormationNode = new TreeUtil.Node<>();
+        ExperimentParamListVo landFormationVo = ExperimentParamListVo.builder()
+                .paramName("land_formation").label("地形")
+                .scope(FactorScope.ENV).valueType(DataType.ENUM.dataName()).build();
+        landFormationNode.setNodeValue(landFormationVo);
+        envRootNode.getChildren().add(landFormationNode);
+
+        TreeUtil.Node<Object> seaStateNode = new TreeUtil.Node<>();
+        ExperimentParamListVo seaStateVo = ExperimentParamListVo.builder()
+                .paramName("sea_state").label("海况")
+                .scope(FactorScope.ENV).valueType(DataType.ENUM.dataName()).build();
+        seaStateNode.setNodeValue(seaStateVo);
+        envRootNode.getChildren().add(seaStateNode);
+
+        TreeUtil.Node<Object> windSpeedNode = new TreeUtil.Node<>();
+        ExperimentParamListVo windSpeedVo = ExperimentParamListVo.builder()
+                .paramName("wind_speed").label("风速").paramUnit("m/s")
+                .scope(FactorScope.ENV).valueType(DataType.DOUBLE.dataName()).build();
+        windSpeedNode.setNodeValue(windSpeedVo);
+        envRootNode.getChildren().add(windSpeedNode);
+
+        TreeUtil.Node<Object> windDirectionNode = new TreeUtil.Node<>();
+        ExperimentParamListVo windDirectionVo = ExperimentParamListVo.builder()
+                .paramName("wind_direction").label("风向").paramUnit("degrees")
+                .scope(FactorScope.ENV).valueType(DataType.DOUBLE.dataName()).build();
+        windDirectionNode.setNodeValue(windDirectionVo);
+        envRootNode.getChildren().add(windDirectionNode);
+
+        TreeUtil.Node<Object> cloudAltitudeLimitsMinNode = new TreeUtil.Node<>();
+        ExperimentParamListVo cloudAltitudeLimitsMinVo = ExperimentParamListVo.builder()
+                .paramName("cloud_altitude_limits_min").label("云层范围最小值").paramUnit("m")
+                .scope(FactorScope.ENV).valueType(DataType.DOUBLE.dataName()).build();
+        cloudAltitudeLimitsMinNode.setNodeValue(cloudAltitudeLimitsMinVo);
+        envRootNode.getChildren().add(cloudAltitudeLimitsMinNode);
+
+        TreeUtil.Node<Object> cloudAltitudeLimitsMaxNode = new TreeUtil.Node<>();
+        ExperimentParamListVo cloudAltitudeLimitsMaxVo = ExperimentParamListVo.builder()
+                .paramName("cloud_altitude_limits_max").label("云层范围最大值").paramUnit("m")
+                .scope(FactorScope.ENV).valueType(DataType.DOUBLE.dataName()).build();
+        cloudAltitudeLimitsMaxNode.setNodeValue(cloudAltitudeLimitsMaxVo);
+        envRootNode.getChildren().add(cloudAltitudeLimitsMaxNode);
+
+        TreeUtil.Node<Object> cloudWaterDensityNode = new TreeUtil.Node<>();
+        ExperimentParamListVo cloudWaterDensityVo = ExperimentParamListVo.builder()
+                .paramName("cloud_water_density").label("云层含水密度").paramUnit("kg/m^3")
+                .scope(FactorScope.ENV).valueType(DataType.DOUBLE.dataName()).build();
+        cloudWaterDensityNode.setNodeValue(cloudWaterDensityVo);
+        envRootNode.getChildren().add(cloudWaterDensityNode);
+
+        TreeUtil.Node<Object> rainAltitudeLimitNode = new TreeUtil.Node<>();
+        ExperimentParamListVo rainAltitudeLimitVo = ExperimentParamListVo.builder()
+                .paramName("rain_altitude_limit").label("降雨高度").paramUnit("m")
+                .scope(FactorScope.ENV).valueType(DataType.DOUBLE.dataName()).build();
+        rainAltitudeLimitNode.setNodeValue(rainAltitudeLimitVo);
+        envRootNode.getChildren().add(rainAltitudeLimitNode);
+
+        TreeUtil.Node<Object> rainRateNode = new TreeUtil.Node<>();
+        ExperimentParamListVo rainRateVo = ExperimentParamListVo.builder()
+                .paramName("rain_rate").label("降雨速度").paramUnit("m/s")
+                .scope(FactorScope.ENV).valueType(DataType.DOUBLE.dataName()).build();
+        rainRateNode.setNodeValue(rainRateVo);
+        envRootNode.getChildren().add(rainRateNode);
+
+        return envRootNode;
+    }
+
+    /**
+     * 平台和组件参数
+     */
+    private TreeUtil.Node<Object> getPlatformRootNode(String scenarioEditId, MultiSimpleParamDto paramDto) {
+        List<ModuleParam> paramList = moduleParamProvider.lambdaQuery()
+                .eq(ModuleParam::getModule, Constants.MODULE_PARAM_PLATFORM)
+                .list();
+        Map<String, ModuleParam> nameLabelMap = CommonUtil.toMap(paramList, ModuleParam::getName);
+
+        ExperimentParamGroupVo platformRootGroup = new ExperimentParamGroupVo();
+        platformRootGroup.setGroupType(FactorScope.ENTITY);
+        platformRootGroup.setGroupName("平台参数");
+        TreeUtil.Node<Object> platformRootNode = new TreeUtil.Node<>();
+        platformRootNode.setNodeValue(platformRootGroup);
+
+        List<MultiSimpleParamDto.PlatParamObj> platParamObjList = paramDto.getPlatParam();
+        for (MultiSimpleParamDto.PlatParamObj platform : platParamObjList) {
+            ExperimentParamGroupVo platformGroup = new ExperimentParamGroupVo();
+            platformGroup.setGroupType("平台");
+            platformGroup.setGroupName(platform.getPlatName());
+            TreeUtil.Node<Object> platformNode = new TreeUtil.Node<>();
+            platformRootNode.getChildren().add(platformNode);
+            platformNode.setNodeValue(platformGroup);
+
+            //添加位置参数
+            ExperimentParamGroupVo positionGroup = new ExperimentParamGroupVo();
+            positionGroup.setGroupName("位置参数");
+            positionGroup.setGroupType("平台位置");
+            TreeUtil.Node<Object> postionNode = new TreeUtil.Node<>();
+            platformNode.getChildren().add(postionNode);
+            postionNode.setNodeValue(positionGroup);
+            List<String> names = Arrays.asList("latitude", "longitude", "height", "heading");
+            for (MultiSimpleParamDto.PlatParam param : platform.getPlatParam()) {
+                if (!names.contains(param.getParaName())) {
+                    //忽略其他参数
+                    continue;
+                }
+                ExperimentParamListVo vo = new ExperimentParamListVo();
+                vo.setParamName(param.getParaName());
+                vo.setParamUnit(param.getParaUnit());
+                vo.setPlatformName(platform.getPlatName());
+                vo.setScope(FactorScope.ENTITY);
+                ModuleParam moduleParam = nameLabelMap.get(vo.getParamName());
+                if (moduleParam != null) {
+                    vo.setValueType(moduleParam.getValueType());
+                    vo.setLabel(moduleParam.getLabel());
+                }
+                TreeUtil.Node<Object> node = new TreeUtil.Node<>();
+                postionNode.getChildren().add(node);
+                node.setNodeValue(vo);
+            }
+
+            //添加各个平台的组件
+//            List<TreeUtil.Node<Object>> allComponentsNode = getPlatformAllComponentsNode(scenarioEditId, platform.getPlatName());
+//            platformNode.getChildren().addAll(allComponentsNode);
+        }
+        return platformRootNode;
+    }
+
+
+    private List<TreeUtil.Node<Object>> getPlatformAllComponentsNode(String scenarioEditId, String platformName) {
+        PlatformDetailPara detailPara = new PlatformDetailPara();
+        detailPara.setScenarioEditId(scenarioEditId);
+        detailPara.setPlatformName(platformName);
+        PlatformDetailVo platformAndParameters = platformService.getPlatformAndParameters(detailPara);
+        JsonNode components = platformAndParameters.getComponents();
+        JsonNode sensor = components.get("传感器");
+        JsonNode comm = components.get("通信");
+        JsonNode weapon = components.get("武器");
+        JsonNode processor = components.get("处理器");
+        JsonNode mover = components.get("运动");
+        JsonNode fuel = components.get("燃料");
+        ArrayList<TreeUtil.Node<Object>> list = new ArrayList<>();
+        list.addAll(getComponentTypeNode(sensor, platformName));
+        list.addAll(getComponentTypeNode(comm, platformName));
+        list.addAll(getComponentTypeNode(weapon, platformName));
+        list.addAll(getComponentTypeNode(processor, platformName));
+        list.addAll(getComponentTypeNode(mover, platformName));
+        list.addAll(getComponentTypeNode(fuel, platformName));
+        return list;
+    }
+
+    private List<TreeUtil.Node<Object>> getComponentTypeNode(JsonNode typeNode, String platformName) {
+        if (typeNode == null || typeNode.isNull()) {
+            return Collections.emptyList();
+        }
+        if (!typeNode.isArray()) {
+            log.error("获取组件类型信息数据结构错误:{}", typeNode);
+            return Collections.emptyList();
+        }
+
+        TreeUtil.Node<Object> type = new TreeUtil.Node<>();
+        ExperimentParamGroupVo typeGroup = new ExperimentParamGroupVo();
+        type.setNodeValue(typeGroup);
+        typeGroup.setGroupType("组件");
+        typeNode.forEach(component -> {
+            typeGroup.setGroupName(component.get("type").asText());
+            TreeUtil.Node<Object> componentNode = new TreeUtil.Node<>();
+            ExperimentParamGroupVo componentGroup = new ExperimentParamGroupVo();
+            type.getChildren().add(componentNode);
+            componentGroup.setGroupName(component.get("name").asText());
+            componentGroup.setGroupType("组件");
+            componentNode.setNodeValue(componentGroup);
+            //查找所有组件参数
+            componentNode.getChildren().addAll(getComponentNodes(component, platformName));
+        });
+        return Collections.singletonList(type);
+    }
+
+    private List<TreeUtil.Node<Object>> getComponentNodes(JsonNode component, String platformName) {
+        ArrayList<TreeUtil.Node<Object>> list = new ArrayList<>();
+        for (JsonNode para : component.get("data").get("moduleParameters")) {
+            ExperimentParamListVo vo = new ExperimentParamListVo();
+            vo.setParamName(para.get("name").asText());
+            vo.setLabel(para.get("label").asText());
+            vo.setParamUnit(para.get("unit").asText());
+            vo.setPlatformName(platformName);
+            vo.setComponentName(component.get("name").asText());
+            vo.setScope(FactorScope.ENTITY);
+            String nativeType = para.get("type").asText();
+            String convertType = NativeCommonUtil.nativeTypeConvert(nativeType);
+            vo.setValueType(convertType);
+            TreeUtil.Node<Object> node = new TreeUtil.Node<>();
+            node.setNodeValue(vo);
+            list.add(node);
+        }
+        return list;
     }
 
 }

@@ -5,7 +5,9 @@ import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
+import javax.validation.Valid;
 import javax.validation.constraints.NotBlank;
+import javax.validation.constraints.NotNull;
 import java.util.List;
 
 /**
@@ -23,14 +25,17 @@ public class EditBehaviorNodeScriptPara {
     private String nodeName;
 
     @ApiModelProperty("编辑参数")
+    @Valid
     private List<Param> modifiedParam;
 
     @Data
     @ApiModel("EditBehaviorNodeScriptPara-Param")
     public static class Param {
-        @ApiModelProperty("参数名称名称")
+        @ApiModelProperty("参数名称")
+        @NotBlank(message = "参数名称不能为空")
         private String paraName;
         @ApiModelProperty("参数值")
+        @NotNull(message = "参数值不能为null")
         private String value;
     }
 

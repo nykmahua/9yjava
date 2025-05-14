@@ -2,24 +2,17 @@ package com.vire.code.scenario.scenario.controller;
 
 import com.vire.code.base.utils.JacksonUtil;
 import com.vire.code.entity.vo.Result;
-import com.vire.code.scenario.module.entity.model.EvtResource;
-import com.vire.code.scenario.module.service.IEvtResourceService;
 import com.vire.code.scenario.scenario.entity.form.SetEventItemReq;
 import com.vire.code.scenario.scenario.entity.vo.EventListVo;
 import com.vire.code.scenario.scenario.entity.vo.EventSettingVo;
-import com.vire.code.scenario.scenario.entity.vo.EvtObjectVo;
-import com.vire.code.scenario.scenario.service.IEventService;
 import com.vire.code.scenario.scenario.utils.LibResultUtil;
 import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
 import com.vire.code.scenario.scenario.utils.ScenarioNativeUtil;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
-import javax.annotation.Resource;
-import java.io.IOException;
 import java.util.List;
 
 /**
@@ -30,12 +23,6 @@ import java.util.List;
 @RequestMapping("/event")
 @Api(value = "事件输出", tags = "事件输出")
 public class EventController {
-
-    @Resource
-    private IEventService iEventService;
-
-    @Resource
-    private IEvtResourceService iEvtResourceService;
 
     @ApiOperation("获取事件列表")
     @GetMapping("/getEventList")

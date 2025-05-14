@@ -12,6 +12,7 @@ import com.vire.code.scenario.module.entity.model.Resource;
 import com.vire.code.scenario.module.entity.vo.ResourceBatchAddResultDto;
 import com.vire.code.scenario.module.entity.vo.ResourceVo;
 import com.vire.code.scenario.module.service.IResourceService;
+import com.vire.code.user_auth_starter.annotation.NoLogin;
 import com.vire.code.utils.StringUtils;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -111,6 +112,7 @@ public class ResourceController {
 //    @HasLicense(prohibition = {ProductLimitEnum.DASIM_ATSS})
     @ApiOperation(value = "获取三维模型/图片")
     @GetMapping(value = "/download")
+    @NoLogin
     public void download(@RequestParam("id") Long id, HttpServletResponse response) {
         resourceService.download(id, response);
     }

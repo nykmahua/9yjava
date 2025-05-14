@@ -1,5 +1,6 @@
 package com.vire.code.evaluate.config;
 
+import lombok.Getter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.context.config.annotation.RefreshScope;
 import org.springframework.stereotype.Component;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Component;
  * @author limeijin@vire.cn
  * @since 2024/7/17 11:15
  */
+@Getter
 @RefreshScope
 @Component
 public class ConfigValue {
@@ -29,24 +31,4 @@ public class ConfigValue {
     @Value("${excelImportNodeNameWeightRegular:\\[(\\d+\\.?\\d*)\\]$}")
     private String excelImportNodeNameWeightRegular;
 
-
-    public Integer getIndicatorDefaultOperatorId() {
-        return indicatorDefaultOperatorId;
-    }
-
-    public Integer getSegmentNumByFormula() {
-        return segmentNumByFormula;
-    }
-
-    public String getSegmentFormulaData() {
-        return segmentFormulaData;
-    }
-
-    public String getSegmentFormulaTime() {
-        return segmentFormulaTime;
-    }
-
-    public String getExcelImportNodeNameWeightRegular() {
-        return excelImportNodeNameWeightRegular;
-    }
 }

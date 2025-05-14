@@ -1,9 +1,6 @@
 package com.vire.code.task.utils;
 
-import io.fabric8.kubernetes.api.model.Container;
-import io.fabric8.kubernetes.api.model.EnvVar;
-import io.fabric8.kubernetes.api.model.Pod;
-import io.fabric8.kubernetes.api.model.PodList;
+import io.fabric8.kubernetes.api.model.*;
 import io.fabric8.kubernetes.api.model.apps.Deployment;
 import io.fabric8.kubernetes.client.KubernetesClient;
 import lombok.SneakyThrows;
@@ -46,7 +43,7 @@ public class K8sUtils {
             kubernetesClient.apps()
                     .deployments()
                     .withName(namespace)
-                    .waitUntilCondition(deployment -> deployment.getStatus().getUnavailableReplicas() == 0, 1, TimeUnit.MINUTES);
+                    .waitUntilReady(1, TimeUnit.MINUTES);
         } catch (InterruptedException e) {
             log.info("等待pod启动超时");
         }

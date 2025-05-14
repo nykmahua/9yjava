@@ -2,77 +2,87 @@ package com.vire.code.scenario.scenario.designgenerate;
 
 import com.vire.code.base.utils.JacksonUtil;
 import com.vire.code.exception.ServiceException;
-import com.vire.code.scenario.scenario.consts.ExperimentFactorMethod;
+import com.vire.code.scenario.scenario.enums.experiment.DataType;
+import com.vire.code.scenario.scenario.enums.experiment.ExperimentFactorMethod;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
+ * 因子水平值生成器
+ *
  * @author limeijin@vire.cn
  * @since 2024/11/6 15:09
  */
 public class DesignGenerator {
-    public static List<Double> generateData(String dataType, String method, Map<String, Object> para) {
+    public static double[] generateData(DataType dataType, ExperimentFactorMethod method, Map<String, Object> para) {
         switch (method) {
-            case ExperimentFactorMethod.EQUAL_INTERVAL_DESIGN:
+            case EQUAL_INTERVAL_DESIGN:
                 return equalIntervalDesign(dataType, para);
-            case ExperimentFactorMethod.UNIFORM_INTERVAL_DESIGN:
+            case UNIFORM_INTERVAL_DESIGN:
                 return uniformIntervalDesign(dataType, para);
-            case ExperimentFactorMethod.FREE:
+            case FREE:
                 return freeDesign(dataType, para);
+            case NONE:
+                return new double[0];
             default:
-                throw new ServiceException("未知的设计方法");
+                throw new ServiceException("不支持的设计方法");
         }
     }
 
-    private static void checkResultType(String dataType, List<Double> list) {
-        if (list == null || list.isEmpty()) {
+    private static void checkResultType(DataType dataType, double[] list) {
+        if (list == null || list.length == 0) {
             throw new ServiceException("生成结果为空");
         }
-        if (dataType.equals("int")) {
-            for (Double v : list) {
-                if ((double) v.longValue() != v) {
+        if (dataType == DataType.INT) {
+            for (double v : list) {
+                if ((double) ((long) v) != v) {
                     throw new ServiceException("结果错误");
                 }
             }
         }
     }
 
-    private static void convertResultType(String dataType, List<Double> list) {
-        if (list == null || list.isEmpty()) {
+    private static void convertResultType(DataType dataType, double[] list) {
+        if (list == null || list.length == 0) {
             throw new ServiceException("生成结果为空");
         }
-        if (dataType.equals("int")) {
-            list.replaceAll(v -> (double) v.longValue());
+        if (dataType == DataType.INT) {
+            for (int i = 0; i < list.length; i++) {
+                list[i] = Math.round(((long) list[i]));
+            }
         }
     }
 
     /**
      * 自由设计
      */
-    private static List<Double> freeDesign(String dataType, Map<String, Object> para) {
+    private static double[] freeDesign(DataType dataType, Map<String, Object> para) {
+        if (!para.containsKey("data")) {
+            throw new ServiceException("data不能为空");
+        }
         String data = JacksonUtil.toJsonStr(para.getOrDefault("data", new double[0]));
         List<Double> value = JacksonUtil.readListValue(data, Double.class);
-        checkResultType(dataType, value);
-        return value;
+        double[] array = value.stream().mapToDouble(v -> v).toArray();
+        checkResultType(dataType, array);
+        return array;
     }
 
 
     /**
      * 等间隔相对设计
      */
-    private static List<Double> equalIntervalDesign(String dataType, Map<String, Object> para) {
+    private static double[] equalIntervalDesign(DataType dataType, Map<String, Object> para) {
         int count = Integer.parseInt(para.getOrDefault("count", 0).toString());
         double base = Double.parseDouble(para.getOrDefault("base", 0).toString());
         double interval = Double.parseDouble(para.getOrDefault("interval", 0).toString());
         if (count <= 0) {
             throw new ServiceException("水平数必须大于0");
         }
-        ArrayList<Double> list = new ArrayList<>(count);
+        double[] list = new double[count];
         for (int i = 0; i < count; i++) {
-            list.add(base + i * interval);
+            list[i] = (base + i * interval);
         }
         convertResultType(dataType, list);
         return list;
@@ -81,7 +91,7 @@ public class DesignGenerator {
     /**
      * 等间隔均匀设计
      */
-    private static List<Double> uniformIntervalDesign(String dataType, Map<String, Object> para) {
+    private static double[] uniformIntervalDesign(DataType dataType, Map<String, Object> para) {
         double count = Double.parseDouble(para.getOrDefault("count", 0).toString());
         double min = Double.parseDouble(para.getOrDefault("min", 0).toString());
         double max = Double.parseDouble(para.getOrDefault("max", 0).toString());
@@ -92,9 +102,10 @@ public class DesignGenerator {
             throw new ServiceException("最小值必须小于最大值");
         }
         HashMap<String, Object> map = new HashMap<>(para);
-        map.put("interval", (max - min) / count);
+        map.put("interval", (max - min) / (Math.max(count - 1, 1)));
         map.put("base", min);
         return equalIntervalDesign(dataType, map);
     }
+
 
 }

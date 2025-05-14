@@ -3,22 +3,9 @@ package com.vire.code.scenario.scenario.service;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.vire.code.scenario.scenario.entity.form.EditGlobalComponentPara;
-import com.vire.code.scenario.scenario.entity.form.EditPlatTypeComponentPara;
-import com.vire.code.scenario.scenario.entity.form.FileOptionPara;
-import com.vire.code.scenario.scenario.entity.form.LinkModelLibraryOnEditReq;
-import com.vire.code.scenario.scenario.entity.form.ScenarioAddForm;
-import com.vire.code.scenario.scenario.entity.form.ScenarioEditForm;
-import com.vire.code.scenario.scenario.entity.form.ScenarioSaveAsReq;
-import com.vire.code.scenario.scenario.entity.form.ScenarioSearchInGroupForm;
-import com.vire.code.scenario.scenario.entity.form.SetStartUpTxtPara;
+import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.Scenario;
-import com.vire.code.scenario.scenario.entity.vo.ComponentTreeListVo;
-import com.vire.code.scenario.scenario.entity.vo.FileTreeVo;
-import com.vire.code.scenario.scenario.entity.vo.PlatformTypeDetailVo;
-import com.vire.code.scenario.scenario.entity.vo.PlatformTypeVo;
-import com.vire.code.scenario.scenario.entity.vo.ScenarioListInfoVo;
-import com.vire.code.scenario.scenario.entity.vo.ScenarioVo;
+import com.vire.code.scenario.scenario.entity.vo.*;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -154,7 +141,7 @@ public interface IScenarioService extends IService<Scenario> {
     /**
      * 导出带有多样本文件到工程
      */
-    void downloadWithSimpleSet(Long scenarioId, Long designId, HttpServletResponse response);
+    void downloadWithSimpleSet(Long scenarioId, Long simpleSetId, int[] simpleIndexArray, HttpServletResponse response);
 
     ScenarioVo saveAs(ScenarioSaveAsReq req);
 

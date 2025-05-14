@@ -5,6 +5,7 @@ import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
+import javax.validation.Valid;
 import javax.validation.constraints.NotBlank;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,6 +22,7 @@ public class SetSimParamSettingReq {
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String scenarioEditId;
 
+    @Valid
     private List<SetSimParamSettingParam> paramList = new ArrayList<>();
 
     @Data

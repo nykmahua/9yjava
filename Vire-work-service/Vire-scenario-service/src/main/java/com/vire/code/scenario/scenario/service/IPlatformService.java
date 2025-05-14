@@ -1,7 +1,7 @@
 package com.vire.code.scenario.scenario.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.vire.code.scenario.scenario.entity.form.GetPlatComponentManagerInfoPara;
+import com.vire.code.base.utils.TreeUtil;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.vo.PlatformDetailVo;
 import com.vire.code.scenario.scenario.entity.vo.PlatformVo;
@@ -79,4 +79,14 @@ public interface IPlatformService {
      * 为平台或平台类型删除组件
      */
     void editPlatOrTypeComponent(EditPlatOrTypeComponentPara para);
+
+    /**
+     * 获取想定所有平台的发射机
+     */
+    List<TreeUtil.Node<JsonNode>> getScenarioXmtrParametersTree(String scenarioEditId, boolean hasXmtr);
+
+    /**
+     * 获取辐射源轨迹
+     */
+    List<JsonNode> GetScenarioXmtrPosWithTimelineList(GetScenarioXmtrPosWithTimelineListPara para);
 }

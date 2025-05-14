@@ -19,9 +19,10 @@ import java.util.stream.Collectors;
 public class OperatorUtil {
 
     /**
-     * 变量名正则，以字母开头，可包含字母数字和下划线
+     * 无效变量名正则
      */
-    public static final String nameRegex = "^[a-zA-Z]+[\\w_]*$";
+    public static final String invalidNameRegex = "^(?![A-Z-z_$])|\\W";
+
 
 
     public static String getFormula(Map<String, Object> data) {
@@ -80,8 +81,8 @@ public class OperatorUtil {
         dataVariables.stream()
                 .map(m -> (String) m.get("name"))
                 .forEach(name -> {
-                    boolean match = ReUtil.isMatch(nameRegex, name);
-                    if (!match) {
+                    boolean invalid = ReUtil.isMatch(invalidNameRegex, name);
+                    if (invalid) {
                         throw new EeServiceException("变量名(" + name + ")格式错误");
                     }
                 });

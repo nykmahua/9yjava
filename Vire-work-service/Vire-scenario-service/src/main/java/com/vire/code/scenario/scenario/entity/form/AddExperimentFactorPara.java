@@ -1,7 +1,9 @@
 package com.vire.code.scenario.scenario.entity.form;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSetter;
 import com.vire.code.scenario.scenario.consts.Constants;
+import com.vire.code.scenario.scenario.enums.experiment.FactorType;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
@@ -17,6 +19,11 @@ import javax.validation.constraints.NotNull;
 @Data
 @ApiModel("实验方案添加因子")
 public class AddExperimentFactorPara {
+    @NotBlank(message = "想定编辑id不能为空")
+    @ApiModelProperty(value = "编辑id", required = true)
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private String scenarioEditId;
+
     /**
      * 方案ID
      */
@@ -39,11 +46,17 @@ public class AddExperimentFactorPara {
     private String name;
 
     /**
+     * 因子名称
+     */
+    @ApiModelProperty(value = "因子中文名称")
+    private String nameZh;
+
+    /**
      * 因子类型
      */
-    @NotBlank(message = "因子类型不能为空")
+    @NotNull(message = "因子类型不能为空")
     @ApiModelProperty("因子类型")
-    private String type;
+    private FactorType type;
 
     /**
      * 参数名称
@@ -64,19 +77,13 @@ public class AddExperimentFactorPara {
         }
     }
 
-    /**
-     * 参数单位
-     */
     @ApiModelProperty("参数单位")
     private String paramUnit;
-    /**
-     * 平台名称不能为空
-     */
+
     @ApiModelProperty("平台名称")
     private String platformName;
-    /**
-     * 平台类型名称不能为空
-     */
-    @ApiModelProperty("平台类型名称")
-    private String plattypeName;
+
+    @ApiModelProperty("平台组件名称")
+    private String componentName;
+
 }

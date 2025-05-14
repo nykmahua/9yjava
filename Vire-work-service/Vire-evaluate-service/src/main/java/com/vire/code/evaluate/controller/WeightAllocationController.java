@@ -6,6 +6,7 @@ import com.vire.code.evaluate.entity.vo.WeightItemVo;
 import com.vire.code.evaluate.entity.form.WeightAllocationSaveForm;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.evaluate.service.IWeightAllocationService;
+import com.vire.code.user_auth_starter.annotation.NoLogin;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,6 +50,7 @@ public class WeightAllocationController {
 
     @ApiOperation("导出某节点的权重")
     @GetMapping("/exportWeightExcel")
+    @NoLogin
     public void exportWeightExcel(@RequestParam Integer nodeId,
                                        HttpServletResponse response) throws Exception {
         weightAllocationService.exportWeightExcel(nodeId, response);

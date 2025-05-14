@@ -37,6 +37,13 @@ public class ExperimentFactorFullVo {
      */
     @ApiModelProperty("因子名称")
     private String name;
+
+    /**
+     * 因子中文名称
+     */
+    @ApiModelProperty("因子中文名称")
+    private String nameZh;
+
     /**
      * 因子类型
      */
@@ -63,10 +70,10 @@ public class ExperimentFactorFullVo {
     @ApiModelProperty("平台名称")
     private String platformName;
     /**
-     * 平台类型名称
+     * 平台组件名称
      */
-    @ApiModelProperty("平台类型名称")
-    private String plattypeName;
+    @ApiModelProperty("平台组件名称")
+    private String componentName;
 
     /**
      * 设计方法
@@ -77,6 +84,7 @@ public class ExperimentFactorFullVo {
      * 设计方法参数
      */
     @ApiModelProperty("设计方法参数")
+    @JsonRawValue
     private String methodParams;
     /**
      * 水平值

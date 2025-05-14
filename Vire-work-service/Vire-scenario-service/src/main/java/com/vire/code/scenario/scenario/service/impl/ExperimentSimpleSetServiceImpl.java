@@ -2,24 +2,33 @@ package com.vire.code.scenario.scenario.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.bean.copier.CopyOptions;
+import cn.hutool.core.convert.Convert;
+import cn.hutool.core.lang.func.LambdaUtil;
+import cn.hutool.core.util.TypeUtil;
+import cn.hutool.json.JSONUtil;
+import com.vire.code.base.common.ResultPage;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.utils.CommonUtil;
 import com.vire.code.base.utils.JacksonUtil;
 import com.vire.code.exception.ServiceException;
-import com.vire.code.scenario.scenario.consts.ExperimentDesignMethod;
 import com.vire.code.scenario.scenario.designgenerate.SimpleSetGenerator;
 import com.vire.code.scenario.scenario.entity.dto.ExperimentDesignFactorFullDto;
+import com.vire.code.scenario.scenario.entity.form.SimpleSetCreateFreePara;
+import com.vire.code.scenario.scenario.entity.form.SimpleSetCreateFullDesignPara;
+import com.vire.code.scenario.scenario.entity.form.SimpleSetRandomMultiSimplePara;
+import com.vire.code.scenario.scenario.entity.form.SimpleSetResponseSurfacePara;
 import com.vire.code.scenario.scenario.entity.model.ExperimentFactor;
 import com.vire.code.scenario.scenario.entity.model.ExperimentFactorDesign;
 import com.vire.code.scenario.scenario.entity.model.ExperimentSimpleSet;
 import com.vire.code.scenario.scenario.entity.vo.ExperimentSimpleSetVo;
+import com.vire.code.scenario.scenario.enums.experiment.DataType;
+import com.vire.code.scenario.scenario.enums.experiment.ExperimentDesignMethod;
+import com.vire.code.scenario.scenario.service.IExperimentSimpleSetService;
 import com.vire.code.scenario.scenario.service.provider.ExperimentFactorDesignProvider;
 import com.vire.code.scenario.scenario.service.provider.ExperimentFactorProvider;
 import com.vire.code.scenario.scenario.service.provider.ExperimentSimpleSetProvider;
-import com.vire.code.scenario.scenario.entity.form.SimpleSetCreateFreePara;
-import com.vire.code.scenario.scenario.entity.form.SimpleSetCreateFullDesignPara;
-import com.vire.code.scenario.scenario.service.IExperimentSimpleSetService;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,6 +54,40 @@ public class ExperimentSimpleSetServiceImpl implements IExperimentSimpleSetServi
     @Autowired
     private ExperimentFactorDesignProvider factorDesignProvider;
 
+    @Override
+    public List<ExperimentSimpleSetVo> getSimpleSetInfoListByDesignId(Long designId) {
+        List<ExperimentSimpleSet> list = simpleSetProvider.lambdaQuery()
+                .select(ExperimentSimpleSet.class, info ->
+                        !info.getColumn().equals(LambdaUtil.getFieldName(ExperimentSimpleSet::getData)))
+                .eq(ExperimentSimpleSet::getDesignId, designId)
+                .list();
+        return BeanUtil.copyToList(list, ExperimentSimpleSetVo.class);
+    }
+
+    /**
+     * 样本集id分页查询所有样本
+     */
+    @Override
+    public ResultPage<Map<String, Object>> getPagedSimpleSetById(Long simpleSetId, Long pageNo, Long size) {
+        List<Map<String, Object>> list = simpleSetProvider.getExperimentSimpleSetDataList(simpleSetId, pageNo, size);
+        ExperimentSimpleSet simpleSet = simpleSetProvider.lambdaQuery()
+                .select(ExperimentSimpleSet::getDataSize)
+                .eq(ExperimentSimpleSet::getId, simpleSetId)
+                .one();
+        return ResultPage.fromPageData(pageNo, size, simpleSet.getDataSize(), list);
+    }
+
+    @Override
+    public ExperimentSimpleSetVo createSimpleSetRandomMultiSimple(SimpleSetRandomMultiSimplePara para) {
+        List<ExperimentDesignFactorFullDto> factorList = getDesignFactor(para.getDesignId());
+        //全面设计生成样本
+        List<Map<String, Double>> valueList = SimpleSetGenerator.randomGenerate(factorList, para.getDataSize());
+        HashMap<String, Object> methodParams = new HashMap<>();
+        methodParams.put("dataSize", para.getDataSize());
+        ExperimentSimpleSet simpleSet = createSimpleSet(para.getDesignId(), ExperimentDesignMethod.RANDOM_MULTI_SIMPLE,
+                JacksonUtil.toJsonStr(methodParams), valueList, para.getDataSetName(), false);
+        return BeanUtil.copyProperties(simpleSet, ExperimentSimpleSetVo.class);
+    }
     /**
      * 方案id查询样本集
      *
@@ -68,8 +111,9 @@ public class ExperimentSimpleSetServiceImpl implements IExperimentSimpleSetServi
         List<ExperimentDesignFactorFullDto> factorList = getDesignFactor(para.getDesignId());
         //全面设计生成样本
         List<Map<String, Double>> valueList = SimpleSetGenerator.full(factorList);
-        String values = JacksonUtil.toJsonStr(valueList);
-        ExperimentSimpleSet simpleSet = createSimpleSet(para.getDesignId(), ExperimentDesignMethod.FULL, "{}", values, para.isPreview());
+
+        ExperimentSimpleSet simpleSet = createSimpleSet(para.getDesignId(), ExperimentDesignMethod.FULL, "{}",
+                valueList, para.getDataSetName(), para.isPreview());
         return BeanUtil.copyProperties(simpleSet, ExperimentSimpleSetVo.class);
     }
 
@@ -83,35 +127,53 @@ public class ExperimentSimpleSetServiceImpl implements IExperimentSimpleSetServi
         methodParaMap.put("count", para.getCount());
         String methodPara = JacksonUtil.toJsonStr(methodParaMap);
         List<Map<String, Object>> valueList = para.getValues();
-        String values = JacksonUtil.toJsonStr(valueList);
-        ExperimentSimpleSet simpleSet = createSimpleSet(para.getDesignId(), ExperimentDesignMethod.FREE, methodPara, values, para.isPreview());
+        ExperimentSimpleSet simpleSet = createSimpleSet(para.getDesignId(), ExperimentDesignMethod.FREE, methodPara,
+                valueList, para.getDataSetName(), para.isPreview());
         return BeanUtil.copyProperties(simpleSet, ExperimentSimpleSetVo.class);
     }
 
-    private ExperimentSimpleSet createSimpleSet(Long designId, String method, String methodPara, String values, boolean preview) {
-        //查询校验是否已经存在样本集
-        ExperimentSimpleSet simpleSet = simpleSetProvider.lambdaQuery()
-                .eq(ExperimentSimpleSet::getIsDelete, CommonConstants.FALSE)
-                .eq(ExperimentSimpleSet::getDesignId, designId)
-                .one();
-        boolean insert = false;
-        if (simpleSet == null) {
-            insert = true;
-            simpleSet = new ExperimentSimpleSet();
-            simpleSet.setDesignId(designId);
+    @Override
+    public ExperimentSimpleSetVo createSimpleSetResponseSurface(SimpleSetResponseSurfacePara para) {
+        List<ExperimentDesignFactorFullDto> factorList = getDesignFactor(para.getDesignId());
+        //生成样本
+        Map<String, Object> params;
+        if (para.getCcdParams() != null) {
+            params = JacksonUtil.beanToMap(para.getCcdParams());
+        } else if (para.getBoxParams() != null) {
+            params = JacksonUtil.beanToMap(para.getBoxParams());
+        } else {
+            throw new ServiceException("设计参数不能同时为空");
         }
-        simpleSet.setDesignMethod(method);
+        List<Map<String, Double>> valueList = SimpleSetGenerator.responseSurface(factorList, params);
+
+        ExperimentSimpleSet simpleSet = createSimpleSet(para.getDesignId(), ExperimentDesignMethod.FULL, "{}",
+                valueList, para.getDataSetName(), para.isPreview());
+        return BeanUtil.copyProperties(simpleSet, ExperimentSimpleSetVo.class);
+    }
+
+
+    private ExperimentSimpleSet createSimpleSet(Long designId, ExperimentDesignMethod method, String methodPara,
+                                                List<?> valueList, String dataSetName, boolean preview) {
+        Integer count = simpleSetProvider.lambdaQuery()
+                .eq(ExperimentSimpleSet::getDesignId, designId)
+                .eq(ExperimentSimpleSet::getDataSetName, dataSetName)
+                .count();
+        if (count > 0) {
+            throw new ServiceException("名称重复");
+        }
+        String values = JacksonUtil.toJsonStr(valueList);
+        ExperimentSimpleSet simpleSet = new ExperimentSimpleSet();
+        simpleSet.setDesignId(designId);
+        simpleSet.setDesignMethod(method.name());
         simpleSet.setMethodParams(methodPara);
+        simpleSet.setDataSetName(dataSetName);
+        simpleSet.setDataSize((long) valueList.size());
         simpleSet.setData(values);
         if (preview) {
             return simpleSet;
         }
-        if (insert) {
-            simpleSet.setIsDelete(CommonConstants.FALSE);
-            simpleSetProvider.save(simpleSet);
-        } else {
-            simpleSetProvider.updateById(simpleSet);
-        }
+        simpleSet.setIsDelete(CommonConstants.FALSE);
+        simpleSetProvider.save(simpleSet);
         return simpleSet;
     }
 
@@ -128,15 +190,32 @@ public class ExperimentSimpleSetServiceImpl implements IExperimentSimpleSetServi
         List<ExperimentFactorDesign> designList = factorDesignProvider.listByIds(factorIds);
         Map<Long, ExperimentFactorDesign> designMap = CommonUtil.toMap(designList, ExperimentFactorDesign::getFactorId);
 
-        List<ExperimentDesignFactorFullDto> list = BeanUtil.copyToList(factorList, ExperimentDesignFactorFullDto.class);
+        List<ExperimentDesignFactorFullDto> list = BeanUtil.copyToList(factorList, ExperimentDesignFactorFullDto.class,
+                CopyOptions.create().setIgnoreError(true));
+        for (int i = 0; i < list.size(); i++) {
+            String paramType = factorList.get(i).getParamType();
+            if (StringUtils.isEmpty(paramType)) {
+                paramType = DataType.DOUBLE.dataName();
+            }
+            list.get(i).setParamType(DataType.fromString(paramType.toUpperCase()));
+        }
         for (ExperimentDesignFactorFullDto full : list) {
             ExperimentFactorDesign design = designMap.get(full.getId());
             if (design == null) {
                 continue;
             }
-            BeanUtil.copyProperties(full, design, CopyOptions.create().setOverride(false));
-            double[] values = JacksonUtil.readValue(design.getData(), double[].class);
-            full.setValues(values);
+            BeanUtil.copyProperties(design, full, CopyOptions.create()
+                    .setOverride(false)
+                    .setConverter((targetType, value) -> {
+                        if (value instanceof String && Map.class.isAssignableFrom(TypeUtil.getClass(targetType))) {
+                            return JacksonUtil.readMapValue(value.toString());
+                        }
+                        return Convert.convert(targetType, value);
+                    }));
+            if (JSONUtil.isTypeJSONArray(design.getData())) {
+                double[] values = JacksonUtil.readValue(design.getData(), double[].class);
+                full.setValues(values);
+            }
         }
         list.sort(Comparator.comparing(ExperimentDesignFactorFullDto::getOrderNum));
         return list;

@@ -1,6 +1,9 @@
 package com.vire.code.scenario.scenario.service;
 
+import com.vire.code.scenario.scenario.entity.form.CopyExperimentDesignPara;
 import com.vire.code.scenario.scenario.entity.form.AddExperimentDesignPara;
+import com.vire.code.scenario.scenario.entity.form.EditExperimentDesignPara;
+import com.vire.code.scenario.scenario.entity.model.ExperimentDesign;
 import com.vire.code.scenario.scenario.entity.vo.ExperimentDesignVo;
 
 import java.util.List;
@@ -20,10 +23,14 @@ public interface IExperimentDesignService {
      */
     List<ExperimentDesignVo> list(long scenarioId, String startupFile, String searchKey);
 
-    void addDesign(AddExperimentDesignPara para);
+    ExperimentDesign addDesign(AddExperimentDesignPara para);
 
     /**
      * 删除设计方案
      */
     void delDesignById(long designId);
+
+    void editDesign(EditExperimentDesignPara para);
+
+    void copyDesign(CopyExperimentDesignPara para);
 }
