@@ -48,4 +48,12 @@ public class EnvironmentParamVo {
     @ApiModelProperty(value = "风速",example = "1 m/s")
     @JsonProperty("wind_speed")
     private String wind_speed;
+
+    @ApiModelProperty(value = "能见度")
+    @JsonProperty("fog_visibility")
+    private String fog_visibility;
+
+    @ApiModelProperty(value = "浓度")
+    @JsonProperty("fog_density")
+    private String fog_density;
 }
