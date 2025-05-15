@@ -119,4 +119,10 @@ public class SimParamSettingVo {
     @ApiModelProperty(value = "开始时间 时间", required = false)
     private String startTime;
 
+    /**
+     * 开始时间 时间
+     */
+    @ApiModelProperty(value = "步长", required = false)
+    private String frameTime;
+
 }
