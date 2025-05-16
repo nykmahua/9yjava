@@ -34,6 +34,10 @@ logging:
     max-size: 10MB
     name: logs/scenario-behavior.log
 
+#模型解析工具地址
+model:
+  import-tools-path: ..\engine\EWX\bin
+
 auto-migration:
   db:
     enable: true

@@ -21,6 +21,4 @@ minio:
 
 #模型解析工具地址
 model:
-#  import-tools-path: D:\workspace_lhr\soft\dasim_cloud_2025R1-lc-run\services\server\engine\jdk1.8.0_281\bin
   import-tools-path: D:\workspace_lhr\soft\dasim_cloud_2025R1-lc-run\services\server\engine\EWX\bin
-  download-path: D:\modelDownload\EwxModule
