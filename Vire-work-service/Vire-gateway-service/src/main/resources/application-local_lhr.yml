@@ -98,6 +98,12 @@ spring:
           filters:
             - StripPrefix=1
 
+        - id: scenario-behavior-service
+          uri: lb://scenario-behavior-service
+          predicates:
+            - Path=/scenario-behavior-service/**
+          filters:
+            - StripPrefix=1
 logging:
   level:
 #    root: debug
@@ -116,28 +122,6 @@ management:
       exposure:
         include: '*'
 
-# 配置jetcache 缓存
-jetcache:
-  statIntervalMinutes: 15
-  areaInCacheName: false
-  local:
-    default:
-      type: linkedhashmap
-      keyConvertor: fastjson
-  remote:
-    default:
-      type: redis
-      keyConvertor: fastjson
-      valueEncoder: java
-      valueDecoder: java
-      poolConfig:
-        minIdle: 5
-        maxIdle: 20
-        maxTotal: 50
-      host: 192.168.0.10
-      port: 6379
-#zuul:
-#  retryable: true
 ribbon:
   connectTimeout: 2500
   ReadTimeout: 20000
@@ -157,7 +141,7 @@ spring:
   cloud:
     inetutils:
       preferred-networks:
-        - 192.168.1
+        - 192.168.20
     nacos:
       discovery:
         server-addr: localhost:38848

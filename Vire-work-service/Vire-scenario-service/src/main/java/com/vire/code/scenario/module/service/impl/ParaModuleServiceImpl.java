@@ -559,6 +559,14 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
         return count > 0;
     }
 
+    private ParaModule getModuleByName(String moduleName, Long libraryId) {
+        List<ParaModule> list = list(new LambdaQueryWrapper<ParaModule>()
+                .eq(ParaModule::getLibraryId, libraryId)
+                .eq(ParaModule::getModule, moduleName)
+                .eq(ParaModule::getIsDeleted, ParaModuleIsDeletedEnum.NO.getCode()));
+        return CollectionUtil.isEmpty(list) ? null : list.get(0);
+    }
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public synchronized void addPara(ParaModuleAddForm addForm, Long userId) {
@@ -1251,18 +1259,18 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
         Map<String, Resource> imageResourceInfoMap = new HashMap<>();
         if (CollectionUtil.isNotEmpty(threeResourceNameSet)) {
             threeResourceInfoMap.putAll(resourceService.list(
-                            new LambdaQueryWrapper<Resource>()
-                                    .eq(Resource::getType, ResourceTypeEnum.THREE_DIMENSION_MODEL.getCode())
-                                    .eq(Resource::getIsDelete, CommonConstants.FALSE)
-                                    .in(Resource::getName, threeResourceNameSet))
+                    new LambdaQueryWrapper<Resource>()
+                            .eq(Resource::getType, ResourceTypeEnum.THREE_DIMENSION_MODEL.getCode())
+                            .eq(Resource::getIsDelete, CommonConstants.FALSE)
+                            .in(Resource::getName, threeResourceNameSet))
                     .parallelStream().collect(Collectors.toMap(Resource::getName, a -> a, (a1, a2) -> a2)));
         }
         if (CollectionUtil.isNotEmpty(imageResourceNameSet)) {
             imageResourceInfoMap.putAll(resourceService.list(
-                            new LambdaQueryWrapper<Resource>()
-                                    .eq(Resource::getType, ResourceTypeEnum.TWO_DIMENSION_IMAGE.getCode())
-                                    .eq(Resource::getIsDelete, CommonConstants.FALSE)
-                                    .in(Resource::getName, imageResourceNameSet))
+                    new LambdaQueryWrapper<Resource>()
+                            .eq(Resource::getType, ResourceTypeEnum.TWO_DIMENSION_IMAGE.getCode())
+                            .eq(Resource::getIsDelete, CommonConstants.FALSE)
+                            .in(Resource::getName, imageResourceNameSet))
                     .parallelStream().collect(Collectors.toMap(Resource::getName, a -> a, (a1, a2) -> a2)));
         }
         Set<Long> fileIds = new HashSet<>();
@@ -1621,6 +1629,8 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
             conflictFileCheck(aggVo.getLibraryId(), modelCommonCacheRandomPath, moduleLibraryLocalPath, sourceFiles, paths, writeFileSet, writeModelFileSet);
 
             String libraryUniqueId = library.getUniqueId();
+            Long lastCommitId = modelLibraryService.lastCommitId(libraryUniqueId);
+
             String commitMsg = "模型导入";
             ModelLibraryCommit commit = modelLibraryService.addCommit(libraryUniqueId, commitMsg);
             Long startCommitId = commit.getId();
@@ -1642,7 +1652,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
 
                     // 调用模型导入EXE进行解析
                     jsonFilePath = ModelLibraryImportUtil.getModelLibraryJsonFile(modelCommonCacheRandomPath);
-                    ModelLibraryAnalyseUtil.getModels(jsonFilePath, consumerComponentInfoWhenImport(writeFileSet, libraryId, libraryUniqueId, startCommitId, descriptionMap),
+                    ModelLibraryAnalyseUtil.getModels(jsonFilePath, consumerComponentInfoWhenImport(writeFileSet, libraryId, libraryUniqueId, lastCommitId, startCommitId, descriptionMap),
                             behaviorNode -> {
                             });
                 } catch (Exception e) {
@@ -1739,7 +1749,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
         log.debug("模型导入, 文件冲突检查, libraryId:{}, libraryPath:{}, 待导入模型缓存目录:{}, 待导入模型列表:{}",
                 libraryId, moduleLibraryLocalPath, modelCommonCacheRandomPath, JSON.toJSONString(sourceFiles));
         List<Future<?>> futures = new ArrayList<>();
-        ConcurrentHashSet<String> conflictSet = new ConcurrentHashSet<>();
+//        ConcurrentHashSet<String> conflictSet = new ConcurrentHashSet<>();
         // 需要新写入的文件
         for (String relativePath : paths) {
             futures.add(MODEL_PARSE_EXECUTOR_SERVICE.submit(() -> {
@@ -1747,9 +1757,13 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                     String targetFilePath = Paths.get(moduleLibraryLocalPath, relativePath).toAbsolutePath().toString();
                     if (FileUtil.exist(targetFilePath)) {
                         String originFilePath = Paths.get(modelCommonCacheRandomPath, relativePath).toAbsolutePath().toString();
-                        boolean b = FileUtils.contentEquals(new File(originFilePath), new File(targetFilePath));
-                        if (!b) {
-                            conflictSet.add(relativePath);
+                        if (!com.vire.code.scenario.scenario.utils.FileUtil.contentEquals(new File(originFilePath), new File(targetFilePath))) {
+                            // version: v0
+                            // 文件内容冲突, 提示就行, 不记录
+                            log.warn("存在冲突文件[{}]", relativePath);
+
+                            // version: v1
+                            // conflictSet.add(relativePath);
                         }
                     } else {
                         writeFileSet.add(relativePath);
@@ -1771,10 +1785,10 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                 throw new ServiceException("模型导入，多线程对比文件异常");
             }
         }
-        if (!conflictSet.isEmpty()) {
-            String next = conflictSet.stream().iterator().next();
-            throw new ServiceException(String.format("存在冲突文件%s，不进行合并", next));
-        }
+//        if (!conflictSet.isEmpty()) {
+//            String next = conflictSet.stream().iterator().next();
+//            throw new ServiceException(String.format("存在冲突文件%s，不进行合并", next));
+//        }
     }
 
     @Override
@@ -1944,7 +1958,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
      * @param descriptionMap
      * @return
      */
-    private Consumer<ComponentInfo> consumerComponentInfoWhenImport(Set<String> keys, Long libraryId, String libraryUniqueId, Long startCommitId,
+    private Consumer<ComponentInfo> consumerComponentInfoWhenImport(Set<String> keys, Long libraryId, String libraryUniqueId, Long lastCommitId, Long startCommitId,
                                                                     Map<String, LibraryModelInfoImport> descriptionMap) {
         return model -> {
             ParaModuleInfo modelParaModuleInfo = model.getParaModule();
@@ -1955,6 +1969,9 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                 // 跳过
                 return;
             }
+
+            // 模型导入时，如果模型重复则更新
+            ParaModule oldModule = getModuleByName(module, libraryId);
 
             ParaModule paraModule = BeanUtil.copyProperties(modelParaModuleInfo, ParaModule.class);
             String side = modelParaModuleInfo.getSide();
@@ -2007,8 +2024,20 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                 }
             }
             paraModule.setStartCommitId(startCommitId);
-            // 保存ParaModule
-            save(paraModule);
+            if (Objects.nonNull(oldModule)) {
+                paraModule.setId(oldModule.getId());
+                paraModule.setStartCommitId(startCommitId);
+                this.updateById(paraModule);
+
+                ParaModule artifactModel = BeanUtil.copyProperties(oldModule, ParaModule.class);
+                artifactModel.setEndCommitId(lastCommitId);
+                artifactModel.setIsDeleted(CommonConstants.TRUE);
+                artifactModel.setId(null);
+                save(artifactModel);
+            } else {
+                // 保存ParaModule
+                save(paraModule);
+            }
             // 模型ID
             Long moduleId = paraModule.getId();
 
@@ -2043,13 +2072,32 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                 throw new ServiceException("模型信息序列化异常");
             }
             moduleJson.setStartCommitId(startCommitId);
-            paraModuleJsonService.save(moduleJson);
+
+            if (Objects.nonNull(oldModule)) {
+                ParaModuleJson oldModuleJson = paraModuleJsonService.getByModuleId(moduleId);
+
+                ParaModuleJson update = new ParaModuleJson();
+                update.setId(oldModuleJson.getId());
+                update.setModuleId(moduleId);
+                update.setDetail(moduleJson.getDetail());
+                update.setStartCommitId(startCommitId);
+                paraModuleJsonService.updateById(update);
+
+                // 归档旧数据
+                oldModuleJson.setIsDeleted(CommonConstants.TRUE);
+                oldModuleJson.setEndCommitId(lastCommitId);
+                oldModuleJson.setId(null);
+                paraModuleJsonService.save(oldModuleJson);
+            } else {
+                paraModuleJsonService.save(moduleJson);
+            }
 
             // 保存行为树映射
-            JsonNode behaviorTree = model.getBehaviorTree();
-            if (Objects.nonNull(behaviorTree)) {
-                behaviorProcessorMapService.save(getBehaviorProcessorMap(startCommitId, paraModule));
-            }
+            // TODO 不处理行为树
+//            JsonNode behaviorTree = model.getBehaviorTree();
+//            if (Objects.nonNull(behaviorTree)) {
+//                behaviorProcessorMapService.save(getBehaviorProcessorMap(startCommitId, paraModule));
+//            }
         };
     }
 

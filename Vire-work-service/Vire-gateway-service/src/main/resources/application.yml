@@ -128,6 +128,13 @@ spring:
           filters:
             - StripPrefix=1
 
+        - id: scenario-behavior-service
+          uri: lb://scenario-behavior-service
+          predicates:
+            - Path=/scenario-behavior-service/**
+          filters:
+            - StripPrefix=1
+
 logging:
   level:
     org.springframework.web: DEBUG
