@@ -8,6 +8,7 @@ import com.vire.code.entity.vo.Result;
 import com.vire.code.scenario.scenario.entity.form.SetEventItemReq;
 import com.vire.code.scenario.scenario.entity.model.EvtParesContent;
 import com.vire.code.scenario.scenario.entity.vo.EvtObjectVo;
+import com.vire.code.scenario.scenario.entity.vo.EvtPlatVo;
 import com.vire.code.scenario.scenario.entity.vo.ReqEvtContentVo;
 import com.vire.code.scenario.scenario.service.IEvtParesContentService;
 import com.vire.code.scenario.scenario.utils.LibResultUtil;
@@ -41,5 +42,12 @@ public class EvtParesContentController {
         }
 
         return Result.success(iEvtParesContentService.getEvtContent(evtContentVo));
+    }
+
+
+    @ApiOperation("查询evt平台统计")
+    @PostMapping("/getEvtPlatList")
+    public Result<List<EvtPlatVo>> getEvtPlatList(@RequestBody ReqEvtContentVo evtContentVo) {
+        return Result.success(iEvtParesContentService.getEvtPlatList(evtContentVo));
     }
 }
