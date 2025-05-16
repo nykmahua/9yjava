@@ -11,6 +11,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.scenario.scenario.entity.model.EvtParesContent;
 import com.vire.code.scenario.scenario.entity.pojo.EvtRow;
 import com.vire.code.scenario.scenario.entity.vo.EvtObjectVo;
+import com.vire.code.scenario.scenario.entity.vo.EvtPlatVo;
 import com.vire.code.scenario.scenario.entity.vo.ReqEvtContentVo;
 import com.vire.code.scenario.scenario.mapper.EvtParesContentMapper;
 import com.vire.code.scenario.scenario.service.IEvtParesContentService;
@@ -24,6 +25,7 @@ import javax.annotation.Resource;
 import java.io.StringReader;
 import java.lang.reflect.Type;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 public class EvtParesContentServiceImpl extends ServiceImpl<EvtParesContentMapper,EvtParesContent> implements IEvtParesContentService {
@@ -84,6 +86,29 @@ public class EvtParesContentServiceImpl extends ServiceImpl<EvtParesContentMappe
         Page<EvtParesContent> evtParesContentPage = evtParesContentMapper.selectPage(page, queryWrapper);
 
         return getEvtObjectVoPage(evtParesContentPage);
+    }
+
+    @Override
+    public List<EvtPlatVo> getEvtPlatList(ReqEvtContentVo evtContentVo) {
+        List<EvtPlatVo> evtPlatVos = new ArrayList<>();
+
+        List<EvtParesContent> evtParesContents = evtParesContentMapper.selectList(new LambdaQueryWrapper<EvtParesContent>()
+                .eq(EvtParesContent::getEvtId, evtContentVo.getEvtId())
+                .eq(!StringUtils.isEmpty(evtContentVo.getInteractor()), EvtParesContent::getInteractor, evtContentVo.getInteractor()));
+
+        List<String> platFormList = evtParesContents.stream().map(EvtParesContent::getPlatform).collect(Collectors.toList());
+        Map<String, Integer> map = new HashMap<>();
+        for (String platForm : platFormList) {
+            map.put(platForm, map.getOrDefault(platForm, 0) + 1);
+        }
+
+        for (Map.Entry<String, Integer> entry : map.entrySet()) {
+            EvtPlatVo evtPlatVo = new EvtPlatVo();
+            evtPlatVo.setPlatName(entry.getKey());
+            evtPlatVo.setPlatTotal(entry.getValue());
+            evtPlatVos.add(evtPlatVo);
+        }
+        return evtPlatVos;
     }
 
     @NotNull
