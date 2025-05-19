@@ -1,8 +1,13 @@
 package com.vire.code.scenario.scenario.rmi;
 
 import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.util.ZipUtil;
+import com.vire.code.scenario.scenario.utils.ScenarioNativeUtil;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
 
@@ -43,6 +48,7 @@ public interface IScenarioNative extends RemoteLibrary {
     String RemoveScenario(int scenarioId);
 
 
+
     /*--------------------------工程文件-----------------------------*/
 
     /**
@@ -66,6 +72,15 @@ public interface IScenarioNative extends RemoteLibrary {
      */
     String ChangeDirOrFile(int scenarioId, int option, String fileName, String newFileName);
 
+
+    /**
+     * txt转XML
+     */
+    String ExportXmlFile2(String projectPath,String DesPath);
+     String ImportXmlFile2( String projectPath,String DesPath);
+
+
+    String ExportCsvFile2(String projectPath);
     /*--------------------------平台-----------------------------*/
 
     /**
@@ -98,7 +113,9 @@ public interface IScenarioNative extends RemoteLibrary {
      */
     String GetPlatformWithComponent(int scenarioId, String platformName);
 
+
     /**
+     *
      * 删除平台
      */
     String DeletePlatform(int scenarioId, String platformName);

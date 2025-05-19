@@ -295,6 +295,22 @@ public class ScenarioCacheUtil {
         return targetPath;
     }
 
+    public static String getScenarioLocalPath(Long scenarioId, List<String> libraryPaths,String targetPath) {
+        IScenarioService scenarioService = ApplicationContext.getBean(IScenarioService.class);
+        ScenarioLibraryLinkMapper scenarioLibraryLinkMapper = ApplicationContext.getBean(ScenarioLibraryLinkMapper.class);
+        Scenario scenario = scenarioService.getById(scenarioId);
+        List<ScenarioLibraryLink> libraryLinkList = scenarioLibraryLinkMapper.getByScenarioId(scenarioId);
+        for (ScenarioLibraryLink libraryLink : libraryLinkList) {
+            Long libraryId = libraryLink.getLibraryId();
+            if (libraryId != null) {
+                addLibraryToCacheDir(scenarioId, libraryId, libraryLink.getLibraryVersionId(),
+                        libraryLink.getLibraryPath(), new File(targetPath), libraryPaths);
+            }
+        }
+        return targetPath;
+    }
+
+
     /**
      * 初始化想定模型库
      */
@@ -353,6 +369,17 @@ public class ScenarioCacheUtil {
         }
         list.clear();
     }
+//    删除2
+    public static void delLibraryFromCache2(String scenarioEditId,String LocalPath) {
+        OpenScenarioInfo info = scenarioInfoCache.get(scenarioEditId);
+        String localPath = LocalPath;
+        List<String> list = info.getLibraryPaths();
+        for (String libraryName : list) {
+            Path path = Paths.get(localPath, libraryName);
+            com.vire.code.scenario.scenario.utils.FileUtil.deleteDirectoryForce(path);
+        }
+        list.clear();
+    }
 
 
     /**
@@ -372,6 +399,17 @@ public class ScenarioCacheUtil {
         OpenScenarioInfo info = scenarioInfoCache.get(scenarioEditId);
         File localCacheFile = new File(info.getLocalPath());
         delLibraryFromCache(scenarioEditId);
+        ScenarioLibraryLinkMapper linkMapper = ApplicationContext.getBean(ScenarioLibraryLinkMapper.class);
+        List<ScenarioLibraryLink> libraryLinkList = linkMapper.getByScenarioId(info.getScenarioId());
+        for (ScenarioLibraryLink link : libraryLinkList) {
+            addLibraryToCacheDir(info.getScenarioId(), link.getLibraryId(), link.getLibraryVersionId(),
+                    link.getLibraryPath(), localCacheFile, info.getLibraryPaths());
+        }
+    }
+    public static void reLinkLibrary2(String scenarioEditId,String path) {
+        OpenScenarioInfo info = scenarioInfoCache.get(scenarioEditId);
+        File localCacheFile = new File(path);
+        delLibraryFromCache2(scenarioEditId,path);
         ScenarioLibraryLinkMapper linkMapper = ApplicationContext.getBean(ScenarioLibraryLinkMapper.class);
         List<ScenarioLibraryLink> libraryLinkList = linkMapper.getByScenarioId(info.getScenarioId());
         for (ScenarioLibraryLink link : libraryLinkList) {
