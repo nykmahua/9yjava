@@ -738,6 +738,40 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         if (groupService.count(groupQuery) <= 0) {
             throw new ServiceException("项目不存在");
         }
+        String originalFilename = file.getOriginalFilename();
+        // 1: 将file解压成文件夹
+        String compressTmpDir = LocalCacheUtil.obtainModelLibraryCacheRandomPath();
+        FileUtil.mkdir(compressTmpDir);
+        try{
+        // 压缩包存储位置
+        File diskFile = new File(compressTmpDir, file.getOriginalFilename());
+        diskFile.createNewFile();
+        file.transferTo(diskFile);
+        // 2: 将文件夹转成txt格式
+        String absolutePath = ZipUtil.unzip(diskFile).getAbsolutePath();
+//            if(type.equals("xml")){
+//                ScenarioNativeUtil.getInstance().ImportXmlFile2(absolutePath,absolutePath);
+//            }else if(type.equals("doc")){
+//                ScenarioNativeUtil.getInstance().ImportXmlFile2(absolutePath,absolutePath);
+//            }else if(type.equals("csv")){
+//                ScenarioNativeUtil.getInstance().ImportXmlFile2(absolutePath,absolutePath);
+//            }else if(type.equals("txt")){
+//
+//            }
+
+        ScenarioNativeUtil.getInstance().ImportXmlFile2(absolutePath,absolutePath);
+        // 3: 将文件夹压缩成zip文件
+        String outputZip = ZipUtil.zip(absolutePath).getAbsolutePath();
+
+        // 从转换后,并压缩后的zip文件中读到的数据
+        byte[] bytesTmp = FileUtil.readBytes(outputZip);
+        file = new InputStreamMultipartFile("file", new ByteArrayInputStream(bytesTmp), file.getOriginalFilename(), bytesTmp.length);
+            } finally {
+            try {
+                FileUtil.del(compressTmpDir);
+            } catch (Exception ignore) {
+            }
+        }
 
         Path tmpPath = CommonUtil.getTmpPath("scenario", UUID.fastUUID().toString(true), file.getOriginalFilename());
         Files.createDirectories(tmpPath.getParent());
@@ -1266,7 +1300,8 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     }
 
     @Override
-    public void download(Long scenarioId, HttpServletResponse response) throws IOException {
+    public void download(Long scenarioId, HttpServletResponse response, String scenarioEditId, String type) throws IOException {
+
         Scenario scenario = getById(scenarioId);
         if (scenario == null) {
             throw new ServiceException("想定不存在");
@@ -1276,19 +1311,94 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
         ServletOutputStream outputStream = response.getOutputStream();
 
+//        String Lopath = ScenarioCacheUtil.getScenarioLocalCopy(req.getScenarioEditId());
+//        ScenarioCacheUtil.delLibraryFromCache2(req.getScenarioEditId(),Lopath);
+//
+//        ScenarioCacheUtil.reLinkLibrary2(req.getScenarioEditId(),Lopath);
+
         if (linkList.isEmpty()) {
             //无模型库,转发到minio服务
+            if(!scenarioEditId.equals("undefined")){
+                String Lopath = ScenarioCacheUtil.getScenarioLocalCopy(scenarioEditId);
+                CommonUtil.setHeaderFileName(response, scenario.getScenarioName() + ".zip");
+                if(type.equals("xml")){
+                    ScenarioNativeUtil.getInstance().ExportXmlFile2(Lopath, Lopath);
+                }else if(type.equals("doc")){
+                    ScenarioNativeUtil.getInstance().ExportXmlFile2(Lopath, Lopath);
+                }else if(type.equals("csv")){
+                    File parentDir = new File(Lopath);
+                    File[] sundir = parentDir.listFiles(File::isDirectory);
+                    Lopath = sundir[0].getAbsolutePath();
+                    ScenarioNativeUtil.getInstance().ExportCsvFile2(Lopath);
+                }
+                File zip = ZipUtil.zip(Lopath);
+                InputStream inputStream1 = new FileInputStream(zip);
+                IoUtil.copy(inputStream1, outputStream);
+            }else{
             InputStream inputStream = minioFeignClient.downloadFile(scenario.getFileId());
             CommonUtil.setHeaderFileName(response, scenario.getScenarioName() + ".zip");
 
             IoUtil.copy(inputStream, outputStream);
+            File tmpDirFile = ScenarioUtil.getScenarioCachePath();
+            File unzip = ZipUtil.unzip(inputStream, tmpDirFile, StandardCharsets.UTF_8);
+            String path = unzip.getAbsolutePath();
+           if(type.equals("xml")){
+                  ScenarioNativeUtil.getInstance().ExportXmlFile2(path, path);
+            }else if(type.equals("doc")){
+                 ScenarioNativeUtil.getInstance().ExportXmlFile2(path, path);
+            }else if(type.equals("csv")){
+               File parentDir = new File(path);
+               File[] sundir = parentDir.listFiles(File::isDirectory);
+               path = sundir[0].getAbsolutePath();
+               ScenarioNativeUtil.getInstance().ExportCsvFile2(path);
+            }
+                File zip = ZipUtil.zip(path);
+                InputStream inputStream1 = new FileInputStream(zip);
+                IoUtil.copy(inputStream1, outputStream);
+            }
+
         } else {
             CommonUtil.setHeaderFileName(response, scenario.getScenarioName() + ".zip");
-            String localPath = ScenarioCacheUtil.getScenarioLocalPathNew(scenarioId, new ArrayList<>());
+            if(!scenarioEditId.equals("undefined")){
+                String Lopath = ScenarioCacheUtil.getScenarioLocalCopy(scenarioEditId);
+                ScenarioCacheUtil.delLibraryFromCache2(scenarioEditId,Lopath);
+                if(type.equals("xml")){
+                    ScenarioNativeUtil.getInstance().ExportXmlFile2(Lopath, Lopath);
+                }else if(type.equals("doc")){
+                    ScenarioNativeUtil.getInstance().ExportXmlFile2(Lopath, Lopath);
+                }else if(type.equals("csv")){
+                   File parentDir = new File(Lopath);
+                   File[] sundir = parentDir.listFiles(File::isDirectory);
+                   Lopath = sundir[0].getAbsolutePath();
+                    ScenarioNativeUtil.getInstance().ExportCsvFile2(Lopath);
+                }
+                ScenarioCacheUtil.reLinkLibrary2(scenarioEditId,Lopath);
+                File zip = ZipUtil.zip(Lopath);
+                InputStream inputStream1 = new FileInputStream(zip);
+                IoUtil.copy(inputStream1, outputStream);
+            } else{
+               File file = MinioUtil.downloadAndUnzipFile(scenario.getFileId(), ScenarioUtil.getScenarioCachePath());
+            String[] list = file.list();
+            assert list != null;
+            if (list.length != 1) {
+                throw new ServiceException("想定文件结构错误");
+            }
+             String targetPath = file.getAbsolutePath() + "/" + list[0];
+            if(type.equals("xml")){
+                ScenarioNativeUtil.getInstance().ExportXmlFile2(targetPath,targetPath);
+            }else if(type.equals("doc")){
+                ScenarioNativeUtil.getInstance().ExportXmlFile2(targetPath,targetPath);
+            }else if(type.equals("csv")){
+                File parentDir = new File(targetPath);
+                File[] sundir = parentDir.listFiles(File::isDirectory);
+                targetPath = sundir[0].getAbsolutePath();
+                ScenarioNativeUtil.getInstance().ExportCsvFile2(targetPath);
+            }
 
+             ScenarioCacheUtil.getScenarioLocalPath(scenarioId, new ArrayList<>(),targetPath);
             List<File> files = new ArrayList<>();
             for (ScenarioLibraryLink link : linkList) {
-                files.add(Paths.get(localPath, link.getLibraryPath(), ".git").toFile());
+                files.add(Paths.get(targetPath, link.getLibraryPath(), ".git").toFile());
             }
             ParallelUtil.zip(outputStream, StandardCharsets.UTF_8, true, pathName -> {
                 // 去掉.git目录

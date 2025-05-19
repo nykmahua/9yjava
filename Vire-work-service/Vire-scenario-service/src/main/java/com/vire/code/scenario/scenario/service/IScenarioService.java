@@ -136,7 +136,7 @@ public interface IScenarioService extends IService<Scenario> {
 
     void recover(Long id);
 
-    void download(Long scenarioId, HttpServletResponse response) throws IOException;
+    void download(Long scenarioId, HttpServletResponse response, String scenarioEditId, String type) throws IOException;
 
     /**
      * 导出带有多样本文件到工程
