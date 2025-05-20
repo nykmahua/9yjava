@@ -76,8 +76,9 @@ public class ForceScenarioListController {
     @GetMapping(value = "/listForcePlat")
     private Result<List<ForcePlatformQueryDTO>> listForcePlat(@RequestParam("scenarioEditId") String scenarioEditId,
                                                               @RequestParam("scenarioId") String scenarioId,
-                                                              @RequestParam(value = "forceName", required = false) String forceName) {
-        List<ForcePlatformQueryDTO> list = iForceScenarioListService.listForcePlat(scenarioEditId, scenarioId, forceName);
+                                                              @RequestParam(value = "forceName", required = false) String forceName,
+                                                              @RequestParam(value = "formation", required = false) String formation) {
+        List<ForcePlatformQueryDTO> list = iForceScenarioListService.listForcePlat(scenarioEditId, scenarioId, forceName, formation);
         return Result.success(list);
     }
 

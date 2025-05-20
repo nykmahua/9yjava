@@ -107,7 +107,7 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
     public Long updateForceScenario(ForceScenarioListDTO updateDTO) {
         ForceScenarioList forceScenarioList = new ForceScenarioList();
         BeanUtils.copyProperties(updateDTO, forceScenarioList);
-        if (updateDTO.getParentId() != null) {
+        if (updateDTO.getParentId() != null && updateDTO.getParentId() != 0) {
             ForceScenarioList forceScenarioList1 = forceScenarioListMapper.selectOne(new LambdaQueryWrapper<ForceScenarioList>()
                     .eq(ForceScenarioList::getForceId, updateDTO.getParentId()));
             forceScenarioList.setFormation(forceScenarioList1.getFormation());
@@ -304,10 +304,11 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
     }
 
     @Override
-    public List<ForcePlatformQueryDTO> listForcePlat(String scenarioEditId, String scenarioId, String forceName) {
+    public List<ForcePlatformQueryDTO> listForcePlat(String scenarioEditId, String scenarioId, String forceName, String formation) {
         List<ForcePlatformQueryDTO> all = new ArrayList<>();
         List<ForceScenarioList> forceScenarioLists = forceScenarioListMapper.selectList(new LambdaQueryWrapper<ForceScenarioList>()
-                .eq(ForceScenarioList::getScenarioId, scenarioId));
+                .eq(ForceScenarioList::getScenarioId, scenarioId)
+                .eq(StringUtils.isNotBlank(formation), ForceScenarioList::getFormation, formation));
         for (ForceScenarioList forceScenarioList : forceScenarioLists) {
             ForcePlatformQueryDTO forcePlatformQueryDTO = new ForcePlatformQueryDTO();
             BeanUtils.copyProperties(forceScenarioList, forcePlatformQueryDTO);

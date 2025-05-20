@@ -28,7 +28,7 @@ public interface IForceScenarioListService {
      * @param scenarioId
      * @return
      */
-    List<ForcePlatformQueryDTO> listForcePlat(String scenarioEditId, String scenarioId, String forceName);
+    List<ForcePlatformQueryDTO> listForcePlat(String scenarioEditId, String scenarioId, String forceName, String formation);
 
     /**
      * 删除
