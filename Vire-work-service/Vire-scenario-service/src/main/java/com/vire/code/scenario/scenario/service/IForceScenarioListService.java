@@ -15,7 +15,7 @@ public interface IForceScenarioListService {
 
     Long updateForceScenario(ForceScenarioListDTO updateDTO);
 
-    void importExcelScenario(MultipartFile file, String scenarioId);
+    void importExcelScenario(MultipartFile file, String scenarioId, String scenarioEditId);
 
     void exportExcelScenario(HttpServletResponse response, String scenarioId);
 
@@ -28,7 +28,7 @@ public interface IForceScenarioListService {
      * @param scenarioId
      * @return
      */
-    List<ForcePlatformQueryDTO> listForcePlat(String scenarioEditId, String scenarioId);
+    List<ForcePlatformQueryDTO> listForcePlat(String scenarioEditId, String scenarioId, String forceName);
 
     /**
      * 删除

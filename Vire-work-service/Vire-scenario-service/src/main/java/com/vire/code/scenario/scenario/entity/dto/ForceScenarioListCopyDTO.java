@@ -47,6 +47,8 @@ public class ForceScenarioListCopyDTO {
 
     private String forceGenId;
 
+    private String scenarioEditId;
+
     private List<ForceScenarioListCopyDTO> children;
 
 }

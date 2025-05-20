@@ -1,5 +1,8 @@
 package com.vire.code.scenario.scenario.entity.dto;
 
+import org.springframework.util.CollectionUtils;
+
+import java.util.ArrayList;
 import java.util.List;
 
 public class ForcePlatformQueryDTO {
@@ -232,5 +235,12 @@ public class ForcePlatformQueryDTO {
 
     public void setForceGenId(String forceGenId) {
         this.forceGenId = forceGenId;
+    }
+
+    public void addChild(ForcePlatformQueryDTO child) {
+        if (CollectionUtils.isEmpty(children)) {
+            children = new ArrayList<>();
+        }
+        children.add(child);
     }
 }

@@ -42,9 +42,11 @@ public class ForceScenarioListController {
 
     @ApiOperation(value = "想定编辑中导入Excel兵力编成")
     @PostMapping(value = "/importExcelScenario")
-    private Result<Boolean> importExcelScenario(@RequestPart("file") MultipartFile file, @RequestParam("scenarioId") String scenarioId) {
+    private Result<Boolean> importExcelScenario(@RequestPart("file") MultipartFile file,
+                                                @RequestParam("scenarioId") String scenarioId,
+                                                @RequestPart("scenarioEditId") String scenarioEditId) {
         try {
-            iForceScenarioListService.importExcelScenario(file, scenarioId);
+            iForceScenarioListService.importExcelScenario(file, scenarioId, scenarioEditId);
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -73,8 +75,9 @@ public class ForceScenarioListController {
     @ApiOperation(value = "查询部署兵力编成列表")
     @GetMapping(value = "/listForcePlat")
     private Result<List<ForcePlatformQueryDTO>> listForcePlat(@RequestParam("scenarioEditId") String scenarioEditId,
-                                                              @RequestParam("scenarioId") String scenarioId) {
-        List<ForcePlatformQueryDTO> list = iForceScenarioListService.listForcePlat(scenarioEditId, scenarioId);
+                                                              @RequestParam("scenarioId") String scenarioId,
+                                                              @RequestParam(value = "forceName", required = false) String forceName) {
+        List<ForcePlatformQueryDTO> list = iForceScenarioListService.listForcePlat(scenarioEditId, scenarioId, forceName);
         return Result.success(list);
     }
 

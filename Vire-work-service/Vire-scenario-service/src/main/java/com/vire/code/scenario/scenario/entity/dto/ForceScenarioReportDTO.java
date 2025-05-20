@@ -7,7 +7,7 @@ import com.vire.code.base.annotation.ExcelTitle;
 import lombok.Data;
 
 @Data
-public class LcForceProgrammingReportDTO {
+public class ForceScenarioReportDTO {
 
     @ExcelIgnore
     @ExcelProperty(value = "兵力编成id", index = 0)
