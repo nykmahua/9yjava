@@ -46,10 +46,10 @@ public interface IScenarioService extends IService<Scenario> {
     Page<ScenarioListInfoVo> listInGroup(ScenarioSearchInGroupForm req);
 
 
-    /**
-     * 上传想定文件添加想定
-     */
+    @Transactional(rollbackFor = Exception.class)
     ScenarioVo addByFile(Long groupId, String scenarioName, MultipartFile file, Integer isCase) throws IOException;
+
+    ScenarioVo addByFile(Long groupId, String scenarioName, MultipartFile file, Integer isCase, String type) throws IOException;
 
     /**
      * 查询想定信息

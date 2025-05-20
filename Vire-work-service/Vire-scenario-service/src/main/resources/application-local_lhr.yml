@@ -11,7 +11,7 @@ spring:
     # 配置网络优先级, 本地windows存在多个网卡, 可能获取不到正确可访问的IP
     inetutils:
       preferred-networks:
-        - 192.168.1
+        - 192.168.20
     nacos:
       discovery:
         server-addr: localhost:38848
@@ -83,3 +83,5 @@ vcs:
   dir: ..\git-repository
 
 rmiRegistryPort: 1100
+# 以class启动的时候(IDEA工具启动的项目)，设置是否需要添加DEBUG的参数
+rmiRemoteDebug: false

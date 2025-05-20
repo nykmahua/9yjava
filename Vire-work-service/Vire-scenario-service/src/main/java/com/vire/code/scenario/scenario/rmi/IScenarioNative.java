@@ -75,12 +75,22 @@ public interface IScenarioNative extends RemoteLibrary {
 
     /**
      * txt转XML
+     *
+     * @param projectPath
+     * @param DesPath     该参数无效，在projectPath目录直接替换的
      */
-    String ExportXmlFile2(String projectPath,String DesPath);
-     String ImportXmlFile2( String projectPath,String DesPath);
+    String ExportXmlFile2(String projectPath, String DesPath);
 
+    String ImportXmlFile2(String projectPath, String DesPath);
 
-    String ExportCsvFile2(String projectPath);
+    String ExportCsvFile2(String startFilePath);
+
+    String ImportCsvFile2(String aStartFilePath, String DesPath);
+
+    String ExportDocFile2(String startFilePath);
+
+    String ImportDocFile2(String aStartFilePath, String DesPath);
+
     /*--------------------------平台-----------------------------*/
 
     /**
@@ -115,7 +125,6 @@ public interface IScenarioNative extends RemoteLibrary {
 
 
     /**
-     *
      * 删除平台
      */
     String DeletePlatform(int scenarioId, String platformName);
@@ -275,7 +284,9 @@ public interface IScenarioNative extends RemoteLibrary {
     String GetLocalZoneInfo(int scenarioId);
 
     String AddZone(int scenarioId, String data);
+
     String EditZone(int scenarioId, String data);
+
     String DeleteZone(int scenarioId, String platformName, String zoneName);
 
     /*--------------------------场景参数-----------------------------*/
@@ -330,6 +341,7 @@ public interface IScenarioNative extends RemoteLibrary {
 
     /**
      * 获取平台的行为树列表
+     *
      * @param scenario_id
      * @return
      */
@@ -337,6 +349,7 @@ public interface IScenarioNative extends RemoteLibrary {
 
     /**
      * 编辑平添的行为树时间
+     *
      * @param aScenarioId
      * @param aJsonStr
      * @return
@@ -511,5 +524,5 @@ public interface IScenarioNative extends RemoteLibrary {
      * 获取辐射源轨迹接口, 按照仿真时长和仿真间隔进行快速仿真和采样，提供所有发射机接收机在每个时刻的位置姿态。
      * 参数hasRcvr表示是否要采集接收器，interval表示间隔，比如2.0表示每隔两秒采集一次。
      */
-    String GetScenarioXmtrPosWithTimelineList(int nativeId, boolean hasRcvr, double interval,String platformListJson);
+    String GetScenarioXmtrPosWithTimelineList(int nativeId, boolean hasRcvr, double interval, String platformListJson);
 }

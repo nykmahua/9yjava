@@ -37,11 +37,12 @@ public class CaseController {
     @ApiOperation(value = "通过文件新增案例", notes = "通过文件新增案例")
     @PostMapping("/addCaseByFile")
     public Result<ScenarioVo> addByFile(@RequestParam Long groupId,
-                                    MultipartFile file) throws IOException {
+                                        MultipartFile file,
+                                        @RequestParam(required = false, defaultValue = "txt") String type) throws IOException {
         if (Objects.isNull(file)) {
             throw new ServiceException("文件不能为空");
         }
-        ScenarioVo result = scenarioService.addByFile(groupId, "", file, Constants.IS_CASE_YES);
+        ScenarioVo result = scenarioService.addByFile(groupId, "", file, Constants.IS_CASE_YES, type);
         return Result.success(result);
     }
 

@@ -1,0 +1,148 @@
+package com.vire.code.scenario.scenario.utils;
+
+import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.lang.UUID;
+import com.vire.code.base.utils.CommonUtil;
+import com.vire.code.base.utils.ParallelUtil;
+import com.vire.code.exception.ServiceException;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.*;
+
+@Slf4j
+public class ScenarioFormatTransferUtil {
+
+    public static Path importTo(Path srcZipPath, String type) throws IOException {
+        if (!"txt".equals(type)) {
+            File scenarioCacheUuidPath = ScenarioCacheUtil.getScenarioCacheUuidPath();
+            // 解压后的目录
+            File unzip = ParallelUtil.unzip(srcZipPath.toFile(), scenarioCacheUuidPath, StandardCharsets.UTF_8);
+            File[] files = unzip.listFiles();
+            if (files == null || files.length <= 0) {
+                throw new ServiceException("上传的想定压缩包存在多个根文件夹");
+            }
+            String srcPath = files[0].getAbsolutePath();
+
+            File scenarioCacheUuidPathTarget = ScenarioCacheUtil.getScenarioCacheUuidPath();
+            Path targetPath = Paths.get(scenarioCacheUuidPathTarget.toString(), files[0].getName());
+            FileUtil.mkdir(targetPath);
+
+            if (type.equals("xml")) {
+                ScenarioNativeUtil.getInstance().ImportXmlFile2(srcPath, "");
+            } else if (type.equals("doc")) {
+                String startUpFileName = getStartUpFile(srcZipPath);
+                String aStartFilePath = Paths.get(srcPath, startUpFileName).toString();
+                ScenarioNativeUtil.getInstance().ImportDocFile2(aStartFilePath, "");
+            } else if (type.equals("csv")) {
+                String startUpFileName = getStartUpFile(srcZipPath);
+                String aStartFilePath = Paths.get(srcPath, startUpFileName).toString();
+                ScenarioNativeUtil.getInstance().ImportCsvFile2(aStartFilePath, targetPath.toAbsolutePath().toString());
+            }
+            Path targetZipPath = CommonUtil.getTmpPath("scenario", UUID.fastUUID().toString(true), srcZipPath.getFileName().toString());
+            Files.createDirectories(targetZipPath.getParent());
+            ParallelUtil.zip(srcPath, targetZipPath.toAbsolutePath().toString());
+            return targetZipPath;
+        } else {
+            return srcZipPath;
+        }
+    }
+
+    private static String getStartUpFile(Path tmpPath) {
+        String originalFilename = tmpPath.getFileName().toString();
+        //rst描述文件信息
+        List<Map<String, Object>> rstInfoMapList = new ArrayList<>();
+        //启动文件信息
+        Map<String, String> startUpTxt = new HashMap<>();
+        //读取压缩包信息
+        ScenarioUtil.readScenarioZip(tmpPath.toFile(), rstInfoMapList, startUpTxt);
+        Set<String> startUpTxtFileNameSet = startUpTxt.keySet();
+        if (startUpTxtFileNameSet.isEmpty()) {
+            throw new ServiceException("解析不到启动文件");
+        }
+
+        Map<String, Object> scenarioInfo;
+
+        scenarioInfo = rstInfoMapList.stream().filter(m -> StringUtils.isNotEmpty((CharSequence) m.get("title"))).findFirst().orElseGet(() -> {
+            Map<String, Object> map = new HashMap<>();
+            log.info("没有找到rst文件，默认为上传文件名：{}", originalFilename);
+            //设置默认值
+            String title;
+            title = originalFilename.substring(0, originalFilename.lastIndexOf('.'));
+            map.put("title", title);
+            log.info("生成默认值：{}", map);
+            return map;
+        });
+        List<String> list = new ArrayList<>(startUpTxtFileNameSet);
+        list.sort(String::compareTo);
+        String defaultStartup = (String) scenarioInfo.get("startup");
+        if (StringUtils.isEmpty(defaultStartup) || !list.contains(defaultStartup)) {
+            //优先选择含有end_time的文件,其次使用第一个txt文件
+            defaultStartup = list.stream()
+                    .filter(name -> startUpTxt.get(name).contains("end_time"))
+                    .findFirst()
+                    .orElseGet(() -> list.get(0));
+        }
+        return defaultStartup;
+    }
+
+    /**
+     * @param srcPath         想定目录, 下一级目录为根目录
+     * @param type            想定需要转换的类型
+     * @param startupFileName 想定使用的启动文件
+     * @param linkList        想定关联的模型库
+     * @return
+     */
+    public static String exportTo(String srcPath, String type, String startupFileName, List<String> linkList) {
+        if (!linkList.isEmpty()) {
+            for (String libraryPath : linkList) {
+                Path path = Paths.get(srcPath, libraryPath, ".git");
+                com.vire.code.scenario.scenario.utils.FileUtil.deleteDirectoryForce(path);
+            }
+        }
+        if (!type.equals("txt")) {
+            File tmpModelLibraryDir = ScenarioCacheUtil.getScenarioCacheUuidPath();
+            try {
+                FileUtil.mkdir(tmpModelLibraryDir);
+
+                boolean move = false;
+                if ("xml".equals(type)) {
+                    if (!linkList.isEmpty()) {
+                        for (String libraryPath : linkList) {
+                            Path path = Paths.get(srcPath, libraryPath);
+                            FileUtil.move(path.toFile(), tmpModelLibraryDir, true);
+                        }
+                        move = true;
+                    }
+                }
+
+                // 转换格式
+                if (type.equals("xml")) {
+                    ScenarioNativeUtil.getInstance().ExportXmlFile2(srcPath, "");
+                } else if (type.equals("doc")) {
+                    ScenarioNativeUtil.getInstance().ExportDocFile2(Paths.get(srcPath, startupFileName).toString());
+                } else if (type.equals("csv")) {
+                    ScenarioNativeUtil.getInstance().ExportCsvFile2(Paths.get(srcPath, startupFileName).toString());
+                }
+
+                if (move) {
+                    // 将拷贝出去的模型库文件拷贝回来
+                    FileUtil.copyContent(FileUtil.file(tmpModelLibraryDir), FileUtil.file(srcPath), true);
+                }
+
+                return srcPath;
+            } finally {
+                com.vire.code.scenario.scenario.utils.FileUtil.deleteDirectoryForce(tmpModelLibraryDir.toPath());
+            }
+        } else {
+            // 如果为txt格式，则不进行转换
+            return srcPath;
+        }
+    }
+}

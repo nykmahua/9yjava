@@ -98,7 +98,9 @@ public class ScenarioController {
     @GetMapping("/outer/scenario/download")
 //    @HasLicense(prohibition = {ProductLimitEnum.DASIM_ATSS})
     @NoLogin//禁用登录校验
-    public void downloadScenario(@RequestParam Long scenarioId, HttpServletResponse response,@RequestParam String scenarioEditId,@RequestParam String type) throws IOException {
+    public void downloadScenario(@RequestParam Long scenarioId, HttpServletResponse response,
+                                 @RequestParam(required = false) String scenarioEditId,
+                                 @RequestParam(required = false, defaultValue = "txt") String type) throws IOException {
         boolean aCase = isCase(scenarioId);
         if (aCase) {
             throw new ServiceException("非场景，禁止使用该接口进行下载");
@@ -111,7 +113,9 @@ public class ScenarioController {
 //    @HasLicense(prohibition = {ProductLimitEnum.DASIM_ATSS})
     @GetMapping("/outer/case/download")
     @NoLogin//禁用登录校验
-    public void downloadCase(@RequestParam Long scenarioId, HttpServletResponse response,@RequestParam String scenarioEditId,@RequestParam String type) throws IOException {
+    public void downloadCase(@RequestParam Long scenarioId, HttpServletResponse response,
+                             @RequestParam(required = false) String scenarioEditId,
+                             @RequestParam(required = false, defaultValue = "txt") String type) throws IOException {
         boolean aCase = isCase(scenarioId);
         if (!aCase) {
             throw new ServiceException("非案例，禁止使用该接口进行下载");
@@ -126,7 +130,9 @@ public class ScenarioController {
     @ApiImplicitParams({@ApiImplicitParam(name = "scenarioId", value = "想定id", required = true),})
     @GetMapping("/download")
     @NoLogin//禁用登录校验
-    public void download(@RequestParam Long scenarioId, HttpServletResponse response,@RequestParam String scenarioEditId,@RequestParam String type) throws IOException {
+    public void download(@RequestParam Long scenarioId, HttpServletResponse response,
+                         @RequestParam(required = false) String scenarioEditId,
+                         @RequestParam(required = false, defaultValue = "txt") String type) throws IOException {
         scenarioService.download(scenarioId, response, scenarioEditId, type);
     }
 
@@ -287,6 +293,7 @@ public class ScenarioController {
     public Result<Boolean> edit(@Validated ScenarioEditForm scenarioEditForm) {
         return Result.success(scenarioService.edit(scenarioEditForm, LoginUtil.currentUserId()));
     }
+
     @HasPermission
     public boolean checkScenarioEdit(ScenarioEditForm scenarioEditForm) {
         Long scenarioId = scenarioEditForm.getId();
@@ -321,11 +328,12 @@ public class ScenarioController {
     @PostMapping("/addByFile")
     public Result<ScenarioVo> addByFile(@RequestParam Long groupId,
                                         @RequestParam(required = false) String scenarioName,
-                                        MultipartFile file) throws IOException {
+                                        MultipartFile file,
+                                        @RequestParam(required = false, defaultValue = "txt") String type) throws IOException {
         if (Objects.isNull(file)) {
             throw new ServiceException("文件不能为空");
         }
-        return Result.success(scenarioService.addByFile(groupId, scenarioName, file, Constants.IS_CASE_NO));
+        return Result.success(scenarioService.addByFile(groupId, scenarioName, file, Constants.IS_CASE_NO, type));
     }
 
     /**
