@@ -152,7 +152,7 @@ public class ExperimentSimpleSetServiceImpl implements IExperimentSimpleSetServi
     public ExperimentSimpleSetVo createSimpleSetLatinHyperCubeDesign(SimpleSetCreateLatinHyperCubePara para) {
         List<ExperimentDesignFactorFullDto> factorList = getDesignFactor(para.getDesignId());
         //全面设计生成样本
-        List<Map<String, Double>> valueList = SimpleSetGenerator.randomGenerate(factorList, para.getDataSize());
+        List<Map<String, Double>> valueList = SimpleSetGenerator.latinHyperCube(factorList, para.getDataSize());
         HashMap<String, Object> methodParams = new HashMap<>();
         methodParams.put("dataSize", para.getDataSize());
         ExperimentSimpleSet simpleSet = createSimpleSet(para.getDesignId(), ExperimentDesignMethod.LATIN_HYPER_CUBE,
