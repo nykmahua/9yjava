@@ -314,18 +314,21 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
             BeanUtils.copyProperties(forceScenarioList, forcePlatformQueryDTO);
             all.add(forcePlatformQueryDTO);
         }
+
+        List<PlatformVo> platformVos = iPlatformService.platformList(scenarioEditId, new PlatformListPara());
+
         List<ForcePlatformQueryDTO> topList = all.stream().filter(x -> x.getParentId() == 0L).collect(Collectors.toList());
         List<ForcePlatformQueryDTO> result = new ArrayList<>();
         if (!CollectionUtils.isEmpty(topList)) {
             for (ForcePlatformQueryDTO forcePlatformQueryDTO : topList) {
-                ForcePlatformQueryDTO children = getChildrenNew(forcePlatformQueryDTO, all, scenarioEditId);
+                ForcePlatformQueryDTO children = getChildrenNew(forcePlatformQueryDTO, all, platformVos);
                 result.add(children);
             }
         } else {
             List<Long> forceIds = all.stream().map(ForcePlatformQueryDTO::getForceId).collect(Collectors.toList());
             List<ForcePlatformQueryDTO> finalList = all.stream().filter(x -> !forceIds.contains(x.getParentId())).collect(Collectors.toList());
             for (ForcePlatformQueryDTO forcePlatformQueryDTO : finalList) {
-                ForcePlatformQueryDTO children = getChildrenNew(forcePlatformQueryDTO, all, scenarioEditId);
+                ForcePlatformQueryDTO children = getChildrenNew(forcePlatformQueryDTO, all, platformVos);
                 result.add(children);
             }
         }
@@ -445,7 +448,7 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
      * @param list
      * @return
      */
-    private ForcePlatformQueryDTO getChildrenNew(ForcePlatformQueryDTO entity, List<ForcePlatformQueryDTO> list, String scenarioEditId) {
+    private ForcePlatformQueryDTO getChildrenNew(ForcePlatformQueryDTO entity, List<ForcePlatformQueryDTO> list, List<PlatformVo> platformVos) {
         ForcePlatformQueryDTO forcePlatformQueryDTO = new ForcePlatformQueryDTO();
         try {
             BeanUtils.copyProperties(entity, forcePlatformQueryDTO);
@@ -456,7 +459,6 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
                         String[] p = listDTO.getForceGenId().split(",");
                         List<String> listId = Arrays.asList(p);
                         List<String> listNew = new ArrayList<>();
-                        List<PlatformVo> platformVos = iPlatformService.platformList(scenarioEditId, new PlatformListPara());
                         platformVos.forEach(p1 -> {
                             List<String> collect = listId.stream().filter(l -> p1.getName().equals(l)).collect(Collectors.toList());
                             listNew.addAll(collect);
@@ -480,7 +482,7 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
             List<ForcePlatformQueryDTO> finalList = new ArrayList<>();
             for (ForcePlatformQueryDTO dto : childList) {
                 List<ForcePlatformQueryDTO> childrenList = new ArrayList<>();
-                ForcePlatformQueryDTO children = getChildrenNew(dto, list, scenarioEditId);
+                ForcePlatformQueryDTO children = getChildrenNew(dto, list, platformVos);
                 childrenList.add(children);
                 finalList.addAll(childrenList);
             }
@@ -517,7 +519,6 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
     private String copyName(String lastName) {
         int index = lastName.lastIndexOf("_");
         String substring = lastName.substring(index + 1);
-        System.out.println(substring);
         Pattern compile = Pattern.compile("(.*_)\\d+$");
         Matcher matcher = compile.matcher(lastName);
         if (matcher.find()) {
