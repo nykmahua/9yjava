@@ -94,7 +94,8 @@ public class EvtParesContentServiceImpl extends ServiceImpl<EvtParesContentMappe
 
         List<EvtParesContent> evtParesContents = evtParesContentMapper.selectList(new LambdaQueryWrapper<EvtParesContent>()
                 .eq(EvtParesContent::getEvtId, evtContentVo.getEvtId())
-                .eq(!StringUtils.isEmpty(evtContentVo.getInteractor()), EvtParesContent::getInteractor, evtContentVo.getInteractor()));
+                .eq(!StringUtils.isEmpty(evtContentVo.getInteractor()), EvtParesContent::getInteractor, evtContentVo.getInteractor())
+                .eq(!StringUtils.isEmpty(evtContentVo.getPlatform()), EvtParesContent::getPlatform, evtContentVo.getPlatform()));
 
         List<String> platFormList = evtParesContents.stream().map(EvtParesContent::getPlatform).collect(Collectors.toList());
         Map<String, Integer> map = new HashMap<>();
