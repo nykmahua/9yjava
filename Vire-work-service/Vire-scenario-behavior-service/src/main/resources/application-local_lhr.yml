@@ -1,3 +1,5 @@
+server:
+  port: 40011
 #spring配置
 spring:
   datasource:

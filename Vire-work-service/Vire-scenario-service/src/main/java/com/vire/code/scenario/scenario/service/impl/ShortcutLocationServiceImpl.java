@@ -1,6 +1,7 @@
 package com.vire.code.scenario.scenario.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.scenario.entity.dto.ShortcutLocationDTO;
 import com.vire.code.scenario.scenario.entity.model.ShortcutLocation;
 import com.vire.code.scenario.scenario.mapper.ShortcutLocationMapper;
@@ -32,6 +33,13 @@ public class ShortcutLocationServiceImpl implements IShortcutLocationService {
 
     @Override
     public void update(ShortcutLocationDTO dto) {
+
+        if (shortcutLocationMapper.selectCount(new LambdaQueryWrapper<ShortcutLocation>()
+                .ne(ShortcutLocation::getLocationId, dto.getId())
+                .eq(ShortcutLocation::getShortcutKey, dto.getShortcutKey())) > 0) {
+            throw new ServiceException("快捷键重复，请修改");
+        }
+
         ShortcutLocation sl = new ShortcutLocation();
         BeanUtils.copyProperties(dto, sl);
         shortcutLocationMapper.update(sl, new LambdaQueryWrapper<ShortcutLocation>()
