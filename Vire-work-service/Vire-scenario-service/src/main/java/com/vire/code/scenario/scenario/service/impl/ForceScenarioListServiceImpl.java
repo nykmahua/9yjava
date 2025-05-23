@@ -492,7 +492,13 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
                             List<String> collect = listId.stream().filter(l -> p1.getName().equals(l)).collect(Collectors.toList());
                             listNew.addAll(collect);
                         });
-                        for (String s : listNew) {
+                        List<String> resultList = new ArrayList<>();
+                        for (String l : listId) {
+                            if (listNew.contains(l)) {
+                                resultList.add(l);
+                            }
+                        }
+                        for (String s : resultList) {
                             ForcePlatformQueryDTO forcePlatformQueryDTO1 = new ForcePlatformQueryDTO();
                             BeanUtils.copyProperties(listDTO, forcePlatformQueryDTO1);
                             forcePlatformQueryDTO1.setForceName(s);
