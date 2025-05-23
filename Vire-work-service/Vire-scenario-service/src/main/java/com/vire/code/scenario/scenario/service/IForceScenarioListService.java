@@ -1,5 +1,6 @@
 package com.vire.code.scenario.scenario.service;
 
+import com.vire.code.entity.vo.Result;
 import com.vire.code.scenario.scenario.entity.dto.ForcePlatformQueryDTO;
 import com.vire.code.scenario.scenario.entity.dto.ForceScenarioListCopyDTO;
 import com.vire.code.scenario.scenario.entity.dto.ForceScenarioListDTO;
@@ -11,7 +12,7 @@ import java.util.Set;
 
 public interface IForceScenarioListService {
 
-    Long saveForceScenario(ForceScenarioListDTO addDTO);
+    Result saveForceScenario(ForceScenarioListDTO addDTO);
 
     Long updateForceScenario(ForceScenarioListDTO updateDTO);
 

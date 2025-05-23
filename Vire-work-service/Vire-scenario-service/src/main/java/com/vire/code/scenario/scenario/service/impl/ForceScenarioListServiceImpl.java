@@ -6,6 +6,7 @@ import com.alibaba.excel.ExcelWriter;
 import com.alibaba.excel.write.metadata.WriteSheet;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.vire.code.base.utils.ExcelUtil;
+import com.vire.code.entity.vo.Result;
 import com.vire.code.scenario.module.entity.model.ParaModule;
 import com.vire.code.scenario.module.entity.model.Resource;
 import com.vire.code.scenario.module.mapper.ParaModuleMapper;
@@ -58,7 +59,13 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
 
 
     @Override
-    public Long saveForceScenario(ForceScenarioListDTO addDTO) {
+    public Result saveForceScenario(ForceScenarioListDTO addDTO) {
+        if (addDTO.getType().equals("GROUP")) {
+            List<ForceScenarioList> forceScenarioLists = forceScenarioListMapper.selectList(new LambdaQueryWrapper<ForceScenarioList>().eq(ForceScenarioList::getForceName, addDTO.getForceName()));
+            if (!CollectionUtils.isEmpty(forceScenarioLists)) {
+                return Result.fail(500, "编组名字重复");
+            }
+        }
         ForceScenarioList forceScenarioList = new ForceScenarioList();
         BeanUtils.copyProperties(addDTO, forceScenarioList);
         if (addDTO.getType().equals("TROOP")) {
@@ -100,7 +107,7 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
         }
         forceScenarioList.setForceId(UuidUtil.uuid());
         forceScenarioListMapper.insert(forceScenarioList);
-        return forceScenarioList.getForceId();
+        return Result.success();
     }
 
     @Override
@@ -314,18 +321,21 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
             BeanUtils.copyProperties(forceScenarioList, forcePlatformQueryDTO);
             all.add(forcePlatformQueryDTO);
         }
+
+        List<PlatformVo> platformVos = iPlatformService.platformList(scenarioEditId, new PlatformListPara());
+
         List<ForcePlatformQueryDTO> topList = all.stream().filter(x -> x.getParentId() == 0L).collect(Collectors.toList());
         List<ForcePlatformQueryDTO> result = new ArrayList<>();
         if (!CollectionUtils.isEmpty(topList)) {
             for (ForcePlatformQueryDTO forcePlatformQueryDTO : topList) {
-                ForcePlatformQueryDTO children = getChildrenNew(forcePlatformQueryDTO, all, scenarioEditId);
+                ForcePlatformQueryDTO children = getChildrenNew(forcePlatformQueryDTO, all, platformVos);
                 result.add(children);
             }
         } else {
             List<Long> forceIds = all.stream().map(ForcePlatformQueryDTO::getForceId).collect(Collectors.toList());
             List<ForcePlatformQueryDTO> finalList = all.stream().filter(x -> !forceIds.contains(x.getParentId())).collect(Collectors.toList());
             for (ForcePlatformQueryDTO forcePlatformQueryDTO : finalList) {
-                ForcePlatformQueryDTO children = getChildrenNew(forcePlatformQueryDTO, all, scenarioEditId);
+                ForcePlatformQueryDTO children = getChildrenNew(forcePlatformQueryDTO, all, platformVos);
                 result.add(children);
             }
         }
@@ -354,36 +364,48 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
         ForceScenarioList forceScenarioList = forceScenarioListMapper.selectOne(new LambdaQueryWrapper<ForceScenarioList>()
                 .eq(ForceScenarioList::getForceId, forceId)
                 .eq(ForceScenarioList::getScenarioId, scenarioId));
-        Set<ForceScenarioList> forceScenarioListSet = new HashSet<>();
-        getChildrenForceIdNew(forceScenarioList.getForceId(), forceScenarioListSet);
-        ForceScenarioList forceScenarioListNew = new ForceScenarioList();
-        BeanUtils.copyProperties(forceScenarioList, forceScenarioListNew);
-        forceScenarioListSet.add(forceScenarioListNew);
-        for (ForceScenarioList forceScenarioList1 : forceScenarioListSet) {
-            if (!StringUtils.isBlank(forceName) && forceScenarioList1.getType().equals("TROOP")) {
-                List<String> nameList = Arrays.asList(forceScenarioList1.getForceGenId().split(","));
-                List<String> filterList = nameList.stream().filter(x -> !x.equals(forceName)).collect(Collectors.toList());
-                forceScenarioList1.setForceGenId(String.join(",", filterList));
-                forceScenarioList1.setPlatformNum(forceScenarioList1.getPlatformNum() - 1);
-                forceScenarioListMapper.update(forceScenarioList1, new LambdaQueryWrapper<ForceScenarioList>()
-                        .eq(ForceScenarioList::getForceId, forceScenarioListNew.getForceId())
-                        .eq(ForceScenarioList::getScenarioId, forceScenarioListNew.getScenarioId()));
 
+        Set<Long> result = new LinkedHashSet<>();
+
+        if (!StringUtils.isBlank(forceName) && forceScenarioList.getType().equals("TROOP")) {
+            result.add(forceId);
+            List<String> nameList = Arrays.asList(forceScenarioList.getForceGenId().split(","));
+            List<String> filterList = nameList.stream().filter(x -> x.equals(forceName)).collect(Collectors.toList());
+
+            for (String s : filterList) {
+                PlatformDeletePara platformDeletePara = new PlatformDeletePara();
+                platformDeletePara.setPlatformName(s);
+                platformDeletePara.setScenarioEditId(scenarioEditId);
+                iPlatformService.deleteByPlatformName(platformDeletePara);
+            }
+
+            if (StringUtils.isBlank(forceScenarioList.getForceGenId()) || nameList.size() == 1) {
                 forceScenarioListMapper.delete(new LambdaQueryWrapper<ForceScenarioList>()
-                        .eq(ForceScenarioList::getForceId, forceScenarioList1.getForceId())
-                        .eq(ForceScenarioList::getScenarioId, forceScenarioList1.getScenarioId()));
-                for (String s : filterList) {
-                    PlatformDeletePara platformDeletePara = new PlatformDeletePara();
-                    platformDeletePara.setPlatformName(s);
-                    platformDeletePara.setScenarioEditId(scenarioEditId);
-                    iPlatformService.deleteByPlatformName(platformDeletePara);
-                }
+                        .eq(ForceScenarioList::getForceId, forceScenarioList.getForceId())
+                        .eq(ForceScenarioList::getScenarioId, forceScenarioList.getScenarioId()));
+
+                ForceScenarioList forceScenarioListUp = new ForceScenarioList();
+                forceScenarioListUp.setPlatformNum(0);
+                forceScenarioListMapper.update(forceScenarioListUp, new LambdaQueryWrapper<ForceScenarioList>()
+                        .eq(ForceScenarioList::getForceId, forceScenarioList.getParentId())
+                        .eq(ForceScenarioList::getScenarioId, scenarioId));
             } else {
-                forceScenarioListMapper.delete(new LambdaQueryWrapper<ForceScenarioList>()
-                        .eq(ForceScenarioList::getForceId, forceScenarioList1.getForceId())
-                        .eq(ForceScenarioList::getScenarioId, forceScenarioList1.getScenarioId()));
-
-                if (forceScenarioList1.getForceGenId() != null) {
+                List<String> updateGenId = nameList.stream().filter(x -> !x.equals(forceName)).collect(Collectors.toList());
+                forceScenarioList.setForceGenId(String.join(",", updateGenId));
+                forceScenarioList.setPlatformNum(forceScenarioList.getPlatformNum() - 1);
+                forceScenarioListMapper.update(forceScenarioList, new LambdaQueryWrapper<ForceScenarioList>()
+                        .eq(ForceScenarioList::getForceId, forceId)
+                        .eq(ForceScenarioList::getScenarioId, scenarioId));
+            }
+        } else {
+            Set<ForceScenarioList> forceScenarioListSet = new LinkedHashSet<>();
+            getChildrenForceIdNew(forceScenarioList.getForceId(), forceScenarioListSet);
+            ForceScenarioList forceScenarioListNew = new ForceScenarioList();
+            BeanUtils.copyProperties(forceScenarioList, forceScenarioListNew);
+            forceScenarioListSet.add(forceScenarioListNew);
+            for (ForceScenarioList forceScenarioList1 : forceScenarioListSet) {
+                result.add(forceScenarioList1.getForceId());
+                if (forceScenarioList1.getType().equals("TROOP")) {
                     List<String> nameList = Arrays.asList(forceScenarioList1.getForceGenId().split(","));
                     for (String s : nameList) {
                         PlatformDeletePara platformDeletePara = new PlatformDeletePara();
@@ -392,10 +414,20 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
                         iPlatformService.deleteByPlatformName(platformDeletePara);
                     }
                 }
+                forceScenarioListMapper.delete(new LambdaQueryWrapper<ForceScenarioList>()
+                        .eq(ForceScenarioList::getForceId, forceScenarioList1.getForceId())
+                        .eq(ForceScenarioList::getScenarioId, forceScenarioList1.getScenarioId()));
+
+                if (forceScenarioList1.getParentId() != 0L) {
+                    ForceScenarioList forceScenarioListUp = new ForceScenarioList();
+                    forceScenarioListUp.setPlatformNum(0);
+                    forceScenarioListMapper.update(forceScenarioListUp, new LambdaQueryWrapper<ForceScenarioList>()
+                            .eq(ForceScenarioList::getForceId, forceScenarioList1.getParentId())
+                            .eq(ForceScenarioList::getScenarioId, scenarioId));
+                }
             }
         }
-        Set<Long> ids = forceScenarioListSet.stream().map(ForceScenarioList::getForceId).collect(Collectors.toSet());
-        return ids;
+        return result;
     }
 
     /**
@@ -445,7 +477,7 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
      * @param list
      * @return
      */
-    private ForcePlatformQueryDTO getChildrenNew(ForcePlatformQueryDTO entity, List<ForcePlatformQueryDTO> list, String scenarioEditId) {
+    private ForcePlatformQueryDTO getChildrenNew(ForcePlatformQueryDTO entity, List<ForcePlatformQueryDTO> list, List<PlatformVo> platformVos) {
         ForcePlatformQueryDTO forcePlatformQueryDTO = new ForcePlatformQueryDTO();
         try {
             BeanUtils.copyProperties(entity, forcePlatformQueryDTO);
@@ -456,7 +488,6 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
                         String[] p = listDTO.getForceGenId().split(",");
                         List<String> listId = Arrays.asList(p);
                         List<String> listNew = new ArrayList<>();
-                        List<PlatformVo> platformVos = iPlatformService.platformList(scenarioEditId, new PlatformListPara());
                         platformVos.forEach(p1 -> {
                             List<String> collect = listId.stream().filter(l -> p1.getName().equals(l)).collect(Collectors.toList());
                             listNew.addAll(collect);
@@ -480,7 +511,7 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
             List<ForcePlatformQueryDTO> finalList = new ArrayList<>();
             for (ForcePlatformQueryDTO dto : childList) {
                 List<ForcePlatformQueryDTO> childrenList = new ArrayList<>();
-                ForcePlatformQueryDTO children = getChildrenNew(dto, list, scenarioEditId);
+                ForcePlatformQueryDTO children = getChildrenNew(dto, list, platformVos);
                 childrenList.add(children);
                 finalList.addAll(childrenList);
             }
@@ -517,7 +548,6 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
     private String copyName(String lastName) {
         int index = lastName.lastIndexOf("_");
         String substring = lastName.substring(index + 1);
-        System.out.println(substring);
         Pattern compile = Pattern.compile("(.*_)\\d+$");
         Matcher matcher = compile.matcher(lastName);
         if (matcher.find()) {

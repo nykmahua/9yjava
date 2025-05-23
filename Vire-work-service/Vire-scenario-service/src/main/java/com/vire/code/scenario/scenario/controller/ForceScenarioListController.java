@@ -28,9 +28,9 @@ public class ForceScenarioListController {
 
     @ApiOperation(value = "想定编辑中保存兵力编成")
     @PostMapping(value = "/saveForceScenario")
-    private Result<Long> saveForceScenario(@RequestBody ForceScenarioListDTO addDTO) {
-        Long id = iForceScenarioListService.saveForceScenario(addDTO);
-        return Result.success(id);
+    private Result saveForceScenario(@RequestBody ForceScenarioListDTO addDTO) {
+        return iForceScenarioListService.saveForceScenario(addDTO);
+
     }
 
     @ApiOperation(value = "想定编辑中修改兵力编成")
