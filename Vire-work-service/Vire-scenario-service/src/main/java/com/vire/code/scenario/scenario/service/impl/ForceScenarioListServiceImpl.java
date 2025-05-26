@@ -464,6 +464,11 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
             for (ForcePlatformQueryDTO child : node.getChildren()) {
                 updateSumToRootNew(child);
                 sum += child.getPlatformNum();
+                ForceScenarioList forceScenarioList = new ForceScenarioList();
+                forceScenarioList.setPlatformNum(sum);
+                forceScenarioListMapper.update(forceScenarioList, new LambdaQueryWrapper<ForceScenarioList>()
+                        .eq(ForceScenarioList::getScenarioId, node.getScenarioId())
+                        .eq(ForceScenarioList::getForceId, node.getForceId()));
             }
 
             node.setPlatformNum(sum);
