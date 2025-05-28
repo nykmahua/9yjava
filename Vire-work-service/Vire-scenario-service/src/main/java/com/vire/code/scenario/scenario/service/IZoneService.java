@@ -1,6 +1,7 @@
 package com.vire.code.scenario.scenario.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.vire.code.scenario.scenario.entity.form.ZoneAddByGridReq;
 import com.vire.code.scenario.scenario.entity.form.ZoneDeleteReq;
 
 /**
@@ -24,6 +25,8 @@ public interface IZoneService {
      * @param addPara 添加区域的参数
      */
     void addZoneInfo(String scenarioEditId, JsonNode addPara);
+
+    void addZoneByGrid(String scenarioEditId, ZoneAddByGridReq zoneAddByGridReq);
 
     /**
      * 编辑区域

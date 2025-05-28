@@ -1,17 +1,22 @@
 package com.vire.code.scenario.scenario.service.impl;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.DoubleNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.vire.code.scenario.module.utils.JsonObjectUtil;
+import com.vire.code.scenario.scenario.entity.form.ZoneAddByGridReq;
 import com.vire.code.scenario.scenario.entity.form.ZoneDeleteReq;
+import com.vire.code.scenario.scenario.utils.EarthPositionCalculateUtil;
 import com.vire.code.scenario.scenario.utils.LibResultUtil;
 import com.vire.code.scenario.scenario.service.IZoneService;
 import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
 import com.vire.code.scenario.scenario.utils.ScenarioNativeUtil;
+import javafx.geometry.Point3D;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -63,6 +68,48 @@ public class ZoneServiceImpl implements IZoneService {
     public void addZoneInfo(String scenarioEditId, JsonNode addPara) {
         String zoneInfo = ScenarioNativeUtil.getInstance().AddZone(ScenarioCacheUtil.getNativeId(scenarioEditId), JsonObjectUtil.toJsonString(addPara));
         LibResultUtil.validate(zoneInfo);
+    }
+
+    /**
+     * 通过网格创建区域
+     *
+     * @param scenarioEditId
+     * @param zoneAddByGridReq
+     */
+    @Override
+    public void addZoneByGrid(String scenarioEditId, ZoneAddByGridReq zoneAddByGridReq) {
+        // 单位m
+        Double cellLength = zoneAddByGridReq.getCellLength();
+        // 左上角顶点的坐标
+        ZoneAddByGridReq.Point leftPoint = zoneAddByGridReq.getLeftPoint();
+        Integer xCount = zoneAddByGridReq.getXaxisCount();
+        Integer yCount = zoneAddByGridReq.getYaxisCount();
+        // 计算出来的区域数
+        List<List<Point3D>> lists = EarthPositionCalculateUtil.pointListByGrid(leftPoint.getLongitude(), leftPoint.getLatitude(), cellLength, xCount, yCount);
+        // 循环添加区域
+        for (int i = 0; i < lists.size(); i++) {
+            List<Point3D> area = lists.get(i);
+            ObjectNode node = new ObjectMapper().createObjectNode();
+            node.put("maximum_altitude", zoneAddByGridReq.getMaximum_altitude());
+            node.put("minimum_altitude", zoneAddByGridReq.getMinimum_altitude());
+            node.put("heading", zoneAddByGridReq.getHeading());
+            node.put("fill_color", zoneAddByGridReq.getFill_color());
+            node.put("line_color", zoneAddByGridReq.getLine_color());
+            node.put("zoneType", "polygon");
+
+            node.put("zoneName", zoneAddByGridReq.getZoneNamePrefix() + "_" + i);
+            ArrayNode areaPointList = new ObjectMapper().createArrayNode();
+            area.forEach(point -> {
+                ObjectNode objectNode = new ObjectMapper().createObjectNode();
+                objectNode.put("longitude", point.getX());
+                objectNode.put("latitude", point.getY());
+                areaPointList.add(objectNode);
+            });
+            node.set("pointLists", areaPointList);
+
+            String zoneInfo = ScenarioNativeUtil.getInstance().AddZone(ScenarioCacheUtil.getNativeId(scenarioEditId), JsonObjectUtil.toJsonString(node));
+            LibResultUtil.validate(zoneInfo);
+        }
     }
 
     @Override

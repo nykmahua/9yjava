@@ -2,6 +2,7 @@ package com.vire.code.scenario.scenario.controller;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.vire.code.entity.vo.Result;
+import com.vire.code.scenario.scenario.entity.form.ZoneAddByGridReq;
 import com.vire.code.scenario.scenario.entity.form.ZoneDeleteReq;
 import com.vire.code.scenario.scenario.service.IZoneService;
 import io.swagger.annotations.Api;
@@ -58,6 +59,20 @@ public class ZoneController {
     @PostMapping("/addZone")
     public Result<?> addZoneInfo(@RequestParam String scenarioEditId, @RequestBody JsonNode addZonePara) {
         zoneService.addZoneInfo(scenarioEditId, addZonePara);
+        return Result.success();
+    }
+
+    /**
+     * 通过网格添加区域
+     *
+     * @param scenarioEditId
+     * @param addByGridReq    添加区域的参数, 数据格式如下
+     * @return
+     */
+    @ApiOperation(value = "通过网格添加区域", notes = "通过网格添加区域")
+    @PostMapping("/addZoneByGrid")
+    public Result<?> addZoneByGrid(@RequestParam String scenarioEditId, @RequestBody @Validated ZoneAddByGridReq addByGridReq) {
+        zoneService.addZoneByGrid(scenarioEditId, addByGridReq);
         return Result.success();
     }
 
