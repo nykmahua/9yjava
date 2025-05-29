@@ -54,4 +54,7 @@ vcs:
   # 模式，远程/本地 remote/local
   local: true
   # 远程服务存放项目的根目录
-  dir: ..\git-repository
+  dir: ..\..\..\..\..\resources\git-repository
+
+resource:
+  dir: ..\..\..\..\..\resources\scenario-data

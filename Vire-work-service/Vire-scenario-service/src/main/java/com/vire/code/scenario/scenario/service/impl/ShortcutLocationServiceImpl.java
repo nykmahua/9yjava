@@ -23,6 +23,17 @@ public class ShortcutLocationServiceImpl implements IShortcutLocationService {
 
     @Override
     public Long save(ShortcutLocationDTO dto) {
+
+        if (shortcutLocationMapper.selectCount(new LambdaQueryWrapper<ShortcutLocation>()
+                .eq(ShortcutLocation::getName, dto.getName())) > 0) {
+            throw new ServiceException("名称重复，请修改");
+        }
+
+        if (shortcutLocationMapper.selectCount(new LambdaQueryWrapper<ShortcutLocation>()
+                .eq(ShortcutLocation::getShortcutKey, dto.getShortcutKey())) > 0) {
+            throw new ServiceException("快捷键重复，请修改");
+        }
+
         ShortcutLocation sl = new ShortcutLocation();
         BeanUtils.copyProperties(dto, sl);
         Long locationId = System.currentTimeMillis();
@@ -33,6 +44,12 @@ public class ShortcutLocationServiceImpl implements IShortcutLocationService {
 
     @Override
     public void update(ShortcutLocationDTO dto) {
+
+        if (shortcutLocationMapper.selectCount(new LambdaQueryWrapper<ShortcutLocation>()
+                .ne(ShortcutLocation::getLocationId, dto.getId())
+                .eq(ShortcutLocation::getName, dto.getName())) > 0) {
+            throw new ServiceException("名称重复，请修改");
+        }
 
         if (shortcutLocationMapper.selectCount(new LambdaQueryWrapper<ShortcutLocation>()
                 .ne(ShortcutLocation::getLocationId, dto.getId())
