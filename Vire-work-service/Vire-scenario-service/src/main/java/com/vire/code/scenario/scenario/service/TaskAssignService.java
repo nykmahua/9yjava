@@ -1,13 +1,18 @@
 package com.vire.code.scenario.scenario.service;
 
+import cn.hutool.core.collection.CollectionUtil;
 import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
+import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.feign.BehaviorFeignClient;
 import com.vire.code.base.feign.entity.vo.MAtomicActionSchemeDo;
 import com.vire.code.base.utils.ResultHandleUtil;
+import com.vire.code.scenario.scenario.entity.dto.BehaviorTree;
 import com.vire.code.scenario.scenario.entity.dto.BehaviorTreeWithPhaseDto;
 import com.vire.code.scenario.scenario.entity.form.TaskAssignForm;
 import com.vire.code.scenario.scenario.entity.form.TaskDeleteForm;
+import com.vire.code.scenario.scenario.entity.form.TaskEditBehaviorTreeForm;
 import com.vire.code.scenario.scenario.entity.form.TaskReAssignForm;
 import com.vire.code.scenario.scenario.entity.vo.BehaviorTreeWithPhaseVo;
 import com.vire.code.scenario.scenario.utils.LibResultUtil;
@@ -47,26 +52,63 @@ public class TaskAssignService {
         return target;
     }
 
-    private static final Map<String, String> timeUnitMap = new HashMap<String, String>() {
-        {
-            put("h", "h");
-            put("hour", "h");
-            put("hours", "h");
-            put("hr", "h");
-            put("hrs", "h");
-            put("min", "m");
-            put("mins", "m");
-            put("m", "m");
-            put("minute", "m");
-            put("minutes", "m");
-            put("s", "s");
-            put("sec", "s");
-            put("secs", "s");
-            put("seconds", "s");
-            put("second", "s");
+    /**
+     *
+     * @param scenarioEditId
+     * @param platformName
+     * @return
+     */
+    public List<BehaviorTreeWithPhaseVo> platformBehaviorTrees(String scenarioEditId, String platformName, String processName) {
+        String result = ScenarioNativeUtil.getInstance().GetSinglePlatBTreeEditLC(ScenarioCacheUtil.getNativeId(scenarioEditId), platformName, processName);
+        List<BehaviorTree> behaviorTrees = LibResultUtil.handleList(result, BehaviorTree.class);
 
+        return behaviorTrees.stream().map(behaviorTree -> {
+            BehaviorTreeWithPhaseVo behaviorTreeWithPhaseVo = new BehaviorTreeWithPhaseVo();
+            behaviorTreeWithPhaseVo.setProcessorName(behaviorTree.getBehaviorTreeName());
+            behaviorTreeWithPhaseVo.setStartTime(behaviorTree.getStartTime());
+            behaviorTreeWithPhaseVo.setEndTime(behaviorTree.getEndTime());
+            behaviorTreeWithPhaseVo.setPlatName(platformName);
+            behaviorTreeWithPhaseVo.setActionJson(transferToActionJson(behaviorTree));
+            return behaviorTreeWithPhaseVo;
+        }).collect(Collectors.toList());
+    }
+
+    /**
+     * 将引擎获取的behaviorTree转换为前端可识别的actionJson
+     *
+     * @param behaviorTree
+     * @return
+     */
+    private String transferToActionJson(BehaviorTree behaviorTree) {
+        String behaviorTreeName = behaviorTree.getBehaviorTreeName();
+        List<BehaviorTree.BehaviorNode> behaviorNodes = behaviorTree.getBehaviorTreeNode();
+        List<JSONObject> rootVariable = behaviorTree.getScriptVariable();
+        int order = 1;
+        JSONObject data = new JSONObject();
+        data.put("processorName", behaviorTreeName);
+        JSONArray nodes = new JSONArray();
+        data.put("nodes", nodes);
+        for (BehaviorTree.BehaviorNode node : behaviorNodes) {
+            JSONObject tmp = new JSONObject();
+            tmp.put("nodeId", node.getId());
+            tmp.put("parentId", "root".equals(node.getType()) ? "root" : node.getParentId());
+
+            tmp.put("nodeType", CommonConstants.behaviorNodeTypeMap.get(node.getType()));
+            tmp.put("order", order++);
+            tmp.put("nodeIndex", 1);
+
+            tmp.put("nodeName", node.getName());
+            tmp.put("nodeChineseName", node.getChineseName());
+            if ("root".equals(node.getType())) {
+                tmp.put("variables", rootVariable);
+            } else {
+                tmp.put("variables", node.getScriptVariable());
+            }
+
+            nodes.add(tmp);
         }
-    };
+        return data.toJSONString();
+    }
 
     private String dealTimeSection(String timeSec) {
         if (Objects.isNull(timeSec)) {
@@ -78,7 +120,7 @@ public class TaskAssignService {
             String timeValue = split[0];
             long timeValueLong = Long.parseLong(timeValue);
             String timeUnit = split[1];
-            String timeFinal = timeUnitMap.get(timeUnit);
+            String timeFinal = CommonConstants.timeUnitMap.get(timeUnit);
             if ("h".equals(timeFinal)) {
                 return timeValueLong * 3600 + "";
             } else if ("m".equals(timeFinal)) {
@@ -100,6 +142,15 @@ public class TaskAssignService {
         data.put("platformName", taskReAssignForm.getPlatformName());
         data.put("processorName", taskReAssignForm.getBehaviorTreeName());
         String result = ScenarioNativeUtil.getInstance().EditPlatsBehaviorTreeLC(ScenarioCacheUtil.getNativeId(scenarioEditId), JSON.toJSONString(data));
+        LibResultUtil.validate(result);
+    }
+
+    public void updateTask(String scenarioEditId, TaskEditBehaviorTreeForm editBehaviorTreeForm) {
+        List<TaskEditBehaviorTreeForm.NodeEdit> nodes = editBehaviorTreeForm.getNodes();
+        if (CollectionUtil.isNotEmpty(nodes)) {
+            nodes.forEach(a -> a.setNodeType(CommonConstants.behaviorNodeTypeMap2.get(a.getNodeType())));
+        }
+        String result = ScenarioNativeUtil.getInstance().EditBehaviorTreeLC(ScenarioCacheUtil.getNativeId(scenarioEditId), JSON.toJSONString(editBehaviorTreeForm));
         LibResultUtil.validate(result);
     }
 

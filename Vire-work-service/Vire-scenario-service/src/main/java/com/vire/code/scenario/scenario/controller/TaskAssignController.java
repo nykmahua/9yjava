@@ -1,9 +1,7 @@
 package com.vire.code.scenario.scenario.controller;
 
 import com.vire.code.entity.vo.Result;
-import com.vire.code.scenario.scenario.entity.form.TaskAssignForm;
-import com.vire.code.scenario.scenario.entity.form.TaskDeleteForm;
-import com.vire.code.scenario.scenario.entity.form.TaskReAssignForm;
+import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.vo.BehaviorTreeWithPhaseVo;
 import com.vire.code.scenario.scenario.service.TaskAssignService;
 import io.swagger.annotations.Api;
@@ -29,6 +27,13 @@ public class TaskAssignController {
         return Result.success(taskAssignService.allPlatformBehaviorPhases(scenarioEditId));
     }
 
+    @ApiOperation(value = "获取指定平台的行为树详情")
+    @PostMapping("/platformBehaviorTrees")
+    public Result<List<BehaviorTreeWithPhaseVo>> platformBehaviorTrees(@RequestParam String scenarioEditId,
+                                                                       @RequestBody @Validated TaskGetPlatBehaviorTreeForm req) {
+        return Result.success(taskAssignService.platformBehaviorTrees(scenarioEditId, req.getPlatformName(), req.getProcessName()));
+    }
+
     @ApiOperation(value = "任务分配")
     @PostMapping("/assign")
     public Result<?> assign(@RequestParam String scenarioEditId, @RequestBody @Validated TaskAssignForm taskAssignForm) {
@@ -40,6 +45,13 @@ public class TaskAssignController {
     @PostMapping("/reAssign")
     public Result<?> reAssign(@RequestParam String scenarioEditId, @RequestBody @Validated TaskReAssignForm taskReAssignForm) {
         taskAssignService.reAssign(scenarioEditId, taskReAssignForm);
+        return Result.success();
+    }
+
+    @ApiOperation(value = "任务修改")
+    @PostMapping("/taskUpdate")
+    public Result<?> updateTask(@RequestParam String scenarioEditId, @RequestBody @Validated TaskEditBehaviorTreeForm editBehaviorTreeForm) {
+        taskAssignService.updateTask(scenarioEditId, editBehaviorTreeForm);
         return Result.success();
     }
 

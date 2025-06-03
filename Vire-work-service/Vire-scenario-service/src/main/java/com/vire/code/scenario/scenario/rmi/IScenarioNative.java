@@ -350,6 +350,15 @@ public interface IScenarioNative extends RemoteLibrary {
     String GetPlatsBehaviorTreeLC(int scenario_id);
 
     /**
+     * 获取平台指定的行为树详情
+     * @param scenario_id
+     * @param platformName
+     * @param aProcName
+     * @return
+     */
+    String GetSinglePlatBTreeEditLC(int scenario_id, String platformName, String aProcName);
+
+    /**
      * 编辑平添的行为树时间
      *
      * @param aScenarioId
@@ -357,6 +366,14 @@ public interface IScenarioNative extends RemoteLibrary {
      * @return
      */
     String EditPlatsBehaviorTreeLC(int aScenarioId, String aJsonStr);
+
+    /**
+     * 更新平台的行为树[节点变量值]
+     * @param aScenarioId
+     * @param aJsonStr
+     * @return
+     */
+    String EditBehaviorTreeLC(int aScenarioId, String aJsonStr);
 
     String DeleteProcessorLC(int scenarioId, String platName, String procName);
 

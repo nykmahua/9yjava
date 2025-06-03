@@ -97,6 +97,11 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             List<Long> ids = targetNodes.stream().map(BehaviorCategory::getId).collect(Collectors.toList());
             minioFileUrlMap.putAll(mAtomicActionService.listByIds(ids).stream().collect(Collectors.toMap(MAtomicActionDo::getId, a -> a)));
         }
+        Map<Long, MAtomicActionDo> conditionMap = new HashMap<>();
+        if (BehaviorCategoryDataTypeEnum.ATOMIC_CONDITION.name().equals(queryForm.getType()) && CollectionUtil.isNotEmpty(targetNodes)) {
+            List<Long> ids = targetNodes.stream().map(BehaviorCategory::getId).collect(Collectors.toList());
+            conditionMap.putAll(mAtomicActionService.listByIds(ids).stream().collect(Collectors.toMap(MAtomicActionDo::getId, a -> a)));
+        }
         Map<Long, MAtomicActionSchemeDo> behaviorMap = new HashMap<>();
         if (BehaviorCategoryDataTypeEnum.BEHAVIOR.name().equals(queryForm.getType()) && CollectionUtil.isNotEmpty(targetNodes)) {
             List<Long> ids = targetNodes.stream().map(BehaviorCategory::getId).collect(Collectors.toList());
@@ -108,6 +113,14 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             BehaviorCategoryVo behaviorCategoryVo = BeanUtil.copyProperties(a, BehaviorCategoryVo.class);
             if (BehaviorCategoryDataTypeEnum.ATOMIC_BEHAVIOR_NODE.name().equals(queryForm.getType())) {
                 MAtomicActionDo mAtomicActionDo = minioFileUrlMap.get(behaviorCategoryVo.getId());
+                if (Objects.nonNull(mAtomicActionDo)) {
+                    behaviorCategoryVo.setMinioPath(mAtomicActionDo.getMinioPath());
+                    behaviorCategoryVo.setFileName(mAtomicActionDo.getFileName());
+                    behaviorCategoryVo.setJson(mAtomicActionDo.getJson());
+                }
+            }
+            if (BehaviorCategoryDataTypeEnum.ATOMIC_CONDITION.name().equals(queryForm.getType())) {
+                MAtomicActionDo mAtomicActionDo = conditionMap.get(behaviorCategoryVo.getId());
                 if (Objects.nonNull(mAtomicActionDo)) {
                     behaviorCategoryVo.setMinioPath(mAtomicActionDo.getMinioPath());
                     behaviorCategoryVo.setFileName(mAtomicActionDo.getFileName());
@@ -209,6 +222,12 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
                 mAtomicActionService.parseLastJson(parseVo);
             }
         }
+
+        if (BehaviorCategoryDataTypeEnum.ATOMIC_CONDITION.name().equals(addForm.getType()) && BehaviorCategoryNodeTypeEnum.DATA.name().equals(addForm.getNodeType())) {
+            MAtomicActionVo mAtomicActionVo = BeanUtil.copyProperties(addForm, MAtomicActionVo.class);
+            mAtomicActionVo.setId(behaviorCategory.getId());
+            mAtomicActionService.addOrUpdate(mAtomicActionVo);
+        }
         return behaviorCategory;
     }
 
@@ -254,7 +273,11 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
                 mAtomicActionService.removeByIds(includeIds);
             }
         }
-
+        if (BehaviorCategoryDataTypeEnum.ATOMIC_CONDITION.name().equals(behaviorCategory.getType())) {
+            if (CollectionUtil.isNotEmpty(includeIds)) {
+                mAtomicActionService.removeByIds(includeIds);
+            }
+        }
         if (BehaviorCategoryDataTypeEnum.BEHAVIOR.name().equals(behaviorCategory.getType())) {
             if (CollectionUtil.isNotEmpty(includeIds)) {
                 mAtomicActionSchemeService.removeByIds(includeIds);

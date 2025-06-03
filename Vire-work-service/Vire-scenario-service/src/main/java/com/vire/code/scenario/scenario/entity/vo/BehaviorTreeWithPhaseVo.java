@@ -17,4 +17,7 @@ public class BehaviorTreeWithPhaseVo {
     private String platName;
     @ApiModelProperty(value = "标签")
     private String label;
+
+    @ApiModelProperty(value = "行为树的actionJson")
+    private String actionJson;
 }

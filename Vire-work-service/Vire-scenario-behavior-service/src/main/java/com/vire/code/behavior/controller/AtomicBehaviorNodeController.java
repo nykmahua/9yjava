@@ -57,10 +57,34 @@ public class AtomicBehaviorNodeController {
         return Result.success();
     }
 
-    @ApiOperation(value = "删除原子行为节点")
+    @ApiOperation(value = "删除原子行为/条件节点")
     @DeleteMapping("/del")
     public Result<?> delCategory(@RequestParam("id") Long id) {
         behaviorCategoryService.delCategory(id);
+        return Result.success();
+    }
+
+    @ApiOperation(value = "添加原子条件节点")
+    @PostMapping("/conditionAdd")
+    public Result<?> conditionAdd(@Validated BehaviorCategoryAddForm addForm) {
+        addForm.setType(BehaviorCategoryDataTypeEnum.ATOMIC_CONDITION.name());
+        behaviorCategoryService.addCategory(addForm);
+        return Result.success();
+    }
+
+    @ApiOperation(value = "原子条件节点树", notes = "原子条件节点树")
+    @PostMapping("/conditionTree")
+    public Result<List<BehaviorCategoryVo>> conditionTree(@Validated @RequestBody BehaviorCategoryQueryForm queryForm) {
+        queryForm.setType(BehaviorCategoryDataTypeEnum.ATOMIC_CONDITION.name());
+        List<BehaviorCategoryVo> treeList = behaviorCategoryService.tree(queryForm);
+        return Result.success(treeList);
+    }
+
+    @ApiOperation(value = "编辑原子条件节点")
+    @PostMapping("/conditionEdit")
+    public Result<?> conditionEdit(@Validated @RequestBody BehaviorCategoryEditForm editForm) {
+        editForm.setType(BehaviorCategoryDataTypeEnum.ATOMIC_CONDITION.name());
+        behaviorCategoryService.editCategory(editForm);
         return Result.success();
     }
 }

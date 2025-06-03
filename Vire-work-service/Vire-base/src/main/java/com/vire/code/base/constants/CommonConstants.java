@@ -1,5 +1,9 @@
 package com.vire.code.base.constants;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.stream.Collectors;
+
 /**
  * @author liaojc
  * @date 2024/8/26 9:31
@@ -30,4 +34,43 @@ public interface CommonConstants {
      * 管理员用户id
      */
     Long ADMIN_USER_ID = 1L;
+
+    Map<String, String> timeUnitMap = new HashMap<String, String>() {
+        {
+            put("h", "h");
+            put("hour", "h");
+            put("hours", "h");
+            put("hr", "h");
+            put("hrs", "h");
+            put("min", "m");
+            put("mins", "m");
+            put("m", "m");
+            put("minute", "m");
+            put("minutes", "m");
+            put("s", "s");
+            put("sec", "s");
+            put("secs", "s");
+            put("seconds", "s");
+            put("second", "s");
+
+        }
+    };
+
+    Map<String, Integer> behaviorNodeTypeMap = new HashMap<String, Integer>() {
+        {
+            put("root", 0);
+            put("parallel", 1);
+            put("sequence", 2);
+            put("selector", 3);
+            put("inverter", 4);
+            put("repeater", 5);
+            put("negator", 6);
+            put("succeeder", 7);
+            put("condition_node", 8);
+            put("behavior_node", 9);
+        }
+    };
+
+    Map<String, String> behaviorNodeTypeMap2 = behaviorNodeTypeMap.entrySet().stream().collect(Collectors.toMap(it -> it.getValue() + "", Map.Entry::getKey));
+
 }
