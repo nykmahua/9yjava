@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.vire.code.scenario.scenario.entity.form.ZoneAddByGridReq;
 import com.vire.code.scenario.scenario.entity.form.ZoneDeleteReq;
 
+import java.util.List;
+
 /**
  * @author limeijin@vire.cn
  * @since 2024/11/14 16:15
@@ -41,4 +43,6 @@ public interface IZoneService {
      * @param deletePara 删除区域参数，提供必要的参数，如zoneName, reference_platform
      */
     void deleteZoneInfo(String scenarioEditId, ZoneDeleteReq deletePara);
+
+    void deleteZoneInfoBatch(String scenarioEditId, List<ZoneDeleteReq> deleteParaBatch);
 }

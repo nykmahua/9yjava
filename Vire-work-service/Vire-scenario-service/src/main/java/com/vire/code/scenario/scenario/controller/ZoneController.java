@@ -11,6 +11,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 /**
  * <p>
  * 区域
@@ -95,6 +97,13 @@ public class ZoneController {
     @PostMapping("/delete")
     public Result<?> deleteZoneInfo(@RequestParam String scenarioEditId, @RequestBody @Validated ZoneDeleteReq deleteZonePara) {
         zoneService.deleteZoneInfo(scenarioEditId, deleteZonePara);
+        return Result.success();
+    }
+
+    @ApiOperation(value = "批量删除区域", notes = "批量删除区域")
+    @PostMapping("/deleteBatch")
+    public Result<?> deleteZoneInfo(@RequestParam String scenarioEditId, @RequestBody @Validated List<ZoneDeleteReq> deleteZoneParaBatch) {
+        zoneService.deleteZoneInfoBatch(scenarioEditId, deleteZoneParaBatch);
         return Result.success();
     }
 }

@@ -14,7 +14,9 @@ import com.vire.code.scenario.scenario.service.IZoneService;
 import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
 import com.vire.code.scenario.scenario.utils.ScenarioNativeUtil;
 import javafx.geometry.Point3D;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StopWatch;
 
 import java.util.List;
 import java.util.Objects;
@@ -23,6 +25,7 @@ import java.util.Objects;
  * @author limeijin@vire.cn
  * @since 2024/11/14 16:16
  */
+@Slf4j
 @Service
 public class ZoneServiceImpl implements IZoneService {
     @Override
@@ -78,6 +81,9 @@ public class ZoneServiceImpl implements IZoneService {
      */
     @Override
     public void addZoneByGrid(String scenarioEditId, ZoneAddByGridReq zoneAddByGridReq) {
+        StopWatch stopWatch = new StopWatch();
+
+        stopWatch.start("calculatePoint");
         // 单位m
         Double cellLength = zoneAddByGridReq.getCellLength();
         // 左上角顶点的坐标
@@ -86,6 +92,8 @@ public class ZoneServiceImpl implements IZoneService {
         Integer yCount = zoneAddByGridReq.getYaxisCount();
         // 计算出来的区域数
         List<List<Point3D>> lists = EarthPositionCalculateUtil.pointListByGrid(leftPoint.getLongitude(), leftPoint.getLatitude(), cellLength, xCount, yCount);
+        ArrayNode dataList = new ObjectMapper().createArrayNode();
+
         // 循环添加区域
         for (int i = 0; i < lists.size(); i++) {
             List<Point3D> area = lists.get(i);
@@ -107,9 +115,15 @@ public class ZoneServiceImpl implements IZoneService {
             });
             node.set("pointLists", areaPointList);
 
-            String zoneInfo = ScenarioNativeUtil.getInstance().AddZone(ScenarioCacheUtil.getNativeId(scenarioEditId), JsonObjectUtil.toJsonString(node));
-            LibResultUtil.validate(zoneInfo);
+            dataList.add(node);
         }
+        stopWatch.stop();
+
+        stopWatch.start("AddMultiZone");
+        String zoneInfo = ScenarioNativeUtil.getInstance().AddMultiZone(ScenarioCacheUtil.getNativeId(scenarioEditId), JsonObjectUtil.toJsonString(dataList));
+        LibResultUtil.validate(zoneInfo);
+        stopWatch.stop();
+        log.info("添加网格, 个数:{}, 耗时:{}", lists.size(), stopWatch.prettyPrint());
     }
 
     @Override
@@ -122,5 +136,15 @@ public class ZoneServiceImpl implements IZoneService {
     public void deleteZoneInfo(String scenarioEditId, ZoneDeleteReq deleteZonePara) {
         String zoneInfo = ScenarioNativeUtil.getInstance().DeleteZone(ScenarioCacheUtil.getNativeId(scenarioEditId), deleteZonePara.getPlatformName(), deleteZonePara.getZoneName());
         LibResultUtil.validate(zoneInfo);
+    }
+
+    @Override
+    public void deleteZoneInfoBatch(String scenarioEditId, List<ZoneDeleteReq> deleteParaBatch) {
+        StopWatch stopWatch = new StopWatch();
+        stopWatch.start();
+        String zoneInfo = ScenarioNativeUtil.getInstance().DeleteMultiZone(ScenarioCacheUtil.getNativeId(scenarioEditId), JsonObjectUtil.toJsonString(deleteParaBatch));
+        LibResultUtil.validate(zoneInfo);
+        stopWatch.stop();
+        log.info("删除网格, 个数:{}, 耗时:{} s", deleteParaBatch.size(), stopWatch.getTotalTimeSeconds());
     }
 }
