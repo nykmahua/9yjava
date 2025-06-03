@@ -1,12 +1,14 @@
 package com.vire.code.scenario.scenario.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollectionUtil;
 import com.alibaba.excel.EasyExcel;
 import com.alibaba.excel.ExcelWriter;
 import com.alibaba.excel.write.metadata.WriteSheet;
+import com.alibaba.fastjson.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.vire.code.base.utils.ExcelUtil;
-import com.vire.code.entity.vo.Result;
+import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.module.entity.model.ParaModule;
 import com.vire.code.scenario.module.entity.model.Resource;
 import com.vire.code.scenario.module.mapper.ParaModuleMapper;
@@ -15,6 +17,7 @@ import com.vire.code.scenario.scenario.entity.dto.*;
 import com.vire.code.scenario.scenario.entity.form.PlatformAddForm;
 import com.vire.code.scenario.scenario.entity.form.PlatformDeletePara;
 import com.vire.code.scenario.scenario.entity.form.PlatformListPara;
+import com.vire.code.scenario.scenario.entity.form.PlatformMultiAddForm;
 import com.vire.code.scenario.scenario.entity.model.ForceScenarioList;
 import com.vire.code.scenario.scenario.entity.vo.PlatformVo;
 import com.vire.code.scenario.scenario.enums.ForceTypeEnum;
@@ -22,6 +25,9 @@ import com.vire.code.scenario.scenario.enums.FormationEnum;
 import com.vire.code.scenario.scenario.mapper.ForceScenarioListMapper;
 import com.vire.code.scenario.scenario.service.IForceScenarioListService;
 import com.vire.code.scenario.scenario.service.IPlatformService;
+import com.vire.code.scenario.scenario.utils.LibResultUtil;
+import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
+import com.vire.code.scenario.scenario.utils.ScenarioNativeUtil;
 import com.vire.code.scenario.scenario.utils.UuidUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -59,11 +65,15 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
 
 
     @Override
-    public Result saveForceScenario(ForceScenarioListDTO addDTO) {
+    public void saveForceScenario(ForceScenarioListDTO addDTO) {
         if (addDTO.getType().equals("GROUP")) {
-            List<ForceScenarioList> forceScenarioLists = forceScenarioListMapper.selectList(new LambdaQueryWrapper<ForceScenarioList>().eq(ForceScenarioList::getForceName, addDTO.getForceName()));
+            List<ForceScenarioList> forceScenarioLists = forceScenarioListMapper.selectList(new LambdaQueryWrapper<ForceScenarioList>()
+                    .eq(ForceScenarioList::getParentId, addDTO.getParentId())
+                    .eq(ForceScenarioList::getScenarioId, addDTO.getScenarioId())
+                    .eq(ForceScenarioList::getForceName, addDTO.getForceName()));
             if (!CollectionUtils.isEmpty(forceScenarioLists)) {
-                return Result.fail(500, "编组名字重复");
+                throw new ServiceException("编组名称重复");
+//                return Result.fail(500, "编组名字重复");
             }
         }
         ForceScenarioList forceScenarioList = new ForceScenarioList();
@@ -75,10 +85,12 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
             Integer platformNum = addDTO.getPlatformNum();
             List<PlatformVo> platformVos = iPlatformService.platformList(addDTO.getScenarioEditId(), null);
             Set<String> platformNames = platformVos.stream().map(PlatformVo::getName).collect(Collectors.toSet());
+
             // 生成平台名称不能重复，生成新的
             String genName = iPlatformService.getGenName(platformNames, addDTO.getForceName());
             listStr.add(genName);
-            for (int i = 0; i < platformNum; i ++) {
+            List<PlatformMultiAddForm.PlatformInfo> platformList = new ArrayList<>();
+            for (int i = 0; i < platformNum; i++) {
                 PlatformAddForm platformAddForm = new PlatformAddForm();
                 platformAddForm.setAltitude(new BigDecimal(addDTO.getAlt()));
                 platformAddForm.setLatitude(new BigDecimal(addDTO.getLat()));
@@ -87,13 +99,17 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
                 platformAddForm.setSide(addDTO.getFormation());
                 platformAddForm.setName(genName);
                 platformAddForm.setScenarioEditId(addDTO.getScenarioEditId());
-                iPlatformService.savePlatform(platformAddForm);
+                platformList.add(BeanUtil.copyProperties(platformAddForm, PlatformMultiAddForm.PlatformInfo.class));
+
                 String[] nameArr = genName.split("_");
                 String num = nameArr[nameArr.length - 1];
-                Integer nameNum = Integer.parseInt(num) + 1;
-                genName = addDTO.getForceName() + "_" + nameNum;
+                int nameNum = Integer.parseInt(num) + 1;
+                genName = addDTO.getForceName().toLowerCase() + "_" + nameNum;
                 listStr.add(genName);
             }
+            batchAddPlatform(platformList, addDTO.getScenarioEditId());
+
+            // 处理forceGenId
             if (!CollectionUtils.isEmpty(listStr)) {
                 listStr.remove(listStr.size() - 1);
                 String sub = String.join(",", listStr);
@@ -107,13 +123,29 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
         }
         forceScenarioList.setForceId(UuidUtil.uuid());
         forceScenarioListMapper.insert(forceScenarioList);
-        return Result.success();
     }
 
+    /**
+     * 更新编队的名称，不能修改装备的名称
+     *
+     * @param updateDTO
+     * @return
+     */
     @Override
     public Long updateForceScenario(ForceScenarioListDTO updateDTO) {
         ForceScenarioList forceScenarioList = new ForceScenarioList();
         BeanUtils.copyProperties(updateDTO, forceScenarioList);
+        if (updateDTO.getParentId() != null) {
+            List<ForceScenarioList> forceScenarioLists = forceScenarioListMapper.selectList(new LambdaQueryWrapper<ForceScenarioList>()
+                    .eq(ForceScenarioList::getParentId, updateDTO.getParentId())
+                    .eq(ForceScenarioList::getScenarioId, updateDTO.getScenarioId())
+                    .ne(ForceScenarioList::getForceId, updateDTO.getForceId())
+                    .eq(ForceScenarioList::getForceName, updateDTO.getForceName()));
+            if (!CollectionUtils.isEmpty(forceScenarioLists)) {
+                throw new ServiceException("编组名称重复");
+//                return Result.fail(500, "编组名字重复");
+            }
+        }
         if (updateDTO.getParentId() != null && updateDTO.getParentId() != 0) {
             ForceScenarioList forceScenarioList1 = forceScenarioListMapper.selectOne(new LambdaQueryWrapper<ForceScenarioList>()
                     .eq(ForceScenarioList::getForceId, updateDTO.getParentId()));
@@ -141,7 +173,7 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
                 String newForceName = lcForceProgrammingImportDTO.getForceName() + "_" + lcForceProgrammingImportDTO.getParentName();
                 List<ForceScenarioImportDTO> collect = importForceList.stream().filter(x -> x.getForceName().equals(lcForceProgrammingImportDTO.getParentName())).collect(Collectors.toList());
                 String parentName = CollectionUtils.isEmpty(collect) ? null : collect.get(collect.size() - 1).getParentName();
-                String newParenName = lcForceProgrammingImportDTO.getParentName()  + "_" + parentName;
+                String newParenName = lcForceProgrammingImportDTO.getParentName() + "_" + parentName;
                 forceScenarioList.setForceId(idMap.get(newForceName));
                 forceScenarioList.setParentId(idMap.get(newParenName) == null ? 0L : idMap.get(newParenName));
                 //lcForceProgramming.setInfrastructure(lcForceProgrammingImportDTO.getInfrastructure().equals("是") ? "0" : "1");
@@ -243,19 +275,22 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
                 .like(ForceScenarioList::getForceName, forceScenarioList.getForceName())
                 .eq(ForceScenarioList::getScenarioId, forceScenarioList.getScenarioId()));
 
-        // 复制第一层重命名
-        String name = queryForceNameList.get(queryForceNameList.size() - 1).getForceName();
-        String newName;
-        if (name.contains(" _")) {
-            String[] arr = name.split(" _");
-            String finalName = arr[0];
+        String newName = forceScenarioList.getForceName();
+        if (CollectionUtil.isNotEmpty(queryForceNameList)) {
+            // 复制第一层重命名
+            String name = queryForceNameList.get(queryForceNameList.size() - 1).getForceName();
+            if (name.contains(" _")) {
+                String[] arr = name.split(" _");
+                String finalName = arr[0];
 
-            String last = arr[1];
-            Integer len = Integer.valueOf(last);
-            newName = finalName + " _" + (len + 1);
-        } else {
-            newName = name + " _" + 1;
+                String last = arr[1];
+                int len = Integer.parseInt(last);
+                newName = finalName + " _" + (len + 1);
+            } else {
+                newName = name + " _" + 1;
+            }
         }
+
         forceScenarioList.setForceName(newName);
         Long uuid = UuidUtil.uuid();
         forceScenarioList.setForceId(uuid);
@@ -268,8 +303,8 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
             }
             list1.add(scenarioList);
         }
-        List<ForceScenarioList> disList = list1.stream().collect(Collectors.toMap(ForceScenarioList::getPlatformName, x -> x,
-                (existing, replacement) -> existing, LinkedHashMap::new)).values().stream().collect(Collectors.toList());
+        List<ForceScenarioList> disList = new ArrayList<>(list1.stream().collect(Collectors.toMap(ForceScenarioList::getPlatformName, x -> x,
+                (existing, replacement) -> existing, LinkedHashMap::new)).values());
         for (ForceScenarioList forceScenarioListNew : disList) {
 
             if (forceScenarioListNew.getType().equals("TROOP") && StringUtils.isNotBlank(forceScenarioListNew.getForceGenId())) {
@@ -278,10 +313,11 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
                 String lastName = split[split.length - 1];
                 List<String> listStr = new ArrayList<>();
                 // 循环去根据兵力池数量生成相对平台数量
-                Integer platformNum = split.length;
+                int platformNum = split.length;
 
                 String copyName = copyName(lastName);
-                for (int i = 1; i <= platformNum; i ++) {
+                List<PlatformMultiAddForm.PlatformInfo> platformList = new ArrayList<>();
+                for (int i = 1; i <= platformNum; i++) {
                     PlatformAddForm platformAddForm = new PlatformAddForm();
                     platformAddForm.setAltitude(new BigDecimal(forceScenarioListNew.getAlt()));
                     platformAddForm.setLatitude(new BigDecimal(forceScenarioListNew.getLat()));
@@ -293,9 +329,12 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
                     }
                     platformAddForm.setName(copyName);
                     platformAddForm.setScenarioEditId(copyDTO.getScenarioEditId());
-                    iPlatformService.savePlatform(platformAddForm);
+                    platformList.add(BeanUtil.copyProperties(platformAddForm, PlatformMultiAddForm.PlatformInfo.class));
+
                     listStr.add(copyName);
                 }
+                batchAddPlatform(platformList, copyDTO.getScenarioEditId());
+
                 if (!CollectionUtils.isEmpty(listStr)) {
                     String sub = String.join(",", listStr);
                     map.put(forceScenarioListNew.getScenarioId() + "-" + forceScenarioListNew.getForceId(), sub);
@@ -308,6 +347,13 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
             }
             forceScenarioListMapper.insert(forceScenarioListNew);
         }
+    }
+
+    private void batchAddPlatform(List<PlatformMultiAddForm.PlatformInfo> platformList, String scenarioEditId) {
+        String jsonString = JSON.toJSONString(platformList);
+        int nativeId = ScenarioCacheUtil.getNativeId(scenarioEditId);
+        String s = ScenarioNativeUtil.getInstance().AddMultiPlatform(nativeId, jsonString);
+        LibResultUtil.validate(s);
     }
 
     @Override
@@ -451,7 +497,7 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
     }
 
     /**
-     *  部署后兵力编成树形式向上统计数量
+     * 部署后兵力编成树形式向上统计数量
      *
      * @param node
      */
@@ -472,6 +518,17 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
             }
 
             node.setPlatformNum(sum);
+        } else {
+            if (!"TROOP".equals(node.getType())) {
+                node.setPlatformNum(0);
+
+                ForceScenarioList forceScenarioList = new ForceScenarioList();
+                forceScenarioList.setPlatformNum(0);
+                forceScenarioList.setForceGenId("");
+                forceScenarioListMapper.update(forceScenarioList, new LambdaQueryWrapper<ForceScenarioList>()
+                        .eq(ForceScenarioList::getScenarioId, node.getScenarioId())
+                        .eq(ForceScenarioList::getForceId, node.getForceId()));
+            }
         }
     }
 
@@ -497,6 +554,7 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
                             List<String> collect = listId.stream().filter(l -> p1.getName().equals(l)).collect(Collectors.toList());
                             listNew.addAll(collect);
                         });
+
                         List<String> resultList = new ArrayList<>();
                         for (String l : listId) {
                             if (listNew.contains(l)) {
@@ -509,6 +567,16 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
                             forcePlatformQueryDTO1.setForceName(s);
                             forcePlatformQueryDTO1.setPlatformNum(1);
                             childList.add(forcePlatformQueryDTO1);
+                        }
+
+                        // 清除想定中不存在的平台记录
+                        if (CollectionUtil.isEmpty(resultList)) {
+                            forceScenarioListMapper.deleteById(listDTO.getId());
+                        } else {
+                            ForceScenarioList update = new ForceScenarioList();
+                            update.setForceGenId(String.join(",", resultList));
+                            update.setId(listDTO.getId());
+                            forceScenarioListMapper.updateById(update);
                         }
                     } else {
                         childList.add(listDTO);

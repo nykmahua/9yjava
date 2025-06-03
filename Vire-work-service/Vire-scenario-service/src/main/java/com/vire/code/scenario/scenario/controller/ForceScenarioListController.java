@@ -10,6 +10,7 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -28,8 +29,9 @@ public class ForceScenarioListController {
 
     @ApiOperation(value = "想定编辑中保存兵力编成")
     @PostMapping(value = "/saveForceScenario")
-    private Result saveForceScenario(@RequestBody ForceScenarioListDTO addDTO) {
-        return iForceScenarioListService.saveForceScenario(addDTO);
+    private Result<?> saveForceScenario(@RequestBody @Validated ForceScenarioListDTO addDTO) {
+        iForceScenarioListService.saveForceScenario(addDTO);
+        return Result.success();
 
     }
 

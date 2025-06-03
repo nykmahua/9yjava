@@ -1,12 +1,17 @@
 package com.vire.code.scenario.scenario.entity.dto;
 
 import lombok.Data;
+import org.hibernate.validator.constraints.Length;
+
+import javax.validation.constraints.NotBlank;
 
 @Data
 public class ForceScenarioListDTO {
 
     private Long forceId;
 
+    @NotBlank(message = "编组不能为空")
+    @Length(max = 100, message = "名称长度限制为100个字符")
     private String forceName;
 
     private String formation;
