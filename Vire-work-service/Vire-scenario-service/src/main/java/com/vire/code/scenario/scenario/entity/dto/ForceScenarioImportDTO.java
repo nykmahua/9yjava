@@ -45,4 +45,6 @@ public class ForceScenarioImportDTO {
     @ExcelTitle(column = 12, name = "装备类型名称")
     private String forceGenId;
 
+    private String tmpPath;
+
 }

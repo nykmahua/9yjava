@@ -34,6 +34,8 @@ public interface IPlatformService {
     void deleteByPlatformName(PlatformDeletePara para);
 
 
+    List<PlatformVo> purePlatformList(String scenarioEditId);
+
     /**
      * 平台列表
      */

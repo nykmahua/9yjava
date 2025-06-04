@@ -110,6 +110,11 @@ public class PlatformServiceImpl implements IPlatformService {
         LibResultUtil.validate(res);
     }
 
+    @Override
+    public List<PlatformVo> purePlatformList(String scenarioEditId) {
+        String platformsJson = ScenarioNativeUtil.getInstance().GetPlatforms(ScenarioCacheUtil.getNativeId(scenarioEditId));
+        return LibResultUtil.handleList(platformsJson, PlatformVo.class);
+    }
 
     @Override
     public List<PlatformVo> platformList(String scenarioEditId, PlatformListPara para) {

@@ -51,4 +51,6 @@ public class ForceScenarioListCopyDTO {
 
     private List<ForceScenarioListCopyDTO> children;
 
+    private Long tmpForceId;
+
 }
