@@ -264,7 +264,7 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
             String fileName = "force_scenario_template";
             response.setCharacterEncoding(StandardCharsets.UTF_8.name());
             response.setContentType("application/vnd.ms-excel");
-            response.setHeader("Content-Disposition", "attachment;filename= " + fileName + UuidUtil.uuid() + ".xlsx");
+            response.setHeader("Content-Disposition", "attachment;filename=force_scenario_" + UuidUtil.uuid() + ".xlsx");
 
             ExcelWriter excelWriter = EasyExcel.write(response.getOutputStream()).build();
 
@@ -636,6 +636,7 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
                         } else {
                             ForceScenarioList update = new ForceScenarioList();
                             update.setForceGenId(String.join(",", resultList));
+                            update.setPlatformNum(resultList.size());
                             update.setId(listDTO.getId());
                             forceScenarioListMapper.updateById(update);
                         }
