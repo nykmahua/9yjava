@@ -9,6 +9,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
+import java.util.List;
 
 /**
  * @author luohuanran@vire.cn
@@ -20,7 +21,6 @@ public class BehaviorCategoryAddForm {
      * 名称
      */
     @ApiModelProperty(value = "节点名称", required = true)
-    @NotBlank(message = "名称不能为空")
     private String name;
 
     @ApiModelProperty(value = "父节点ID", notes = "当无父级节点时, 传值0", required = true)
@@ -103,4 +103,7 @@ public class BehaviorCategoryAddForm {
     @ApiModelProperty(value = "文件")
     @JsonInclude(value = JsonInclude.Include.NON_NULL)
     private MultipartFile file;
+
+    @ApiModelProperty(value = "文件列表")
+    private List<MultipartFile> files;
 }

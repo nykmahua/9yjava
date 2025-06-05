@@ -23,6 +23,10 @@ public class EditBehaviorNodeScriptPara {
     private String scenarioEditId;
     @ApiModelProperty("节点名称")
     private String nodeName;
+    @ApiModelProperty("平台名称")
+    private String platName;
+    @ApiModelProperty("处理器名称")
+    private String procName;
 
     @ApiModelProperty("编辑参数")
     @Valid

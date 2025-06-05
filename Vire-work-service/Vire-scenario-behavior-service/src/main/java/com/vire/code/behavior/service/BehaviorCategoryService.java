@@ -178,7 +178,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
         // 判断同类数据下是否重复
         Integer i = this.baseMapper.selectCount(
                 new LambdaQueryWrapper<BehaviorCategory>()
-                        .eq(BehaviorCategory::getType, BehaviorCategoryDataTypeEnum.BEHAVIOR.name())
+                        .eq(BehaviorCategory::getType, addForm.getType())
                         .eq(BehaviorCategory::getParentId, parentId)
                         .eq(BehaviorCategory::getName, addForm.getName())
                         .eq(BehaviorCategory::getIsDeleted, CommonConstants.FALSE));
