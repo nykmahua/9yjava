@@ -6,4 +6,8 @@ import lombok.Data;
 public class ForceScenarioListReqDTO {
 
     private String scenarioId;
+
+    private Long forceId;
+
+    private String forceName;
 }

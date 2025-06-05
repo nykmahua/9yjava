@@ -58,7 +58,7 @@ public class ForceScenarioListController {
     @ApiOperation(value = "想定编辑中导出Excel兵力编成")
     @PostMapping(value = "/exportExcelScenario")
     private Result<Boolean> exportExcelScenario(HttpServletResponse response, @RequestBody ForceScenarioListReqDTO reqDTO) {
-        iForceScenarioListService.exportExcelScenario(response, reqDTO.getScenarioId());
+        iForceScenarioListService.exportExcelScenario(response, reqDTO);
         return Result.success(true);
     }
 

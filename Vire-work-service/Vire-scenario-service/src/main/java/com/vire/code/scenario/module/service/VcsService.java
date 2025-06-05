@@ -917,4 +917,19 @@ public class VcsService {
         }
         return exists;
     }
+
+    public static void main(String[] args) {
+        StopWatch stopWatch = new StopWatch();
+        stopWatch.start();
+        VcsService vcsService = new VcsService();
+        VcsConfig vcsConfig = new VcsConfig();
+        vcsConfig.setLocal(true);
+        vcsConfig.setDir("D:\\workspace_lhr\\soft\\dasim_cloud_2025R1_common\\services\\server\\engine\\EWX\\git-repository");
+        vcsService.vcsConfig = vcsConfig;
+        String localDir = "D:\\workspace_lhr\\tmp\\5";
+        vcsService.initAndCheckOutBranchOnCertainCommit("f3fe29aa12c8467092d9bbfb54d65d41", "7c3f7e7", "tst", localDir);
+
+        stopWatch.stop();
+        System.out.println(stopWatch.prettyPrint());
+    }
 }

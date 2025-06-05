@@ -1,6 +1,7 @@
 package com.vire.code.evaluate.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.date.DateUtil;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.feign.ScenarioFeignClient;
@@ -204,10 +205,15 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
                 .map(IndicatorSystemDataSetConfig::getDataSetId)
                 .distinct()
                 .collect(Collectors.toList());
+        Map<Integer, DataSetInfo> dataSetInfoMap;
         //dataSetId-dataSet
-        Map<Integer, DataSetInfo> dataSetInfoMap = dataSetInfoService.listByIds(dataSetIds)
-                .stream()
-                .collect(Collectors.toMap(DataSetInfo::getId, e -> e));
+        if(CollectionUtil.isNotEmpty(dataSetIds)) {
+            dataSetInfoMap = dataSetInfoService.listByIds(dataSetIds)
+                    .stream()
+                    .collect(Collectors.toMap(DataSetInfo::getId, e -> e));
+        } else {
+            dataSetInfoMap = new HashMap<>();
+        }
 
         return CommonUtil.toMap(configs, IndicatorSystemDataSetConfig::getId, e -> {
             Integer dataSetId = e.getDataSetId();
@@ -223,10 +229,16 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
                 .map(IndicatorSystemDataSetConfig::getIndicatorSystemId)
                 .distinct()
                 .collect(Collectors.toList());
+
+        Map<Integer, IndicatorSystem> systemMap;
         //systemId-system
-        Map<Integer, IndicatorSystem> systemMap = systemService.listByIds(systemIds)
-                .stream()
-                .collect(Collectors.toMap(IndicatorSystem::getId, e -> e));
+        if(CollectionUtil.isNotEmpty(systemIds)) {
+            systemMap = systemService.listByIds(systemIds)
+                    .stream()
+                    .collect(Collectors.toMap(IndicatorSystem::getId, e -> e));
+        } else {
+            systemMap = new HashMap<>();
+        }
 
         return CommonUtil.toMap(configs, IndicatorSystemDataSetConfig::getId, e -> {
             Integer systemId = e.getIndicatorSystemId();

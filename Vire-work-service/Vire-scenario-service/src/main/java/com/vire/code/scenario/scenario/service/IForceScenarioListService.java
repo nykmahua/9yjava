@@ -3,6 +3,7 @@ package com.vire.code.scenario.scenario.service;
 import com.vire.code.scenario.scenario.entity.dto.ForcePlatformQueryDTO;
 import com.vire.code.scenario.scenario.entity.dto.ForceScenarioListCopyDTO;
 import com.vire.code.scenario.scenario.entity.dto.ForceScenarioListDTO;
+import com.vire.code.scenario.scenario.entity.dto.ForceScenarioListReqDTO;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
@@ -17,7 +18,7 @@ public interface IForceScenarioListService {
 
     void importExcelScenario(MultipartFile file, String scenarioId, String scenarioEditId);
 
-    void exportExcelScenario(HttpServletResponse response, String scenarioId);
+    void exportExcelScenario(HttpServletResponse response, ForceScenarioListReqDTO reqDTO);
 
     void copyScenario(ForceScenarioListCopyDTO copyDTO);
 
