@@ -176,14 +176,22 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
         }
 
         // 判断同类数据下是否重复
-        Integer i = this.baseMapper.selectCount(
+        List<BehaviorCategory> behaviorCategories = this.baseMapper.selectList(
                 new LambdaQueryWrapper<BehaviorCategory>()
                         .eq(BehaviorCategory::getType, addForm.getType())
                         .eq(BehaviorCategory::getParentId, parentId)
                         .eq(BehaviorCategory::getName, addForm.getName())
                         .eq(BehaviorCategory::getIsDeleted, CommonConstants.FALSE));
-        if (i > 0) {
-            throw new ServiceException("节点名称重复，请修改后添加");
+        if (CollectionUtil.isNotEmpty(behaviorCategories)) {
+            if (BehaviorCategoryDataTypeEnum.ATOMIC_BEHAVIOR_NODE.name().equals(addForm.getType()) || BehaviorCategoryDataTypeEnum.ATOMIC_CONDITION.name().equals(addForm.getType())) {
+                if (BehaviorCategoryNodeTypeEnum.DATA.name().equals(addForm.getNodeType())) {
+                    return behaviorCategories.get(0);
+                } else {
+                    throw new ServiceException(String.format("节点名称%s重复，请修改后添加", addForm.getName()));
+                }
+            } else {
+                throw new ServiceException(String.format("节点名称%s重复，请修改后添加", addForm.getName()));
+            }
         }
 
         BehaviorCategory behaviorCategory = BeanUtil.copyProperties(addForm, BehaviorCategory.class);
@@ -193,8 +201,9 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
         behaviorCategory.setAbsolutePath(absolutePath);
         updateById(behaviorCategory);
 
-        // 对原子行为节点做兼容处理
-        if (BehaviorCategoryDataTypeEnum.ATOMIC_BEHAVIOR_NODE.name().equals(addForm.getType()) && BehaviorCategoryNodeTypeEnum.DATA.name().equals(addForm.getNodeType())) {
+        // 对原子行为节点/原子条件节点做兼容处理
+        if ((BehaviorCategoryDataTypeEnum.ATOMIC_BEHAVIOR_NODE.name().equals(addForm.getType()) || BehaviorCategoryDataTypeEnum.ATOMIC_CONDITION.name().equals(addForm.getType()))
+                && BehaviorCategoryNodeTypeEnum.DATA.name().equals(addForm.getNodeType())) {
             MAtomicActionVo mAtomicActionVo = BeanUtil.copyProperties(addForm, MAtomicActionVo.class);
             mAtomicActionVo.setId(behaviorCategory.getId());
             mAtomicActionService.addOrUpdate(mAtomicActionVo);
@@ -223,11 +232,6 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             }
         }
 
-        if (BehaviorCategoryDataTypeEnum.ATOMIC_CONDITION.name().equals(addForm.getType()) && BehaviorCategoryNodeTypeEnum.DATA.name().equals(addForm.getNodeType())) {
-            MAtomicActionVo mAtomicActionVo = BeanUtil.copyProperties(addForm, MAtomicActionVo.class);
-            mAtomicActionVo.setId(behaviorCategory.getId());
-            mAtomicActionService.addOrUpdate(mAtomicActionVo);
-        }
         return behaviorCategory;
     }
 
@@ -268,16 +272,12 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
         update.setIsDeleted(CommonConstants.TRUE);
         remove(queryWrapper);
 
-        if (BehaviorCategoryDataTypeEnum.ATOMIC_BEHAVIOR_NODE.name().equals(behaviorCategory.getType())) {
+        if (BehaviorCategoryDataTypeEnum.ATOMIC_BEHAVIOR_NODE.name().equals(behaviorCategory.getType()) || BehaviorCategoryDataTypeEnum.ATOMIC_CONDITION.name().equals(behaviorCategory.getType())) {
             if (CollectionUtil.isNotEmpty(includeIds)) {
                 mAtomicActionService.removeByIds(includeIds);
             }
         }
-        if (BehaviorCategoryDataTypeEnum.ATOMIC_CONDITION.name().equals(behaviorCategory.getType())) {
-            if (CollectionUtil.isNotEmpty(includeIds)) {
-                mAtomicActionService.removeByIds(includeIds);
-            }
-        }
+
         if (BehaviorCategoryDataTypeEnum.BEHAVIOR.name().equals(behaviorCategory.getType())) {
             if (CollectionUtil.isNotEmpty(includeIds)) {
                 mAtomicActionSchemeService.removeByIds(includeIds);
