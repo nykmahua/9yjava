@@ -34,6 +34,8 @@ public interface IPlatformService {
     void deleteByPlatformName(PlatformDeletePara para);
 
 
+    void deletePlatformBatch(PlatformDeleteBatchPara para);
+
     List<PlatformVo> purePlatformList(String scenarioEditId);
 
     /**

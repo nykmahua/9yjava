@@ -128,6 +128,7 @@ public interface IScenarioNative extends RemoteLibrary {
      * 删除平台
      */
     String DeletePlatform(int scenarioId, String platformName);
+    String DeleteMultiPlatform(int scenarioId, String data);
 
     /**
      * 修改平台参数

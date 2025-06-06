@@ -42,8 +42,16 @@ public class ForceScenarioListController {
         return Result.success(id);
     }
 
+    /**
+     * @param file
+     * @param scenarioId
+     * @param scenarioEditId
+     * @return
+     * @deprecated 暂时不使用导入功能
+     */
     @ApiOperation(value = "想定编辑中导入Excel兵力编成")
     @PostMapping(value = "/importExcelScenario")
+    @Deprecated
     private Result<Boolean> importExcelScenario(@RequestPart("file") MultipartFile file,
                                                 @RequestParam("scenarioId") String scenarioId,
                                                 @RequestPart("scenarioEditId") String scenarioEditId) {

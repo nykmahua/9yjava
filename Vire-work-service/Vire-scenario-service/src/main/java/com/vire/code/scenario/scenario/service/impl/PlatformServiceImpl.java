@@ -111,6 +111,12 @@ public class PlatformServiceImpl implements IPlatformService {
     }
 
     @Override
+    public void deletePlatformBatch(PlatformDeleteBatchPara para) {
+        String res = ScenarioNativeUtil.getInstance().DeleteMultiPlatform(ScenarioCacheUtil.getNativeId(para.getScenarioEditId()), JSON.toJSONString(para.getPlatformNames()));
+        LibResultUtil.validate(res);
+    }
+
+    @Override
     public List<PlatformVo> purePlatformList(String scenarioEditId) {
         String platformsJson = ScenarioNativeUtil.getInstance().GetPlatforms(ScenarioCacheUtil.getNativeId(scenarioEditId));
         return LibResultUtil.handleList(platformsJson, PlatformVo.class);
