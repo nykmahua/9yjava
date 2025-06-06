@@ -22,7 +22,6 @@ public class BehaviorCategoryAddForm {
      * 名称
      */
     @ApiModelProperty(value = "节点名称", required = true)
-    @NotBlank(message = "节点名称不能为空")
     @Length(max = 100, message = "长度限制为100个字符")
     private String name;
 

@@ -49,6 +49,10 @@ public class BehaviorCategoryController {
     @PostMapping("/add")
     public Result<?> addCategory(@Validated @RequestBody BehaviorCategoryAddForm addForm) {
         addForm.setType(BehaviorCategoryDataTypeEnum.BEHAVIOR.name());
+        if (StringUtils.isBlank(addForm.getName())) {
+            throw new ServiceException("名称不能为空");
+        }
+
         behaviorCategoryService.addCategory(addForm);
         return Result.success();
     }
@@ -80,7 +84,7 @@ public class BehaviorCategoryController {
         if (!originalFilename.endsWith(".zip")) {
             throw new ServiceException("不支持的文件类型, 请选择zip文件上传");
         }
-        behaviorCategoryService.uploadBehaviorTree(parentId,label, file);
+        behaviorCategoryService.uploadBehaviorTree(parentId, label, file);
         return Result.success();
     }
 }
