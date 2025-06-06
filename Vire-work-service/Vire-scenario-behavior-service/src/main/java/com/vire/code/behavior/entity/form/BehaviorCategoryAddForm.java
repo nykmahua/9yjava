@@ -5,6 +5,7 @@ import com.vire.code.behavior.enums.BehaviorCategoryNodeTypeEnum;
 import com.vire.code.behavior.enums.BehaviorCategoryDataTypeEnum;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
+import org.hibernate.validator.constraints.Length;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.validation.constraints.NotBlank;
@@ -21,6 +22,8 @@ public class BehaviorCategoryAddForm {
      * 名称
      */
     @ApiModelProperty(value = "节点名称", required = true)
+    @NotBlank(message = "节点名称不能为空")
+    @Length(max = 100, message = "长度限制为100个字符")
     private String name;
 
     @ApiModelProperty(value = "父节点ID", notes = "当无父级节点时, 传值0", required = true)
