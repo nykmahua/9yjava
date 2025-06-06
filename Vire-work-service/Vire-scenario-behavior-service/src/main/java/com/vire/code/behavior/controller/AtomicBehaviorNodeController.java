@@ -2,33 +2,26 @@ package com.vire.code.behavior.controller;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
-import cn.hutool.core.io.FileUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.vire.code.behavior.entity.form.BehaviorCategoryAddForm;
 import com.vire.code.behavior.entity.form.BehaviorCategoryEditForm;
 import com.vire.code.behavior.entity.form.BehaviorCategoryQueryForm;
 import com.vire.code.behavior.entity.vo.BehaviorCategoryVo;
-import com.vire.code.behavior.entity.vo.model.MAtomicActionVo;
 import com.vire.code.behavior.enums.BehaviorCategoryDataTypeEnum;
 import com.vire.code.behavior.enums.BehaviorCategoryNodeTypeEnum;
 import com.vire.code.behavior.service.BehaviorCategoryService;
 import com.vire.code.behavior.service.master.MAtomicActionService;
-import com.vire.code.behavior.utils.LocalCacheUtil;
-import com.vire.code.behavior.utils.NativeDllLoadUtil;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
-import org.checkerframework.checker.units.qual.A;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.File;
-import java.io.IOException;
 import java.util.List;
 
 /**
@@ -71,29 +64,37 @@ public class AtomicBehaviorNodeController {
         List<MultipartFile> files = addForm.getFiles();
         if (CollectionUtil.isNotEmpty(files)) {
             for (MultipartFile file : files) {
+                BehaviorCategoryAddForm behaviorCategoryAddForm = BeanUtil.copyProperties(addForm, BehaviorCategoryAddForm.class);
+
                 JSONObject dataObject = mAtomicActionService.parseFile(file);
 
+                String minioPath = dataObject.getString("minioPath");
                 String parserBehavior = dataObject.getString("parserBehavior");
                 JSONObject jsonObject = JSON.parseObject(parserBehavior);
-                BehaviorCategoryAddForm behaviorCategoryAddForm = BeanUtil.copyProperties(addForm, BehaviorCategoryAddForm.class);
-                behaviorCategoryAddForm.setName(jsonObject.getString("nodeChineseName"));
-                behaviorCategoryAddForm.setDesc(jsonObject.getString("nodeDesc"));
-                behaviorCategoryAddForm.setActionName(jsonObject.getString("nodeChineseName"));
-                behaviorCategoryAddForm.setActionDesc(jsonObject.getString("nodeDesc"));
-                behaviorCategoryAddForm.setFileName(jsonObject.getString("fileName"));
+                String nodeChineseName = jsonObject.getString("nodeChineseName");
+                String nodeDesc = jsonObject.getString("nodeDesc");
+                String fileName = jsonObject.getString("fileName");
+
+                behaviorCategoryAddForm.setName(nodeChineseName);
+                behaviorCategoryAddForm.setActionName(nodeChineseName);
+
+                behaviorCategoryAddForm.setDesc(nodeDesc);
+                behaviorCategoryAddForm.setActionDesc(nodeDesc);
+
+                behaviorCategoryAddForm.setFileName(fileName);
                 behaviorCategoryAddForm.setJson(parserBehavior);
-                behaviorCategoryAddForm.setMinioPath(dataObject.getString("minioPath"));
+                behaviorCategoryAddForm.setMinioPath(minioPath);
 
                 Integer nodeType = jsonObject.getInteger("nodeType");
                 if (BehaviorCategoryDataTypeEnum.ATOMIC_BEHAVIOR_NODE.name().equals(addForm.getType()) && BehaviorCategoryNodeTypeEnum.DATA.name().equals(addForm.getNodeType())) {
                     if (nodeType == 8) {
-                        throw new ServiceException(String.format("%s文件为条件节点文件", jsonObject.getString("fileName")));
+                        throw new ServiceException(String.format("%s文件为条件节点文件", fileName));
                     }
                 }
 
                 if (BehaviorCategoryDataTypeEnum.ATOMIC_CONDITION.name().equals(addForm.getType()) && BehaviorCategoryNodeTypeEnum.DATA.name().equals(addForm.getNodeType())) {
                     if (nodeType != 8) {
-                        throw new ServiceException(String.format("%s文件为条件原子节点文件", jsonObject.getString("fileName")));
+                        throw new ServiceException(String.format("%s文件为条件原子节点文件", fileName));
                     }
                 }
 
