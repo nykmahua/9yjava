@@ -246,7 +246,10 @@ public class ExperimentFactorServiceImpl implements IExperimentFactorService {
     }
 
     private void filterParams(String method, Map<String, Object> methodPara) {
-        if (StringUtils.isEmpty(method) || Objects.equals(ExperimentFactorMethod.NONE.name(), method)) {
+        if (StringUtils.isEmpty(method)
+                || Objects.equals(ExperimentFactorMethod.NONE.name(), method)
+                || Objects.equals(ExperimentFactorRandomMethod.NORMAL_DIST.name(), method)
+                || Objects.equals(ExperimentFactorRandomMethod.UNIFORM_DIST.name(), method)) {
             return;
         }
         List<String> allowKeys = Collections.emptyList();
