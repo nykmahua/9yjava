@@ -331,16 +331,6 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
         }
     }
 
-    private void getAllChildren(List<ForceScenarioList> allData, ForceScenarioList forceScenarioList, List<ForceScenarioList> resultList) {
-        if (Objects.isNull(forceScenarioList)) {
-            return;
-        }
-        resultList.add(forceScenarioList);
-        allData.stream().filter(a -> a.getParentId().equals(forceScenarioList.getForceId())).forEach(a -> {
-            getAllChildren(allData, a, resultList);
-        });
-    }
-
     @Override
     public void copyScenario(ForceScenarioListCopyDTO copyDTO) {
         List<ForceScenarioList> list = new ArrayList<>();
