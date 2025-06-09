@@ -6,6 +6,10 @@ import lombok.Data;
 @Data
 public class ForceScenarioImportDTO {
 
+    private Long forceId;
+
+    private Long parentId;
+
     @ExcelTitle(column = 0, name = "节点名称")
     private String forceName;
 

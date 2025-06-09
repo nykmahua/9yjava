@@ -18,7 +18,7 @@ public interface IForceScenarioListService {
 
     void importExcelScenario(MultipartFile file, String scenarioId, String scenarioEditId);
 
-    void exportExcelScenario(HttpServletResponse response, ForceScenarioListReqDTO reqDTO);
+    void exportExcelScenario(HttpServletResponse response, String scenarioEditId, ForceScenarioListReqDTO reqDTO);
 
     void copyScenario(ForceScenarioListCopyDTO copyDTO);
 

@@ -170,23 +170,26 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
         String parentName = dto.getParentName();
         List<ForceScenarioImportDTO> forceScenarioImportDTOS = dtos.subList(0, i);
         StringBuilder parentBuilder = new StringBuilder();
+        int prefixIndex = forceScenarioImportDTOS.size() - 1;
         while (StringUtils.isNotBlank(parentName)) {
             ForceScenarioImportDTO forceScenarioImportDTO = null;
-            for (int k = forceScenarioImportDTOS.size() - 1; k >= 0; k--) {
+            for (int k = prefixIndex; k >= 0; k--) {
                 ForceScenarioImportDTO dto1 = forceScenarioImportDTOS.get(k);
                 if (dto1.getForceName().equals(parentName)) {
                     forceScenarioImportDTO = dto1;
+                    prefixIndex = k - 1;
                     break;
                 }
             }
             if (Objects.isNull(forceScenarioImportDTO)) {
-                throw new ServiceException(String.format("未找到数据%s的父类数据%s", dto.getForceName(), dto.getParentName()));
+                break;
+//                throw new ServiceException(String.format("未找到数据%s的父类数据%s", dto.getForceName(), dto.getParentName()));
             }
-            parentBuilder.append(forceScenarioImportDTO.getForceName()).append("_");
+            parentBuilder.append(forceScenarioImportDTO.getForceName()).append(",");
             parentName = forceScenarioImportDTO.getParentName();
         }
         dto.setTmpPath(parentBuilder.toString());
-        return dto.getForceName() + "_" + dto.getTmpPath();
+        return dto.getForceName() + "," + dto.getTmpPath();
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -200,11 +203,32 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
                 idMap.put(genPath(importForceList, i), UuidUtil.uuid());
             }
             for (ForceScenarioImportDTO lcForceProgrammingImportDTO : importForceList) {
+                String parentPath = lcForceProgrammingImportDTO.getTmpPath();
+                String newForceName = lcForceProgrammingImportDTO.getForceName() + "," + parentPath;
+                lcForceProgrammingImportDTO.setForceId(idMap.get(newForceName));
+                if (StringUtils.isNotBlank(parentPath)) {
+                    Long parentId = idMap.get(parentPath);
+                    if (Objects.isNull(parentId)) {
+                        // 检查数据库中是否存在，不存在则报错
+                        Long parentId1 = findParentId(parentPath, lcForceProgrammingImportDTO.getForceName(), scenarioId);
+                        lcForceProgrammingImportDTO.setForceName(genName(parentId1, lcForceProgrammingImportDTO.getForceName(), "copy", scenarioId));
+                        lcForceProgrammingImportDTO.setParentId(parentId1);
+                    } else {
+                        lcForceProgrammingImportDTO.setParentId(parentId);
+                    }
+                } else {
+                    // 检查数据库中是否存在同名根目录，否则改名
+                    lcForceProgrammingImportDTO.setForceName(genName(0L, lcForceProgrammingImportDTO.getForceName(), "copy", scenarioId));
+                    lcForceProgrammingImportDTO.setParentId(0L);
+                }
+            }
+
+            for (ForceScenarioImportDTO lcForceProgrammingImportDTO : importForceList) {
                 ForceScenarioList forceScenarioList = new ForceScenarioList();
                 BeanUtils.copyProperties(lcForceProgrammingImportDTO, forceScenarioList);
 
                 String parentPath = lcForceProgrammingImportDTO.getTmpPath();
-                String newForceName = lcForceProgrammingImportDTO.getForceName() + "_" + parentPath;
+                String newForceName = lcForceProgrammingImportDTO.getForceName() + "," + parentPath;
 
                 forceScenarioList.setForceId(idMap.get(newForceName));
                 forceScenarioList.setParentId(idMap.get(parentPath) == null ? 0L : idMap.get(parentPath));
@@ -250,12 +274,46 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
         }
     }
 
+    private Long findParentId(String parentPath, String name, String scenarioId) {
+        String[] split = parentPath.split(",");
+        List<String> strings = Arrays.asList(split);
+        Long parentId = 0L;
+        for (int i = strings.size() - 1; i >= 0; i--) {
+            ForceScenarioList lcForceProgramming = forceScenarioListMapper.selectOne(new LambdaQueryWrapper<ForceScenarioList>()
+                    .eq(ForceScenarioList::getForceName, strings.get(i))
+                    .eq(ForceScenarioList::getParentId, parentId)
+                    .eq(ForceScenarioList::getScenarioId, scenarioId));
+            if (Objects.isNull(lcForceProgramming)) {
+                throw new ServiceException(String.format("未在数据库中找到数据[%s]的父类", name));
+            }
+            parentId = lcForceProgramming.getForceId();
+        }
+        return parentId;
+    }
+
+    private String genName(Long parentId, String name, String attach, String scenarioId) {
+        String tmpName = null;
+        Integer count;
+        do {
+            tmpName = StringUtils.isBlank(tmpName) ? name : tmpName + "_" + attach;
+            count = forceScenarioListMapper.selectCount(new LambdaQueryWrapper<ForceScenarioList>()
+                    .eq(ForceScenarioList::getForceName, tmpName)
+                    .eq(ForceScenarioList::getParentId, parentId)
+                    .eq(ForceScenarioList::getScenarioId, scenarioId));
+        } while (count > 0);
+        return tmpName;
+    }
+
     @Override
-    public void exportExcelScenario(HttpServletResponse response, ForceScenarioListReqDTO reqDTO) {
+    public void exportExcelScenario(HttpServletResponse response, String scenarioEditId, ForceScenarioListReqDTO reqDTO) {
         try {
             String scenarioId = reqDTO.getScenarioId();
             Long forceId = reqDTO.getForceId();
             String forceName = reqDTO.getForceName();
+
+            List<PlatformVo> platformVos = iPlatformService.purePlatformList(scenarioEditId);
+            platformVos = CollectionUtil.isNotEmpty(platformVos) ? platformVos : Collections.emptyList();
+            Map<String, PlatformVo> platformMap = platformVos.stream().collect(Collectors.toMap(PlatformVo::getName, a -> a));
 
             List<ForceScenarioList> forceScenarioLists = forceScenarioListMapper.selectList(new LambdaQueryWrapper<ForceScenarioList>()
                     .eq(ForceScenarioList::getScenarioId, scenarioId));
@@ -281,7 +339,7 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
             }
 
             List<ForceScenarioReportDTO> reportDTOList = new ArrayList<>();
-            traverse(parentIdMap, idMap, rootList, reportDTOList);
+            traverse(parentIdMap, idMap, rootList, reportDTOList, platformMap);
 
             String fileName = "force_scenario_template";
             response.setCharacterEncoding(StandardCharsets.UTF_8.name());
@@ -299,7 +357,8 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
         }
     }
 
-    private void traverse(Map<Long, List<ForceScenarioList>> childrenMap, Map<Long, ForceScenarioList> idMap, List<ForceScenarioList> tmpList, List<ForceScenarioReportDTO> reportDTOList) {
+    private void traverse(Map<Long, List<ForceScenarioList>> childrenMap, Map<Long, ForceScenarioList> idMap, List<ForceScenarioList> tmpList,
+                          List<ForceScenarioReportDTO> reportDTOList, Map<String, PlatformVo> platformMap) {
         if (CollectionUtil.isEmpty(tmpList)) {
             return;
         }
@@ -321,13 +380,20 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
                     ForceScenarioReportDTO lcForceProgrammingReportTroop = BeanUtil.copyProperties(lcForceProgrammingReportDTO, ForceScenarioReportDTO.class);
                     lcForceProgrammingReportTroop.setForceGenId(s);
                     lcForceProgrammingReportTroop.setPlatformNum(1);
+
+                    PlatformVo platformVo = platformMap.get(s);
+                    if (Objects.nonNull(platformVo)) {
+                        lcForceProgrammingReportTroop.setLat(platformVo.getLatitude().toPlainString());
+                        lcForceProgrammingReportTroop.setLon(platformVo.getLongitude().toPlainString());
+                        lcForceProgrammingReportTroop.setAlt(platformVo.getAltitude());
+                    }
                     reportDTOList.add(lcForceProgrammingReportTroop);
                 }
             } else {
                 reportDTOList.add(lcForceProgrammingReportDTO);
             }
 
-            traverse(childrenMap, idMap, childrenMap.get(forceScenarioList.getForceId()), reportDTOList);
+            traverse(childrenMap, idMap, childrenMap.get(forceScenarioList.getForceId()), reportDTOList, platformMap);
         }
     }
 
