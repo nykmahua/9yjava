@@ -17,7 +17,6 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.annotation.Order;
 import org.springframework.core.io.ClassPathResource;
-import org.springframework.stereotype.Component;
 
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -51,7 +50,7 @@ public class ModelLibraryAdditionInit implements ApplicationRunner {
             }
 
             ModelLibraryCommit modelLibraryCommit = modelLibraryService.addCommit(library.getUniqueId(), "增加演示模型");
-            Consumer<ComponentInfo> componentInfoConsumer = moduleService.consumerComponentInfoWhenUpload(null, library.getId(), library.getUniqueId(), modelLibraryCommit.getId(), Collections.emptyMap());
+            Consumer<ComponentInfo> componentInfoConsumer = moduleService.consumerComponentInfoWhenUpload(null, library.getId(), library.getUniqueId(), modelLibraryCommit.getId(), Collections.emptyMap(), "admin");
             ClassPathResource classPathResource = new ClassPathResource("module/additional/module/VIRE_NAVIGATION_MODEL.json");
             try (InputStream inputStream = classPathResource.getInputStream()) {
                 String paraModuleJson = IoUtil.read(inputStream, false).toString(StandardCharsets.UTF_8);

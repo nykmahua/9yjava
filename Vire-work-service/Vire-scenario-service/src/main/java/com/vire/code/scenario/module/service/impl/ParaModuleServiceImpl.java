@@ -571,6 +571,9 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
     @Transactional(rollbackFor = Exception.class)
     public synchronized void addPara(ParaModuleAddForm addForm, Long userId) {
         Long libraryId = addForm.getLibraryId();
+        List<Long> userIds = Arrays.asList(userId);
+        Map<Long, String> userInfoMap = ResultHandleUtil.handle(() -> userFeign.userNameMap(userIds), "获取用户信息失败");
+        String userName = userInfoMap.get(userId);
 
         // 必要时进行模型库插件的加载
         ModelJniInvokeManager.setCurrentUsedModelLibraryId(libraryId);
@@ -681,6 +684,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
 
             paraModule.setLibraryUniqueId(libraryUniqueId);
             paraModule.setStartCommitId(commitId);
+            paraModule.setAuthor(userName);
             save(paraModule);
 
             String relativePath = "";
@@ -1201,18 +1205,18 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
         Map<Long, ModelMetaInfoVo> metaInfoMap = convertToVo(list);
 
         // 获取用户信息
-        Set<Long> userIds = new HashSet<>();
-        for (ParaModuleVo vo : paraModuleVos) {
-            // 不再兼容以前的数据 createdBy存ID
-            try {
-                userIds.add(Long.parseLong(vo.getCreatedBy()));
-            } catch (Exception e) {
-                // 用户转换异常
-                log.warn(String.format("转换createdBy至Long异常, createdBy:%s", vo.getCreatedBy()));
-            }
-        }
+//        Set<Long> userIds = new HashSet<>();
+//        for (ParaModuleVo vo : paraModuleVos) {
+//            // 不再兼容以前的数据 createdBy存ID
+//            try {
+//                userIds.add(Long.parseLong(vo.getAuthorId()));
+//            } catch (Exception e) {
+//                // 用户转换异常
+//                log.warn(String.format("转换createdBy至Long异常, createdBy:%s", vo.getCreatedBy()));
+//            }
+//        }
 
-        Map<Long, String> userInfoMap = ResultHandleUtil.handle(() -> userFeign.userNameMap(new ArrayList<>(userIds)), "获取用户信息失败");
+//        Map<Long, String> userInfoMap = ResultHandleUtil.handle(() -> userFeign.userNameMap(new ArrayList<>(userIds)), "获取用户信息失败");
 
         Long libraryId = list.get(0).getLibraryId();
         Set<String> showClassificationSet = new HashSet<>();
@@ -1223,12 +1227,12 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
 
         for (ParaModuleVo vo : paraModuleVos) {
             // 用户信息
-            try {
-                String userTmp = userInfoMap.get(Long.parseLong(vo.getCreatedBy()));
-                vo.setAuthor(userTmp);
-            } catch (Exception ignore) {
-
-            }
+//            try {
+//                String userTmp = userInfoMap.get(Long.parseLong(vo.getAuthorId()));
+//                vo.setAuthor(userTmp);
+//            } catch (Exception ignore) {
+//
+//            }
             String classification = vo.getClassification();
             // 显示用的分类处理
             ModelLibraryUtil.dealClassification(vo, classification);
@@ -1597,6 +1601,9 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
 
         ModelLibrary library = modelLibraryService.getById(libraryId);
 
+        Map<Long, String> userInfoMap = ResultHandleUtil.handle(() -> userFeign.userNameMap(Collections.singletonList(LoginUtil.currentUserId())), "获取用户信息失败");
+        String userName = userInfoMap.get(LoginUtil.currentUserId());
+
         String modelCommonCacheRandomPath = LocalCacheUtil.genModelCommonCacheRandomPath(MODEL_PARSE_PREFIX, randomId);
         if (!FileUtil.exist(modelCommonCacheRandomPath)) {
             throw new ServiceException("当前模型导入缓存已失效, 请重新选择模型库并导入");
@@ -1652,7 +1659,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
 
                     // 调用模型导入EXE进行解析
                     jsonFilePath = ModelLibraryImportUtil.getModelLibraryJsonFile(modelCommonCacheRandomPath);
-                    ModelLibraryAnalyseUtil.getModels(jsonFilePath, consumerComponentInfoWhenImport(writeFileSet, libraryId, libraryUniqueId, lastCommitId, startCommitId, descriptionMap),
+                    ModelLibraryAnalyseUtil.getModels(jsonFilePath, consumerComponentInfoWhenImport(writeFileSet, libraryId, libraryUniqueId, lastCommitId, startCommitId, descriptionMap, userName),
                             behaviorNode -> {
                             });
                 } catch (Exception e) {
@@ -1792,7 +1799,8 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
     }
 
     @Override
-    public Consumer<ComponentInfo> consumerComponentInfoWhenUpload(Set<String> keys, Long libraryId, String libraryUniqueId, Long startCommitId, Map<String, LibraryModelInfoImport> descriptionMap) {
+    public Consumer<ComponentInfo> consumerComponentInfoWhenUpload(Set<String> keys, Long libraryId, String libraryUniqueId, Long startCommitId,
+                                                                   Map<String, LibraryModelInfoImport> descriptionMap, String authorName) {
         return model -> {
             ParaModuleInfo modelParaModuleInfo = model.getParaModule();
             String module = modelParaModuleInfo.getModule();
@@ -1854,6 +1862,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                 }
             }
             paraModule.setStartCommitId(startCommitId);
+            paraModule.setAuthor(authorName);
             // 保存ParaModule
             save(paraModule);
             // 模型ID
@@ -1959,7 +1968,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
      * @return
      */
     private Consumer<ComponentInfo> consumerComponentInfoWhenImport(Set<String> keys, Long libraryId, String libraryUniqueId, Long lastCommitId, Long startCommitId,
-                                                                    Map<String, LibraryModelInfoImport> descriptionMap) {
+                                                                    Map<String, LibraryModelInfoImport> descriptionMap, String authorName) {
         return model -> {
             ParaModuleInfo modelParaModuleInfo = model.getParaModule();
             String module = modelParaModuleInfo.getModule();
@@ -2024,6 +2033,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                 }
             }
             paraModule.setStartCommitId(startCommitId);
+            paraModule.setAuthor(authorName);
             if (Objects.nonNull(oldModule)) {
                 paraModule.setId(oldModule.getId());
                 paraModule.setStartCommitId(startCommitId);
@@ -2117,8 +2127,12 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
     @Override
     public void dealModelFromModelLibrary(String jsonFilePath, Long libraryId, String libraryUniqueId, Long startCommitId, List<LibraryModelInfoImport> descriptionList) {
         try {
+
+            Map<Long, String> userInfoMap = ResultHandleUtil.handle(() -> userFeign.userNameMap(Collections.singletonList(LoginUtil.currentUserId())), "获取用户信息失败");
+            String userName = userInfoMap.get(LoginUtil.currentUserId());
+
             Map<String, LibraryModelInfoImport> descriptionMap = descriptionList.stream().collect(Collectors.toMap(LibraryModelInfoImport::getModule, a -> a, (a1, a2) -> a2));
-            Consumer<ComponentInfo> componentInfoConsumer = consumerComponentInfoWhenUpload(null, libraryId, libraryUniqueId, startCommitId, descriptionMap);
+            Consumer<ComponentInfo> componentInfoConsumer = consumerComponentInfoWhenUpload(null, libraryId, libraryUniqueId, startCommitId, descriptionMap, userName);
             ModelLibraryAnalyseUtil.getModels(jsonFilePath, componentInfoConsumer, behaviorNode -> {
                 String name = behaviorNode.get("name").asText();
                 BehaviorNode node = new BehaviorNode();

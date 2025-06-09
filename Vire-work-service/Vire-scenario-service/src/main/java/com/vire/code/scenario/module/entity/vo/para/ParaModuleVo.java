@@ -90,6 +90,7 @@ public class ParaModuleVo {
 
     private String moduleType;
 
+    @ApiModelProperty(value = "作者")
     private String author;
 
     @ApiModelProperty("版本")
