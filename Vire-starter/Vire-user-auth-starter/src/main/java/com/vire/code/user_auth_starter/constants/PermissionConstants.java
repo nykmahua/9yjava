@@ -22,6 +22,7 @@ public interface PermissionConstants {
     String MODEL_EDIT_COMPONENT = "MODEL_EDIT_COMPONENT";
     String MODEL_VIEW = "MODEL_VIEW";
     String MODEL_EDIT = "MODEL_EDIT";
+    String MODEL_LIBRARY_RELEASE = "MODEL_LIBRARY_RELEASE"; // 模型库发布
 
     // 模型元数据
     String MODEL_META_DATA_UPLOAD = "MODEL_META_DATA_UPLOAD";
