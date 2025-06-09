@@ -1,6 +1,4 @@
 spring:
-  profiles:
-    active: test
   application:
     name: Vire-analyze-service
 

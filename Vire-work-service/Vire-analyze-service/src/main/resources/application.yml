@@ -1,6 +1,15 @@
 server:
-  port: 18010
+  port: 30012
 
-spring:
-  profiles:
-    active: test
+sidecar:
+  port: 9099
+  health-uri: http://localhost:${sidecar.port}/v1/Keep_Alive
+
+logging:
+  level:
+    org.springframework.web: DEBUG
+    org.springframework.security: DEBUG
+    com.alibaba.nacos.client.naming: WARN
+  file:
+    max-size: 1GB
+    name: logs/analyse.log
