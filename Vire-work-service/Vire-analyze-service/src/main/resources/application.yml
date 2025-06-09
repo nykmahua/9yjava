@@ -1,0 +1,6 @@
+server:
+  port: 18010
+
+spring:
+  profiles:
+    active: test

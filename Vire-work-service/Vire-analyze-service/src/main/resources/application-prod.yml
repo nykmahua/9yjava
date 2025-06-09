@@ -1,0 +1,80 @@
+# Eureka 注册中心,多个用逗号分开
+eureka:
+  client:
+    service-url:
+      defaultZone: http://127.0.0.1:18809/eureka
+    fetch-registry: true
+    register-with-eureka: true
+
+sidecar:
+  port: 9099
+  health-uri: http://localhost:${sidecar.port}/v1/Keep_Alive
+
+spring:
+  application:
+    name: Vire-analyze-service
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:${DATASOURCE_DBTYPE:mysql}://${DATASOURCE_HOST:192.168.0.10}:${DATASOURCE_PORT:3306}/c220830?characterEncoding=UTF-8&useUnicode=true&useSSL=false&serverTimezone=GMT
+    username: ${DATASOURCE_USERNAME:root}
+    password: ${DATASOURCE_PASSWORD:123456}
+    hikari:
+      driver-class-name: ${spring.datasource.driver-class-name}
+      jdbc-url: ${spring.datasource.url}
+      username: ${spring.datasource.username}
+      password: ${spring.datasource.password}
+
+logging:
+  level:
+    org.springframework.web: DEBUG
+    org.springframework.security: DEBUG
+    org.apache.ibatis: DEBUG
+    java.sql.PreparedStatement: DEBUG
+    com.alibaba.nacos.client.naming: WARN
+  file:
+    max-size: 1GB
+    path: logs/
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: '*'
+
+mybatis-plus:
+  mapper-locations: classpath:/mappers/**/*Mapper.xml
+  type-aliases-package: com.vire.code.mapper
+  configuration:
+    # 开启控制台sql日志打印
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+# 配置jetcache 缓存
+jetcache:
+  statIntervalMinutes: 15
+  areaInCacheName: false
+  local:
+    default:
+      type: linkedhashmap
+      keyConvertor: fastjson
+  remote:
+    default:
+      type: redis
+      keyConvertor: fastjson
+      valueEncoder: java
+      valueDecoder: java
+      poolConfig:
+        minIdle: 5
+        maxIdle: 20
+        maxTotal: 50
+      host: 127.0.0.1
+      port: 6379
+
+#grpc配置
+grpc:
+  client:
+    #   host: 192.168.0.10
+    #   port: 7000
+    host: 192.168.30.47
+    port: 7000
+  server:
+    port: 8020

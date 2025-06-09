@@ -1,0 +1,25 @@
+server:
+  port: 40012
+
+sidecar:
+  port: 9099
+  health-uri: http://localhost:${sidecar.port}/v1/Keep_Alive
+
+spring:
+  application:
+    name: Vire-analyze-service
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:38848
+        group: local_lhr
+        namespace: ${NACOS_NAMESPACE:ewx}
+
+logging:
+  level:
+    org.springframework.web: DEBUG
+    org.springframework.security: DEBUG
+    com.alibaba.nacos.client.naming: WARN
+  file:
+    max-size: 1GB
+    name: logs/analyse.log

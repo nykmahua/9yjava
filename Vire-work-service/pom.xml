@@ -34,6 +34,7 @@
         <module>Vire-user-service</module>
         <module>Vire-task-service</module>
         <module>Vire-scenario-behavior-service</module>
+        <module>Vire-analyze-service</module>
     </modules>
 
     <dependencies>
