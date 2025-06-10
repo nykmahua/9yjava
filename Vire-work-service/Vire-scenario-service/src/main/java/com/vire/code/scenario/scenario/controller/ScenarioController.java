@@ -186,13 +186,10 @@ public class ScenarioController {
      */
     @ApiOperation(value = "关闭想定")
     @GetMapping("/close")
-    @NoLogin
+//    @NoLogin
     // TODO 如何和打开想定那里进行加锁，避免不一致的问题
     public Result<String> close(@RequestParam String scenarioEditId) {
-        if (!ScenarioEditWs.hasActiveClient(scenarioEditId)) {
-            //没有客户端使用Websocket连接时，关闭
-            scenarioService.close(scenarioEditId);
-        }
+        scenarioService.close(scenarioEditId, LoginUtil.currentUserId());
         return Result.success("关闭完成");
     }
 

@@ -23,6 +23,7 @@ import com.vire.code.scenario.scenario.entity.model.ScenarioLibraryLink;
 import com.vire.code.scenario.scenario.mapper.ScenarioEditCacheMapper;
 import com.vire.code.scenario.scenario.mapper.ScenarioLibraryLinkMapper;
 import com.vire.code.scenario.scenario.service.IScenarioService;
+import com.vire.code.scenario.scenario.service.ScenarioEditCacheDbManager;
 import lombok.Data;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
@@ -115,12 +116,12 @@ public class ScenarioCacheUtil {
         return openScenarioInfo.getScenarioId();
     }
 
-    public static Long getUserId(String scenarioEditId) {
+    public static List<Long> getUserId(String scenarioEditId) {
         OpenScenarioInfo openScenarioInfo = scenarioInfoCache.get(scenarioEditId);
         if (Objects.isNull(openScenarioInfo)) {
             throw new ServiceException("缓存不存在，请刷新页面");
         }
-        return openScenarioInfo.getUserId();
+        return openScenarioInfo.getUserIds();
     }
 
     public static int getNativeId(String scenarioEditId) {
@@ -177,34 +178,29 @@ public class ScenarioCacheUtil {
         openScenarioInfo.setScenarioId(scenarioId);
         openScenarioInfo.setLocalPath(localPath);
         openScenarioInfo.setStartUpFile(startUpFile);
-        openScenarioInfo.setUserId(userId);
+        openScenarioInfo.addUser(userId);
         openScenarioInfo.setScenarioName(scenarioName);
         openScenarioInfo.setNativeId(counter.getAndAdd(1));
         openScenarioInfo.setLibraryPaths(libraryPaths);
         openScenarioInfo.setSavedFileMd5(genFilesMds(localPath));
-
         scenarioInfoCache.put(scenarioEditId, openScenarioInfo);
 
-//        // 将缓存记录至数据库, 存在即更新
-//        ScenarioEditCacheMapper bean = SpringUtil.getBean(ScenarioEditCacheMapper.class);
-//        ScenarioEditCache scenarioEditCache = new ScenarioEditCache();
-//        scenarioEditCache.setScenarioId(scenarioId);
-//        scenarioEditCache.setScenarioEditId(scenarioEditId);
-//        scenarioEditCache.setStartFileName(startUpFile);
-//        if (Objects.isNull(bean.selectById(scenarioId))) {
-//            bean.insert(scenarioEditCache);
-//        } else {
-//            bean.updateById(scenarioEditCache);
-//        }
+        // 将缓存记录至数据库, 存在即更新
+        ScenarioEditCacheDbManager bean = SpringUtil.getBean(ScenarioEditCacheDbManager.class);
+        ScenarioEditCache scenarioEditCache = new ScenarioEditCache();
+        scenarioEditCache.setScenarioId(scenarioId);
+        scenarioEditCache.setScenarioEditId(scenarioEditId);
+        scenarioEditCache.setStartFileName(startUpFile);
+        bean.save(scenarioEditCache);
     }
 
     @SneakyThrows
     private static String genFilesMds(String localPath) {
         try (Stream<Path> pathStream = Files.walk(Paths.get(localPath))) {
             String collect = pathStream.map(p -> {
-                        File file = p.toFile();
-                        return file.getAbsolutePath() + "$" + file.lastModified() + "$" + file.length();
-                    }).sorted()
+                File file = p.toFile();
+                return file.getAbsolutePath() + "$" + file.lastModified() + "$" + file.length();
+            }).sorted()
                     .collect(Collectors.joining());
             return SecureUtil.md5(collect);
         }
@@ -251,20 +247,20 @@ public class ScenarioCacheUtil {
 
 
     /**
-     * 清除想定缓存
+     * 清除打开的想定缓存
      */
     public static void clear(String scenarioEditId) {
         OpenScenarioInfo info = scenarioInfoCache.remove(scenarioEditId);
         if (info != null) {
             safeCleanCache(info.getLocalPath());
 
-//            try {
-//                // 清除数据库的记录
-//                ScenarioEditCacheMapper bean = SpringUtil.getBean(ScenarioEditCacheMapper.class);
-//                bean.deleteById(info.getScenarioId());
-//            } catch (Exception e) {
-//                log.error("删除数据库想定编辑缓存数据失败", e);
-//            }
+            try {
+                // 清除数据库的记录
+                ScenarioEditCacheDbManager bean = SpringUtil.getBean(ScenarioEditCacheDbManager.class);
+                bean.deleteById(info.getScenarioId());
+            } catch (Exception e) {
+                log.error("删除数据库想定编辑缓存数据失败", e);
+            }
         }
     }
 
@@ -349,7 +345,7 @@ public class ScenarioCacheUtil {
         return targetPath;
     }
 
-    public static String getScenarioLocalPath(Long scenarioId, List<String> libraryPaths,String targetPath) {
+    public static String getScenarioLocalPath(Long scenarioId, List<String> libraryPaths, String targetPath) {
         IScenarioService scenarioService = ApplicationContext.getBean(IScenarioService.class);
         ScenarioLibraryLinkMapper scenarioLibraryLinkMapper = ApplicationContext.getBean(ScenarioLibraryLinkMapper.class);
         Scenario scenario = scenarioService.getById(scenarioId);
@@ -426,8 +422,9 @@ public class ScenarioCacheUtil {
         }
         list.clear();
     }
-//    删除2
-    public static void delLibraryFromCache2(String scenarioEditId,String LocalPath) {
+
+    //    删除2
+    public static void delLibraryFromCache2(String scenarioEditId, String LocalPath) {
         OpenScenarioInfo info = scenarioInfoCache.get(scenarioEditId);
         String localPath = LocalPath;
         List<String> list = info.getLibraryPaths();
@@ -463,10 +460,11 @@ public class ScenarioCacheUtil {
                     link.getLibraryPath(), localCacheFile, info.getLibraryPaths());
         }
     }
-    public static void reLinkLibrary2(String scenarioEditId,String path) {
+
+    public static void reLinkLibrary2(String scenarioEditId, String path) {
         OpenScenarioInfo info = scenarioInfoCache.get(scenarioEditId);
         File localCacheFile = new File(path);
-        delLibraryFromCache2(scenarioEditId,path);
+        delLibraryFromCache2(scenarioEditId, path);
         ScenarioLibraryLinkMapper linkMapper = ApplicationContext.getBean(ScenarioLibraryLinkMapper.class);
         List<ScenarioLibraryLink> libraryLinkList = linkMapper.getByScenarioId(info.getScenarioId());
         for (ScenarioLibraryLink link : libraryLinkList) {
@@ -481,9 +479,21 @@ public class ScenarioCacheUtil {
         private String scenarioName;
         private String localPath;
         private String startUpFile;
-        private Long userId;
+        private List<Long> userIds = new ArrayList<>();
         private int nativeId;
         private String savedFileMd5;
         private List<String> libraryPaths;
+
+        public void addUser(Long userId) {
+            userIds.add(userId);
+        }
+
+        public void removeUser(Long userId) {
+            userIds.remove(userId);
+        }
+
+        public boolean isNothing() {
+            return userIds.isEmpty();
+        }
     }
 }

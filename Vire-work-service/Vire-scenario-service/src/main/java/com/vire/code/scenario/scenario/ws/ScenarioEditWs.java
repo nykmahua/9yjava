@@ -35,7 +35,6 @@ import java.util.concurrent.ConcurrentHashMap;
 @Component
 public class ScenarioEditWs {
 
-
     private static IScenarioService scenarioService;
 
     private static final Map<String, List<Session>> clients = new ConcurrentHashMap<>();
@@ -144,7 +143,7 @@ public class ScenarioEditWs {
         }
     }
 
-    public static void broadcastEvent(String scenarioEditId, Event event) {
+    public static void broadcastEvent(String scenarioEditId, Long exceptUserId, Event event) {
         String message = JsonObjectUtil.toJsonString(event);
         List<Session> sessions = clients.get(scenarioEditId);
         if (CollectionUtil.isEmpty(sessions)) {
@@ -152,7 +151,9 @@ public class ScenarioEditWs {
         }
         for (Session session : sessions) {
             try {
-                session.getAsyncRemote().sendText(message);
+                if (!session.getLongQueryParam("userId", true).equals(exceptUserId)) {
+                    session.getAsyncRemote().sendText(message);
+                }
             } catch (Exception e) {
                 log.error("向客户端发送消息时发生错误, {}", session.getId(), e);
             }

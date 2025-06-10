@@ -180,17 +180,22 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     @PostConstruct
     private void init() {
         int cacheTtl = scenarioConfig.getLocalCacheTtl();
-        scenarioTtlListener = new TtlListener<>(cacheTtl, LISTENER_PERIOD, this::removeScenarioFromCache);
+        scenarioTtlListener = new TtlListener<>(cacheTtl, LISTENER_PERIOD, this::removeScenarioFromCacheForTtl);
     }
 
-    private void removeScenarioFromCache(String scenarioEditId) {
+    /**
+     * 移除某个用户打开的想定记录
+     * @param scenarioEditId
+     * @param userId
+     */
+    private void removeScenarioFromCache(String scenarioEditId, Long userId) {
         // 任务结束
         try {
             TaskResultNotifyForm taskResultNotifyForm = new TaskResultNotifyForm();
             taskResultNotifyForm.setTaskId(scenarioEditId);
             taskResultNotifyForm.setType(TaskTypeEnum.SCENARIO_EDIT.getCode());
             taskResultNotifyForm.setStatus(TaskStatusEnum.SUCCESS.getCode());
-            taskResultNotifyForm.setUserId(ScenarioCacheUtil.getUserId(scenarioEditId));
+            taskResultNotifyForm.setUserId(userId);
             taskResultNotifyForm.setScenarioName(ScenarioCacheUtil.getScenarioName(scenarioEditId));
             taskResultNotifyForm.setStartupFileName(ScenarioCacheUtil.getStartUpCache(scenarioEditId));
             taskFeignClient.notify(taskResultNotifyForm);
@@ -198,23 +203,57 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             LOGGER.error("关闭任务异常", e);
         }
 
-        try {
-            ScenarioCacheUtil.OpenScenarioInfo info = ScenarioCacheUtil.getCacheInfo(scenarioEditId);
-            if (info != null) {
+        ScenarioCacheUtil.OpenScenarioInfo info = ScenarioCacheUtil.getCacheInfo(scenarioEditId);
+        if (info != null) {
+            info.removeUser(userId);
+            if (info.isNothing()) {
                 LOGGER.info("释放加载的想定资源:{}", info);
                 ScenarioNativeUtil.getInstance().RemoveScenario(info.getNativeId());
-            } else {
-                LOGGER.info("想定资源已经释放，scenarioEditId：{}", scenarioEditId);
+                //清理本地缓存记录和文件
+                ScenarioCacheUtil.clear(scenarioEditId);
+
+                scenarioTtlListener.remove(scenarioEditId);
             }
-
-        } finally {
-            //清理本地缓存记录和文件
-            ScenarioCacheUtil.clear(scenarioEditId);
+        } else {
+            LOGGER.info("想定资源已经释放，scenarioEditId：{}", scenarioEditId);
         }
-
     }
 
-    @Transactional(rollbackFor = Exception.class)
+    /**
+     * 移除失效的打开想定缓存
+     * @param scenarioEditId
+     */
+    private void removeScenarioFromCacheForTtl(String scenarioEditId) {
+        // 任务结束
+        List<Long> userIds = ScenarioCacheUtil.getUserId(scenarioEditId);
+        if (CollectionUtil.isNotEmpty(userIds)) {
+            for (Long userId: userIds) {
+                try {
+                    TaskResultNotifyForm taskResultNotifyForm = new TaskResultNotifyForm();
+                    taskResultNotifyForm.setTaskId(scenarioEditId);
+                    taskResultNotifyForm.setType(TaskTypeEnum.SCENARIO_EDIT.getCode());
+                    taskResultNotifyForm.setStatus(TaskStatusEnum.SUCCESS.getCode());
+                    taskResultNotifyForm.setUserId(userId);
+                    taskResultNotifyForm.setScenarioName(ScenarioCacheUtil.getScenarioName(scenarioEditId));
+                    taskResultNotifyForm.setStartupFileName(ScenarioCacheUtil.getStartUpCache(scenarioEditId));
+                    taskFeignClient.notify(taskResultNotifyForm);
+                } catch (Exception e) {
+                    LOGGER.error("关闭任务异常", e);
+                }
+            }
+        }
+
+        ScenarioCacheUtil.OpenScenarioInfo info = ScenarioCacheUtil.getCacheInfo(scenarioEditId);
+        if (info != null) {
+            LOGGER.info("释放加载的想定资源:{}", info);
+            ScenarioNativeUtil.getInstance().RemoveScenario(info.getNativeId());
+            //清理本地缓存记录和文件
+            ScenarioCacheUtil.clear(scenarioEditId);
+        } else {
+            LOGGER.info("想定资源已经释放，scenarioEditId：{}", scenarioEditId);
+        }
+    }
+
     @Override
     public boolean isOpen(Long scenarioId) {
         return ScenarioCacheUtil.isOpen(scenarioId);
@@ -235,7 +274,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             taskResultNotifyForm.setTaskId(scenarioEditId);
             taskResultNotifyForm.setType(TaskTypeEnum.SCENARIO_EDIT.getCode());
             taskResultNotifyForm.setStatus(TaskStatusEnum.RUNNING.getCode());
-            taskResultNotifyForm.setUserId(ScenarioCacheUtil.getUserId(scenarioEditId));
+            taskResultNotifyForm.setUserId(LoginUtil.currentUserId());
             taskResultNotifyForm.setScenarioName(ScenarioCacheUtil.getScenarioName(scenarioEditId));
             taskResultNotifyForm.setStartupFileName(ScenarioCacheUtil.getStartUpCache(scenarioEditId));
             taskFeignClient.notify(taskResultNotifyForm);
@@ -1142,29 +1181,31 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             throw new ServiceException("想定不存在");
         }
 
-//        // 获取是否已存在打开的该想定缓存
-//        ScenarioEditCache scenarioEditCache = ScenarioCacheUtil.getCacheByScenarioId(scenarioId);
-//        if (Objects.nonNull(scenarioEditCache)) {
-//            // 如果该想定已经被打开，直接获取该想定打开的缓存ID，页面后续直接使用该ID来进行交互
-//            return scenarioEditCache.getScenarioEditId();
-//        }
+        String scenarioEditId;
 
-        startUpFile = scenario.getUsedStartTxt();
-        if (StringUtils.isBlank(startUpFile)) {
-            throw new ServiceException("该想定未设置启动文件, 请设置后再使用");
+        // 获取是否已存在打开的该想定缓存
+        ScenarioEditCache scenarioEditCache = ScenarioCacheUtil.getCacheByScenarioId(scenarioId);
+        if (Objects.nonNull(scenarioEditCache)) {
+            // 如果该想定已经被打开，直接获取该想定打开的缓存ID，页面后续直接使用该ID来进行交互
+            scenarioEditId = scenarioEditCache.getScenarioEditId();
+            ScenarioCacheUtil.OpenScenarioInfo cacheInfo = ScenarioCacheUtil.getCacheInfo(scenarioEditId);
+            cacheInfo.addUser(LoginUtil.currentUserId());
+        } else {
+            startUpFile = scenario.getUsedStartTxt();
+            if (StringUtils.isBlank(startUpFile)) {
+                throw new ServiceException("该想定未设置启动文件, 请设置后再使用");
+            }
+            scenarioEditId = UUID.fastUUID().toString(true);
+            StopWatch stopWatch = new StopWatch();
+            stopWatch.start();
+            ArrayList<String> libraryPaths = new ArrayList<>();
+            // 下载想定文件至本地目录
+            String localPath = ScenarioCacheUtil.getScenarioLocalPathNew(scenarioId, libraryPaths);
+            stopWatch.stop();
+            LOGGER.info("打开想定,准备本地文件耗时：{} s", stopWatch.getTotalTimeSeconds());
+            openLocalScenario(scenarioEditId, scenarioId, startUpFile, localPath, libraryPaths);
+            ScenarioNativeUtil.putEditorIdWithInstanceId(scenarioEditId, editorServerInstanceId);
         }
-        String scenarioEditId = UUID.fastUUID().toString(true);
-        StopWatch stopWatch = new StopWatch();
-        stopWatch.start();
-        ArrayList<String> libraryPaths = new ArrayList<>();
-        // 下载想定文件至本地目录
-        String localPath = ScenarioCacheUtil.getScenarioLocalPathNew(scenarioId, libraryPaths);
-        stopWatch.stop();
-        LOGGER.info("打开想定,准备本地文件耗时：{} s", stopWatch.getTotalTimeSeconds());
-
-        openLocalScenario(scenarioEditId, scenarioId, startUpFile, localPath, libraryPaths);
-
-        ScenarioNativeUtil.putEditorIdWithInstanceId(scenarioEditId, editorServerInstanceId);
 
         // 添加任务
         try {
@@ -1172,7 +1213,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             taskResultNotifyForm.setTaskId(scenarioEditId);
             taskResultNotifyForm.setType(TaskTypeEnum.SCENARIO_EDIT.getCode());
             taskResultNotifyForm.setStatus(TaskStatusEnum.RUNNING.getCode());
-            taskResultNotifyForm.setUserId(ScenarioCacheUtil.getUserId(scenarioEditId));
+            taskResultNotifyForm.setUserId(LoginUtil.currentUserId());
             // 增加想定ID
             taskResultNotifyForm.setScenarioId(ScenarioCacheUtil.getScenarioId(scenarioEditId));
             taskResultNotifyForm.setScenarioName(ScenarioCacheUtil.getScenarioName(scenarioEditId));
@@ -1187,11 +1228,15 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
     @Transactional(rollbackFor = Exception.class)
     @Override
-    public void close(String scenarioEditId) {
-        removeScenarioFromCache(scenarioEditId);
-        scenarioTtlListener.remove(scenarioEditId);
+    public void close(String scenarioEditId, Long userId) {
+        removeScenarioFromCache(scenarioEditId, userId);
     }
 
+    @Override
+    public void close(String scenarioEditId) {
+        removeScenarioFromCacheForTtl(scenarioEditId);
+        scenarioTtlListener.remove(scenarioEditId);
+    }
 
     private void platformTypesTreeFilter(List<PlatformTypeVo> roots, String spatialDomain, String searchKey) {
         //搜索过滤

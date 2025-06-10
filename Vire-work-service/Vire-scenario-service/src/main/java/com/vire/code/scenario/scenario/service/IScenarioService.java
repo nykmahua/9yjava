@@ -79,8 +79,8 @@ public interface IScenarioService extends IService<Scenario> {
 
     String open(Long scenarioId, String startUpFile, String editorServerInstanceId);
 
+    void close(String scenarioEditId, Long userId);
     void close(String scenarioEditId);
-
     /**
      * 平台类型列表
      */
