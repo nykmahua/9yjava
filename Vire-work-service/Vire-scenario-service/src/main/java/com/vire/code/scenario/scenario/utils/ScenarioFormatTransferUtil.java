@@ -7,6 +7,7 @@ import com.vire.code.base.utils.ParallelUtil;
 import com.vire.code.exception.ServiceException;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.tomcat.util.threads.ThreadPoolExecutor;
 
 import java.io.File;
 import java.io.IOException;
@@ -35,12 +36,29 @@ public class ScenarioFormatTransferUtil {
             FileUtil.mkdir(targetPath);
 
             if (type.equals("xml")) {
+                Path srcfile = Paths.get(srcPath);
+                boolean hasTxtFile = Files.list(srcfile)
+                        .filter(Files::isRegularFile)
+                        .anyMatch(path ->path.getFileName().toString().toLowerCase().endsWith(".xml"));
+                if(!hasTxtFile){
+                    throw new ServiceException("上传文件缺少"+type);
+                }
                 ScenarioNativeUtil.getInstance().ImportXmlFile2(srcPath, "");
             } else if (type.equals("doc")) {
+                String strfile = srcPath+"\\"+"allPlatform.doc";
+                File file = new File(strfile);
+                if(!file.exists() && !file.isFile()){
+                    throw new ServiceException("上传文件缺少"+type);
+                }
                 String startUpFileName = getStartUpFile(srcZipPath);
                 String aStartFilePath = Paths.get(srcPath, startUpFileName).toString();
                 ScenarioNativeUtil.getInstance().ImportDocFile2(aStartFilePath, "");
             } else if (type.equals("csv")) {
+                String strfile = srcPath+"\\"+"allPlatform.csv";
+                File file = new File(strfile);
+                if(!file.exists() && !file.isFile()){
+                    throw new ServiceException("上传文件缺少"+type);
+                }
                 String startUpFileName = getStartUpFile(srcZipPath);
                 String aStartFilePath = Paths.get(srcPath, startUpFileName).toString();
                 ScenarioNativeUtil.getInstance().ImportCsvFile2(aStartFilePath, targetPath.toAbsolutePath().toString());
@@ -50,6 +68,38 @@ public class ScenarioFormatTransferUtil {
             ParallelUtil.zip(srcPath, targetZipPath.toAbsolutePath().toString());
             return targetZipPath;
         } else {
+            File scenarioCacheUuidPath = ScenarioCacheUtil.getScenarioCacheUuidPath();
+            // 解压后的目录
+            File unzip = ParallelUtil.unzip(srcZipPath.toFile(), scenarioCacheUuidPath, StandardCharsets.UTF_8);
+            File[] files = unzip.listFiles();
+            if (files == null || files.length <= 0) {
+                throw new ServiceException("上传的想定压缩包存在多个根文件夹");
+            }
+            String srcPath = files[0].getAbsolutePath();
+
+            File scenarioCacheUuidPathTarget = ScenarioCacheUtil.getScenarioCacheUuidPath();
+            Path targetPath = Paths.get(scenarioCacheUuidPathTarget.toString(), files[0].getName());
+            FileUtil.mkdir(targetPath);
+
+           Path srcfile = Paths.get(srcPath);
+           boolean hasTxtFile = Files.list(srcfile)
+                   .filter(Files::isRegularFile)
+                   .anyMatch(path ->path.getFileName().toString().toLowerCase().endsWith(".txt"));
+           if(!hasTxtFile){
+               throw new ServiceException("上传文件缺少"+type);
+           }
+
+            String strfile = srcPath+"\\"+"allPlatform.csv";
+            File file = new File(strfile);
+            if(file.exists() && file.isFile()){
+                throw new ServiceException("上传文件缺少"+type);
+            }
+
+            String strfile2 = srcPath+"\\"+"allPlatform.doc";
+            File file2 = new File(strfile2);
+            if(file2.exists() && file2.isFile()){
+                throw new ServiceException("上传文件缺少"+type);
+            }
             return srcZipPath;
         }
     }
@@ -123,6 +173,7 @@ public class ScenarioFormatTransferUtil {
                 }
 
                 // 转换格式
+
                 if (type.equals("xml")) {
                     ScenarioNativeUtil.getInstance().ExportXmlFile2(srcPath, "");
                 } else if (type.equals("doc")) {
