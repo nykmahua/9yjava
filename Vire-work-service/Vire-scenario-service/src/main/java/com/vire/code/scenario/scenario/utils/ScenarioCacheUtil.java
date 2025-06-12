@@ -9,6 +9,7 @@ import cn.hutool.core.lang.UUID;
 import cn.hutool.crypto.SecureUtil;
 import cn.hutool.extra.spring.SpringUtil;
 import com.vire.code.base.components.ApplicationContext;
+import com.vire.code.base.config.GlobalConst;
 import com.vire.code.base.utils.MinioUtil;
 import com.vire.code.base.utils.ParallelUtil;
 import com.vire.code.exception.ServiceException;
@@ -28,6 +29,8 @@ import lombok.Data;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -174,16 +177,27 @@ public class ScenarioCacheUtil {
      * @param userId
      */
     public static void putInfoCache(String scenarioEditId, Long scenarioId, String scenarioName, String localPath, String startUpFile, List<String> libraryPaths, Long userId) {
-        OpenScenarioInfo openScenarioInfo = new OpenScenarioInfo();
-        openScenarioInfo.setScenarioId(scenarioId);
-        openScenarioInfo.setLocalPath(localPath);
-        openScenarioInfo.setStartUpFile(startUpFile);
-        openScenarioInfo.addUser(userId);
-        openScenarioInfo.setScenarioName(scenarioName);
-        openScenarioInfo.setNativeId(counter.getAndAdd(1));
-        openScenarioInfo.setLibraryPaths(libraryPaths);
-        openScenarioInfo.setSavedFileMd5(genFilesMds(localPath));
-        scenarioInfoCache.put(scenarioEditId, openScenarioInfo);
+        OpenScenarioInfo openScenarioInfo = getCacheInfo(scenarioEditId);
+        if (Objects.nonNull(openScenarioInfo)) {
+            openScenarioInfo.setScenarioId(scenarioId);
+            openScenarioInfo.setLocalPath(localPath);
+            openScenarioInfo.setStartUpFile(startUpFile);
+            openScenarioInfo.setScenarioName(scenarioName);
+            openScenarioInfo.setNativeId(counter.getAndAdd(1));
+            openScenarioInfo.setLibraryPaths(libraryPaths);
+            openScenarioInfo.setSavedFileMd5(genFilesMds(localPath));
+        } else {
+            openScenarioInfo = new OpenScenarioInfo();
+            openScenarioInfo.setScenarioId(scenarioId);
+            openScenarioInfo.setLocalPath(localPath);
+            openScenarioInfo.setStartUpFile(startUpFile);
+            openScenarioInfo.addUser(userId);
+            openScenarioInfo.setScenarioName(scenarioName);
+            openScenarioInfo.setNativeId(counter.getAndAdd(1));
+            openScenarioInfo.setLibraryPaths(libraryPaths);
+            openScenarioInfo.setSavedFileMd5(genFilesMds(localPath));
+            scenarioInfoCache.put(scenarioEditId, openScenarioInfo);
+        }
 
         // 将缓存记录至数据库, 存在即更新
         ScenarioEditCacheDbManager bean = SpringUtil.getBean(ScenarioEditCacheDbManager.class);
@@ -423,19 +437,6 @@ public class ScenarioCacheUtil {
         list.clear();
     }
 
-    //    删除2
-    public static void delLibraryFromCache2(String scenarioEditId, String LocalPath) {
-        OpenScenarioInfo info = scenarioInfoCache.get(scenarioEditId);
-        String localPath = LocalPath;
-        List<String> list = info.getLibraryPaths();
-        for (String libraryName : list) {
-            Path path = Paths.get(localPath, libraryName);
-            com.vire.code.scenario.scenario.utils.FileUtil.deleteDirectoryForce(path);
-        }
-        list.clear();
-    }
-
-
     /**
      * 获取所有的模型库文件夹
      */
@@ -461,16 +462,46 @@ public class ScenarioCacheUtil {
         }
     }
 
-    public static void reLinkLibrary2(String scenarioEditId, String path) {
-        OpenScenarioInfo info = scenarioInfoCache.get(scenarioEditId);
-        File localCacheFile = new File(path);
-        delLibraryFromCache2(scenarioEditId, path);
-        ScenarioLibraryLinkMapper linkMapper = ApplicationContext.getBean(ScenarioLibraryLinkMapper.class);
-        List<ScenarioLibraryLink> libraryLinkList = linkMapper.getByScenarioId(info.getScenarioId());
-        for (ScenarioLibraryLink link : libraryLinkList) {
-            addLibraryToCacheDir(info.getScenarioId(), link.getLibraryId(), link.getLibraryVersionId(),
-                    link.getLibraryPath(), localCacheFile, info.getLibraryPaths());
+    /**
+     * 获取请求参数里带的 RandomPageId
+     *
+     * @return
+     */
+    public static String getPageId() {
+        ServletRequestAttributes requestAttributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+        if (Objects.nonNull(requestAttributes)) {
+            return requestAttributes.getRequest().getParameter(GlobalConst.RANDOM_PAGE_ID);
         }
+        return null;
+    }
+
+    /**
+     * 获取想定编辑中的启动文件
+     *
+     * @return
+     */
+    public static String getScenarioEditId() {
+        ServletRequestAttributes requestAttributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+        if (Objects.nonNull(requestAttributes)) {
+            return requestAttributes.getRequest().getParameter("scenarioEditId");
+        }
+        return null;
+    }
+
+    /**
+     * 获取想定编辑中的启动文件
+     *
+     * @return
+     */
+    public static String getStartupFile() {
+        ServletRequestAttributes requestAttributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+        if (Objects.nonNull(requestAttributes)) {
+            String scenarioEditId = requestAttributes.getRequest().getParameter("scenarioEditId");
+            if (StringUtils.isNotBlank(scenarioEditId)) {
+                return getStartUpCache(scenarioEditId);
+            }
+        }
+        return null;
     }
 
     @Data
@@ -479,6 +510,7 @@ public class ScenarioCacheUtil {
         private String scenarioName;
         private String localPath;
         private String startUpFile;
+        // 同一个想定会被[一个用户打开多次/多个用户打开]，会直接记录对应的用户（用户重复代表打开多次）
         private List<Long> userIds = new ArrayList<>();
         private int nativeId;
         private String savedFileMd5;

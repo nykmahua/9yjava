@@ -8,8 +8,9 @@ import java.util.List;
  * @date 2025/2/11 9:21
  */
 public interface GlobalConst {
-    //    String ROUTE_RANDOM_ID_QUERY = "routeRandomId";
     List<String> ROUTE_RANDOM_ID_QUERYS = Arrays.asList("routeRandomId", "scenarioEditId", "editorServerInstanceId", "client_id");
+    String SCENARIO_EDIT_ID = "scenarioEditId";
     String ROUTE_RANDOM_ID = "Route-Random-Id";
     String RANDOM_KEY = "randomId";
+    String RANDOM_PAGE_ID = "randomPageId";
 }

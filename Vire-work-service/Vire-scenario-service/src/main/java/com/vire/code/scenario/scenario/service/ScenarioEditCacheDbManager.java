@@ -45,7 +45,7 @@ public class ScenarioEditCacheDbManager {
      */
     public void clearCurrentUnAvailableRecord() {
         List<String> uniqueIds = Collections.singletonList(localInfoUtil.localServerUnique());
-        scenarioEditCacheMapper.delete(new LambdaQueryWrapper<ScenarioEditCache>().notIn(ScenarioEditCache::getServerUnique, uniqueIds));
+        scenarioEditCacheMapper.delete(new LambdaQueryWrapper<ScenarioEditCache>().in(ScenarioEditCache::getServerUnique, uniqueIds));
     }
 
     public ScenarioEditCache getByScenarioId(Long scenarioId) {
@@ -58,6 +58,7 @@ public class ScenarioEditCacheDbManager {
     }
 
     public void save(ScenarioEditCache scenarioEditCache) {
+        scenarioEditCache.setServerUnique(localInfoUtil.localServerUnique());
         Long scenarioId = scenarioEditCache.getScenarioId();
         if (Objects.isNull(getByScenarioId(scenarioId))) {
             scenarioEditCacheMapper.insert(scenarioEditCache);

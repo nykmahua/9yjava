@@ -189,20 +189,8 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
      * @param userId
      */
     private void removeScenarioFromCache(String scenarioEditId, Long userId) {
-        // 任务结束
-        try {
-            TaskResultNotifyForm taskResultNotifyForm = new TaskResultNotifyForm();
-            taskResultNotifyForm.setTaskId(scenarioEditId);
-            taskResultNotifyForm.setType(TaskTypeEnum.SCENARIO_EDIT.getCode());
-            taskResultNotifyForm.setStatus(TaskStatusEnum.SUCCESS.getCode());
-            taskResultNotifyForm.setUserId(userId);
-            taskResultNotifyForm.setScenarioName(ScenarioCacheUtil.getScenarioName(scenarioEditId));
-            taskResultNotifyForm.setStartupFileName(ScenarioCacheUtil.getStartUpCache(scenarioEditId));
-            taskFeignClient.notify(taskResultNotifyForm);
-        } catch (Exception e) {
-            LOGGER.error("关闭任务异常", e);
-        }
-
+        String scenarioName = ScenarioCacheUtil.getScenarioName(scenarioEditId);
+        String startUpCache = ScenarioCacheUtil.getStartUpCache(scenarioEditId);
         ScenarioCacheUtil.OpenScenarioInfo info = ScenarioCacheUtil.getCacheInfo(scenarioEditId);
         if (info != null) {
             info.removeUser(userId);
@@ -217,6 +205,27 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         } else {
             LOGGER.info("想定资源已经释放，scenarioEditId：{}", scenarioEditId);
         }
+
+        // 任务结束
+        // 判断是否还存在当前用户的连接
+        try {
+            if (info != null) {
+                boolean present = info.getUserIds().stream().anyMatch(userId::equals);
+                if (!present) {
+                    TaskResultNotifyForm taskResultNotifyForm = new TaskResultNotifyForm();
+                    taskResultNotifyForm.setTaskId(scenarioEditId + "-" + userId);
+                    taskResultNotifyForm.setType(TaskTypeEnum.SCENARIO_EDIT.getCode());
+                    taskResultNotifyForm.setStatus(TaskStatusEnum.SUCCESS.getCode());
+                    taskResultNotifyForm.setUserId(userId);
+                    taskResultNotifyForm.setScenarioName(scenarioName);
+                    taskResultNotifyForm.setStartupFileName(startUpCache);
+                    taskFeignClient.notify(taskResultNotifyForm);
+                }
+            }
+        } catch (Exception e) {
+            LOGGER.error("关闭任务异常", e);
+        }
+
     }
 
     /**
@@ -230,7 +239,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             for (Long userId: userIds) {
                 try {
                     TaskResultNotifyForm taskResultNotifyForm = new TaskResultNotifyForm();
-                    taskResultNotifyForm.setTaskId(scenarioEditId);
+                    taskResultNotifyForm.setTaskId(scenarioEditId + "-" + userId);
                     taskResultNotifyForm.setType(TaskTypeEnum.SCENARIO_EDIT.getCode());
                     taskResultNotifyForm.setStatus(TaskStatusEnum.SUCCESS.getCode());
                     taskResultNotifyForm.setUserId(userId);
@@ -271,7 +280,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         // 调用notify保证存活就行
         try {
             TaskResultNotifyForm taskResultNotifyForm = new TaskResultNotifyForm();
-            taskResultNotifyForm.setTaskId(scenarioEditId);
+            taskResultNotifyForm.setTaskId(scenarioEditId + "-" + LoginUtil.currentUserId());
             taskResultNotifyForm.setType(TaskTypeEnum.SCENARIO_EDIT.getCode());
             taskResultNotifyForm.setStatus(TaskStatusEnum.RUNNING.getCode());
             taskResultNotifyForm.setUserId(LoginUtil.currentUserId());
@@ -969,6 +978,11 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             throw new ServiceException("想定不存在");
         }
         ScenarioVo scenarioVo = scenarioConvert.sourceToTarget(scenario);
+
+        String startupFile = ScenarioCacheUtil.getStartupFile();
+        if (Objects.nonNull(startupFile)) {
+            scenarioVo.setUsedStartTxt(startupFile);
+        }
 
         List<ScenarioLibraryLink> libraryLinks = scenarioLibraryLinkMapper.getByScenarioId(scenarioId);
         List<ScenarioLibraryLinkVo> linkVoList = BeanUtil.copyToList(libraryLinks, ScenarioLibraryLinkVo.class);

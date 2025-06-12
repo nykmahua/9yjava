@@ -9,6 +9,7 @@ import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.config.CustomerLockExecutor;
+import com.vire.code.scenario.module.utils.JsonObjectUtil;
 import com.vire.code.scenario.scenario.consts.Constants;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.Scenario;
@@ -32,10 +33,7 @@ import org.springframework.web.multipart.MultipartFile;
 import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
 import java.io.IOException;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 
 /**
  * <p>
@@ -187,9 +185,12 @@ public class ScenarioController {
     @ApiOperation(value = "关闭想定")
     @GetMapping("/close")
 //    @NoLogin
-    // TODO 如何和打开想定那里进行加锁，避免不一致的问题
     public Result<String> close(@RequestParam String scenarioEditId) {
-        scenarioService.close(scenarioEditId, LoginUtil.currentUserId());
+        // 不用这个进行触发了，使用ws连接断开触发
+        if (StringUtils.isBlank(ScenarioCacheUtil.getPageId())) {
+            // 当没有带页面ID时, 说明没有连接WebSocket, 则不能用ws连接断开进行关闭
+            scenarioService.close(scenarioEditId, LoginUtil.currentUserId());
+        }
         return Result.success("关闭完成");
     }
 
@@ -242,6 +243,7 @@ public class ScenarioController {
     @Lock4j(name = CustomerLockExecutor.SCENARIO_EDIT_LOCK, keys = {"#req.scenarioEditId"}, acquireTimeout = 60000L)
     public Result<String> linkModelLibraryOnEdit(@Validated @RequestBody LinkModelLibraryOnEditReq req) {
         scenarioService.linkModelLibraryOnEdit(req);
+        ScenarioEditWs.broadcastEvent(ScenarioEditWs.Event.of(ScenarioEditWs.EventType.MODEL_LIBRARY_LINK, JsonObjectUtil.toJsonString(Collections.emptyList())));
         return Result.success("成功");
     }
 
@@ -371,6 +373,12 @@ public class ScenarioController {
     @PostMapping("/setStartUpTxt")
     public Result<String> setStartUpTxt(@Validated @RequestBody SetStartUpTxtPara para) {
         scenarioService.setStartUpTxt(para);
+
+        // 在想定编辑中变更启动文件, 将会广播变更
+        if (para.getEditCache()) {
+            ScenarioEditWs.broadcastEvent(ScenarioEditWs.Event.of(ScenarioEditWs.EventType.START_UP_CHANGED, para.getStartUpTxt()));
+        }
+
         return Result.success("设置成功");
     }
 
@@ -406,7 +414,7 @@ public class ScenarioController {
                                      @Valid @RequestBody FileOptionPara para) {
         scenarioService.changeFile(scenarioEditId, para);
 
-//        ScenarioEditWs.broadcastEvent(scenarioEditId, ScenarioEditWs.Event.of(ScenarioEditWs.EventType.FILE_CHANGE, JsonObjectUtil.toJsonString(para)));
+        ScenarioEditWs.broadcastEvent(ScenarioEditWs.Event.of(ScenarioEditWs.EventType.FILE_CHANGE, JsonObjectUtil.toJsonString(para)));
 
         return Result.success("成功");
     }
@@ -420,9 +428,10 @@ public class ScenarioController {
                                      @RequestBody Map<String, String> data) {
         //移除多余的想定编辑id
         data.remove("scenarioEditId");
+        data.remove("randomPageId");
         scenarioService.updateFile(scenarioEditId, data);
 
-//        ScenarioEditWs.broadcastEvent(scenarioEditId, ScenarioEditWs.Event.of(ScenarioEditWs.EventType.FILE_UPDATE, JsonObjectUtil.toJsonString(data)));
+        ScenarioEditWs.broadcastEvent(ScenarioEditWs.Event.of(ScenarioEditWs.EventType.FILE_UPDATE, JsonObjectUtil.toJsonString(data.keySet())));
 
         return Result.success("修改成功");
     }
