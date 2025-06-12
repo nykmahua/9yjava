@@ -9,11 +9,9 @@ import com.vire.code.behavior.entity.form.BehaviorCategoryEditForm;
 import com.vire.code.behavior.entity.form.BehaviorCategoryQueryForm;
 import com.vire.code.behavior.entity.vo.BehaviorCategoryVo;
 import com.vire.code.behavior.enums.BehaviorCategoryDataTypeEnum;
-import com.vire.code.behavior.enums.BehaviorCategoryNodeTypeEnum;
 import com.vire.code.behavior.service.BehaviorCategoryService;
 import com.vire.code.behavior.service.master.MAtomicActionService;
 import com.vire.code.entity.vo.Result;
-import com.vire.code.exception.ServiceException;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
@@ -86,17 +84,17 @@ public class AtomicBehaviorNodeController {
                 behaviorCategoryAddForm.setMinioPath(minioPath);
 
                 Integer nodeType = jsonObject.getInteger("nodeType");
-                if (BehaviorCategoryDataTypeEnum.ATOMIC_BEHAVIOR_NODE.name().equals(addForm.getType()) && BehaviorCategoryNodeTypeEnum.DATA.name().equals(addForm.getNodeType())) {
-                    if (nodeType == 8) {
-                        throw new ServiceException(String.format("%s文件为条件节点文件", fileName));
-                    }
-                }
-
-                if (BehaviorCategoryDataTypeEnum.ATOMIC_CONDITION.name().equals(addForm.getType()) && BehaviorCategoryNodeTypeEnum.DATA.name().equals(addForm.getNodeType())) {
-                    if (nodeType != 8) {
-                        throw new ServiceException(String.format("%s文件为条件原子节点文件", fileName));
-                    }
-                }
+//                if (BehaviorCategoryDataTypeEnum.ATOMIC_BEHAVIOR_NODE.name().equals(addForm.getType()) && BehaviorCategoryNodeTypeEnum.DATA.name().equals(addForm.getNodeType())) {
+//                    if (nodeType == 8) {
+//                        throw new ServiceException(String.format("%s文件为条件节点文件", fileName));
+//                    }
+//                }
+//
+//                if (BehaviorCategoryDataTypeEnum.ATOMIC_CONDITION.name().equals(addForm.getType()) && BehaviorCategoryNodeTypeEnum.DATA.name().equals(addForm.getNodeType())) {
+//                    if (nodeType != 8) {
+//                        throw new ServiceException(String.format("%s文件为条件原子节点文件", fileName));
+//                    }
+//                }
 
                 behaviorCategoryService.addCategory(behaviorCategoryAddForm);
             }
