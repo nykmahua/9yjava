@@ -105,7 +105,7 @@ public class ZoneServiceImpl implements IZoneService {
             node.put("line_color", zoneAddByGridReq.getLine_color());
             node.put("zoneType", "polygon");
 
-            node.put("zoneName", zoneAddByGridReq.getZoneNamePrefix() + "_" + i);
+            node.put("zoneName", zoneAddByGridReq.getZoneNamePrefix() + "_" + (i + 1));
             ArrayNode areaPointList = new ObjectMapper().createArrayNode();
             area.forEach(point -> {
                 ObjectNode objectNode = new ObjectMapper().createObjectNode();
