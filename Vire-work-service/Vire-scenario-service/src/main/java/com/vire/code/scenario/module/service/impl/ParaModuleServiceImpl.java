@@ -8,6 +8,7 @@ import cn.hutool.core.collection.ListUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.IORuntimeException;
 import cn.hutool.core.io.LineHandler;
+import cn.hutool.core.lang.UUID;
 import cn.hutool.core.util.ZipUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
@@ -74,6 +75,7 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.function.Consumer;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static com.vire.code.scenario.module.constant.GlobalConst.DEFAULT_OTHER_PLATFORM_CATEGORY;
@@ -636,7 +638,13 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
         FileUtil.mkdir(output);
         try {
             // 生成临时的模型文件 moduleFilePath
-            String fileName = module + ".txt";
+            String fileName;
+            if (Pattern.compile("[A-Z_\\-0-9]+").matcher(module).matches()) {
+                fileName = module + ".txt";
+            } else {
+                // 非常规模型名称（中文、特殊字符等）, 文件名随机生成
+                fileName = UUID.fastUUID().toString(true) + ".txt";
+            }
             String moduleFilePath = Paths.get(output, fileName).toAbsolutePath().toString();
             if (isIntegration) {
                 String[] split = engineClassification.split("\\.");
@@ -667,7 +675,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
 
             // 添加ParaModule记录
             ParaModule paraModule = ModelLibraryServiceImpl.getParaModule(libraryId, jsonObject);
-            paraModule.setUniqueId(cn.hutool.core.lang.UUID.randomUUID().toString(true));
+            paraModule.setUniqueId(UUID.randomUUID().toString(true));
             // 设置引擎使用的显示分类
             paraModule.setClassification(showClassification);
             // 是否集成模型

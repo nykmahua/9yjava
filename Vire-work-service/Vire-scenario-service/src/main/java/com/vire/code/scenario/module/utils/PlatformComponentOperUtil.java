@@ -442,6 +442,9 @@ public class PlatformComponentOperUtil {
 
     public static void main(String[] args) throws IOException {
         new PlatformComponentOperUtil().init();
+        new ModelManagerCoreUtil().init();
+        PlatformComponentOperUtil.addModel("中文1", "实体模型.平台模型.空中平台", "D:\\workspace_lhr\\ModelLibrary\\model_output_new2\\中文.txt");
+
 //        String dbRoot = "D:\\workspace_lhr\\tmp\\vire_model_lj";
 //        // component -> comm: AN_ARC-158, 只包含基本的paraModule信息, 其他信息不需要
 //        // HAISA-2K
