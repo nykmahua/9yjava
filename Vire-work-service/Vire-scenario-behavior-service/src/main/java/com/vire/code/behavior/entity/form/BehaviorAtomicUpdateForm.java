@@ -1,0 +1,39 @@
+package com.vire.code.behavior.entity.form;
+
+import com.vire.code.behavior.enums.BehaviorCategoryDataTypeEnum;
+import com.vire.code.behavior.enums.BehaviorCategoryNodeTypeEnum;
+import io.swagger.annotations.ApiModelProperty;
+import lombok.Data;
+
+import javax.validation.constraints.NotBlank;
+import javax.validation.constraints.NotNull;
+
+@Data
+public class BehaviorAtomicUpdateForm {
+
+    @ApiModelProperty(value = "id", required = true)
+    @NotNull(message = "id")
+    private Long id;
+
+    @ApiModelProperty(value = "父节点ID")
+    private Long parentId = 0L;
+
+    /**
+     * 文本内容
+     *
+     * @see BehaviorCategoryDataTypeEnum
+     */
+    @ApiModelProperty(value = "文本内容")
+    private String text;
+
+    /**
+     * 树形节点分类
+     *
+     * @see BehaviorCategoryNodeTypeEnum
+     */
+    @ApiModelProperty(value = "节点的类型, CATEGORY: 分类, DATA: 数据节点", required = true)
+    @NotBlank(message = "节点的类型不能为空")
+    private String nodeType;
+
+
+}

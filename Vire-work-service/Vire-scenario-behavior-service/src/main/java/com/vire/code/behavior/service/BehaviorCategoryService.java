@@ -11,13 +11,10 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.vire.code.base.constants.CommonConstants;
-import com.vire.code.base.utils.MinioUtil;
 import com.vire.code.behavior.config.MinioConfig;
 import com.vire.code.behavior.entity.dto.ComponentInfo;
 import com.vire.code.behavior.entity.dto.ParaModuleInfo;
-import com.vire.code.behavior.entity.form.BehaviorCategoryAddForm;
-import com.vire.code.behavior.entity.form.BehaviorCategoryEditForm;
-import com.vire.code.behavior.entity.form.BehaviorCategoryQueryForm;
+import com.vire.code.behavior.entity.form.*;
 import com.vire.code.behavior.entity.model.BehaviorCategory;
 import com.vire.code.behavior.entity.model.model.MAtomicActionDo;
 import com.vire.code.behavior.entity.model.model.MAtomicActionSchemeDo;
@@ -40,6 +37,7 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
@@ -597,5 +595,68 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
         while (matcher.find()) {
             System.out.println(matcher.group("name"));
         }
+    }
+
+    /**
+     * 修改原子行为数据
+     * @param id
+     */
+    public void updateAtomic(Long id, BehaviorCategoryAddForm addForm) {
+        BehaviorCategory category = this.getOne(new LambdaQueryWrapper<BehaviorCategory>()
+                .eq(BehaviorCategory::getName, addForm.getName())
+                .eq(BehaviorCategory::getType, addForm.getType())
+                .eq(BehaviorCategory::getNodeType, addForm.getNodeType()));
+
+        MAtomicActionDo actionDo = mAtomicActionService.getOne(new LambdaQueryWrapper<MAtomicActionDo>()
+                .eq(MAtomicActionDo::getActionName, addForm.getName()));
+        if (Objects.nonNull(category) || Objects.nonNull(actionDo)) {
+            if (!category.getId().equals(id) || !actionDo.getId().equals(id)) {
+                throw new ServiceException("节点名称已存在");
+            }
+        }
+        BehaviorCategory behaviorCategory = new BehaviorCategory();
+        BeanUtil.copyProperties(addForm, behaviorCategory);
+        this.update(behaviorCategory, new LambdaQueryWrapper<BehaviorCategory>().eq(BehaviorCategory::getId, id));
+
+        MAtomicActionDo mAtomicActionDo = new MAtomicActionDo();
+        BeanUtil.copyProperties(addForm, mAtomicActionDo);
+        mAtomicActionService.update(mAtomicActionDo, new LambdaQueryWrapper<MAtomicActionDo>().eq(MAtomicActionDo::getId, id));
+    }
+
+    /**
+     * 校验名称重复
+     * @param name
+     * @param type
+     * @param nodeType
+     * @return
+     */
+    public String checkName(String name, String type, String nodeType) {
+        List<BehaviorCategory> behaviorCategories = this.list(new LambdaQueryWrapper<BehaviorCategory>()
+                .like(BehaviorCategory::getName, name)
+                .eq(BehaviorCategory::getType, type)
+                .eq(BehaviorCategory::getNodeType, nodeType));
+
+        return checkBehaviorName(name, behaviorCategories);
+    }
+
+
+    private String checkBehaviorName(String checkName, List<BehaviorCategory> behaviorCategories) {
+        String tarName = null;
+        for (int i = 0; i < 10000; i++) {
+            List<String> nameList = behaviorCategories.stream().map(BehaviorCategory::getName).collect(Collectors.toList());
+            String name = checkName + "_" + (i + 1);
+            if (CollectionUtils.isEmpty(nameList) || !nameList.contains(checkName)) {
+                tarName = checkName;
+                break;
+            }
+            if (!nameList.contains(name)) {
+                tarName = name;
+                break;
+            }
+        }
+        if (StringUtils.isEmpty(tarName)) {
+            throw new ServiceException("行为节点名字为空");
+        }
+        return tarName;
     }
 }
