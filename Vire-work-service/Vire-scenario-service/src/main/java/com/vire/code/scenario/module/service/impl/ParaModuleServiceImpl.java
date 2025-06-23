@@ -611,9 +611,8 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
             throw new ServiceException("名称不能为内置关键字");
         }
 
-        // 针对模型的重名规则，在同一模型库下同一类型不允许重名
-        boolean isDuplicate = checkDuplicateForAdd(module, libraryId);
-        if (isDuplicate) {
+        // 针对模型的重名规则，在同一模型库下不允许重名
+        if (checkDuplicateForAdd(module, libraryId)) {
             if (isPlat) {
                 throw new ServiceException("平台名称重复，请修改平台名称");
             } else {
@@ -638,13 +637,15 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
         FileUtil.mkdir(output);
         try {
             // 生成临时的模型文件 moduleFilePath
-            String fileName;
-            if (Pattern.compile("[A-Z_\\-0-9]+").matcher(module).matches()) {
-                fileName = module + ".txt";
-            } else {
-                // 非常规模型名称（中文、特殊字符等）, 文件名随机生成
-                fileName = UUID.fastUUID().toString(true) + ".txt";
-            }
+            // 避免模型XXX1重命名XXX2后，再次添加模型XXX1，会存在文件冲突，直接不适用模型名称生成文件名称，使用是随机名称
+            String fileName = UUID.fastUUID().toString(true) + ".txt";
+
+//            if (Pattern.compile("[A-Z_\\-0-9]+").matcher(module).matches()) {
+//                fileName = module + ".txt";
+//            } else {
+//                // 非常规模型名称（中文、特殊字符等）, 文件名随机生成
+//                fileName = UUID.fastUUID().toString(true) + ".txt";
+//            }
             String moduleFilePath = Paths.get(output, fileName).toAbsolutePath().toString();
             if (isIntegration) {
                 String[] split = engineClassification.split("\\.");
