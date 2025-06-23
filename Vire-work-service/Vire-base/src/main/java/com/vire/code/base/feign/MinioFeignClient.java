@@ -118,7 +118,11 @@ public interface MinioFeignClient {
             if (instance == null) {
                 throw new ServiceException("minio服务不可用");
             }
-            OkHttpClient okHttpClient = new OkHttpClient.Builder().writeTimeout(3600, TimeUnit.SECONDS).build();
+            OkHttpClient okHttpClient = new OkHttpClient.Builder()
+                    .connectTimeout(10, TimeUnit.MINUTES)
+                    .readTimeout(10, TimeUnit.MINUTES)
+                    .writeTimeout(30, TimeUnit.MINUTES)
+                    .build();
             RequestBody requestBody = new RequestBody() {
                 @Override
                 public okhttp3.MediaType contentType() {

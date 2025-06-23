@@ -129,8 +129,9 @@ public class InitDemoScenario implements ApplicationRunner {
             }
             service.shutdownNow();
             if (failFiles.size() > 0) {
-                log.error("案例上传失败，请尝试重新启动: {}", failFiles.stream().map(File::getName).collect(Collectors.toList()));
-                throw new ServiceException("案例初始化失败，失败个数：" + failFiles.size());
+                log.error("案例上传失败: {}", failFiles.stream().map(File::getName).collect(Collectors.toList()));
+//                log.error("案例上传失败，请尝试重新启动: {}", failFiles.stream().map(File::getName).collect(Collectors.toList()));
+//                throw new ServiceException("案例初始化失败，失败个数：" + failFiles.size());
             } else {
                 log.info("案例上传成功{}个，因重复忽略{}个", scenarioFileList.size(), repeatFiles.size());
             }
