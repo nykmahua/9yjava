@@ -54,7 +54,6 @@ import com.vire.code.scenario.module.service.*;
 import com.vire.code.scenario.module.utils.*;
 import com.vire.code.utils.StringUtils;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.io.FileUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
@@ -75,7 +74,6 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.function.Consumer;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static com.vire.code.scenario.module.constant.GlobalConst.DEFAULT_OTHER_PLATFORM_CATEGORY;
@@ -414,11 +412,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
             throw new ServiceException("修改的名称不能为内置关键字");
         }
 
-        if (count(new LambdaQueryWrapper<ParaModule>().eq(ParaModule::getIsDeleted, ParaModuleIsDeletedEnum.NO.getCode())
-                .eq(ParaModule::getLibraryId, libraryId)
-                .eq(ParaModule::getType, paraModuleOld.getType())
-                .eq(ParaModule::getModule, module)
-                .ne(ParaModule::getId, platformModelId)) > 0) {
+        if (checkDuplicate(module, paraModuleOld.getType(), libraryId, platformModelId)) {
             throw new ServiceException("模型名称重复");
         }
         String described = paraModuleForm.getDescribed();
@@ -553,18 +547,22 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
      * @param libraryId
      * @return
      */
-    private boolean checkDuplicateForAdd(String moduleName, Long libraryId) {
+    @Override
+    public boolean checkDuplicate(String moduleName, String type, Long libraryId, Long moduleId) {
         int count = count(new LambdaQueryWrapper<ParaModule>()
                 .eq(ParaModule::getLibraryId, libraryId)
+                .eq(ParaModule::getType, type)
                 .eq(ParaModule::getModule, moduleName)
+                .ne(Objects.nonNull(moduleId), ParaModule::getId, moduleId)
                 .eq(ParaModule::getIsDeleted, ParaModuleIsDeletedEnum.NO.getCode()));
         return count > 0;
     }
 
-    private ParaModule getModuleByName(String moduleName, Long libraryId) {
+    private ParaModule getModuleByName(String moduleName, String type, Long libraryId) {
         List<ParaModule> list = list(new LambdaQueryWrapper<ParaModule>()
                 .eq(ParaModule::getLibraryId, libraryId)
                 .eq(ParaModule::getModule, moduleName)
+                .eq(ParaModule::getType, type)
                 .eq(ParaModule::getIsDeleted, ParaModuleIsDeletedEnum.NO.getCode()));
         return CollectionUtil.isEmpty(list) ? null : list.get(0);
     }
@@ -609,15 +607,6 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
         String module = addForm.getModule();
         if (modelCategoryFormService.isKeyword(module)) {
             throw new ServiceException("名称不能为内置关键字");
-        }
-
-        // 针对模型的重名规则，在同一模型库下不允许重名
-        if (checkDuplicateForAdd(module, libraryId)) {
-            if (isPlat) {
-                throw new ServiceException("平台名称重复，请修改平台名称");
-            } else {
-                throw new ServiceException("组件名称重复，请修改组件名称");
-            }
         }
 
         boolean isIntegration = false;
@@ -694,6 +683,16 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
             paraModule.setLibraryUniqueId(libraryUniqueId);
             paraModule.setStartCommitId(commitId);
             paraModule.setAuthor(userName);
+
+            // 针对模型的重名规则，在同一模型库下不允许重名
+            if (checkDuplicate(module, paraModule.getType(), libraryId, null)) {
+                if (isPlat) {
+                    throw new ServiceException("平台名称重复，请修改平台名称");
+                } else {
+                    throw new ServiceException("组件名称重复，请修改组件名称");
+                }
+            }
+
             save(paraModule);
 
             String relativePath = "";
@@ -1567,10 +1566,10 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                 spatialDomainMap.putAll(modelMetaInfoService.infoMap(platformModelNames));
             }
 
-            // 过滤掉武器平台的模型
             // 填充平台类型的值
             modelParseInfoVos = modelParseInfoVos.stream()
-                    .filter(a -> !Objects.equals(a.getCategory(), 1))
+                    // 过滤掉武器平台的模型
+//                    .filter(a -> !Objects.equals(a.getCategory(), 1))
                     .peek(info -> {
                         String filePath = info.getFilePath();
                         info.setFilePath(filePath.substring(modelParseCacheDir.length() + 1));
@@ -1603,6 +1602,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
      * @param aggVo
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void importModels(ModelImportAggVo aggVo) {
         String randomId = aggVo.getRandomId();
         Long libraryId = aggVo.getLibraryId();
@@ -1659,6 +1659,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                 // 将原setup.txt进行备份
                 FileUtil.copy(targetSetupFilePath, backSetupFile, true);
                 try {
+                    // 将需要导入的模型生成的setup.txt替换，用该setup.txt生成需要导入的模型
                     FileUtil.copy(setupFile, targetSetupFilePath, true);
 
                     // 平台的描述信息
@@ -1989,7 +1990,18 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
             }
 
             // 模型导入时，如果模型重复则更新
-            ParaModule oldModule = getModuleByName(module, libraryId);
+            ParaModule oldModule = getModuleByName(module, modelParaModuleInfo.getType(), libraryId);
+            ParaModuleJson oldModuleJson = null;
+            if (Objects.nonNull(oldModule)) {
+                // 如果该模型已存在，比较待导入的模型与库中存在的模型是否文件名一致, 不一致则报错sourceFile，不相同则存在问题
+                oldModuleJson = paraModuleJsonService.getByModuleId(oldModule.getId());
+                ComponentInfo componentInfo = JsonObjectUtil.readValue(oldModuleJson.getDetail(), ComponentInfo.class);
+                String existSourceFile = componentInfo.getParaModule().getSourceFile();
+                String importSourceFile = modelParaModuleInfo.getSourceFile();
+                if (!importSourceFile.equals(existSourceFile)) {
+                    throw new ServiceException(String.format("导入的模型[%s]所在文件位置[%s]与已有模型所在文件位置[%s]不一致", module, importSourceFile, existSourceFile));
+                }
+            }
 
             ParaModule paraModule = BeanUtil.copyProperties(modelParaModuleInfo, ParaModule.class);
             String side = modelParaModuleInfo.getSide();
@@ -2093,8 +2105,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
             moduleJson.setStartCommitId(startCommitId);
 
             if (Objects.nonNull(oldModule)) {
-                ParaModuleJson oldModuleJson = paraModuleJsonService.getByModuleId(moduleId);
-
+//                ParaModuleJson oldModuleJson = paraModuleJsonService.getByModuleId(moduleId);
                 ParaModuleJson update = new ParaModuleJson();
                 update.setId(oldModuleJson.getId());
                 update.setModuleId(moduleId);

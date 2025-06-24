@@ -35,6 +35,8 @@ public interface IParaModuleService extends IService<ParaModule> {
 
     ParaModule checkParaModule(Long platformModelId);
 
+    boolean checkDuplicate(String moduleName, String type, Long libraryId, Long moduleId);
+
     void addPara(ParaModuleAddForm addForm, Long userId);
 
     Long saveModelBaseInfo(ParaModuleInfoEditForm paraModuleEditForm, Long lastCommitId, Long commitId, Long userId);

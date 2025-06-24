@@ -911,12 +911,7 @@ public class PlatformCacheService {
         String oldModuleName = componentModel.getModule();
         boolean moduleNameChanged = StringUtils.isNotBlank(module) && !module.equals(oldModuleName);
 
-        if (paraModuleService.count(new LambdaQueryWrapper<ParaModule>()
-                .eq(ParaModule::getIsDeleted, ParaModuleIsDeletedEnum.NO.getCode())
-                .eq(ParaModule::getLibraryId, libraryId)
-                .eq(ParaModule::getType, componentModel.getType())
-                .eq(ParaModule::getModule, module)
-                .ne(ParaModule::getId, componentId)) > 0) {
+        if (paraModuleService.checkDuplicate(module, componentModel.getType(), libraryId, componentId)) {
             throw new ServiceException("模型名称重复");
         }
         if (StringUtils.isNotBlank(described) && described.length() > 300) {
