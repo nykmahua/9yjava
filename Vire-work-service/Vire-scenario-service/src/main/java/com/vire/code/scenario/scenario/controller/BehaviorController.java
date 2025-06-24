@@ -119,4 +119,13 @@ public class BehaviorController {
         return Result.success("删除成功");
     }
 
+    @ApiOperation(value = "获取平台处理器节点参数")
+    @GetMapping(value = "/getPlatBNodeParam")
+    public Result<JsonNode> getPlatBNodeParam(@RequestParam String scenarioEditId, @RequestParam String platName, @RequestParam String procName, @RequestParam String nodeName) {
+        int nativeId = ScenarioCacheUtil.getNativeId(scenarioEditId);
+        String res = ScenarioNativeUtil.getInstance().GetPlatBNodeParam(nativeId, platName, procName, nodeName);
+        JsonNode node = LibResultUtil.handleObject(res, JsonNode.class);
+        return Result.success(node);
+    }
+
 }

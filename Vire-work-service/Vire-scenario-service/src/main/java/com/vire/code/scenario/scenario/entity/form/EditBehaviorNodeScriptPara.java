@@ -41,6 +41,10 @@ public class EditBehaviorNodeScriptPara {
         @ApiModelProperty("参数值")
         @NotNull(message = "参数值不能为null")
         private String value;
+        @ApiModelProperty("参数类型")
+        @NotNull(message = "参数类型不能为null")
+        private String varType;
+
     }
 
 }

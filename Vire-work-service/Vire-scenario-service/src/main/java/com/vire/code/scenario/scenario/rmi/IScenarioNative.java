@@ -418,6 +418,8 @@ public interface IScenarioNative extends RemoteLibrary {
      */
     String DeleteProcessor(int scenarioId, String platName, String procName);
 
+    String GetPlatBNodeParam(int aScenarioId, String aPlatName, String aProcName, String aNodeName);
+
     /*-------------------------事件输出-----------------------------*/
 
     /**
