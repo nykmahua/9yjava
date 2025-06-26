@@ -86,20 +86,23 @@ public class NodeServiceImpl extends ServiceImpl<NodeMapper, Node> implements IN
             for (NodeHeartBeatForm.TaskHeartBeatInfo taskInfo : taskInfos) {
                 String taskUid = taskInfo.getId();
                 LockUtils.sync(TASK_UPDATE_RESULT_SYNC_PREFIX + taskUid, () -> {
-                    Task one = taskService.getOne(new LambdaQueryWrapper<Task>().eq(Task::getUuid, taskUid));
-                    if (Objects.nonNull(one)) {
-                        if (TaskStatusEnum.availableStatus().contains(one.getStatus())) {
-                            Task task = new Task();
-                            BeanUtils.copyProperties(taskInfo, task);
-                            task.setPercentRate(taskInfo.getPercent());
-                            task.setExpireTime(System.currentTimeMillis() + EXPIRE_TIME);
-                            task.setId(one.getId());
-                            task.setScenarioId(taskInfo.getScenarioId());
-                            task.setExtra(TaskExtraUtil.updateExtra(taskInfo, one.getExtra()));
-                            taskService.updateById(task);
-                            log.debug("心跳请求, 更新任务信息, {}", JSON.toJSONString(task));
-                        }
+                    LambdaQueryWrapper<Task> query = new LambdaQueryWrapper<Task>()
+                            .select(Task::getStatus, Task::getId, Task::getExtra)
+                            .eq(Task::getUuid, taskUid);
+                    Task one = taskService.getOne(query);
+                    if (one == null || !TaskStatusEnum.availableStatus().contains(one.getStatus())) {
+                        return;
                     }
+
+                    Task task = new Task();
+                    BeanUtils.copyProperties(taskInfo, task);
+                    task.setPercentRate(taskInfo.getPercent());
+                    task.setExpireTime(System.currentTimeMillis() + EXPIRE_TIME);
+                    task.setId(one.getId());
+                    task.setScenarioId(taskInfo.getScenarioId());
+                    task.setExtra(TaskExtraUtil.updateExtra(taskInfo, one.getExtra()));
+                    taskService.updateById(task);
+                    log.debug("心跳请求, 更新任务信息, {}", JSON.toJSONString(task));
                     // 心跳请求不新增任务
                 });
             }
