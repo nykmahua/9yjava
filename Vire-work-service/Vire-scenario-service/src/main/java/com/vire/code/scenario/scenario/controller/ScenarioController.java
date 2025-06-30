@@ -261,6 +261,18 @@ public class ScenarioController {
     }
 
     /**
+     * 想定的平台类型列表
+     */
+    @ApiOperation(value = "想定的平台类型列表")
+    @GetMapping("/platformTypesForLc")
+    public Result<List<PlatformTypeVo>> platformTypesForLc(@RequestParam String scenarioEditId,
+                                                      @RequestParam(required = false) String spatialDomain,
+                                                      @RequestParam(required = false) String searchKey) {
+        List<PlatformTypeVo> typeDtoList = scenarioService.platformTypesForLc(scenarioEditId, spatialDomain, searchKey);
+        return Result.success(typeDtoList);
+    }
+
+    /**
      * 平台类型详情
      */
     @ApiOperation(value = "平台类型详情")
