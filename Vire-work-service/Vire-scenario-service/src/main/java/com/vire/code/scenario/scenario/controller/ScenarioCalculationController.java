@@ -1,0 +1,73 @@
+package com.vire.code.scenario.scenario.controller;
+
+import com.vire.code.entity.vo.Result;
+import com.vire.code.scenario.scenario.entity.form.*;
+import com.vire.code.scenario.scenario.service.IScenarioCalculationService;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
+import io.swagger.annotations.ApiResponse;
+import io.swagger.annotations.ApiResponses;
+import javafx.geometry.Point3D;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+/**
+ * @author
+ * @description:
+ * @date 2022/7/21 16:08
+ */
+@RestController
+@RequestMapping("/calculation")
+@Api(tags = "想定地图计算接口服务", value = "想定地图计算接口服务")
+public class ScenarioCalculationController {
+
+    @Autowired
+    private IScenarioCalculationService scenarioCalculationService;
+
+    @ApiOperation(value = "根据中心点和半径以及角度生成圆的坐标", notes = "根据中心点和半径以及角度生成圆的坐标")
+    @ApiResponses(@ApiResponse(code = 0, message = "处理成功", response = Result.class))
+    @PostMapping("/round/point")
+    public Result<List<Point3D>> getRoundPoint(@RequestBody CircleCalculationForm calculationForm) {
+        return Result.success(scenarioCalculationService.getRoundPoint(calculationForm));
+    }
+
+    @ApiOperation(value = "根据一点的坐标得到折线点的集合", notes = "根据一点的坐标得到折线点的集合")
+    @ApiResponses(@ApiResponse(code = 0, message = "处理成功", response = Result.class))
+    @PostMapping("/broken/line")
+    public Result<List<Point3D>> getBrokenLine(@RequestBody LineCalculationForm calculationForm) {
+        return Result.success(scenarioCalculationService.getBrokenLine(calculationForm));
+    }
+
+    @ApiOperation(value = "根据一点的坐标得到回字形点的集合", notes = "根据一点的坐标得到回字形点的集合")
+    @ApiResponses(@ApiResponse(code = 0, message = "处理成功", response = Result.class))
+    @PostMapping("/return")
+    public Result<List<Point3D>> getReturn(@RequestBody ReturnCalculationForm calculationForm) {
+        return Result.success(scenarioCalculationService.getReturn(calculationForm));
+    }
+
+    @ApiOperation(value = "根据一点的坐标得到椭圆形点的集合", notes = "根据一点的坐标得到椭圆形点的集合")
+    @ApiResponses(@ApiResponse(code = 0, message = "处理成功", response = Result.class))
+    @PostMapping("/ellipse")
+    public Result<List<Point3D>> getEllipse(@RequestBody EllipseCalculationForm calculationForm) {
+        return Result.success(scenarioCalculationService.getEllipse(calculationForm));
+    }
+
+    @ApiOperation(value = "根据一点的坐标得到跑道形点的集合", notes = "根据一点的坐标得到跑道形点的集合")
+    @ApiResponses(@ApiResponse(code = 0, message = "处理成功", response = Result.class))
+    @PostMapping("/track")
+    public Result<List<Point3D>> getTrack(@RequestBody TrackCalculationForm calculationForm) {
+        return Result.success(scenarioCalculationService.getTrack(calculationForm));
+    }
+
+    @ApiOperation(value = "根据一点的坐标得到八字形点的集合", notes = "根据一点的坐标得到八字形点的集合")
+    @ApiResponses(@ApiResponse(code = 0, message = "处理成功", response = Result.class))
+    @PostMapping("/eight")
+    public Result<List<Point3D>> getEight(@RequestBody EightCalculationForm calculationForm) {
+        return Result.success(scenarioCalculationService.getEight(calculationForm));
+    }
+}

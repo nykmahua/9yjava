@@ -46,8 +46,8 @@ public class UserSessionLogService {
                     UserSessionLog update = new UserSessionLog();
                     update.setId(userSessionLog.getId());
                     userSessionLogMapper.updateById(update);
-                } else {
-                    throw new ServiceException(AuthErrorType.OTHER_LANDING_LOGOUT);
+                } else if (TokenStatusConstant.LOGOUT_BY_OTHER.equals(userSessionLog.getStatus())) {
+                    throw new ServiceException(AuthErrorType.OTHER_LANDING_LOGOUT, AuthErrorType.OTHER_LANDING_LOGOUT.getMsg());
                 }
             }
         }

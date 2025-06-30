@@ -40,15 +40,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 
-import java.util.ArrayList;
-import java.util.Base64;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -1050,5 +1042,302 @@ public class ModelCategoryFormServiceImpl extends ServiceImpl<ModelCategoryFormM
         categoryForm.setIsDeleted(CommonConstants.TRUE);
         save(categoryForm);
 
+    }
+
+    @Override
+    public List<ModelCategoryFormTreeVo> modelTreeCountry(ModelTreeForm modelTreeForm) {
+        //1.查询topId模型
+        ModelCategoryForm categoryFormTop = this.getOne(new QueryWrapper<ModelCategoryForm>().lambda()
+                .eq(ModelCategoryForm::getCategoryId, modelTreeForm.getTopId())
+                .eq(ModelCategoryForm::getLibraryId, modelTreeForm.getLibraryId())
+                .eq(ModelCategoryForm::getIsDeleted, CommonConstants.FALSE));
+
+        //2.处理分类树
+        List<ModelCategoryFormTreeVo> modelCategoryFormTree = getModelCategoryFormTreeNew(modelTreeForm, categoryFormTop, true);
+        if (modelCategoryFormTree == null) return null;
+        //3.拼接模型分类下面的实例模型
+        List<ModelCategoryFormTreeVo> result = new ArrayList<>();
+        for (ModelCategoryFormTreeVo modelCategoryFormTreeVo : modelCategoryFormTree) {
+            List<ModelCategoryFormTreeVo> modelCategoryFormTreeNew = handleParaModuleToTreeNew(
+                    modelTreeForm,
+                    categoryFormTop,
+                    modelCategoryFormTreeVo.getChildren(),
+                    modelTreeForm.getTopId(),
+                    modelCategoryFormTreeVo.getName()
+            );
+            ModelCategoryFormTreeVo modelCategoryFormTreeVo1 = new ModelCategoryFormTreeVo();
+            modelCategoryFormTreeVo1.setName(modelCategoryFormTreeVo.getName());
+            modelCategoryFormTreeVo1.setChildren(new ArrayList<>(modelCategoryFormTreeNew));
+            result.add(modelCategoryFormTreeVo1);
+        }
+        result.sort(Comparator.comparing(r -> "其他".equals(r.getName()) ? "\uFFFF" + r.getName() : r.getName()));
+        List<ModelCategoryFormTreeVo> selectList;
+        if (StringUtils.isNoneBlank(modelTreeForm.getCountrySelect())) {
+            selectList = result.stream().filter(obj -> modelTreeForm.getCountrySelect().equals(obj.getName())).collect(Collectors.toList());
+        } else {
+            selectList = result;
+        }
+        if (StringUtils.isBlank(modelTreeForm.getPlatformSelect())) {
+            return selectList;
+        } else {
+            //4.内存处理搜索框模糊搜索
+            List<ModelCategoryFormTreeVo> tree = new ArrayList<>();
+            if (!CollectionUtils.isEmpty(selectList)) {
+                for (ModelCategoryFormTreeVo categoryFormTreeVo : selectList) {
+                    ModelCategoryFormTreeVo matchingNodes = findMatchingNodes(categoryFormTreeVo, modelTreeForm.getPlatformSelect());
+                    if (Objects.nonNull(matchingNodes)) {
+                        tree.add(matchingNodes);
+                    }
+                }
+
+            }
+            return tree;
+        }
+    }
+
+    /**
+     * 处理分类树[1查询数据库符合条件的集合 2构建分类树 ]
+     *
+     * @param modelTreeForm
+     * @return
+     */
+    private List<ModelCategoryFormTreeVo> getModelCategoryFormTreeNew(ModelTreeForm modelTreeForm, ModelCategoryForm categoryFormTop, Boolean isNeedIcon) {
+        // 1查询数据库符合条件的集合
+        //设置分类过滤条件:传为空数组时则不过滤,传空对象时设置默认过滤值,传其他数组则过滤数组
+        boolean filterListFlag = true;
+        if (CollectionUtils.isEmpty(modelTreeForm.getFilterList())) {
+            if (Objects.nonNull(modelTreeForm.getFilterList()) && modelTreeForm.getFilterList().size() == 0) {
+                filterListFlag = false;
+            } else {
+                modelTreeForm.setFilterList(Collections.singletonList(ModelCategoryEnum.WEAPON_MODEL.getMsg()));
+            }
+        }
+
+        // 查询模型库的分类
+        LambdaQueryWrapper<ModelCategoryForm> queryWrapper = new QueryWrapper<ModelCategoryForm>().lambda()
+                .notIn(filterListFlag, ModelCategoryForm::getCategoryName, modelTreeForm.getFilterList())
+                .eq(ModelCategoryForm::getLibraryId, modelTreeForm.getLibraryId())
+                .eq(ModelCategoryForm::getIsDeleted, CommonConstants.FALSE);
+        if (modelTreeForm.isFilterVisible()) {
+            queryWrapper.eq(ModelCategoryForm::getVisibility, CommonConstants.TRUE);
+        }
+        List<ModelCategoryForm> moduleCategoryFormList = this.list(queryWrapper);
+        if (CollectionUtils.isEmpty(moduleCategoryFormList)) return null;
+
+        //2 构建分类树
+        //映射树模型集合
+        List<ModelCategoryFormTreeVo> modelCategoryFormList = moduleCategoryFormList.stream().map(modelCategory -> {
+            ModelCategoryFormTreeVo node = new ModelCategoryFormTreeVo();
+            node.setId(modelCategory.getCategoryId());
+            node.setParentId(modelCategory.getParentId());
+            node.setName(modelCategory.getCategoryName());
+
+            if (isNeedIcon) {
+                if (Objects.nonNull(HexUtil.decodeHex(modelCategory.getIcon()))) {
+                    node.setIcon(new String(HexUtil.decodeHex(modelCategory.getIcon())));
+                }
+            }
+            node.setIsLastNode(false);
+            node.setCurrentCategory(modelCategory.getCurrentCategory());
+            node.setType(modelCategory.getType());
+            node.setPath(modelCategory.getEnginePath());
+            node.setVisibility(modelCategory.getVisibility());
+            node.setLabel(modelCategory.getLabel());
+            return node;
+        }).collect(Collectors.toList());
+
+        ArrayList<ModelCategoryFormTreeVo> trees = new ArrayList<>();
+        //处理父级路径
+        String baseName = "";
+        if (Objects.nonNull(categoryFormTop)) {
+            baseName = categoryFormTop.getCategoryName() + ".";
+        }
+
+        List<ModelCategoryFormTreeVo> resultList = new ArrayList<>();
+
+
+        List<ParaModule> paraModules = paraModuleMapper.selectList(new LambdaQueryWrapper<>());
+        List<String> states = paraModules.stream().map(ParaModule::getState).distinct().filter(x -> !org.apache.commons.lang.StringUtils.isEmpty(x)).collect(Collectors.toList());
+
+        //递归查找子集
+        for (ModelCategoryFormTreeVo treeNode : modelCategoryFormList) {
+            if (!String.valueOf(modelTreeForm.getTopId()).equals(String.valueOf(treeNode.getParentId()))) {
+                continue;
+            }
+            // 根节点
+            treeNode.setParentPath(baseName + treeNode.getName());
+            if (containFilterItemNew(treeNode.getPath())) {
+                continue;
+            }
+            trees.add(findChildrenNew(treeNode, modelCategoryFormList));
+        }
+        trees.sort(ModelCategoryConstant.comparator);
+        for (String state : states) {
+            ModelCategoryFormTreeVo modelCategoryFormTreeVo = new ModelCategoryFormTreeVo();
+            modelCategoryFormTreeVo.setChildren(trees);
+            boolean flag = state.equals("未定义");
+            modelCategoryFormTreeVo.setName(flag ? "其他" : state);
+            resultList.add(modelCategoryFormTreeVo);
+        }
+        resultList.sort(ModelCategoryConstant.comparator);
+        return resultList;
+    }
+
+    private static boolean containFilterItemNew(String parentPath) {
+        // 平台排除武器平台下的分类
+        // 组件排除其他组件.天线模式
+        if (StringUtils.isEmpty(parentPath)) {
+            return false;
+        }
+        return parentPath.contains("其他组件.天线模式");
+    }
+
+    /**
+     * 分类递归查找分类树子节点
+     *
+     * @param treeNodes
+     * @return
+     */
+    private static ModelCategoryFormTreeVo findChildrenNew(ModelCategoryFormTreeVo treeNode, List<ModelCategoryFormTreeVo> treeNodes) {
+        for (ModelCategoryFormTreeVo it : treeNodes) {
+            if (!String.valueOf(treeNode.getId()).equals(String.valueOf(it.getParentId()))) {
+                continue;
+            }
+            if (treeNode.getChildren() == null) {
+                treeNode.setChildren(new ArrayList<>());
+            }
+            it.setParentPath(treeNode.getParentPath() + "." + it.getName());
+            if (containFilterItem(it.getPath())) {
+                continue;
+            }
+            treeNode.add(findChildrenNew(it, treeNodes));
+        }
+        // 这里获取到treeNode的children
+        ArrayList<ModelCategoryFormTreeVo> children = treeNode.getChildren();
+        if (CollectionUtil.isNotEmpty(children)) {
+            treeNode.getChildren().sort(ModelCategoryConstant.comparator);
+        }
+        return treeNode;
+    }
+
+    /**
+     * 拼接模型分类下面的实例模型[1 查询符合条件的模型 2拼接模型子节点]
+     *
+     * @author madan
+     * @date 2023/3/22 18:51
+     */
+    private List<ModelCategoryFormTreeVo> handleParaModuleToTreeNew(ModelTreeForm modelTreeForm, ModelCategoryForm categoryForm,
+                                                                    List<ModelCategoryFormTreeVo> modelCategoryFormTreeVos,
+                                                                    Long topId, String state) {
+        // 查询符合条件的模型
+        // 模型列表根据名称进行排序
+        List<ParaModule> paraModuleList = paraModuleMapper.selectSimpleList(modelTreeForm.getSideSelect(), modelTreeForm.getLibraryId());
+        // 过滤 武器平台、其他组件.天线模式
+        paraModuleList = paraModuleList.stream().filter(module -> !StringUtils.isBlank(module.getClassification())).collect(Collectors.toList());
+
+        //2拼接模型子节点
+        //映射树模型集合
+        List<ModelCategoryFormTreeVo> paraNodeVos = new ArrayList<>();
+        for (ParaModule paraModule : paraModuleList) {
+            if (paraModule.getState().equals(state)) {
+                ModelCategoryFormTreeVo nodeVo = new ModelCategoryFormTreeVo();
+
+                nodeVo.setParentPath(paraModule.getClassification());
+
+                nodeVo.setName(paraModule.getModule());
+                nodeVo.setId(paraModule.getId());
+                if (Objects.nonNull(HexUtil.decodeHex(paraModule.getIcon()))) {
+                    nodeVo.setIcon(new String(Base64.getEncoder().encode(HexUtil.decodeHex(paraModule.getIcon()))));
+                }
+                nodeVo.setState(paraModule.getState());
+                nodeVo.setImage(paraModule.getImage());
+                nodeVo.setSide(paraModule.getSide());
+                nodeVo.setIsLastNode(true);
+                nodeVo.setDescribed(paraModule.getDescribed());
+                nodeVo.setCreatedBy(paraModule.getCreatedBy());
+                nodeVo.setCreatedTime(paraModule.getCreatedTime());
+                paraNodeVos.add(nodeVo);
+            } else if (state.equals("其他")){
+                if (paraModule.getState().equals("未定义") || paraModule.getState().isEmpty()) {
+                    ModelCategoryFormTreeVo nodeVo = new ModelCategoryFormTreeVo();
+
+                    nodeVo.setParentPath(paraModule.getClassification());
+
+                    nodeVo.setName(paraModule.getModule());
+                    nodeVo.setId(paraModule.getId());
+                    if (Objects.nonNull(HexUtil.decodeHex(paraModule.getIcon()))) {
+                        nodeVo.setIcon(new String(Base64.getEncoder().encode(HexUtil.decodeHex(paraModule.getIcon()))));
+                    }
+                    nodeVo.setState(paraModule.getState());
+                    nodeVo.setImage(paraModule.getImage());
+                    nodeVo.setSide(paraModule.getSide());
+                    nodeVo.setIsLastNode(true);
+                    nodeVo.setDescribed(paraModule.getDescribed());
+                    nodeVo.setCreatedBy(paraModule.getCreatedBy());
+                    nodeVo.setCreatedTime(paraModule.getCreatedTime());
+                    paraNodeVos.add(nodeVo);
+                }
+            }
+        }
+        //处理base路径,顶级父路径默认为空字符串,不是顶级时,把父级路径加上
+        String basePath = "";
+        if (Objects.nonNull(categoryForm) && categoryForm.getParentId() != 0) {
+            ModelCategoryForm one = this.getOne(new QueryWrapper<ModelCategoryForm>().lambda().eq(ModelCategoryForm::getCategoryId, categoryForm.getParentId()));
+            basePath = getBaseShowPath(one);
+        }
+        basePath = StringUtils.isBlank(basePath) ? basePath : basePath + ".";
+        //通过parentPath拼接分类树的最后一个模型节点
+        return this.handleParaModuleNew(modelCategoryFormTreeVos, paraNodeVos, basePath, topId);
+    }
+
+    /**
+     * 通过parentPath拼接分类树的最后一个模型节点
+     *
+     * @author madan
+     * @date 2023/3/22 18:51
+     */
+    private ArrayList<ModelCategoryFormTreeVo> handleParaModuleNew(List<ModelCategoryFormTreeVo> modelCategoryFormTreeVos,
+                                                                   List<ModelCategoryFormTreeVo> paraNodeVos,
+                                                                   String parentPath,
+                                                                   Long topId) {
+
+        ArrayList<ModelCategoryFormTreeVo> filteredList = new ArrayList<>();
+
+        List<ModelCategoryFormTreeVo> trees = new ArrayList<>();
+        for (ModelCategoryFormTreeVo modelCategoryFormTreeVo : modelCategoryFormTreeVos) {
+            ModelCategoryFormTreeVo modelCategoryFormTreeVo1 = new ModelCategoryFormTreeVo();
+            BeanUtil.copyProperties(modelCategoryFormTreeVo, modelCategoryFormTreeVo1);
+            trees.add(modelCategoryFormTreeVo1);
+        }
+
+        for (ModelCategoryFormTreeVo categoryFormTreeVo : trees) {
+            ArrayList<ModelCategoryFormTreeVo> children = categoryFormTreeVo.getChildren();
+            if (children == null) {
+                children = new ArrayList<>();
+                categoryFormTreeVo.setChildren(children);
+            }
+            ArrayList<ModelCategoryFormTreeVo> tmpChildren = this.handleParaModuleNew(categoryFormTreeVo.getChildren(), paraNodeVos, parentPath, topId);
+
+            // 添加模型列表
+            ArrayList<ModelCategoryFormTreeVo> currentModelList = new ArrayList<>();
+            for (ModelCategoryFormTreeVo paraNodeVo : paraNodeVos) {
+                String showPath = parentPath + categoryFormTreeVo.getParentPath();
+                String tmpShowPath = paraNodeVo.getParentPath();
+                if (showPath.equals(tmpShowPath)) {
+                    paraNodeVo.setPath(categoryFormTreeVo.getPath());
+                    currentModelList.add(paraNodeVo);
+                }
+            }
+            tmpChildren.addAll(currentModelList);
+
+            // 平台列表, 如果当前节点下没有任何子节点, 则不将该节点展示出来
+            if (Long.valueOf(ModelCategoryEnum.MODEL.getCode()).equals(topId) && CollectionUtil.isEmpty(tmpChildren)) {
+                continue;
+            }
+            categoryFormTreeVo.setChildren(tmpChildren);
+            filteredList.add(categoryFormTreeVo);
+        }
+
+        return filteredList;
     }
 }

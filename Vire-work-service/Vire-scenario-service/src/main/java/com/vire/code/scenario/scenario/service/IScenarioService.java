@@ -86,6 +86,8 @@ public interface IScenarioService extends IService<Scenario> {
      */
     List<PlatformTypeVo> platformTypes(String scenarioEditId, String spatialDomain, String searchKey);
 
+    List<PlatformTypeVo> platformTypesForLc(String scenarioEditId, String spatialDomain, String searchKey);
+
     /**
      * 保存想定到文件
      */

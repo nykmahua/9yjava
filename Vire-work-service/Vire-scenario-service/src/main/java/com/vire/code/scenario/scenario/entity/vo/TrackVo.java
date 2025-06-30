@@ -109,5 +109,6 @@ public class TrackVo {
     @ApiModelProperty("航点切换模式")
     private String switchOnMode;
 
-
+    @ApiModelProperty("跳转")
+    private String skip;
 }

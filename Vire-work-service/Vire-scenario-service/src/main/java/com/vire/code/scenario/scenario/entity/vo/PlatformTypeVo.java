@@ -15,6 +15,7 @@ import java.util.List;
 @Data
 @ApiModel(value = "平台类型列表", description = "")
 public class PlatformTypeVo {
+    private String parentPath;
     @ApiModelProperty("分类,海陆空天地")
     @JsonAlias({"SpatialDomain", "spatialDomain"})
     private String spatialDomain;

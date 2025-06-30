@@ -441,6 +441,14 @@ public class PlatformComponentOperUtil {
     }
 
     public static void main(String[] args) throws IOException {
+        //        PlatformComponentOperUtil.addModel("中文234", "实体模型.平台组件模型.运动组件.简易飞行组件", "D:\\workspace_lhr\\ModelLibrary\\model_output_new2\\2222.txt");
+
+//        String dbRoot = "D:\\workspace_lhr\\ModelLibrary\\model_output_new2";
+//        String setupTxt = Paths.get(dbRoot, "setup.txt").toAbsolutePath().toString();
+//        String srcModelName = "中文123";
+//        String targetModelName = "123";
+//        PlatformComponentOperUtil.modelNameEditSimple(dbRoot, setupTxt, srcModelName, targetModelName);
+
         new PlatformComponentOperUtil().init();
         new ModelManagerCoreUtil().init();
         PlatformComponentOperUtil.addModel("中文1", "实体模型.平台模型.空中平台", "D:\\workspace_lhr\\ModelLibrary\\model_output_new2\\中文.txt");

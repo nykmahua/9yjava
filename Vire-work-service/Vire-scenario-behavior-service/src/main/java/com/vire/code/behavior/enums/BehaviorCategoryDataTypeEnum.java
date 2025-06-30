@@ -27,7 +27,7 @@ public enum BehaviorCategoryDataTypeEnum implements BaseEnum<BehaviorCategoryDat
     /**
      * 原子条件节点
      */
-    ATOMIC_CONDITION(3);;
+    ATOMIC_CONDITION(3);
 
     private final int code;
 

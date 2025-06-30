@@ -54,6 +54,7 @@ import com.vire.code.scenario.module.service.IModelLibraryService;
 import com.vire.code.scenario.module.service.IParaModuleService;
 import com.vire.code.scenario.module.service.VcsService;
 import com.vire.code.scenario.module.utils.LocalCacheUtil;
+import com.vire.code.scenario.scenario.config.ScenarioModeConfig;
 import com.vire.code.scenario.scenario.consts.Constants;
 import com.vire.code.scenario.scenario.entity.convert.IScenarioConvert;
 import com.vire.code.scenario.scenario.entity.convert.IScenarioCustomConvert;
@@ -168,9 +169,9 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     @Autowired
     private VcsService vcsService;
     @Autowired
-    private SimulationMetricsMapper simulationMetricsMapper;
-    @Autowired
     private MetricsInfoMapper metricsInfoMapper;
+    @Autowired
+    private ScenarioModeConfig scenarioModeConfig;
 
     /**
      * 监听器刷新间隔
@@ -1310,6 +1311,107 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         return roots;
     }
 
+    @Override
+    public List<PlatformTypeVo> platformTypesForLc(String scenarioEditId, String spatialDomain, String searchKey) {
+        String types = ScenarioNativeUtil.getInstance().GetPlatformTypes(ScenarioCacheUtil.getNativeId(scenarioEditId));
+        List<PlatformTypeVo> roots = LibResultUtil.handleList(types, PlatformTypeVo.class);
+
+        platformTypesTreeFilter(roots, spatialDomain, searchKey);
+
+        // 树形转为列表
+        List<PlatformTypeVo> allVo = new ArrayList<>();
+        TreeUtil.treeToList(roots, allVo, PlatformTypeVo::getChildren);
+
+        Long scenarioId = ScenarioCacheUtil.getScenarioId(scenarioEditId);
+        List<ScenarioLibraryLink> linkList = scenarioLibraryLinkMapper.getByScenarioId(scenarioId);
+        List<ParaModule> allList = new ArrayList<>();
+        for (ScenarioLibraryLink link : linkList) {
+            List<ParaModule> list = paraModuleService.lambdaQuery()
+                    .eq(ParaModule::getLibraryId, link.getLibraryId())
+                    .eq(ParaModule::getIsDeleted, ParaModuleIsDeletedEnum.NO.getCode())
+                    .list();
+            allList.addAll(list);
+        }
+        Map<String, ParaModule> moduleMap = CommonUtil.toMap(allList, ParaModule::getModule);
+
+        Set<String> allClassification = new HashSet<>();
+        List<PlatformTypeVo> waitToAddClassification = new ArrayList<>();
+        // 过滤name.equals("WSF_PLATFORM")
+        allVo = allVo.stream().filter(a -> !"WSF_PLATFORM".equals(a.getName())).collect(Collectors.toList());
+        for (PlatformTypeVo dto : allVo) {
+            ParaModule module = moduleMap.get(dto.getName());
+
+            String classification;
+            if (module != null) {
+                dto.setSide(module.getSide());
+                dto.setState(module.getState());
+                dto.setSymbol(module.getSymbol());
+                try {
+                    dto.setThreeResourceId(Long.parseLong(module.getResources3d()));
+                } catch (Exception ignored) {
+                }
+                try {
+                    dto.setImageResourceId(Long.parseLong(module.getImage()));
+                } catch (Exception ignored) {
+                }
+                dto.setParentPath(module.getClassification());
+                dto.setSpatialDomain("");
+                classification = module.getClassification();
+            } else {
+                String appender = "其他平台".equals(dto.getSpatialDomain()) ? "其他" : dto.getSpatialDomain();
+                dto.setParentPath("装备模型.平台模型." + appender);
+                dto.setSpatialDomain("");
+                classification = dto.getParentPath();
+            }
+
+            // 补充中间层级的分类
+            String[] tmpClassificationSet = classification.split("\\.");
+            List<String> tmpList = new ArrayList<>();
+            for (String value : tmpClassificationSet) {
+                tmpList.add(value);
+                String s = String.join(".", tmpList);
+                if (!allClassification.contains(s)) {
+                    String[] split = s.split("\\.");
+                    if (split.length >= 2) {
+                        PlatformTypeVo platformTypeVo = new PlatformTypeVo();
+                        platformTypeVo.setParentPath(s.substring(0, s.length() - 1 - split[split.length - 1].length()));
+                        platformTypeVo.setSpatialDomain(split[split.length - 1]);
+                        platformTypeVo.setName("WSF_PLATFORM");
+                        waitToAddClassification.add(platformTypeVo);
+                        allClassification.add(s);
+                    }
+                }
+            }
+        }
+        allVo.addAll(waitToAddClassification);
+
+        // 进行树形搭建
+        PlatformTypeVo tmpRoot = new PlatformTypeVo();
+        tmpRoot.setParentPath("装备模型");
+        tmpRoot.setSpatialDomain("平台模型");
+
+        // 构造树结构
+        List<PlatformTypeVo> tmpList = Collections.singletonList(tmpRoot);
+        while (!tmpList.isEmpty()) {
+            List<PlatformTypeVo> newList = new ArrayList<>();
+            for (PlatformTypeVo platformTypeVoTmp : tmpList) {
+                String abPath = platformTypeVoTmp.getParentPath() + "." + platformTypeVoTmp.getSpatialDomain();
+                // 找到直属的下级
+                allVo.forEach(a -> {
+                    String childParentPath = a.getParentPath();
+                    if (childParentPath.equals(abPath)) {
+                        platformTypeVoTmp.getChildren().add(a);
+                        newList.add(a);
+                    }
+                });
+            }
+            tmpList = newList;
+        }
+
+        platformTypesTreeFilter(tmpRoot.getChildren(), spatialDomain, searchKey);
+        return tmpRoot.getChildren();
+    }
+
 
     @Transactional(rollbackFor = Exception.class)
     @Override
@@ -1327,7 +1429,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
         // 将想定保存至MINIO，忽略模型库的文件夹
         List<String> libraryPaths = ScenarioCacheUtil.getCacheInfo(scenarioEditId).getLibraryPaths();
-        Long fileId = MinioUtil.zipAndUploadScenarioIgnoreLib(new File(localPath), libraryPaths);
+        Long fileId = MinioUtil.zipAndUploadScenarioIgnoreLib(new File(localPath), libraryPaths, scenarioModeConfig.isParallel());
         // 将模型库也进行提交
         ScenarioCacheUtil.commitLibraryToCacheDir(new File(localPath), libraryPaths);
 

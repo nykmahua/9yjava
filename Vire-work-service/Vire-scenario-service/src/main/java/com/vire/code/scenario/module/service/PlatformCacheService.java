@@ -118,7 +118,7 @@ public class PlatformCacheService {
         // Native集成模型(在分类表中，该分类有具体的JSON值)
         if (Objects.nonNull(classificationId)) {
             ModelCategoryForm modelCategoryForm = modelCategoryFormService.getById(classificationId);
-            if (Objects.nonNull(modelCategoryForm) &&  CommonConstants.TRUE.equals(modelCategoryForm.getIsIntegration())) {
+            if (Objects.nonNull(modelCategoryForm) && CommonConstants.TRUE.equals(modelCategoryForm.getIsIntegration())) {
                 String moduleJson = modelCategoryForm.getJson();
                 if (StringUtils.isNotBlank(moduleJson)) {
                     return JsonObjectUtil.readValue(moduleJson, ComponentInfo.class);
@@ -166,8 +166,9 @@ public class PlatformCacheService {
 
     /**
      * 获取待挂载的组件的集成模型信息
+     *
      * @param classificationId 待挂载的组件的模型分类ID（挂载为分类时传入）
-     * @param componentId 待挂载的组件的组件ID(挂载为组件模型时传入)
+     * @param componentId      待挂载的组件的组件ID(挂载为组件模型时传入)
      * @return
      */
     private IntegrationModelDto obtainMountComponentIntegrationInfo(Long classificationId, Long componentId) {
@@ -197,10 +198,11 @@ public class PlatformCacheService {
 
     /**
      * 获取挂载组件的信息
-     * @param isNative 挂载组件是否为原生组件的实例
+     *
+     * @param isNative      挂载组件是否为原生组件的实例
      * @param componentName 挂载组件的组件模型的名称
      * @param componentType 挂载组件的组件模型的类型
-     * @param libraryId 模型库ID
+     * @param libraryId     模型库ID
      * @return
      */
     private IntegrationModelDto obtainMountComponentIntegrationInfo(boolean isNative, String componentName, String componentType, Long libraryId) {

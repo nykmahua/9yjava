@@ -70,4 +70,6 @@ public interface IModelCategoryFormService extends IService<ModelCategoryForm> {
     void update(Long id, String categoryName);
 
     void changeVisibility(ModelCategoryVisibilityForm form);
+
+    List<ModelCategoryFormTreeVo> modelTreeCountry(ModelTreeForm modelTreeForm);
 }

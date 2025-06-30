@@ -1,0 +1,107 @@
+server:
+  port: 30009
+  tomcat:
+    connection-timeout: 30000
+  compression:
+    enabled: true
+    min-response-size: 10240
+
+spring:
+  profiles:
+    active: @spring.active@
+  servlet:
+    multipart:
+      # 单个文件的最大大小
+      max-file-size: 1GB
+      # 总上传数据的最大大小
+      max-request-size: 10GB
+      # 文件缓存阈值
+      file-size-threshold: 1MB
+  task:
+    scheduling:
+      pool:
+        # 线程池core-size
+        size: 8
+      thread-name-prefix: task-scheduler-
+  datasource:
+    driver-class-name: dm.jdbc.driver.DmDriver
+    url: jdbc:dm://localhost:5236/EWX_CLOUD_TASK?characterEncoding=UTF-8&useUnicode=true&useSSL=false&serverTimezone=GMT
+    username: EWX_CLOUD_TASK
+    password: product_123456
+    hikari:
+      driver-class-name: ${spring.datasource.driver-class-name}
+      jdbc-url: ${spring.datasource.url}
+      username: ${spring.datasource.username}
+      password: ${spring.datasource.password}
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${spring.cloud.nacos.config.server-addr}
+        namespace: ${spring.cloud.nacos.config.namespace}
+        group: ${spring.cloud.nacos.config.group}
+
+auto-migration:
+  db:
+    enable: true
+    url: ${spring.datasource.url}
+    user: ${spring.datasource.username}
+    password: ${spring.datasource.password}
+    dbaUser: ${AUTO_MIGRATION_DBAUSER:SYSDBA}
+    dbaPassword: ${AUTO_MIGRATION_DBAPASSWORD:SYSDBA}
+
+mybatis-plus:
+  mapper-locations: classpath*:/mappers/**/*.xml
+
+logging:
+  file:
+    max-size: 1GB
+    name: logs/task.log
+
+feign:
+  client:
+    config:
+      default:
+        connect-timeout: 30000
+
+service-manage:
+  runner-service:
+    service-name: runner-service
+    start-cmd: cmd /c start .\mission_server.guard.bat
+    stop-cmd: cmd /c mission_server.guard_stop.bat
+    status-cmd: tasklist /FI "IMAGENAME eq mission_server.exe" | findstr /I /N "mission_server"
+    work-dir: ..\engine\EWX\bin
+  reviewer-service:
+    service-name: reviewer-service
+    start-cmd: cmd /c start .\review_server.guard.bat
+    stop-cmd: cmd /c .\review_server.guard_stop.bat
+    status-cmd: tasklist /FI "IMAGENAME eq review_server.exe" | findstr /I /N "review_server"
+    work-dir: ..\engine\EWX\bin
+  model-dev-service:
+    service-name: model-dev-service
+    start-cmd: cmd /c start .\runModelDevService.bat
+    stop-cmd: cmd /c .\stopAll.bat
+    status-cmd:
+    work-dir: ..\ModelDev
+  evaluate-service:
+    service-name: evaluate-service
+    start-cmd: cmd /c start .\start.bat
+    stop-cmd: cmd /c .\stop.bat
+    work-dir: ..\evaluate\
+  scenario-service:
+    service-name: scenario-service
+    start-cmd: cmd /c start .\start.bat
+    stop-cmd: cmd /c .\stop.bat
+    work-dir: ..\scenario
+  run-env: windows
+  service-name-map:
+    runner-service: 仿真运行服务
+    reviewer-service: 仿真回放服务
+    gateway-service: 网关服务
+    evaluate-service: 效能评估服务
+    license-service: 授权服务
+    minio-service: 文件存储服务
+    scenario-service: 想定编辑服务
+    scenario-editor: 想定编辑器
+    task-service: 任务调度服务
+    user-service: 用户服务
+    model-dev-service: 模型集成校验服务

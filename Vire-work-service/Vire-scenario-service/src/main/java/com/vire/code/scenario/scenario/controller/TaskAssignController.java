@@ -61,4 +61,11 @@ public class TaskAssignController {
         taskAssignService.deleteTask(scenarioEditId, taskDeleteForm);
         return Result.success();
     }
+
+    @ApiOperation(value = "批量任务分配")
+    @PostMapping("/batchAssign")
+    public Result<?> assign(@RequestParam String scenarioEditId, @RequestBody @Validated BatchTaskAssignForm taskAssignForm) {
+        taskAssignService.batchTaskAssign(scenarioEditId, taskAssignForm);
+        return Result.success();
+    }
 }

@@ -1,49 +1,27 @@
 package com.vire.code.scenario.module.controller;
 
-import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.collection.CollectionUtil;
-import cn.hutool.core.date.DateUnit;
-import cn.hutool.core.date.DateUtil;
 import com.baomidou.lock.annotation.Lock4j;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ErrorType;
-import com.vire.code.scenario.common.core.sync.SyncRemoteRepositoryStatusEnum;
 import com.vire.code.scenario.config.CustomerLockExecutor;
 import com.vire.code.scenario.module.entity.form.CopyAddForm;
 import com.vire.code.scenario.module.entity.form.ReleaseVersionAddForm;
 import com.vire.code.scenario.module.entity.form.ResetVersionAddForm;
 import com.vire.code.scenario.module.entity.form.para.ParaSaveModelLibrary;
-import com.vire.code.scenario.module.entity.model.ModelLibrary;
-import com.vire.code.scenario.module.entity.model.ModelLibraryVersion;
 import com.vire.code.scenario.module.entity.vo.ModelLibraryVersionAggVo;
-import com.vire.code.scenario.module.entity.vo.ModelLibraryVersionVo;
 import com.vire.code.scenario.module.entity.vo.ModelLibraryVo;
-import com.vire.code.scenario.module.mapper.ModelLibraryMapper;
 import com.vire.code.scenario.module.service.IModelLibraryService;
 import com.vire.code.user_auth_starter.annotation.NoLogin;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RequestPart;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
-import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
  * @author limeijin@vire.cn
@@ -55,9 +33,6 @@ import java.util.stream.Collectors;
 public class LibraryController {
     @Autowired
     private IModelLibraryService modelLibraryService;
-
-    @Autowired
-    private ModelLibraryMapper modelLibraryMapper;
 
     /**
      * 通过文件导入模型库

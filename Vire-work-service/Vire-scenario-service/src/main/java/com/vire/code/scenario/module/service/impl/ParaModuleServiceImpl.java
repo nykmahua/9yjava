@@ -1783,12 +1783,12 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                             // conflictSet.add(relativePath);
                         }
                     } else {
-                        writeFileSet.add(relativePath);
                         if (sourceFiles.contains(relativePath)) {
                             // 需要进行写入
                             writeModelFileSet.add(relativePath);
                         }
                     }
+                    writeFileSet.add(relativePath);
                 } catch (Exception e) {
                     log.error("对比文件是否相同异常", e);
                 }

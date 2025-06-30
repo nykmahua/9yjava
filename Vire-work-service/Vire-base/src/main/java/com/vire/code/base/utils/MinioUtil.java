@@ -10,6 +10,7 @@ import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.util.StopWatch;
 
 import java.io.File;
 import java.io.InputStream;
@@ -68,29 +69,65 @@ public class MinioUtil {
 
     @SneakyThrows
     public static File downloadAndUnzipFile(Long fileId, File destDir) {
+        return downloadAndUnzipFile(fileId, destDir, true);
+    }
+
+    @SneakyThrows
+    public static File downloadAndUnzipFile(Long fileId, File destDir, boolean parallel) {
         File file = downloadFile(fileId);
         File unzip;
-        try {
+        log.info("解压想定压缩文件, 当前模式:{}", parallel ? "并行" : "串行");
+        if (parallel) {
             try {
-                unzip = ParallelUtil.unzip(file, destDir, StandardCharsets.UTF_8);
-            } finally {
-                FileUtil.del(file.getParentFile());
+                try {
+                    unzip = ParallelUtil.unzip(file, destDir, StandardCharsets.UTF_8);
+                } finally {
+                    FileUtil.del(file.getParentFile());
+                }
+            } catch (Exception e) {
+                Result<?> result = JacksonUtil.readValue(IoUtil.readUtf8(Files.newInputStream(file.toPath())), Result.class);
+                throw new ServiceException(result.getMsg());
             }
-        } catch (Exception e) {
-            Result<?> result = JacksonUtil.readValue(IoUtil.readUtf8(Files.newInputStream(file.toPath())), Result.class);
-            throw new ServiceException(result.getMsg());
+        } else {
+            try {
+                try {
+                    unzip = ZipUtil.unzip(file, destDir);
+                } finally {
+                    FileUtil.del(file.getParentFile());
+                }
+            } catch (Exception e) {
+                log.error("文件解压失败", e);
+                throw new ServiceException("文件解压失败");
+            }
         }
         return unzip;
     }
 
-
     @SneakyThrows
     private static Long zipAndUploadFile(File srcFile, String bucket, String... ignoreFiles) {
+        return zipAndUploadFile(srcFile, bucket, true, ignoreFiles);
+    }
+
+    @SneakyThrows
+    private static Long zipAndUploadFile(File srcFile, String bucket, boolean parallel, String... ignoreFiles) {
         File zipFile = new File(srcFile.getParent(), srcFile.getName() + ".zip");
-        ParallelUtil.zip(zipFile, StandardCharsets.UTF_8, true, pathname -> {
-            String path = pathname.getAbsolutePath();
-            return Arrays.stream(ignoreFiles).noneMatch(path::contains);
-        }, srcFile);
+
+        log.info("压缩想定文件夹, 当前模式:{}", parallel ? "并行" : "串行");
+        StopWatch watch = new StopWatch();
+        watch.start();
+        if (parallel) {
+            ParallelUtil.zip(zipFile, StandardCharsets.UTF_8, true, pathname -> {
+                String path = pathname.getAbsolutePath();
+                return Arrays.stream(ignoreFiles).noneMatch(path::contains);
+            }, srcFile);
+        } else {
+            cn.hutool.core.util.ZipUtil.zip(Files.newOutputStream(zipFile.toPath()), StandardCharsets.UTF_8, true, pathname -> {
+                String path = pathname.getAbsolutePath();
+                return Arrays.stream(ignoreFiles).noneMatch(path::contains);
+            }, srcFile);
+        }
+        watch.stop();
+        log.info("压缩想定文件夹, 耗时:{} s", watch.getTotalTimeSeconds());
         try {
             return uploadFile(bucket, zipFile);
         } finally {
@@ -109,9 +146,14 @@ public class MinioUtil {
 
     @SneakyThrows
     public static Long zipAndUploadScenarioIgnoreLib(File srcFile, List<String> libraryPaths) {
+        return zipAndUploadScenarioIgnoreLib(srcFile, libraryPaths, true);
+    }
+
+    @SneakyThrows
+    public static Long zipAndUploadScenarioIgnoreLib(File srcFile, List<String> libraryPaths, boolean parallel) {
         //根据是否关联模型库，忽略相关文件夹
         String[] pathsArray = libraryPaths == null ? new String[0] : libraryPaths.toArray(new String[0]);
-        return zipAndUploadFile(srcFile, SCENARIO_FILE_BUCKET, pathsArray);
+        return zipAndUploadFile(srcFile, SCENARIO_FILE_BUCKET, parallel, pathsArray);
     }
 
     @SneakyThrows

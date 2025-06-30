@@ -147,25 +147,3 @@ spring:
         server-addr: localhost:38848
         namespace: ewx
         group: local_lhr
-
-#网关白名单，无需要签权url
-gate:
-  ignore:
-    authentication:
-      startWith:
-        # 登录接口
-        - /login/login
-        # 注册接口
-        - /userInfo/register
-        - /authorization
-        - /license/getLicense
-        - /open
-        - /v3
-        - /swagger
-        - /webjars
-        - /doc.html
-        - /public
-    users:
-      # 是否登录校验
-      loginVerify: false
-      permission: false

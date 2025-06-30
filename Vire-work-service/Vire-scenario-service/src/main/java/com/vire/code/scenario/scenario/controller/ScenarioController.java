@@ -293,7 +293,6 @@ public class ScenarioController {
         return Result.success(scenarioService.edit(scenarioEditForm, LoginUtil.currentUserId()));
     }
 
-    @HasPermission
     public boolean checkScenarioEdit(ScenarioEditForm scenarioEditForm) {
         Long scenarioId = scenarioEditForm.getId();
         return !isCase(scenarioId);

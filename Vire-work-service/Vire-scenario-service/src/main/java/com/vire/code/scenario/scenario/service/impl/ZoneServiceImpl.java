@@ -39,7 +39,7 @@ public class ZoneServiceImpl implements IZoneService {
     private void dealPosition(JsonNode jsonNode) {
         if (jsonNode instanceof ArrayNode) {
             ArrayNode tmp = (ArrayNode) jsonNode;
-            for (int i = 0; i< tmp.size(); i++) {
+            for (int i = 0; i < tmp.size(); i++) {
                 JsonNode objectNode = tmp.get(i);
                 if (objectNode instanceof ObjectNode) {
                     ObjectNode tmpObject = (ObjectNode) objectNode;

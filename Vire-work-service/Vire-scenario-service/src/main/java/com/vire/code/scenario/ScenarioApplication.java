@@ -26,7 +26,8 @@ import java.util.Objects;
 @MapperScan(basePackages = {
         "com.vire.code.scenario.module.mapper",
         "com.vire.code.scenario.scenario.mapper",
-        "com.vire.code.scenario.common.mapper"
+        "com.vire.code.scenario.common.mapper",
+        "com.vire.code.scenario.reviewer.mapper"
 })
 @SpringBootApplication
 @EnableScheduling

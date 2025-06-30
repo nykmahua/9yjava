@@ -1,13 +1,16 @@
 package com.vire.code.base.utils;
 
 import cn.hutool.core.compress.ZipWriter;
+import cn.hutool.core.exceptions.UtilException;
 import cn.hutool.core.util.CharsetUtil;
 import com.vire.code.exception.ServiceException;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 
+import java.io.File;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.charset.Charset;
 import java.util.List;
 import java.util.function.Function;
 
@@ -45,6 +48,27 @@ public class ZipUtil {
         public FileInfo(InputStream inputStream, String path) {
             this.inputStream = inputStream;
             this.path = path;
+        }
+    }
+
+    /**
+     * 增加GBK编码尝试解压压缩包
+     *
+     * @param zipFile
+     * @param outFile
+     * @return
+     * @throws UtilException
+     */
+    public static File unzip(File zipFile, File outFile) throws UtilException {
+        try {
+            return cn.hutool.core.util.ZipUtil.unzip(zipFile, outFile);
+        } catch (Exception e) {
+            // 压缩包编码出现问题, 尝试用GBK再次解压
+            if (e instanceof IllegalArgumentException && e.getMessage().contains("MALFORMED")) {
+                return cn.hutool.core.util.ZipUtil.unzip(zipFile, outFile, Charset.forName("GBK"));
+            } else {
+                throw e;
+            }
         }
     }
 }

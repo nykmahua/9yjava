@@ -11,6 +11,7 @@ import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.module.entity.model.ParaModule;
 import com.vire.code.scenario.module.enums.ParaModuleIsDeletedEnum;
 import com.vire.code.scenario.module.service.IParaModuleService;
+import com.vire.code.scenario.module.utils.JsonObjectUtil;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.ScenarioLibraryLink;
 import com.vire.code.scenario.scenario.entity.vo.PlatformDetailVo;
@@ -234,11 +235,11 @@ public class PlatformServiceImpl implements IPlatformService {
 
     @Override
     public void editPlatformComponent(EditPlatformComponentPara para) {
-        for (EditPlatformComponentPara.Param param : para.getParams()) {
-            String res = ScenarioNativeUtil.getInstance().EditPlatComponent(ScenarioCacheUtil.getNativeId(para.getScenarioEditId()), para.getPlatName(),
-                    param.getComponentName(), param.getComponentType(), param.getParamName(), param.getValue());
-            LibResultUtil.validate(res);
-        }
+        String paramJson = JsonObjectUtil.toJsonString(para.getParams());
+        String res = ScenarioNativeUtil.
+                getInstance().
+                EditPlatComponent(ScenarioCacheUtil.getNativeId(para.getScenarioEditId()), para.getPlatName(), paramJson);
+        LibResultUtil.validate(res);
     }
 
     /**
