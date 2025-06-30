@@ -397,6 +397,10 @@ public class ScenarioCacheUtil {
         } else {
             ModelLibraryVersionMapper versionMapper = ApplicationContext.getBean(ModelLibraryVersionMapper.class);
             libraryVersion = versionMapper.selectById(versionId);
+            if (Objects.isNull(libraryVersion)) {
+                // 如果获取不到指定versionId的版本, 就获取当前模型库最新版本即可
+                libraryVersion = ModelLibraryCacheUtil.getLatestVersion(libraryId);
+            }
         }
         Path fullPath = projectDir.toPath().resolve(libraryPath);
 
