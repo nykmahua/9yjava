@@ -1,0 +1,287 @@
+package com.vire.code.scenario.scenario.service.impl;
+
+import com.vire.code.scenario.scenario.entity.form.*;
+import com.vire.code.scenario.scenario.service.IScenarioCalculationService;
+import javafx.geometry.Point3D;
+import org.springframework.stereotype.Service;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.text.DecimalFormat;
+import java.util.ArrayList;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.stream.Collectors;
+
+/**
+ * @author tangfeihong
+ * @description:
+ * @date 2022/7/21 16:18
+ */
+@Service
+public class ScenarioCalculationServiceImpl implements IScenarioCalculationService {
+
+    // 地球半径
+    private static final double R = 6371e3;
+    // 180°
+    private static final DecimalFormat df = new DecimalFormat("0.000000");
+
+    @Override
+    public List<Point3D> getRoundPoint(CircleCalculationForm calculationForm) {
+        double longitude = calculationForm.getLongitude();
+        double latitude = calculationForm.getLatitude();
+        double radius = calculationForm.getRadius() * 1000;
+        // radius = 111 * Math.cos(radius);
+        int size = calculationForm.getSize();
+        double angle = BigDecimal.valueOf(360).divide(BigDecimal.valueOf(size), 4, RoundingMode.HALF_UP).doubleValue();
+        List<Point3D> points = new LinkedList<Point3D>();
+        for (int i = 0; i <= size; i++) {
+            points.add(brokenLine(i * angle, longitude, latitude, radius));
+        }
+        // 衔接起始点
+        points.add(brokenLine(0, longitude, latitude, radius));
+        points = points.stream().distinct().collect(Collectors.toList());
+        return points;
+    }
+
+    @Override
+    public List<Point3D> getBrokenLine(LineCalculationForm calculationForm) {
+        List<Point3D> resDataList = new ArrayList<Point3D>();
+        double latitude = calculationForm.getLatitude();
+        double longitude = calculationForm.getLongitude();
+        double angle = calculationForm.getAngle();
+        int size = calculationForm.getSize();
+        double distance = calculationForm.getDistance() * 1000;
+        resDataList.add(new Point3D(longitude, latitude, 0.0));
+        for (int i = 0; i < size; i++) {
+            int listSize = resDataList.size();
+            Point3D point3D = resDataList.get(listSize - 1);
+            latitude = point3D.getY();
+            longitude = point3D.getX();
+            Point3D point = brokenLine(angle, longitude, latitude, distance);
+            resDataList.add(point);
+            resDataList.add(new Point3D(point.getX(), latitude, 0.0));
+            i++;
+        }
+        return resDataList;
+    }
+
+    @Override
+    public List<Point3D> getReturn(ReturnCalculationForm calculationForm) {
+        List<Point3D> resDataList = new ArrayList<>();
+        double latitude = calculationForm.getLatitude();
+        double longitude = calculationForm.getLongitude();
+        double angle = calculationForm.getAngle();
+        double distance = calculationForm.getDistance() * 1000;
+        List<Point3D> point3DS = returnPoint(angle, longitude, latitude, distance);
+        resDataList.addAll(point3DS);
+        // 求对角线公式 Math.sqrt(2 * 边长)
+        double infoDis = (distance * Math.sqrt(2)) / 4;
+        Point3D point = brokenLine(angle + 45, longitude, latitude, infoDis);
+        resDataList.addAll(returnPoint(angle, point.getX(), point.getY(), distance / 2));
+        return resDataList;
+    }
+
+    @Override
+    public List<Point3D> getEllipse(EllipseCalculationForm calculationForm) {
+        List<Point3D> resDataList = new ArrayList<>();
+        // 原点纬度
+        double latitude = calculationForm.getLatitude();
+        // 原点经度
+        double longitude = calculationForm.getLongitude();
+        // 角度
+        double angle = calculationForm.getAngle();
+        // 长轴距离
+        double ellipseLong = calculationForm.getEllipseLong() * 1000;
+        // 短轴距离
+        double ellipseShort = calculationForm.getEllipseShort() * 1000;
+        // 得到矩形右边中心点
+        Point3D pointRight = brokenLine(angle + 90, longitude, latitude, ellipseLong);
+        Point3D pointLeft = brokenLine(angle + 270, longitude, latitude, ellipseLong);
+
+//        resDataList.add(brokenLine(angle + 90, pointRight.getX(), pointRight.getY(), ellipseShort));
+//        resDataList.add(brokenLine(angle, pointRight.getX(), pointRight.getY(), ellipseShort));
+//        resDataList.add(brokenLine(angle, pointLeft.getX(), pointLeft.getY(), ellipseShort));
+//        resDataList.add(brokenLine(angle + 270, pointLeft.getX(), pointLeft.getY(), ellipseShort));
+//        resDataList.add(brokenLine(angle + 180, pointLeft.getX(), pointLeft.getY(), ellipseShort));
+//        resDataList.add(brokenLine(angle + 180, pointRight.getX(), pointRight.getY(), ellipseShort));
+//        resDataList.add(brokenLine(angle + 90, pointRight.getX(), pointRight.getY(), ellipseShort));
+
+        resDataList.add(brokenLine(angle + 90, pointRight.getX(), pointRight.getY(), ellipseShort));
+
+        int size = calculationForm.getSize();
+        double angleTmp = BigDecimal.valueOf(90).divide(BigDecimal.valueOf(size + 1), 4, RoundingMode.HALF_UP).doubleValue();
+
+        resDataList.add(brokenLine(angle + 90, pointRight.getX(), pointRight.getY(), ellipseShort));
+        for (int i = 1; i <= size; i++) {
+            resDataList.add(brokenLine(angle + 90 - i * angleTmp, pointRight.getX(), pointRight.getY(), ellipseShort));
+        }
+        resDataList.add(brokenLine(angle, pointRight.getX(), pointRight.getY(), ellipseShort));
+
+        resDataList.add(brokenLine(angle, pointLeft.getX(), pointLeft.getY(), ellipseShort));
+        for (int i = 1; i <= size; i++) {
+            resDataList.add(brokenLine(angle + 360 - i * angleTmp, pointLeft.getX(), pointLeft.getY(), ellipseShort));
+        }
+        resDataList.add(brokenLine(angle + 270, pointLeft.getX(), pointLeft.getY(), ellipseShort));
+        for (int i = 1; i <= size; i++) {
+            resDataList.add(brokenLine(angle + 270 - i * angleTmp, pointLeft.getX(), pointLeft.getY(), ellipseShort));
+        }
+        resDataList.add(brokenLine(angle + 180, pointLeft.getX(), pointLeft.getY(), ellipseShort));
+
+        resDataList.add(brokenLine(angle + 180, pointRight.getX(), pointRight.getY(), ellipseShort));
+        for (int i = 1; i <= size; i++) {
+            resDataList.add(brokenLine(angle + 180 - i * angleTmp, pointRight.getX(), pointRight.getY(), ellipseShort));
+        }
+        resDataList.add(brokenLine(angle + 90, pointRight.getX(), pointRight.getY(), ellipseShort));
+
+        resDataList = resDataList.stream().distinct().collect(Collectors.toList());
+
+        return resDataList;
+    }
+
+    @Override
+    public List<Point3D> getTrack(TrackCalculationForm calculationForm) {
+        List<Point3D> resDataList = new ArrayList<>();
+        // 原点纬度
+        double latitude = calculationForm.getLatitude();
+        // 原点经度
+        double longitude = calculationForm.getLongitude();
+        // 角度
+        double angle = calculationForm.getAngle();
+        // 长轴距离
+        double ellipseLong = calculationForm.getEllipseLong() * 1000;
+        // 短轴距离
+        double ellipseShort = calculationForm.getEllipseShort() * 1000;
+        // 得到矩形右边中心点
+        Point3D pointRight = brokenLine(angle + 90, longitude, latitude, ellipseLong);
+        Point3D pointLeft = brokenLine(angle + 270, longitude, latitude, ellipseLong);
+
+        // 左右两个圆弧各取3个点
+        resDataList.add(brokenLine(angle + 90, pointRight.getX(), pointRight.getY(), ellipseShort));
+
+        int size = calculationForm.getSize();
+        double angleTmp = BigDecimal.valueOf(90).divide(BigDecimal.valueOf(size + 1), 4, RoundingMode.HALF_UP).doubleValue();
+
+        resDataList.add(brokenLine(angle + 90, pointRight.getX(), pointRight.getY(), ellipseShort));
+        for (int i = 1; i <= size; i++) {
+            resDataList.add(brokenLine(angle + 90 - i * angleTmp, pointRight.getX(), pointRight.getY(), ellipseShort));
+        }
+        resDataList.add(brokenLine(angle, pointRight.getX(), pointRight.getY(), ellipseShort));
+
+        resDataList.add(brokenLine(angle, pointLeft.getX(), pointLeft.getY(), ellipseShort));
+        for (int i = 1; i <= size; i++) {
+            resDataList.add(brokenLine(angle + 360 - i * angleTmp, pointLeft.getX(), pointLeft.getY(), ellipseShort));
+        }
+        resDataList.add(brokenLine(angle + 270, pointLeft.getX(), pointLeft.getY(), ellipseShort));
+        for (int i = 1; i <= size; i++) {
+            resDataList.add(brokenLine(angle + 270 - i * angleTmp, pointLeft.getX(), pointLeft.getY(), ellipseShort));
+        }
+        resDataList.add(brokenLine(angle + 180, pointLeft.getX(), pointLeft.getY(), ellipseShort));
+
+        resDataList.add(brokenLine(angle + 180, pointRight.getX(), pointRight.getY(), ellipseShort));
+        for (int i = 1; i <= size; i++) {
+            resDataList.add(brokenLine(angle + 180 - i * angleTmp, pointRight.getX(), pointRight.getY(), ellipseShort));
+        }
+        resDataList.add(brokenLine(angle + 90, pointRight.getX(), pointRight.getY(), ellipseShort));
+
+        return resDataList;
+    }
+
+    @Override
+    public List<Point3D> getEight(EightCalculationForm calculationForm) {
+        List<Point3D> points = new LinkedList<Point3D>();
+        // 原点纬度
+        double latitude = calculationForm.getLatitude();
+        // 原点经度
+        double longitude = calculationForm.getLongitude();
+        // 角度
+        double angle = calculationForm.getAngle();
+        double radius = calculationForm.getRadius() * 1000;
+        int size = calculationForm.getSize();
+
+        double perAngle = BigDecimal.valueOf(180).divide(BigDecimal.valueOf(size), 4, RoundingMode.HALF_UP).doubleValue();
+
+        // 左边中心点
+        Point3D left = brokenLine(angle + 270, longitude, latitude, radius);
+        // 右边中心点
+        Point3D right = brokenLine(angle + 90, longitude, latitude, radius);
+
+        points.add(new Point3D(longitude, latitude, 0.0));
+        for (int i = 1; i < size; i++) {
+            points.add(brokenLine((angle + 0) - (perAngle * i), left.getX(), left.getY(), radius));
+        }
+
+        points.add(new Point3D(longitude, latitude, 0.0));
+
+        for (int i = 1; i < size; i++) {
+            points.add(brokenLine((angle + 0) + (perAngle * i), right.getX(), right.getY(), radius));
+        }
+
+        points.add(new Point3D(longitude, latitude, 0.0));
+
+        return points;
+    }
+
+    public static void main(String[] args) {
+        EightCalculationForm eightCalculationForm = new EightCalculationForm();
+        eightCalculationForm.setLatitude(20);
+        eightCalculationForm.setLongitude(110);
+        eightCalculationForm.setAngle(0);
+        eightCalculationForm.setRadius(20);
+        eightCalculationForm.setSize(10);
+        List<Point3D> eight = new ScenarioCalculationServiceImpl().getEight(eightCalculationForm);
+        System.out.println("");
+    }
+
+    /**
+     * 返回一个正方形四个点集合
+     *
+     * @param angle
+     * @param longitude
+     * @param latitude
+     * @param distance
+     * @return java.util.List<javafx.geometry.Point3D>
+     * @author
+     * @description:
+     * @date 2022/7/26 16:39
+     */
+    public List<Point3D> returnPoint(double angle, double longitude, double latitude, double distance) {
+        List<Point3D> resDataList = new ArrayList<>();
+        resDataList.add(new Point3D(longitude, latitude, 0.0));
+        Point3D point3D2 = brokenLine(angle + 90, longitude, latitude, distance);
+        resDataList.add(point3D2);
+        Point3D point3D3 = brokenLine(angle, point3D2.getX(), point3D2.getY(), distance);
+        resDataList.add(point3D3);
+        Point3D point3D4 = brokenLine(angle + 270, point3D3.getX(), point3D3.getY(), distance);
+        resDataList.add(point3D4);
+        resDataList.add(new Point3D(longitude, latitude, 0.0));
+        return resDataList;
+    }
+
+    /**
+     * 根据角度, 经纬度, 距离,计算出下一点的经纬度
+     *
+     * @param angle
+     * @param longitude
+     * @param latitude
+     * @param distance
+     * @return void
+     * @author
+     * @description:
+     * @date 2022/7/26 15:52
+     */
+    public Point3D brokenLine(double angle, double longitude, double latitude, double distance) {
+        double dis = distance / R;
+        // 转换radian
+        angle = Math.toRadians(angle);
+        latitude = Math.toRadians(latitude);
+        longitude = Math.toRadians(longitude);
+        double lat = Math.asin(Math.sin(latitude) * Math.cos(dis) + Math.cos(latitude) * Math.sin(dis) * Math.cos(angle));
+        double lon = longitude + Math.atan2(Math.sin(angle) * Math.sin(dis) * Math.cos(latitude), Math.cos(dis) - Math.sin(latitude) * Math.sin(lat));
+        lat = Math.toDegrees(lat);
+        lon = Math.toDegrees(lon);
+        return new Point3D(lon, lat, 0.0);
+    }
+
+
+}

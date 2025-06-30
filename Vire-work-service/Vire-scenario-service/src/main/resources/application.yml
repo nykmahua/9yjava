@@ -58,3 +58,8 @@ vcs:
 
 resource:
   dir: ..\..\..\..\..\resources\scenario-data
+
+scenario:
+  mode:
+    # 默认使用并发机制
+    parallel: true
