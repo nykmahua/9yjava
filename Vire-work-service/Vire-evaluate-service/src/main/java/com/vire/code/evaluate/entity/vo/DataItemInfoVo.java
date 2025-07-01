@@ -1,5 +1,6 @@
 package com.vire.code.evaluate.entity.vo;
 
+import com.vire.code.evaluate.consts.enums.DataItemTypeEnum;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 
@@ -33,6 +34,9 @@ public class DataItemInfoVo {
      */
     @ApiModelProperty("单位")
     private String unit;
+
+    @ApiModelProperty(value = "数据项类型")
+    private DataItemTypeEnum itemType;
 
     public Integer getId() {
         return id;
@@ -68,6 +72,14 @@ public class DataItemInfoVo {
     public DataItemInfoVo setUnit(String unit) {
         this.unit = unit;
         return this;
+    }
+
+    public DataItemTypeEnum getItemType() {
+        return itemType;
+    }
+
+    public void setItemType(DataItemTypeEnum itemType) {
+        this.itemType = itemType;
     }
 
     @Override
