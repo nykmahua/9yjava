@@ -61,6 +61,13 @@ spring:
             - Path=/runner-service/ws/**
           filters:
             - StripPrefix=1
+        # 仿真运行过程中会出现8090端口，该端口会产生导航干扰等数据
+        - id: statistics-echarts-service
+          uri: http://127.0.0.1:8090
+          predicates:
+            - Path=/statistics-echarts-service/**
+          filters:
+            - StripPrefix=1
 
         # c++仿真回放服务
         - id: reviewer-service-websocket
