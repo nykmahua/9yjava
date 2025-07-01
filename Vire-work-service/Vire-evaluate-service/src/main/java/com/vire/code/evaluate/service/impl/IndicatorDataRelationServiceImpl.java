@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -104,11 +105,12 @@ public class IndicatorDataRelationServiceImpl extends ServiceImpl<IndicatorDataR
         IndicatorSystemDataSetConfig config = configService.getById(addForm.getConfigId());
         List<DataItemInfoVo> operatorDataItems = nodeService.getOperatorDataItems(addForm.getIndicatorNodeId());
 
+        List<EvaluationDataInfo> nodeRelatedDataInfos = nodeService.getNodeRelatedDataInfos(addForm.getIndicatorNodeId(), addForm.getConfigId());
         // 动态数据项, 从EE_EVALUATE_DATA_INFO表获取
         List<DataItemInfoVo> dynamicDataItems = operatorDataItems.stream().filter(a -> DataItemTypeEnum.DYNAMIC.equals(a.getItemType())).collect(Collectors.toList());
         if (CollectionUtil.isNotEmpty(dynamicDataItems)) {
             // relatedItemIds获取当前任务下的指定节点拥有的数据项, 该数据项是动态数据项
-            List<Integer> relatedDataItemIds = nodeService.getNodeRelatedDataInfos(addForm.getIndicatorNodeId(), addForm.getConfigId())
+            List<Integer> relatedDataItemIds = nodeRelatedDataInfos
                     .stream()
                     .map(EvaluationDataInfo::getDataItemId)
                     .distinct()
@@ -121,11 +123,16 @@ public class IndicatorDataRelationServiceImpl extends ServiceImpl<IndicatorDataR
             }
         }
 
-        // 静态数据项, 静态数据项从EE_EVALUATE_FILE_DATA表里获取
+        // 静态数据项, 静态数据项从EE_EVALUATE_FILE_DATA表和EE_EVALUATE_DATA_INFO表(外部导入数据)里获取
         List<DataItemInfoVo> staticDataItems = operatorDataItems.stream().filter(a -> DataItemTypeEnum.DYNAMIC.equals(a.getItemType())).collect(Collectors.toList());
         if (CollectionUtil.isNotEmpty(staticDataItems)) {
             List<String> existDataItems = nodeService.getNodeRelatedFileDataInfos(config.getDataSetId()).stream()
                     .map(EvaluationFileData::getItemName).distinct().collect(Collectors.toList());
+            existDataItems.addAll(nodeRelatedDataInfos.stream()
+                    .map(EvaluationDataInfo::getName)
+                    .distinct()
+                    .collect(Collectors.toList()));
+            existDataItems = existDataItems.stream().distinct().collect(Collectors.toList());
             for (DataItemInfoVo itemInfoVo : staticDataItems) {
                 boolean contains = existDataItems.contains(itemInfoVo.getName());
                 if (!contains) {
