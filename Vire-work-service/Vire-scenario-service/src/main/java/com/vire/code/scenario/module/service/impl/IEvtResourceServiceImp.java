@@ -15,6 +15,7 @@ import com.vire.code.scenario.module.mapper.EvtResourceMapper;
 import com.vire.code.scenario.module.service.IEvtResourceService;
 import com.vire.code.scenario.scenario.entity.model.EvtParesContent;
 import com.vire.code.scenario.scenario.mapper.EvtParesContentMapper;
+import lombok.extern.java.Log;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang.StringUtils;
 import org.springframework.stereotype.Service;
