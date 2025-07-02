@@ -82,6 +82,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.PostConstruct;
@@ -1410,7 +1411,27 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
 
         platformTypesTreeFilter(tmpRoot.getChildren(), spatialDomain, searchKey);
-        return tmpRoot.getChildren();
+        platformTypesTreeFilter(tmpRoot.getChildren(), spatialDomain, searchKey);
+        // 进行国别分类操作
+        List<String> countryList = new ArrayList<>();
+        queryCountry(tmpRoot.getChildren(), countryList);
+        countryList = countryList.stream().distinct().collect(Collectors.toList());
+
+        List<PlatformTypeVo> list = new ArrayList<>();
+        for (String country : countryList) {
+            List<PlatformTypeVo> childrenList = new ArrayList<>();
+            PlatformTypeVo platformTypeVo1 = new PlatformTypeVo();
+            for (PlatformTypeVo child : tmpRoot.getChildren()) {
+                PlatformTypeVo platformTypeVo = findLayersExceptLast(child, country);
+                childrenList.add(platformTypeVo);
+            }
+            platformTypeVo1.setName(country);
+            Collections.reverse(childrenList);
+            platformTypeVo1.setChildren(childrenList);
+            list.add(platformTypeVo1);
+        }
+        list.sort(Comparator.comparing(r -> "其他".equals(r.getName()) ? "\uFFFF" + r.getName() : r.getName()));
+        return list;
     }
 
 
@@ -2362,6 +2383,100 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
                 com.vire.code.scenario.scenario.utils.FileUtil.deleteDirectoryForce(Paths.get(zipDir));
             } catch (Exception ignore) {
             }
+        }
+    }
+
+    /**
+     * 递归查询国别
+     *
+     * @param list
+     * @param countryList
+     */
+    private void queryCountry(List<PlatformTypeVo> list, List<String> countryList) {
+        for (PlatformTypeVo platformTypeVo : list) {
+            if (CollectionUtils.isEmpty(platformTypeVo.getChildren())) {
+                if (StringUtils.isEmpty(platformTypeVo.getState())) {
+                    platformTypeVo.setState("其他");
+                }
+                countryList.add(platformTypeVo.getState());
+            }
+            queryCountry(platformTypeVo.getChildren(), countryList);
+        }
+    }
+
+    /**
+     * 国别类型进行过滤叶子节点数据
+     *
+     * @param root
+     * @param country
+     * @return
+     */
+    private PlatformTypeVo findLayersExceptLast(PlatformTypeVo root, String country) {
+        if (root == null) return null;
+        int totalLayers = getTotalLayers(root);
+        return copyTreeExceptLastLayer(root, 1, totalLayers, country);
+    }
+
+    private PlatformTypeVo copyTreeExceptLastLayer(PlatformTypeVo node, int currentLayer, int totalLayers, String country) {
+        PlatformTypeVo newNode = new PlatformTypeVo();
+        newNode.setName(node.getName());
+        newNode.setState(node.getState());
+        newNode.setAdjustAngle(node.getAdjustAngle());
+        newNode.setDescribed(node.getDescribed());
+        newNode.setIcon(node.getIcon());
+        newNode.setImageResourceId(node.getImageResourceId());
+        newNode.setParentPath(node.getParentPath());
+        newNode.setSide(node.getSide());
+        newNode.setSpatialDomain(node.getSpatialDomain());
+        newNode.setSymbol(node.getSymbol());
+        newNode.setThreeResourceId(node.getThreeResourceId());
+
+        if (currentLayer < totalLayers -1) {
+            List<PlatformTypeVo> children = node.getChildren();
+            for (PlatformTypeVo child : children) {
+                PlatformTypeVo newChild = copyTreeExceptLastLayer(child, currentLayer + 1, totalLayers - 1, country);
+                int newTotalLayers = getTotalLayers(child);
+                List<PlatformTypeVo> platformTypeVos = filterLastData(child, newTotalLayers, country);
+                newChild.setChildren(platformTypeVos);
+                newNode.addChild(newChild);
+            }
+        } else {
+            List<PlatformTypeVo> platformTypeVos = filterLastData(node, totalLayers, country);
+            newNode.setChildren(platformTypeVos);
+        }
+        return newNode;
+    }
+
+    private int getTotalLayers(PlatformTypeVo root) {
+        if (root == null) return 0;
+        int maxLayers = 0;
+        List<PlatformTypeVo> children = root.getChildren();
+        for (PlatformTypeVo child : children) {
+            maxLayers = Math.max(maxLayers, getTotalLayers(child));
+        }
+        return maxLayers + 1;
+    }
+
+    private List<PlatformTypeVo> filterLastData(PlatformTypeVo node, int targetDepth, String country) {
+        List<PlatformTypeVo> lastList = new ArrayList<>();
+        collectNodesAtDepth(node, 1, targetDepth, lastList);
+        List<PlatformTypeVo> result = new ArrayList<>();
+        for (PlatformTypeVo platformTypeVo : lastList) {
+            if (platformTypeVo.getState().equals(country)) {
+                result.add(platformTypeVo);
+            }
+        }
+        return result;
+    }
+
+    private void collectNodesAtDepth(PlatformTypeVo node, int currentDepth, int targetDepth, List<PlatformTypeVo> result) {
+        if (node == null) return;
+        if (currentDepth == targetDepth) {
+            result.add(node);
+            return;
+        }
+        for (PlatformTypeVo child : node.getChildren()) {
+            collectNodesAtDepth(child, currentDepth + 1, targetDepth, result);
         }
     }
 

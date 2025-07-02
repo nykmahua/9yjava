@@ -48,4 +48,8 @@ public class PlatformTypeVo {
     @ApiModelProperty("子级")
     private List<PlatformTypeVo> children = new ArrayList<>();
 
+    // 添加子节点
+    public void addChild(PlatformTypeVo child) {
+        children.add(child);
+    }
 }
