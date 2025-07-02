@@ -3,8 +3,10 @@ package com.vire.code.base.automigration;
 import com.vire.code.base.automigration.config.AutoMigrationConfig;
 import com.vire.code.base.automigration.constant.SchemaType;
 import com.vire.code.base.automigration.entity.SchemaHistory;
+import com.vire.code.base.project.ProjectManager;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.annotation.Order;
 import org.springframework.core.io.Resource;
@@ -31,6 +33,9 @@ public class AutoMigration {
 
     @Autowired
     private SchemaHistoryManager historyManager;
+
+    @Autowired
+    private ProjectManager projectManager;
 
     @SneakyThrows
     @PostConstruct
@@ -105,8 +110,9 @@ public class AutoMigration {
             Map<String, String> metaInfo = getMetaInfoFromFileName(filename);
             String version = metaInfo.get("version");
             String description = metaInfo.get("description");
+            String project = metaInfo.get("project");
             //判断是否需要执行sql
-            if (notNeedExec(installedFileNameList, filename, latestSql, version)) {
+            if (notNeedExec(installedFileNameList, filename, latestSql, version, project)) {
                 //已经执行，或者版本号更小，不需要执行
                 continue;
             }
@@ -118,13 +124,18 @@ public class AutoMigration {
     }
 
     private boolean notNeedExec(List<String> installedFileNameList, String filename,
-                                SchemaHistory latestSql, String version) {
+                                SchemaHistory latestSql, String version, String project) {
         if (latestSql == null) {
             return false;
         }
+
+        boolean matchProject = StringUtils.isBlank(project) || projectManager.matchCurrentProject(project);
+        if (!matchProject) {
+            log.info("{}: Only for {} project, skipped.", filename, project);
+        }
         boolean contains = installedFileNameList.contains(filename);
         boolean ltVersion = versionCompare(version, latestSql.getVersion()) < 0;
-        return contains || ltVersion;
+        return !matchProject || contains || ltVersion;
     }
 
     private int versionCompare(String v1, String v2) {
@@ -148,12 +159,23 @@ public class AutoMigration {
         String name = filename.substring(0, filename.lastIndexOf("."));
         String[] split = name.split(config.getSplitStr(), 2);
         String v = split[0];
-        String version = v.replaceFirst(config.getVersionStart(), "");
+        String versionPart = v.replaceFirst(config.getVersionStart(), "");
+
+        String[] versionSplits = StringUtils.split(versionPart, "@");
+
+        String version = versionSplits[0];
+        String project = "";
+        if (versionSplits.length == 2) {
+            project = versionSplits[1];
+        }
+
         String description = "";
         if (split.length == 2) {
             description = split[1];
         }
+
         HashMap<String, String> map = new HashMap<>();
+        map.put("project", project);
         map.put("version", version);
         map.put("description", description);
         map.put("filename", filename);
