@@ -94,6 +94,8 @@ public class EarthPositionCalculateUtil {
         double lon = longitude + Math.atan2(Math.sin(angle) * Math.sin(dis) * Math.cos(latitude), Math.cos(dis) - Math.sin(latitude) * Math.sin(lat));
         lat = Math.toDegrees(lat);
         lon = Math.toDegrees(lon);
+        // 规范化经度(-180~180)
+        lon = ((lon + 180) % 360 + 360) % 360 - 180;
         return new Point3D(lon, lat, 0.0);
     }
 

@@ -2,6 +2,7 @@ package com.vire.code.scenario.scenario.service.impl;
 
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.service.IScenarioCalculationService;
+import com.vire.code.scenario.scenario.utils.EarthPositionCalculateUtil;
 import javafx.geometry.Point3D;
 import lombok.SneakyThrows;
 import org.springframework.stereotype.Service;
@@ -231,14 +232,20 @@ public class ScenarioCalculationServiceImpl implements IScenarioCalculationServi
     }
 
     public static void main(String[] args) {
-        EightCalculationForm eightCalculationForm = new EightCalculationForm();
-        eightCalculationForm.setLatitude(20);
-        eightCalculationForm.setLongitude(110);
-        eightCalculationForm.setAngle(0);
-        eightCalculationForm.setRadius(20);
-        eightCalculationForm.setSize(10);
-        List<Point3D> eight = new ScenarioCalculationServiceImpl().getEight(eightCalculationForm);
-        System.out.println("");
+//        EightCalculationForm eightCalculationForm = new EightCalculationForm();
+//        eightCalculationForm.setLatitude(32.17518);
+//        eightCalculationForm.setLongitude(-179.870499);
+//        eightCalculationForm.setAngle(0);
+//        eightCalculationForm.setRadius(5000);
+//        eightCalculationForm.setSize(30);
+//        List<Point3D> point3DS = new ScenarioCalculationServiceImpl().getEight(eightCalculationForm);
+//        point3DS.forEach(a -> {
+//            System.out.printf("%-20s,%-20s\n", a.getX(), a.getY());
+//        });
+//        System.out.println("");
+
+        Point3D a = EarthPositionCalculateUtil.brokenLine(270, -179, 32, 5000_000);
+        System.out.printf("%-20s,%-20s\n", a.getX(), a.getY());
     }
 
     /**
@@ -279,17 +286,7 @@ public class ScenarioCalculationServiceImpl implements IScenarioCalculationServi
      * @date 2022/7/26 15:52
      */
     public Point3D brokenLine(double angle, double longitude, double latitude, double distance) {
-        double dis = distance / R;
-        // 转换radian
-        angle = Math.toRadians(angle);
-        latitude = Math.toRadians(latitude);
-        longitude = Math.toRadians(longitude);
-        double lat = Math.asin(Math.sin(latitude) * Math.cos(dis) + Math.cos(latitude) * Math.sin(dis) * Math.cos(angle));
-        double lon = longitude + Math.atan2(Math.sin(angle) * Math.sin(dis) * Math.cos(latitude), Math.cos(dis) - Math.sin(latitude) * Math.sin(lat));
-        lat = Math.toDegrees(lat);
-        lon = Math.toDegrees(lon);
-        return new Point3D(lon, lat, 0.0);
+        return EarthPositionCalculateUtil.brokenLine(angle, longitude, latitude, distance);
     }
-
 
 }
