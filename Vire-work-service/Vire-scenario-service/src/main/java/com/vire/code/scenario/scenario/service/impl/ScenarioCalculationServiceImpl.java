@@ -3,10 +3,12 @@ package com.vire.code.scenario.scenario.service.impl;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.service.IScenarioCalculationService;
 import javafx.geometry.Point3D;
+import lombok.SneakyThrows;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.rmi.ServerException;
 import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.LinkedList;
@@ -92,7 +94,7 @@ public class ScenarioCalculationServiceImpl implements IScenarioCalculationServi
         // 角度
         double angle = calculationForm.getAngle();
         // 长轴距离
-        double ellipseLong = calculationForm.getEllipseLong() * 1000;
+        double ellipseLong = (calculationForm.getEllipseLong() * 1000) / 2;
         // 短轴距离
         double ellipseShort = calculationForm.getEllipseShort() * 1000;
         // 得到矩形右边中心点
@@ -187,6 +189,7 @@ public class ScenarioCalculationServiceImpl implements IScenarioCalculationServi
         return resDataList;
     }
 
+    @SneakyThrows
     @Override
     public List<Point3D> getEight(EightCalculationForm calculationForm) {
         List<Point3D> points = new LinkedList<Point3D>();
@@ -197,14 +200,19 @@ public class ScenarioCalculationServiceImpl implements IScenarioCalculationServi
         // 角度
         double angle = calculationForm.getAngle();
         double radius = calculationForm.getRadius() * 1000;
+        // 直道长度
+        double eightLong = (calculationForm.getEightLong() * 1000) / 2;
+        if (radius >= eightLong) {
+            throw new ServerException("半径需要小于直道长度");
+        }
         int size = calculationForm.getSize();
 
         double perAngle = BigDecimal.valueOf(180).divide(BigDecimal.valueOf(size), 4, RoundingMode.HALF_UP).doubleValue();
 
         // 左边中心点
-        Point3D left = brokenLine(angle + 270, longitude, latitude, radius);
+        Point3D left = brokenLine(angle + 270, longitude, latitude, Math.sqrt(Math.pow(eightLong, 2) -  Math.pow(radius, 2)));
         // 右边中心点
-        Point3D right = brokenLine(angle + 90, longitude, latitude, radius);
+        Point3D right = brokenLine(angle + 90, longitude, latitude, Math.sqrt(Math.pow(eightLong, 2) -  Math.pow(radius, 2)));
 
         points.add(new Point3D(longitude, latitude, 0.0));
         for (int i = 1; i < size; i++) {

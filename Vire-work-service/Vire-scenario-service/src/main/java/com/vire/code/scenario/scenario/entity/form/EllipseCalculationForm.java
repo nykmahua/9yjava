@@ -7,15 +7,15 @@ import lombok.Data;
 public class EllipseCalculationForm extends ScenarioCalculationForm {
 
     /**
-     * 矩形长轴
+     * 直道长度
      */
-    @ApiModelProperty("椭圆长轴")
+    @ApiModelProperty("直道长度")
     private double ellipseLong;
 
     /**
-     * 矩形短轴
+     * 弯道半径
      */
-    @ApiModelProperty("椭圆短轴")
+    @ApiModelProperty("弯道半径")
     private double ellipseShort;
 
     private int size;
