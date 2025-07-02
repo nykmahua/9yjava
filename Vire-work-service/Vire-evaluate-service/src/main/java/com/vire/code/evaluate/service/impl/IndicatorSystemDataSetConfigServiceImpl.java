@@ -21,11 +21,13 @@ import com.vire.code.evaluate.exceptionhandler.EeServiceException;
 import com.vire.code.evaluate.mapper.IndicatorSystemDataSetConfigMapper;
 import com.vire.code.evaluate.service.*;
 import com.vire.code.evaluate.utils.TreeNodeUtil;
+import com.vire.code.exception.ServiceException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 import java.util.*;
@@ -56,6 +58,8 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
     private IEvaluationRecordService recordService;
     @Autowired
     private IIndicatorEvaluationRecordService indicatorEvaluationRecordService;
+    @Autowired
+    private IIndicatorDataRelationService relationService;
 
     @Override
     public void runConfigTaskAfter(Integer configId) {
@@ -110,8 +114,8 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
 
     }
 
-
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void saveConfig(IndicatorSystemDataSetConfigSaveForm form) {
         DataSetInfo dataSetInfo;
         if (Objects.equals(form.getDataSource(), DataSetSourceType.EXTERNAL)) {
@@ -134,6 +138,19 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
         config.setConfigType(form.getConfigType());
         config.setIndicatorSystemId(form.getIndicatorSystemId());
         save(config);
+
+        // 进行默认的关联
+        if (Objects.equals(form.getDataSource(), DataSetSourceType.EXTERNAL)) {
+            MultipartFile file = form.getFile();
+            if (Objects.nonNull(file)) {
+                try {
+                    relationService.importEvaluateDataByExcel(config.getId(), file);
+                } catch (Exception e) {
+                    log.error("处理Excel数据异常", e);
+                    throw new ServiceException("处理Excel数据异常");
+                }
+            }
+        }
     }
 
     @Override
@@ -182,10 +199,16 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public IndicatorSystemDataSetConfig copy(Integer id) {
         IndicatorSystemDataSetConfig config = getById(id);
         config.setId(null);
         save(config);
+
+        // 把节点关联数据也复制
+        List<IndicatorDataRelation> list = relationService.lambdaQuery().eq(IndicatorDataRelation::getConfigId, id).list();
+        list.forEach(a -> a.setConfigId(config.getId()));
+        relationService.saveBatch(list);
         return config;
     }
 
@@ -207,7 +230,7 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
                 .collect(Collectors.toList());
         Map<Integer, DataSetInfo> dataSetInfoMap;
         //dataSetId-dataSet
-        if(CollectionUtil.isNotEmpty(dataSetIds)) {
+        if (CollectionUtil.isNotEmpty(dataSetIds)) {
             dataSetInfoMap = dataSetInfoService.listByIds(dataSetIds)
                     .stream()
                     .collect(Collectors.toMap(DataSetInfo::getId, e -> e));
@@ -232,7 +255,7 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
 
         Map<Integer, IndicatorSystem> systemMap;
         //systemId-system
-        if(CollectionUtil.isNotEmpty(systemIds)) {
+        if (CollectionUtil.isNotEmpty(systemIds)) {
             systemMap = systemService.listByIds(systemIds)
                     .stream()
                     .collect(Collectors.toMap(IndicatorSystem::getId, e -> e));
