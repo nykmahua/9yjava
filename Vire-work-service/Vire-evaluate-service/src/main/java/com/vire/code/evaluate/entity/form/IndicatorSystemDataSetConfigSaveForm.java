@@ -2,7 +2,9 @@ package com.vire.code.evaluate.entity.form;
 
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
+import lombok.Data;
 import org.hibernate.validator.constraints.Range;
+import org.springframework.web.multipart.MultipartFile;
 
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
@@ -15,6 +17,7 @@ import java.io.Serializable;
  * @author wuql@vire.cn
  * @since 2024-07-12 13:56:47
  */
+@Data
 @ApiModel(value = "评估任务配置保存对象", description = "评估任务配置保存对象")
 public class IndicatorSystemDataSetConfigSaveForm implements Serializable {
 
@@ -37,7 +40,6 @@ public class IndicatorSystemDataSetConfigSaveForm implements Serializable {
      * 评估任务类型，0体系评估，1静态分析，2动态分析
      */
     @ApiModelProperty(value = "评估任务类型，0体系评估，1静态分析，2动态分析", required = true)
-    @NotNull
     private Integer configType;
 
 //    /**
@@ -60,59 +62,7 @@ public class IndicatorSystemDataSetConfigSaveForm implements Serializable {
     @Range(min = 0, max = 1)
     private Integer dataSource;
 
-    public Integer getId() {
-        return id;
-    }
+    @ApiModelProperty(value = "外部数据时, 让其关联一个Excel表格")
+    private MultipartFile file;
 
-    public IndicatorSystemDataSetConfigSaveForm setId(Integer id) {
-        this.id = id;
-        return this;
-    }
-
-    public Integer getIndicatorSystemId() {
-        return indicatorSystemId;
-    }
-
-    public IndicatorSystemDataSetConfigSaveForm setIndicatorSystemId(Integer indicatorSystemId) {
-        this.indicatorSystemId = indicatorSystemId;
-        return this;
-    }
-
-    public Integer getConfigType() {
-        return configType;
-    }
-
-    public IndicatorSystemDataSetConfigSaveForm setConfigType(Integer configType) {
-        this.configType = configType;
-        return this;
-    }
-
-    public Integer getDataSetId() {
-        return dataSetId;
-    }
-
-    public IndicatorSystemDataSetConfigSaveForm setDataSetId(Integer dataSetId) {
-        this.dataSetId = dataSetId;
-        return this;
-    }
-
-    public Integer getDataSource() {
-        return dataSource;
-    }
-
-    public IndicatorSystemDataSetConfigSaveForm setDataSource(Integer dataSource) {
-        this.dataSource = dataSource;
-        return this;
-    }
-
-    @Override
-    public String toString() {
-        return "IndicatorSystemDataSetConfigSaveForm{" +
-                "id=" + id +
-                ", indicatorSystemId=" + indicatorSystemId +
-                ", configType=" + configType +
-                ", dataSetId=" + dataSetId +
-                ", dataSource=" + dataSource +
-                '}';
-    }
 }

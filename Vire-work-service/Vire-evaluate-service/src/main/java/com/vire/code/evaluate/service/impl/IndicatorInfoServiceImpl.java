@@ -118,7 +118,7 @@ public class IndicatorInfoServiceImpl extends ServiceImpl<IndicatorInfoMapper, I
     @Override
     public void deleteIndicator(Integer id) {
         IndicatorInfo indicatorInfo = getById(id);
-        if (Objects.equals(indicatorInfo.getIndicatorType(), IndicatorInfoType.BASIC)) {
+        if (Objects.equals(indicatorInfo.getType(), IndicatorInfoType.BASIC)) {
             throw new EeServiceException("禁止删除基础指标");
         }
         //自定义指标，需要判断是否被指标体系所引用

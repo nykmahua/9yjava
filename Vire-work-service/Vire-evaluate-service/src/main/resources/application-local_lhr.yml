@@ -15,7 +15,7 @@ spring:
     # 配置网络优先级, 本地windows存在多个网卡, 可能获取不到正确可访问的IP
     inetutils:
       preferred-networks:
-        - 192.168.1
+        - 192.168.20
     nacos:
       discovery:
         server-addr: 192.168.20.81:38848
@@ -26,24 +26,3 @@ logging:
   file:
     max-size: 1GB
     name: logs/evaluate.log
-
-mybatis-plus:
-  mapper-locations: classpath*:/mappers/**/*.xml
-
-indicatorDefaultOperatorId: 1
-segmentNumByFormula: 500
-segmentFormulaData: list.avg(value)
-segmentFormulaTime: list.mid(value)
-
-static-analyze:
-  url: http://127.0.0.1:8000
-
-feign:
-  client:
-    config:
-      load-capp-service:
-        connect-timeout: 5000
-        read-timeout: 600000
-      static-analyze-service:
-        connect-timeout: 5000
-        read-timeout: 600000

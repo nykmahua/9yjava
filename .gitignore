@@ -2,7 +2,7 @@
 target
 logs
 /src/
-
+.run/
 backup_output_file
 rebel.xml
 *.iml

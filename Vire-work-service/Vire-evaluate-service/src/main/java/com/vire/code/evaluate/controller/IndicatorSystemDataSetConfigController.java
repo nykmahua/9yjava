@@ -1,5 +1,8 @@
 package com.vire.code.evaluate.controller;
 
+import cn.hutool.core.date.DateUtil;
+import com.vire.code.evaluate.consts.DataSetSourceType;
+import com.vire.code.evaluate.entity.model.DataSetInfo;
 import com.vire.code.evaluate.entity.vo.IndicatorSystemDataSetConfigVo;
 import com.vire.code.evaluate.entity.form.IndicatorSystemDataSetConfigSaveForm;
 import com.vire.code.entity.vo.Result;
@@ -10,7 +13,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import javax.validation.Valid;
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 
 
 /**
@@ -37,7 +42,8 @@ public class IndicatorSystemDataSetConfigController {
 
     @PostMapping("/save")
     @ApiOperation("保存配置")
-    public Result<String> add(@Valid @RequestBody IndicatorSystemDataSetConfigSaveForm form) {
+    // 表单提交
+    public Result<String> add(@Valid IndicatorSystemDataSetConfigSaveForm form) {
         configService.saveConfig(form);
         return Result.success("ok");
     }
@@ -48,7 +54,6 @@ public class IndicatorSystemDataSetConfigController {
         configService.copy(id);
         return Result.success("ok");
     }
-
 
     @PostMapping("/deleteById/{id}")
     @ApiOperation(value = "根据id删除任务配置")

@@ -4,6 +4,8 @@ import cn.hutool.core.collection.CollectionUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.base.common.ResultPage;
+import com.vire.code.base.entity.vo.PageResult;
 import com.vire.code.base.utils.CommonUtil;
 import com.vire.code.base.utils.ExcelUtil;
 import com.vire.code.evaluate.consts.DataInfoSourceType;
@@ -12,8 +14,8 @@ import com.vire.code.evaluate.entity.excel.EvaluateDataImport;
 import com.vire.code.evaluate.entity.form.IndicatorDataRelationAddForm;
 import com.vire.code.evaluate.entity.model.*;
 import com.vire.code.evaluate.entity.vo.DataItemInfoVo;
+import com.vire.code.evaluate.entity.vo.IndicatorSystemNodeVo;
 import com.vire.code.evaluate.entity.vo.ModuleVo;
-import com.vire.code.base.common.ResultPage;
 import com.vire.code.evaluate.exceptionhandler.EeServiceException;
 import com.vire.code.evaluate.mapper.IndicatorDataRelationMapper;
 import com.vire.code.evaluate.service.*;
@@ -23,7 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -240,6 +242,81 @@ public class IndicatorDataRelationServiceImpl extends ServiceImpl<IndicatorDataR
 
         return importList;
     }
+
+    /**
+     * 将指定file的数据项数据导入到指定dataSet里, 并与指定体系中的三级指标产生关联
+     *
+     * @param configId
+     * @param file
+     * @return
+     * @throws Exception
+     */
+    @Override
+    public List<EvaluateDataImport> importEvaluateDataByExcel(Integer configId, MultipartFile file) throws Exception {
+        List<EvaluateDataImport> importList = ExcelUtil.importExcelToObject(file.getInputStream(), 0, 1, EvaluateDataImport.class);
+        //按数据项分组，方便写入数据
+        Map<String, List<EvaluateDataImport>> itemNameGroup = importList.stream().collect(Collectors.groupingBy(EvaluateDataImport::getDataItemName));
+
+        //查询数据项
+        List<DataItemInfo> dataItemInfoList = itemInfoService.lambdaQuery().in(DataItemInfo::getName, itemNameGroup.keySet()).list();
+        Map<String, DataItemInfo> itemInfoMap = dataItemInfoList.stream().collect(Collectors.toMap(DataItemInfo::getName, e -> e));
+
+        //查询到数据集
+        IndicatorSystemDataSetConfig config = configService.getById(configId);
+        // 先获取指定指标体系的所有三级指标
+        List<Integer> nodeIds = nodeService.nodeVosBySystemId(config.getIndicatorSystemId(), Collections.singletonList(3))
+                .stream().map(IndicatorSystemNodeVo::getId).collect(Collectors.toList());
+
+        //删除所有旧数据
+        List<IndicatorDataRelation> oldRelationList = lambdaQuery()
+                .eq(IndicatorDataRelation::getConfigId, configId)
+                .list();
+        lambdaUpdate().eq(IndicatorDataRelation::getConfigId, configId)
+                .remove();
+        List<Integer> oldDataInfoIds = oldRelationList.stream().map(IndicatorDataRelation::getDataId).collect(Collectors.toList());
+        if (!oldDataInfoIds.isEmpty()) {
+            dataInfoService.removeByIds(oldDataInfoIds);
+            dataService.lambdaUpdate().in(EvaluationData::getEvaluationDataId, oldDataInfoIds).remove();
+        }
+
+        itemNameGroup.forEach((itemName, data) -> {
+            //向数据集中写入数据信息
+            EvaluationDataInfo dataInfo = new EvaluationDataInfo();
+            dataInfo.setName(itemName);
+            DataItemInfo info = itemInfoMap.get(itemName);
+            dataInfo.setDataItemId(info.getId());
+            //导入数据，没有模型信息
+//            dataInfo.setModulePath();
+            dataInfo.setSourceType(DataInfoSourceType.EXTERNAL);
+            dataInfo.setDataSetId(config.getDataSetId());
+            dataInfoService.save(dataInfo);
+
+            if (CollectionUtil.isNotEmpty(nodeIds)) {
+                for (Integer nodeId : nodeIds) {
+                    //写入关联信息
+                    IndicatorDataRelation dataRelation = new IndicatorDataRelation();
+                    dataRelation.setConfigId(configId);
+                    dataRelation.setDataId(dataInfo.getId());
+                    dataRelation.setIndicatorNodeId(nodeId);
+                    save(dataRelation);
+                }
+            }
+
+            //写入数据表
+            List<EvaluationData> dataList = data.stream().map(e -> {
+                EvaluationData evaluationData = new EvaluationData();
+                evaluationData.setEvaluationDataId(dataInfo.getId());
+                evaluationData.setTime(e.getTime());
+                evaluationData.setData(e.getValue());
+                return evaluationData;
+            }).collect(Collectors.toList());
+            dataService.saveBatch(dataList);
+        });
+
+
+        return importList;
+    }
+
 
     @Override
     public ResultPage<EvaluateDataImport> queryNodeExternalData(Integer configId, Integer nodeId, Integer pageNum, Integer pageSize) {
