@@ -1411,7 +1411,6 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
 
         platformTypesTreeFilter(tmpRoot.getChildren(), spatialDomain, searchKey);
-        platformTypesTreeFilter(tmpRoot.getChildren(), spatialDomain, searchKey);
         // 进行国别分类操作
         List<String> countryList = new ArrayList<>();
         queryCountry(tmpRoot.getChildren(), countryList);
