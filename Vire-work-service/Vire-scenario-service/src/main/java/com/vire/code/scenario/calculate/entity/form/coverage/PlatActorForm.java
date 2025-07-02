@@ -50,6 +50,12 @@ public class PlatActorForm {
     private String actorID;
 
     /**
+     * 模型ID
+     * */
+    @ApiModelProperty("模型ID")
+    private Integer propType;
+
+    /**
      * 兵力的调姿角度
      */
     @ApiModelProperty("兵力的调姿角度")
@@ -117,6 +123,14 @@ public class PlatActorForm {
 
     public void setActorID(String actorID) {
         this.actorID = actorID;
+    }
+
+    public Integer getPropType() {
+        return propType;
+    }
+
+    public void setPropType(Integer propType) {
+        this.propType = propType;
     }
 
     public Altitude getActorAdjustAngle() {
