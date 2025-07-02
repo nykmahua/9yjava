@@ -45,6 +45,8 @@ public class PlatformBehaviorTreeVo {
         private List<String> attributes;
         @ApiModelProperty("节点变量")
         private List<Param> scriptVariable = new ArrayList<>();
+        @ApiModelProperty(value = "behavior_node节点对应的文件")
+        private String sourceFile;
     }
 
     @Data

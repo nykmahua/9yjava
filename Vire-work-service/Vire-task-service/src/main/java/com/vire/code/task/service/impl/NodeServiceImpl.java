@@ -8,12 +8,12 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.entity.form.NodeHeartBeatForm;
+import com.vire.code.base.enums.TaskStatusEnum;
+import com.vire.code.base.enums.TaskTypeEnum;
 import com.vire.code.base.utils.LockUtils;
 import com.vire.code.task.entity.model.Node;
 import com.vire.code.task.entity.model.Task;
 import com.vire.code.task.enums.NodeStatusEnum;
-import com.vire.code.base.enums.TaskStatusEnum;
-import com.vire.code.base.enums.TaskTypeEnum;
 import com.vire.code.task.mapper.NodeMapper;
 import com.vire.code.task.service.INodeService;
 import com.vire.code.task.service.ITaskService;
@@ -25,7 +25,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.text.SimpleDateFormat;
-import java.util.*;
+import java.util.Date;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 import static com.vire.code.task.service.impl.TaskServiceImpl.TASK_UPDATE_RESULT_SYNC_PREFIX;
@@ -86,24 +89,28 @@ public class NodeServiceImpl extends ServiceImpl<NodeMapper, Node> implements IN
             for (NodeHeartBeatForm.TaskHeartBeatInfo taskInfo : taskInfos) {
                 String taskUid = taskInfo.getId();
                 LockUtils.sync(TASK_UPDATE_RESULT_SYNC_PREFIX + taskUid, () -> {
-                    Task one = taskService.getOne(new LambdaQueryWrapper<Task>().eq(Task::getUuid, taskUid));
-                    if (Objects.nonNull(one)) {
-                        if (TaskStatusEnum.availableStatus().contains(one.getStatus())) {
-                            Task task = new Task();
-                            BeanUtils.copyProperties(taskInfo, task);
-                            task.setPercentRate(taskInfo.getPercent());
-                            task.setExpireTime(System.currentTimeMillis() + EXPIRE_TIME);
-                            task.setId(one.getId());
-                            task.setScenarioId(taskInfo.getScenarioId());
-                            task.setExtra(TaskExtraUtil.updateExtra(taskInfo, one.getExtra()));
-                            taskService.updateById(task);
-                            log.debug("心跳请求, 更新任务信息, {}", JSON.toJSONString(task));
-                        }
+                    LambdaQueryWrapper<Task> query = new LambdaQueryWrapper<Task>()
+                            .select(Task::getStatus, Task::getId, Task::getExtra)
+                            .eq(Task::getUuid, taskUid);
+                    Task one = taskService.getOne(query);
+                    if (one == null || !TaskStatusEnum.availableStatus().contains(one.getStatus())) {
+                        return;
                     }
+
+                    Task task = new Task();
+                    BeanUtils.copyProperties(taskInfo, task);
+                    task.setPercentRate(taskInfo.getPercent());
+                    task.setExpireTime(System.currentTimeMillis() + EXPIRE_TIME);
+                    task.setId(one.getId());
+                    task.setScenarioId(taskInfo.getScenarioId());
+                    task.setExtra(TaskExtraUtil.updateExtra(taskInfo, one.getExtra()));
+                    taskService.updateById(task);
+                    log.debug("心跳请求, 更新任务信息, {}", JSON.toJSONString(task));
                     // 心跳请求不新增任务
                 });
             }
         }
+
     }
 
     @Override

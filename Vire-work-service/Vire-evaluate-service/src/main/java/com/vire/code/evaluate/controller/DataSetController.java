@@ -43,6 +43,13 @@ public class DataSetController {
         return Result.success("保存成功");
     }
 
+//    @ApiOperation("保存仿真数据(内部接口)")
+//    @PostMapping("/saveSimulationData")
+//    @NoLogin
+//    public Result<String> saveSimulationData(@RequestBody String simulationData) {
+//        return Result.success("保存成功");
+//    }
+
     @ApiOperation("保存仿真数据，通过压缩的csv文件(内部接口)")
     @PostMapping("/saveSimulationDataCsvZip")
     @NoLogin

@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.base.components.ApplicationContext;
 import com.vire.code.base.utils.ExcelUtil;
 import com.vire.code.evaluate.config.ConfigValue;
 import com.vire.code.evaluate.consts.IndicatorDefault;
@@ -24,6 +25,7 @@ import com.vire.code.evaluate.entity.model.*;
 import com.vire.code.evaluate.entity.vo.*;
 import com.vire.code.evaluate.evaluatecalc.Formula;
 import com.vire.code.evaluate.exceptionhandler.EeServiceException;
+import com.vire.code.evaluate.mapper.EvaluationFileDataMapper;
 import com.vire.code.evaluate.mapper.IndicatorEvaluationRecordMapper;
 import com.vire.code.evaluate.mapper.IndicatorSystemNodeMapper;
 import com.vire.code.evaluate.service.*;
@@ -598,6 +600,13 @@ public class IndicatorSystemNodeServiceImpl extends ServiceImpl<IndicatorSystemN
         return relationService.getDataInfoByNodeIdAndConfigId(nodeId, configId);
     }
 
+    @Override
+    public List<EvaluationFileData> getNodeRelatedFileDataInfos(Integer datasetId) {
+        EvaluationFileDataMapper fileDataMapper = ApplicationContext.getBean(EvaluationFileDataMapper.class);
+        return fileDataMapper.selectList(Wrappers.<EvaluationFileData>lambdaQuery()
+                .select(EvaluationFileData::getId, EvaluationFileData::getDataSetId, EvaluationFileData::getItemName)
+                .eq(EvaluationFileData::getDataSetId, datasetId));
+    }
 
     @Override
     public void parseExcel(Integer systemId, MultipartFile file) throws Exception {

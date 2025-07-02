@@ -1,10 +1,9 @@
 package com.vire.code.scenario.module.controller;
 
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.scenario.module.entity.form.RadarForm;
 import com.vire.code.scenario.module.entity.form.RadarSearchForm;
-import com.vire.code.scenario.module.entity.form.SignatureForm;
+import com.vire.code.scenario.module.entity.form.RadarUpdateForm;
 import com.vire.code.scenario.module.entity.vo.RadarSearchVO;
 import com.vire.code.scenario.module.service.IRadarService;
 import io.swagger.annotations.Api;
@@ -13,11 +12,7 @@ import io.swagger.annotations.ApiResponse;
 import io.swagger.annotations.ApiResponses;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.ResponseBody;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -60,5 +55,18 @@ public class RadarController {
     @PostMapping("/radar-search")
     public Result<List<RadarSearchVO>> radarSearch(@RequestBody @Validated RadarSearchForm radarForm) {
         return Result.success(radarService.radarSearch(radarForm));
+    }
+
+    @ApiOperation(value = "查询雷达目标特性模型文件内容")
+    @PostMapping(value = "/getSignature")
+    public Result<String> getSignature(@RequestBody @Validated RadarForm radarForm) {
+        return Result.success(radarService.getSignature(radarForm));
+    }
+
+    @ApiOperation(value = "修改雷达目标特性模型文件内容")
+    @PostMapping(value = "/updateSignature")
+    public Result<?> updateSignature(@RequestBody @Validated RadarUpdateForm radarForm) {
+        radarService.updateSignature(radarForm);
+        return Result.success(true);
     }
 }

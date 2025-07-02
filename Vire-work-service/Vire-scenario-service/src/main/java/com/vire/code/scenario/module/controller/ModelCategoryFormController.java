@@ -154,4 +154,12 @@ public class ModelCategoryFormController {
         return Result.success();
     }
 
+    @ApiOperation(value = "模型树-按国别显示", notes = "模型类型树")
+    @ApiResponses(@ApiResponse(code = 0, message = "处理成功", response = Result.class))
+    @PostMapping("/modelTreeCountry")
+    public Result<List<ModelCategoryFormTreeVo>> modelTreeCountry(@Valid @RequestBody ModelTreeForm modelTreeForm) {
+        List<ModelCategoryFormTreeVo> treeList = modelCategoryFormService.modelTreeCountry(modelTreeForm);
+        return Result.success(treeList);
+    }
+
 }

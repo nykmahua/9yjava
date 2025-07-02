@@ -72,6 +72,21 @@ public class SwaggerConfig {
                 .globalRequestParameters(requestParameterList());
     }
 
+    @Bean
+    public Docket docket4() {
+        return new Docket(DocumentationType.OAS_30)
+                .apiInfo(reviewerApiInfo())
+                .groupName("回放功能")
+                .enable(Boolean.TRUE)
+                .select()
+                .apis(RequestHandlerSelectors.basePackage("com.vire.code.scenario.reviewer.controller"))
+                .paths(PathSelectors.any())
+                .build()
+                .pathMapping("/scenario-service")
+                .globalRequestParameters(requestParameterList());
+    }
+
+
     private ApiInfo scenarioApiInfo() {
         return new ApiInfoBuilder().title("想定编辑接口文档").description("想定编辑接口文档")
                 .contact(new Contact("作者", "www.vire.cn", ""))
@@ -88,6 +103,13 @@ public class SwaggerConfig {
 
     private ApiInfo commonApiInfo() {
         return new ApiInfoBuilder().title("公共功能接口文档").description("公共功能接口文档")
+                .contact(new Contact("作者", "www.vire.cn", ""))
+                .version("1.0")
+                .build();
+    }
+
+    private ApiInfo reviewerApiInfo() {
+        return new ApiInfoBuilder().title("回放功能接口文档").description("回放功能接口文档")
                 .contact(new Contact("作者", "www.vire.cn", ""))
                 .version("1.0")
                 .build();

@@ -129,7 +129,7 @@ public class VcsService {
             String repositoryDirPrefix = vcsConfig.getDir();
             String repositoryDir = Paths.get(repositoryDirPrefix, repositoryName + ".git").toAbsolutePath().toString();
             try {
-                FileUtil.del(repositoryDir);
+                FileUtil.del(new File(repositoryDir));
                 return;
             } catch (Exception e) {
                 throw new ServiceException("删除远程仓库失败");
@@ -757,7 +757,7 @@ public class VcsService {
         try {
             git = Git.open(new File(localDir));
             git.reset().setRef(commitHash).setMode(ResetCommand.ResetType.HARD).call();
-            git.pull().call();
+            git.push().setForce(true).call();
         } catch (IOException | GitAPIException e) {
             log.error("初始化本地仓库异常, {}", e.getMessage());
             throw new ServiceException("初始化本地仓库失败");

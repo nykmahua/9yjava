@@ -1,0 +1,4 @@
+UPDATE SXD_GROUP SET NAME = '新手模板', REMARK = '新手模板' WHERE ID = 1;
+UPDATE SXD_GROUP SET NAME = '进阶模板', REMARK = '进阶模板' WHERE ID = 2;
+UPDATE SXD_GROUP SET NAME = '任务级模板', REMARK = '任务级模板' WHERE ID = 3;
+UPDATE SXD_GROUP SET NAME = '交战级模板', REMARK = '交战级模板' WHERE ID = 4;

@@ -18,6 +18,7 @@ import com.vire.code.scenario.module.entity.model.ModelLibraryVersion;
 import com.vire.code.scenario.module.mapper.ModelLibraryVersionMapper;
 import com.vire.code.scenario.module.service.IModelLibraryService;
 import com.vire.code.scenario.module.service.VcsService;
+import com.vire.code.scenario.scenario.config.ScenarioModeConfig;
 import com.vire.code.scenario.scenario.entity.model.Scenario;
 import com.vire.code.scenario.scenario.entity.model.ScenarioEditCache;
 import com.vire.code.scenario.scenario.entity.model.ScenarioLibraryLink;
@@ -338,7 +339,9 @@ public class ScenarioCacheUtil {
         if (Objects.isNull(scenario.getFileId())) {
             throw new ServiceException("想定无对应的压缩文件");
         } else {
-            File file = MinioUtil.downloadAndUnzipFile(scenario.getFileId(), getScenarioCacheUuidPath());
+            // 从minio下载想定数据
+            boolean parallel = ApplicationContext.getBean(ScenarioModeConfig.class).isParallel();
+            File file = MinioUtil.downloadAndUnzipFile(scenario.getFileId(), getScenarioCacheUuidPath(), parallel);
             String[] list = file.list();
             assert list != null;
             if (list.length != 1) {
@@ -394,6 +397,10 @@ public class ScenarioCacheUtil {
         } else {
             ModelLibraryVersionMapper versionMapper = ApplicationContext.getBean(ModelLibraryVersionMapper.class);
             libraryVersion = versionMapper.selectById(versionId);
+            if (Objects.isNull(libraryVersion)) {
+                // 如果获取不到指定versionId的版本, 就获取当前模型库最新版本即可
+                libraryVersion = ModelLibraryCacheUtil.getLatestVersion(libraryId);
+            }
         }
         Path fullPath = projectDir.toPath().resolve(libraryPath);
 

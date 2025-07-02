@@ -192,10 +192,13 @@ public class AtomicBehaviorNodeController {
     public Result<?> addAtomic(@Validated BehaviorCategoryAddForm addForm) {
         addForm.setType(BehaviorCategoryDataTypeEnum.ATOMIC_BEHAVIOR_NODE.name());
 
-        MultipartFile file = textToMultipartFile("# File content", "behavior_" + UuidUtil.uuid() + ".txt");
+        // 校验名称
+        String checkName = behaviorCategoryService.checkName("新增原子动作节点", addForm.getType(), addForm.getNodeType());
+        MultipartFile file = textToMultipartFile("# File content\n" +
+                "\n" +
+                "name " + checkName, "behavior_" + UuidUtil.uuid() + ".txt");
         addForm.setFile(file);
 
-        String checkName = behaviorCategoryService.checkName("新增原子动作节点", addForm.getType(), addForm.getNodeType());
         addForm.setName(checkName);
         addForm.setActionName(checkName);
         atomicAdd(addForm);
@@ -248,11 +251,13 @@ public class AtomicBehaviorNodeController {
     @PostMapping("/addAtomicCondition")
     public Result<?> addAtomicCondition(@Validated BehaviorCategoryAddForm addForm) {
         addForm.setType(BehaviorCategoryDataTypeEnum.ATOMIC_CONDITION.name());
-
-        MultipartFile file = textToMultipartFile("# File content", "condition_" + UuidUtil.uuid() + ".txt");
+        // 校验名称
+        String checkName = behaviorCategoryService.checkName("新增原子条件节点", addForm.getType(), addForm.getNodeType());
+        MultipartFile file = textToMultipartFile("# File content\n" +
+                "\n" +
+                "name " + checkName, "condition_" + UuidUtil.uuid() + ".txt");
         addForm.setFile(file);
 
-        String checkName = behaviorCategoryService.checkName("新增原子条件节点", addForm.getType(), addForm.getNodeType());
         addForm.setName(checkName);
         addForm.setActionName(checkName);
         atomicAdd(addForm);

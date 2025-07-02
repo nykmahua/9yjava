@@ -61,6 +61,13 @@ spring:
             - Path=/runner-service/ws/**
           filters:
             - StripPrefix=1
+        # 仿真运行过程中会出现8090端口，该端口会产生导航干扰等数据
+        - id: statistics-echarts-service
+          uri: http://127.0.0.1:8090
+          predicates:
+            - Path=/statistics-echarts-service/**
+          filters:
+            - StripPrefix=1
 
         # c++仿真回放服务
         - id: reviewer-service-websocket
@@ -147,25 +154,3 @@ spring:
         server-addr: localhost:38848
         namespace: ewx
         group: local_lhr
-
-#网关白名单，无需要签权url
-gate:
-  ignore:
-    authentication:
-      startWith:
-        # 登录接口
-        - /login/login
-        # 注册接口
-        - /userInfo/register
-        - /authorization
-        - /license/getLicense
-        - /open
-        - /v3
-        - /swagger
-        - /webjars
-        - /doc.html
-        - /public
-    users:
-      # 是否登录校验
-      loginVerify: false
-      permission: false

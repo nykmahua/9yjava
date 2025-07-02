@@ -53,6 +53,8 @@ import com.vire.code.scenario.module.mapper.ModelLibraryMapper;
 import com.vire.code.scenario.module.mapper.ModelLibraryVersionMapper;
 import com.vire.code.scenario.module.service.*;
 import com.vire.code.scenario.module.utils.*;
+import com.vire.code.scenario.scenario.entity.model.ScenarioLibraryLink;
+import com.vire.code.scenario.scenario.mapper.ScenarioLibraryLinkMapper;
 import com.vire.code.utils.BaseUtils;
 import com.vire.code.utils.SpringContextUtils;
 import feign.Response;
@@ -101,9 +103,6 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
     private IParaModuleService paraModuleService;
 
     @Autowired
-    private PlatformCacheService platformCacheService;
-
-    @Autowired
     private IParaModuleJsonService paraModuleJsonService;
 
     @Autowired
@@ -140,6 +139,9 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
     private ModelLibraryCommitMapper modelLibraryCommitMapper;
     @Autowired
     private ModelLibraryVersionMapper modelLibraryVersionMapper;
+
+    @Autowired
+    private ScenarioLibraryLinkMapper scenarioLibraryLinkMapper;
 
     @Override
     @Lock4j(name = CustomerLockExecutor.MODEL_LIBRARY_LOCK, keys = {"#libraryId"}, acquireTimeout = 2000L)
@@ -490,7 +492,7 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
         }
         List<ParaModule> list = paraModuleService.list(new LambdaQueryWrapper<ParaModule>()
                 .eq(ParaModule::getIsDeleted, ParaModuleIsDeletedEnum.NO.getCode())
-                        .in(CollectionUtil.isNotEmpty(modelIds),ParaModule::getId,modelIds)
+                .in(CollectionUtil.isNotEmpty(modelIds), ParaModule::getId, modelIds)
                 .eq(ParaModule::getLibraryId, libraryId)
                 .eq(ParaModule::getType, "platform"));
         if (CollectionUtil.isNotEmpty(list)) {
@@ -723,8 +725,8 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
             Map<String, LibraryModelInfoImport> importMap = CommonUtil.toMap(infoList, LibraryModelInfoImport::getModule);
             Set<String> moduleNameList = importMap.keySet();
             Map<String, ModelMetaInfo> moduleNameToIdMap = modelMetaInfoService.list(new LambdaQueryWrapper<ModelMetaInfo>()
-                            .select(ModelMetaInfo::getModule)
-                            .in(ModelMetaInfo::getModule, moduleNameList))
+                    .select(ModelMetaInfo::getModule)
+                    .in(ModelMetaInfo::getModule, moduleNameList))
                     .stream().collect(Collectors.toMap(ModelMetaInfo::getModule, a -> a, (a1, a2) -> a2));
             List<ModelMetaInfo> addList = new ArrayList<>();
             List<ModelMetaInfo> updateList = new ArrayList<>();
@@ -966,8 +968,8 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
         }
         String libraryUniqueId = library.getUniqueId();
         List<ModelLibraryVersionVo> data = modelLibraryVersionMapper.selectList(new LambdaQueryWrapper<ModelLibraryVersion>()
-                        .eq(ModelLibraryVersion::getLibraryUniqueId, libraryUniqueId)
-                        .orderByDesc(ModelLibraryVersion::getId)).stream()
+                .eq(ModelLibraryVersion::getLibraryUniqueId, libraryUniqueId)
+                .orderByDesc(ModelLibraryVersion::getId)).stream()
                 .map(a -> BeanUtil.copyProperties(a, ModelLibraryVersionVo.class)).collect(Collectors.toList());
         List<Long> userIds = data.stream().map(ModelLibraryVersionVo::getCreatedBy).distinct().collect(Collectors.toList());
         Map<Long, String> userMap = ResultHandleUtil.handle(() -> userFeign.userNameMap(userIds), "获取用户信息失败");
@@ -1012,6 +1014,8 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
             commitHash = vcsService.currentHeadCommitHash(localPath);
         }
 
+        ModelLibraryVersion lastVersion = lastVersion(libraryUniqueId);
+
         ModelLibraryVersion modelLibraryVersion = new ModelLibraryVersion();
         modelLibraryVersion.setName(addForm.getName());
         modelLibraryVersion.setDescribed(addForm.getDescribed());
@@ -1019,6 +1023,24 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
         modelLibraryVersion.setCommitId(previewId);
         modelLibraryVersion.setCommitHash(commitHash);
         modelLibraryVersionMapper.insert(modelLibraryVersion);
+
+        // 更新想定的数据
+        updateScenarioLibraryLink(library.getId(), Objects.nonNull(lastVersion) ? lastVersion.getId() : null, modelLibraryVersion.getId());
+    }
+
+
+    /**
+     * 更新想定的关联模型库
+     *
+     * @param libraryId
+     * @param versionId
+     */
+    private void updateScenarioLibraryLink(Long libraryId, Long oldVersionId, Long versionId) {
+        ScenarioLibraryLink scenarioLibraryLink = new ScenarioLibraryLink();
+        scenarioLibraryLink.setLibraryVersionId(versionId);
+        scenarioLibraryLinkMapper.update(scenarioLibraryLink, new LambdaQueryWrapper<ScenarioLibraryLink>()
+                .eq(ScenarioLibraryLink::getLibraryId, libraryId)
+                .eq(Objects.nonNull(oldVersionId), ScenarioLibraryLink::getLibraryVersionId, oldVersionId));
     }
 
     /**
@@ -1037,6 +1059,9 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
         }
         String localPath = getModuleLibraryLocalPath(libraryId);
         String libraryUniqueId = library.getUniqueId();
+
+        ModelLibraryVersion lastVersion = lastVersion(libraryUniqueId);
+
         List<ModelLibraryVersion> versions = modelLibraryVersionMapper.selectList(new LambdaQueryWrapper<ModelLibraryVersion>()
                 .eq(ModelLibraryVersion::getLibraryUniqueId, libraryUniqueId)
                 .eq(ModelLibraryVersion::getId, targetVersionId));
@@ -1076,6 +1101,9 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
 
         // 将VCS进行版本回退
         vcsService.reset(localPath, version.getCommitHash());
+
+        // 更新想定的数据
+        updateScenarioLibraryLink(libraryId, Objects.nonNull(lastVersion) ? lastVersion.getId() : null, targetVersionId);
     }
 
     private void deleteAfterTargetCommit(String libraryUniqueId, Long targetCommitId) {
@@ -1396,6 +1424,18 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
                         .isNotNull(ModelLibraryCommit::getCommitHash)
                         .orderByDesc(ModelLibraryCommit::getId));
         List<ModelLibraryCommit> records = modelLibraryCommitPage.getRecords();
+        if (CollectionUtil.isEmpty(records)) {
+            return null;
+        }
+        return records.get(0);
+    }
+
+    private ModelLibraryVersion lastVersion(String libraryUniqueId) {
+        Page<ModelLibraryVersion> versions = modelLibraryVersionMapper.selectPage(new Page<>(0, 1),
+                new LambdaQueryWrapper<ModelLibraryVersion>()
+                        .eq(ModelLibraryVersion::getLibraryUniqueId, libraryUniqueId)
+                        .orderByDesc(ModelLibraryVersion::getId));
+        List<ModelLibraryVersion> records = versions.getRecords();
         if (CollectionUtil.isEmpty(records)) {
             return null;
         }

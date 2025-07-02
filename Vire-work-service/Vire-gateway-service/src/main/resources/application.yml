@@ -54,6 +54,13 @@ spring:
             - Path=/runner-service/**
           filters:
             - StripPrefix=1
+        # 仿真运行过程中会出现8090端口，该端口会产生导航干扰等数据
+        - id: statistics-echarts-service
+          uri: http://127.0.0.1:8090
+          predicates:
+            - Path=/statistics-echarts-service/**
+          filters:
+            - StripPrefix=1
 
         # c++能力评估服务
         - id: cpp-ability-service-websocket
@@ -85,8 +92,9 @@ spring:
           filters:
             - StripPrefix=1
 
-        - id: model-dev-service # python模型开发工具服务
-          uri: lb://model-dev-service
+        # python模型开发工具服务
+        - id: model-dev-service
+          uri: http://127.0.0.1:8888
           predicates:
             - Path=/integrate-service/**
           filters:
@@ -199,6 +207,7 @@ gate:
         - /userInfo/register
         - /authorization
         - /license/getLicense
+        - /process/start
         - /open
         - /v3
         - /swagger
@@ -224,6 +233,10 @@ swagger:
       url: '/scenario-service/v3/api-docs?group=通用功能'
       location: '/scenario-service/v3/api-docs?group=通用功能'
       swaggerVersion: '3.0.3'
+    - name: '回放服务'
+      url: '/scenario-service/v3/api-docs?group=回放功能'
+      location: '/scenario-service/v3/api-docs?group=回放功能'
+      swaggerVersion: '3.0.3'
     - name: '文件服务'
       url: '/minio-service/v3/api-docs'
       location: '/minio-service/v3/api-docs'
@@ -243,4 +256,8 @@ swagger:
     - name: 'License服务'
       url: '/license-service/v3/api-docs'
       location: '/license-service/v3/api-docs'
+      swaggerVersion: '3.0.3'
+    - name: '行为服务'
+      url: '/scenario-behavior-service/v3/api-docs'
+      location: '/scenario-behavior-service/v3/api-docs'
       swaggerVersion: '3.0.3'

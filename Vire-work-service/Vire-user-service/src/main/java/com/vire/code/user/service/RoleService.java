@@ -145,7 +145,7 @@ public class RoleService extends ServiceImpl<RoleMapper, Role> {
         if (Objects.nonNull(keyword)) {
             roleQueryWrapper.like(Role::getName, keyword.trim());
         }
-        roleQueryWrapper.orderByAsc(Role::getId);
+        roleQueryWrapper.orderByDesc(Role::getUpdateTime);
         List<Role> list = list(roleQueryWrapper);
         return list.stream().map(role -> {
             RoleInfoResp roleInfoResp = new RoleInfoResp();

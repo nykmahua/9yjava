@@ -39,7 +39,7 @@ public class ModelImportUtil {
 
     @PostConstruct
     public void init() {
-        // ParamEdit.dll
+        // ModelImport.dll
         String dllPath = "ModelImport";
         if (StringUtils.isNotBlank(ewxBinPath) && Platform.isWindows()) {
             // 加载前缀

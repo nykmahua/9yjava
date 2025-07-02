@@ -38,4 +38,6 @@ public class ModelTreeForm implements Serializable {
     @ApiModelProperty(value = "是否需要筛选可见性, true只返回可见的, false全部返回")
     private boolean filterVisible = true;
 
+    @ApiModelProperty("国别查询")
+    private String countrySelect;
 }

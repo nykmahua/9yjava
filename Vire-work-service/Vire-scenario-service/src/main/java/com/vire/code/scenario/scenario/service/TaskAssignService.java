@@ -10,10 +10,7 @@ import com.vire.code.base.feign.entity.vo.MAtomicActionSchemeDo;
 import com.vire.code.base.utils.ResultHandleUtil;
 import com.vire.code.scenario.scenario.entity.dto.BehaviorTree;
 import com.vire.code.scenario.scenario.entity.dto.BehaviorTreeWithPhaseDto;
-import com.vire.code.scenario.scenario.entity.form.TaskAssignForm;
-import com.vire.code.scenario.scenario.entity.form.TaskDeleteForm;
-import com.vire.code.scenario.scenario.entity.form.TaskEditBehaviorTreeForm;
-import com.vire.code.scenario.scenario.entity.form.TaskReAssignForm;
+import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.vo.BehaviorTreeWithPhaseVo;
 import com.vire.code.scenario.scenario.utils.LibResultUtil;
 import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
@@ -177,5 +174,27 @@ public class TaskAssignService {
         data.put("label", behaviorInfo.getLabel());
         String result = ScenarioNativeUtil.getInstance().AddProcessorLC(ScenarioCacheUtil.getNativeId(scenarioEditId), JSON.toJSONString(data));
         LibResultUtil.validate(result);
+    }
+
+    public void batchTaskAssign(String scenarioEditId, BatchTaskAssignForm taskAssignForm) {
+
+        Map<String, String> a = new HashMap<>();
+        a.put("actionJson", taskAssignForm.getActionJson());
+        MAtomicActionSchemeDo behaviorInfo = ResultHandleUtil.handle(() -> behaviorFeignClient.bak(taskAssignForm.getBehaviorId(), a), "获取行为树信息失败");
+        String behaviorRawContent = behaviorInfo.getBakContent();
+        Long startTime = taskAssignForm.getStartTime();
+        Long endTime = taskAssignForm.getEndTime();
+
+        for (String platName : taskAssignForm.getPlatformNameList()) {
+            JSONObject data = new JSONObject();
+            data.put("startTime", startTime + " s");
+            data.put("endTime", endTime + " s");
+            data.put("platformName", platName);
+            data.put("procText", behaviorRawContent);
+            data.put("processorName", behaviorInfo.getName());
+            data.put("label", behaviorInfo.getLabel());
+            String result = ScenarioNativeUtil.getInstance().AddProcessorLC(ScenarioCacheUtil.getNativeId(scenarioEditId), JSON.toJSONString(data));
+            LibResultUtil.validate(result);
+        }
     }
 }

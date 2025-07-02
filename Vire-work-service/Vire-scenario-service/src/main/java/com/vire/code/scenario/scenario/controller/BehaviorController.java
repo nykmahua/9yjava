@@ -11,6 +11,7 @@ import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
 import com.vire.code.scenario.scenario.utils.ScenarioNativeUtil;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -20,7 +21,7 @@ import java.util.List;
  * @author limeijin@vire.cn
  * @since 2024/11/28 9:10
  */
-
+@Slf4j
 @Api(value = "行为编辑", tags = "行为编辑")
 @RestController
 @RequestMapping("/behavior")

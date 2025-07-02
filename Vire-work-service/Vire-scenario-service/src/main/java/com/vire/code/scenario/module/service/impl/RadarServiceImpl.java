@@ -12,7 +12,10 @@ import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.module.entity.dto.PlatformInfo;
 import com.vire.code.scenario.module.entity.form.RadarForm;
 import com.vire.code.scenario.module.entity.form.RadarSearchForm;
+import com.vire.code.scenario.module.entity.form.RadarUpdateForm;
 import com.vire.code.scenario.module.entity.form.SignatureForm;
+import com.vire.code.scenario.module.entity.model.ModelLibrary;
+import com.vire.code.scenario.module.entity.model.ModelLibraryCommit;
 import com.vire.code.scenario.module.entity.model.ParaModuleJson;
 import com.vire.code.scenario.module.entity.vo.RadarSearchVO;
 import com.vire.code.scenario.module.service.IModelLibraryService;
@@ -28,12 +31,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileNotFoundException;
-import java.io.IOException;
+import java.io.*;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.*;
 
@@ -146,6 +147,46 @@ public class RadarServiceImpl implements IRadarService {
             } catch (Exception e) {
                 log.error("清理临时目录异常", e);
             }
+        }
+    }
+
+    @Override
+    public String getSignature(RadarForm radarForm) {
+        String localPath = modelLibraryService.getModuleLibraryLocalPath(radarForm.getLibraryId());
+        String filePath = Paths.get(localPath, "signatures\\" + radarForm.getTgtSig().toLowerCase() + ".txt").toAbsolutePath().toString();
+        try {
+            byte[] bytes = Files.readAllBytes(Paths.get(filePath));
+            return new String(bytes);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return "文件处理失败{" + e.getMessage() + "}";
+        }
+    }
+
+    @Override
+    public void updateSignature(RadarUpdateForm radarForm) {
+        String localPath = modelLibraryService.getModuleLibraryLocalPath(radarForm.getLibraryId());
+        String filePath = Paths.get(localPath, "signatures\\" + radarForm.getTgtSig().toLowerCase() + ".txt").toAbsolutePath().toString();
+        try {
+            writerFile(filePath, radarForm.getText());
+
+            ModelLibrary byId = modelLibraryService.getById(radarForm.getLibraryId());
+            String msg = "修改【" + radarForm.getTgtSig().toLowerCase() + "】雷达目标特性模型文本内容";
+            ModelLibraryCommit commit = modelLibraryService.addCommit(byId.getUniqueId(), msg);
+            // 提交git
+            modelLibraryService.syncLocalToVcsServer(radarForm.getLibraryId(), commit.getId(), msg);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    private static void writerFile(String filePath, String newText){
+        try {
+            FileWriter fileWriter = new FileWriter(filePath, false);
+            fileWriter.write(newText);
+            fileWriter.close();
+        } catch (IOException e) {
+            e.printStackTrace();
         }
     }
 

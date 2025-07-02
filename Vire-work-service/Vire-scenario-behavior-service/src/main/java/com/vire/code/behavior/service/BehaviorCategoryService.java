@@ -14,7 +14,9 @@ import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.behavior.config.MinioConfig;
 import com.vire.code.behavior.entity.dto.ComponentInfo;
 import com.vire.code.behavior.entity.dto.ParaModuleInfo;
-import com.vire.code.behavior.entity.form.*;
+import com.vire.code.behavior.entity.form.BehaviorCategoryAddForm;
+import com.vire.code.behavior.entity.form.BehaviorCategoryEditForm;
+import com.vire.code.behavior.entity.form.BehaviorCategoryQueryForm;
 import com.vire.code.behavior.entity.model.BehaviorCategory;
 import com.vire.code.behavior.entity.model.model.MAtomicActionDo;
 import com.vire.code.behavior.entity.model.model.MAtomicActionSchemeDo;
@@ -22,8 +24,8 @@ import com.vire.code.behavior.entity.vo.BehaviorCategoryVo;
 import com.vire.code.behavior.entity.vo.BehaviorTree;
 import com.vire.code.behavior.entity.vo.model.MAtomicActionParseVo;
 import com.vire.code.behavior.entity.vo.model.MAtomicActionVo;
-import com.vire.code.behavior.enums.BehaviorCategoryNodeTypeEnum;
 import com.vire.code.behavior.enums.BehaviorCategoryDataTypeEnum;
+import com.vire.code.behavior.enums.BehaviorCategoryNodeTypeEnum;
 import com.vire.code.behavior.enums.BehaviorTypeEnum;
 import com.vire.code.behavior.mapper.BehaviorCategoryMapper;
 import com.vire.code.behavior.service.master.MAtomicActionSchemeService;
@@ -372,11 +374,13 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             JsonNode behaviorTreeJson = model.getBehaviorTree();
             if (Objects.nonNull(behaviorTreeJson)) {
                 String behaviorTreeName = modelParaModuleInfo.getModule();
+                String behaviorTreeType = modelParaModuleInfo.getParentType();
                 String sourceFile = modelParaModuleInfo.getSourceFile();
                 // 通过sourceFile获取到实际的行为树名称
                 // TODO 通过dllUtil获取到实际的behaviorTree的name属性名称
                 BehaviorTree behaviorTree = new BehaviorTree();
                 behaviorTree.setBehaviorTreeName(behaviorTreeName);
+                behaviorTree.setBehaviorTreeType(behaviorTreeType);
                 behaviorTree.setBehaviorTree(behaviorTreeJson);
                 behaviorTree.setSourceFile(sourceFile);
                 behaviorTrees.add(behaviorTree);
@@ -441,6 +445,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
      */
     private void dealBehavior(Long behaviorParentId, String processorDir, String label, BehaviorTree behaviorTree) {
         String behaviorTreeName = behaviorTree.getBehaviorTreeName();
+        String behaviorTreeType = behaviorTree.getBehaviorTreeType();
         List<BehaviorTree.BehaviorNode> behaviorTreeNodes = behaviorTree.getBehaviorTreeNode();
         String sourceFile = behaviorTree.getSourceFile();
 
@@ -498,7 +503,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
         }
 
         // 2、将层级结构转换为actionJson.txt
-        String actionJson = transferToActionJson(behaviorTreeName, behaviorTreeNodes, targetMap, variableList, rawContent);
+        String actionJson = transferToActionJson(behaviorTreeName, behaviorTreeType, behaviorTreeNodes, targetMap, variableList, rawContent);
 
         // 3、保存行为树
         BehaviorCategoryAddForm behaviorCategoryAddForm = new BehaviorCategoryAddForm();
@@ -532,10 +537,11 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
      * @param behaviorTree
      * @return
      */
-    private String transferToActionJson(String behaviorTreeName, List<BehaviorTree.BehaviorNode> behaviorTree, Map<String, MAtomicActionDo> nameMinioPathMap, JSON rootVariables, String rawContent) {
+    private String transferToActionJson(String behaviorTreeName, String behaviorTreeType, List<BehaviorTree.BehaviorNode> behaviorTree, Map<String, MAtomicActionDo> nameMinioPathMap, JSON rootVariables, String rawContent) {
         int order = 1;
         JSONObject data = new JSONObject();
         data.put("processorName", behaviorTreeName);
+        data.put("processorType", behaviorTreeType);
         JSONArray nodes = new JSONArray();
         data.put("nodes", nodes);
         for (BehaviorTree.BehaviorNode node : behaviorTree) {
@@ -599,6 +605,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
 
     /**
      * 修改原子行为数据
+     *
      * @param id
      */
     public void updateAtomic(Long id, BehaviorCategoryAddForm addForm) {
@@ -625,6 +632,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
 
     /**
      * 校验名称重复
+     *
      * @param name
      * @param type
      * @param nodeType

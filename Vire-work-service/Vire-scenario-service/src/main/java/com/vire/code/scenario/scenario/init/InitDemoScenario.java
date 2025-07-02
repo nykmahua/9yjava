@@ -14,6 +14,7 @@ import com.vire.code.base.utils.CommonUtil;
 import com.vire.code.base.utils.JacksonUtil;
 import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.exception.ServiceException;
+import com.vire.code.scenario.scenario.config.ScenarioModeConfig;
 import com.vire.code.scenario.scenario.consts.Constants;
 import com.vire.code.scenario.scenario.entity.form.GroupSearchForm;
 import com.vire.code.scenario.scenario.entity.vo.GroupListInfoVo;
@@ -50,6 +51,9 @@ public class InitDemoScenario implements ApplicationRunner {
     @Autowired
     private IGroupService groupService;
 
+    @Autowired
+    private ScenarioModeConfig scenarioModeConfig;
+
     @Override
     public void run(ApplicationArguments args) throws Exception {
         //使用默认的管理员账户
@@ -73,11 +77,25 @@ public class InitDemoScenario implements ApplicationRunner {
             Page<GroupListInfoVo> list = groupService.selectList(1L, form);
             Map<String, GroupListInfoVo> map = CommonUtil.toMap(list.getRecords(), GroupListInfoVo::getName);
 
-            ExecutorService service = Executors.newFixedThreadPool(10);
-
             List<File> failFiles = new ArrayList<>();
             List<File> repeatFiles = new ArrayList<>();
+            dealUploadCase(failFiles, repeatFiles, map, scenarioFileList);
 
+            if (failFiles.size() > 0) {
+                log.error("案例上传失败，请尝试重新启动: 失败个数:{}, 详情:{}", failFiles.size(), failFiles.stream().map(File::getName).collect(Collectors.toList()));
+                // 案例上传失败不再停止服务, 输出日志即可
+//                throw new ServiceException("案例初始化失败，失败个数：" + failFiles.size());
+            } else {
+                log.info("案例上传成功{}个，因重复忽略{}个", scenarioFileList.size(), repeatFiles.size());
+            }
+        });
+    }
+
+    public void dealUploadCase(List<File> failFiles, List<File> repeatFiles, Map<String, GroupListInfoVo> map, List<File> scenarioFileList) {
+        boolean parallel = scenarioModeConfig.isParallel();
+        log.info("上传案例, 当前模式:{}", parallel ? "并行" : "串行");
+        if (parallel) {
+            ExecutorService service = Executors.newFixedThreadPool(10);
             ConcurrentHashMap<Runnable, Integer> taskRetryMap = new ConcurrentHashMap<>();
             List<Future<?>> taskResultList = Collections.synchronizedList(new ArrayList<>());
             for (File f : scenarioFileList) {
@@ -94,7 +112,7 @@ public class InitDemoScenario implements ApplicationRunner {
                         scenarioService.addByFile(groupVo.getId(), null, new InputStreamMultipartFile("file", f), Constants.IS_CASE_YES);
                     } catch (ServiceException e) {
                         String message = e.getMessage();
-                        log.info("未上传想定：{}",message);
+                        log.info("未上传想定：{}", message);
                         if (!message.contains("重复")) {
                             int countRetry = taskRetryMap.compute(task[0], (k, v) -> v == null ? 1 : v + 1);
                             int maxRetry = 3;
@@ -120,23 +138,41 @@ public class InitDemoScenario implements ApplicationRunner {
                 taskResultList.add(service.submit(task[0]));
             }
             //等待所有任务结束
-            for (int i = 0; i < taskResultList.size(); i++) {
+            for (Future<?> future : taskResultList) {
                 try {
-                    taskResultList.get(i).get(3, TimeUnit.MINUTES);
+                    future.get(3, TimeUnit.MINUTES);
                 } catch (Exception e) {
                     log.error("等待案例上传失败", e);
                 }
             }
             service.shutdownNow();
-            if (failFiles.size() > 0) {
-                log.error("案例上传失败: {}", failFiles.stream().map(File::getName).collect(Collectors.toList()));
-//                log.error("案例上传失败，请尝试重新启动: {}", failFiles.stream().map(File::getName).collect(Collectors.toList()));
-//                throw new ServiceException("案例初始化失败，失败个数：" + failFiles.size());
-            } else {
-                log.info("案例上传成功{}个，因重复忽略{}个", scenarioFileList.size(), repeatFiles.size());
+        } else {
+            for (File f : scenarioFileList) {
+                String dirName = f.getParentFile().getName();
+                GroupListInfoVo groupVo = map.get(dirName);
+                if (groupVo == null) {
+                    log.info("找不到相关想定分组,忽略文件：{}", f);
+                    return;
+                }
+                try {
+                    LoginUtil.cacheUser(CommonConstants.ADMIN_USER_ID);
+                    scenarioService.addByFile(groupVo.getId(), null, new InputStreamMultipartFile("file", f), Constants.IS_CASE_YES);
+                } catch (ServiceException e) {
+                    String message = e.getMessage();
+                    log.info("未上传想定: {}", message);
+                    if (!message.contains("重复")) {
+                        failFiles.add(f);
+                    } else {
+                        repeatFiles.add(f);
+                    }
+                } catch (Throwable e) {
+                    log.error("案例上传失败，文件：{}", f.getName(), e);
+                    failFiles.add(f);
+                }
             }
-        });
+        }
     }
+
 
     private List<File> getAllFiles() {
         File file = new File(initCaseDir);

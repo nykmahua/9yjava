@@ -94,7 +94,38 @@ public class EarthPositionCalculateUtil {
         double lon = longitude + Math.atan2(Math.sin(angle) * Math.sin(dis) * Math.cos(latitude), Math.cos(dis) - Math.sin(latitude) * Math.sin(lat));
         lat = Math.toDegrees(lat);
         lon = Math.toDegrees(lon);
+        // 规范化经度(-180~180)
+        lon = ((lon + 180) % 360 + 360) % 360 - 180;
         return new Point3D(lon, lat, 0.0);
+    }
+
+    /**
+     * 经纬度转度分秒
+     * @param decimalDegrees
+     * @return
+     */
+    public static String decimalToDms(double decimalDegrees) {
+        int sign = (decimalDegrees < 0) ? -1 :1;
+        double abs = Math.abs(decimalDegrees);
+        int degrees = (int) abs;
+        double fractional = abs - degrees;
+        int minutes = (int)(fractional * 60);
+        double seconds = (fractional * 60 - minutes) * 60;
+        return String.format("%s%d:%d:%.4f", sign < 0 ? "-" : "", degrees, minutes, seconds);
+    }
+
+    /**
+     * 度分秒转经纬度
+     * @param str
+     * @return
+     */
+    public static String dmsToDecimal(String str) {
+        String[] degStr = str.split(":");
+        double degree = Double.parseDouble(degStr[0]);
+        double minute = Double.parseDouble(degStr[1]);
+        double second = Double.parseDouble(degStr[2]);
+        double result = degree + minute / 60 + second / 3600;
+        return String.valueOf(result);
     }
 
     public static void main(String[] args) {

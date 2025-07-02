@@ -90,10 +90,10 @@ public class ScenarioEditWs {
         }
 
         String randomPageId = session.getStringQueryParam(GlobalConst.RANDOM_PAGE_ID, false);
-        if (StringUtils.isBlank(randomPageId)) {
-            log.error("想定编辑未获取到" + GlobalConst.RANDOM_PAGE_ID);
-            throw new ServiceException("想定编辑未获取到" + GlobalConst.RANDOM_PAGE_ID);
-        }
+//        if (StringUtils.isBlank(randomPageId)) {
+//            log.error("想定编辑未获取到" + GlobalConst.RANDOM_PAGE_ID);
+//            throw new ServiceException("想定编辑未获取到" + GlobalConst.RANDOM_PAGE_ID);
+//        }
         addClient(scenarioEditId, session);
         broadcastUserUpdate(session);
         log.info("想定编辑WS连接已建立, sessionId:{}, scenarioEditId:{}, scenarioId:{}, randomPageId:{}", session.getId(), scenarioEditId, scenarioId, randomPageId);

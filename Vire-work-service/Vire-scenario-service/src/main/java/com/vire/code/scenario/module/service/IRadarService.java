@@ -3,6 +3,7 @@ package com.vire.code.scenario.module.service;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.vire.code.scenario.module.entity.form.RadarForm;
 import com.vire.code.scenario.module.entity.form.RadarSearchForm;
+import com.vire.code.scenario.module.entity.form.RadarUpdateForm;
 import com.vire.code.scenario.module.entity.form.SignatureForm;
 import com.vire.code.scenario.module.entity.vo.RadarSearchVO;
 
@@ -25,4 +26,19 @@ public interface IRadarService {
      */
     List<RadarSearchVO> radarSearch(RadarSearchForm radarForm);
 
+    /**
+     * 查看雷达目标特性文件内容
+     *
+     * @param radarForm
+     * @return
+     */
+    String getSignature(RadarForm radarForm);
+
+    /**
+     * 修改雷达目标特性文件内容
+     *
+     * @param radarForm
+     * @return
+     */
+    void updateSignature(RadarUpdateForm radarForm);
 }

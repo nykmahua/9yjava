@@ -13,37 +13,11 @@ spring:
       jdbc-url: ${spring.datasource.url}
       username: ${spring.datasource.username}
       password: ${spring.datasource.password}
-  redis:
-    host: 192.168.0.10
-    port: 6379
-    database: 0
-
   cloud:
     # 配置网络优先级, 本地windows存在多个网卡, 可能获取不到正确可访问的IP
     inetutils:
       preferred-networks:
-        - 192.168.1
-
-# 配置jetcache 缓存
-jetcache:
-  statIntervalMinutes: 15
-  areaInCacheName: false
-  local:
-    default:
-      type: linkedhashmap
-      keyConvertor: fastjson
-  remote:
-    default:
-      type: redis
-      keyConvertor: fastjson
-      valueEncoder: java
-      valueDecoder: java
-      poolConfig:
-        minIdle: 5
-        maxIdle: 20
-        maxTotal: 50
-      host: ${spring.redis.host}
-      port: ${spring.redis.port}
+        - 192.168.20
 
 management:
   endpoints:
@@ -86,15 +60,11 @@ mybatis-plus:
 
 #minio配置
 minio:
-#  endpoint: http://192.168.1.131:9000
-#  accesskey: admin
-#  secretkey: admin123456
-  endpoint: http://192.168.20.81:39000
+  endpoint: http://127.0.0.1:39000
   accesskey: ewxminioadmin
   secretkey: ewxminioadmin
   url:
     realm: # 域名方位url地址
-      # address: http://service.java.win:9000
       address: http://192.168.20.81:39000
   proxy:
     #开启nginx代理

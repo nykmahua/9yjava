@@ -2,6 +2,7 @@ package com.vire.code.evaluate.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.vire.code.evaluate.entity.dto.IndicatorSystemNodeFullDto;
+import com.vire.code.evaluate.entity.model.EvaluationFileData;
 import com.vire.code.evaluate.entity.vo.DataItemInfoVo;
 import com.vire.code.evaluate.entity.vo.IndicatorSystemNodeVo;
 import com.vire.code.evaluate.entity.dto.OperatorInfoDto;
@@ -118,6 +119,8 @@ public interface IIndicatorSystemNodeService extends IService<IndicatorSystemNod
      * @param nodeId 节点
      */
     List<EvaluationDataInfo> getNodeRelatedDataInfos(Integer nodeId, Integer configId);
+
+    List<EvaluationFileData> getNodeRelatedFileDataInfos(Integer datasetId);
 
     /**
      * 从excel文件中解析指标体系节点

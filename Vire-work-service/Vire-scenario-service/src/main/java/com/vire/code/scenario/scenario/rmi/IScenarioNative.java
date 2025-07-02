@@ -135,10 +135,14 @@ public interface IScenarioNative extends RemoteLibrary {
      */
     String EditPlatform(int scenarioId, String platName, String paramName, String value);
 
+//    /**
+//     * 修改平台组件参数(脚本变量除外)
+//     */
+//    String EditPlatComponent(int scenarioId, String platName, String componentName, String componentType, String paramName, String value);
     /**
-     * 修改平台组件参数(脚本变量除外)
+     * 批量修改平台组件参数(脚本变量除外)
      */
-    String EditPlatComponent(int scenarioId, String platName, String componentName, String componentType, String paramName, String value);
+    String EditPlatComponent(int scenarioId, String platName, String params);
 
     /**
      * 修改平台组件参数(脚本变量)

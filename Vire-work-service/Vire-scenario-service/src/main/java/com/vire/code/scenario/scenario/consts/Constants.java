@@ -29,6 +29,8 @@ public interface Constants {
      */
     String REPLAY_FILE_BUCKET = "replay-file";
 
+    String REVIEWER_OUTER_FILE = "reviewer-outer-file";
+
     /**
      * 想定运行后的回放文件, 自动上传
      */
