@@ -26,4 +26,7 @@ public class ScenarioSaveAsReq {
 
     @ApiModelProperty("想定新名称")
     private String newScenarioName;
+
+    @ApiModelProperty("想定新描述")
+    private String newDescribed;
 }

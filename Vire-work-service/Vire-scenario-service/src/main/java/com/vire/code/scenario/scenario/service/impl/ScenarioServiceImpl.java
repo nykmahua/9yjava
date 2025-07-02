@@ -73,6 +73,7 @@ import com.vire.code.scenario.scenario.utils.*;
 import com.vire.code.utils.BaseUtils;
 import com.vire.code.utils.SpringContextUtils;
 import lombok.SneakyThrows;
+import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
@@ -1629,12 +1630,18 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
         Long userId = LoginUtil.currentUserId();
         Scenario newScenario = new Scenario();
-        File zipFile;
+        File zipFile = null;
         if (req.isEdit()) {
             String localPath = ScenarioCacheUtil.getScenarioLocalCache(req.getScenarioEditId());
             File localPathFile = new File(localPath);
             Path path = Paths.get(FileUtil.getTmpDirPath(), "scenarioSaveAs", UUID.fastUUID().toString(true));
-            zipFile = new File(path.toFile(), localPathFile.getName() + ".zip");
+            try {
+                Files.createDirectories(path);
+                zipFile = new File(path.toFile(), localPathFile.getName() + ".zip");
+                zipFile.createNewFile();
+            } catch (IOException e) {
+                throw new ServiceException("想定压缩包创建失败");
+            }
             ScenarioCacheUtil.zipScenarioIgnoreLib(req.getScenarioEditId(), zipFile);
         } else {
             Group toGroup = groupService.lambdaQuery()
@@ -1661,6 +1668,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             newScenario.setUserId(userId);
 
             newScenario.setScenarioName(req.getNewScenarioName());
+            newScenario.setDescribed(req.getNewDescribed());
 
             newScenario.setCreatedTime(null);
             newScenario.setUpdatedBy(null);
