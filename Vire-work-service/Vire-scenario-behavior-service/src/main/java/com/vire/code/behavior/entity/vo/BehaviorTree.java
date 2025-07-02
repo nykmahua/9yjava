@@ -12,6 +12,8 @@ import java.util.List;
 public class BehaviorTree {
     @ApiModelProperty("行为树名称")
     private String behaviorTreeName;
+    @ApiModelProperty("行为树类型")
+    private String behaviorTreeType;
     @ApiModelProperty("行为树路径")
     private String sourceFile;
     private JsonNode behaviorTree;
