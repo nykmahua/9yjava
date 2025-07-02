@@ -132,14 +132,18 @@ public class LeafTreeNode extends CalcTreeNode {
                     }
                     break;
                 case STATIC:
-                    EvaluationFileDataMapper fileDataMapper = ApplicationContext.getBean(EvaluationFileDataMapper.class);
-                    Integer count = fileDataMapper.selectCount(Wrappers.<EvaluationFileData>lambdaQuery()
-                            .eq(EvaluationFileData::getItemName, dataItemInfo.getName())
-                            .eq(EvaluationFileData::getDataSetId, dataSetConfig.getDataSetId()));
-                    if (count == 0) {
-                        LOGGER.error("节点绑定的数据中，缺少数据项,配置项：{},节点名称：{},数据项id:{}", dataSetConfig, nodeFullDto.getName(), itemId);
-                        throw new EeServiceException("节点(" + nodeFullDto.getName() + ")中，缺少变量(" + idNameMap.get(itemId) + ")对应数据项");
+                    List<EvaluationDataInfo> tmp = map.get(itemId);
+                    if (tmp == null) {
+                        EvaluationFileDataMapper fileDataMapper = ApplicationContext.getBean(EvaluationFileDataMapper.class);
+                        Integer count = fileDataMapper.selectCount(Wrappers.<EvaluationFileData>lambdaQuery()
+                                .eq(EvaluationFileData::getItemName, dataItemInfo.getName())
+                                .eq(EvaluationFileData::getDataSetId, dataSetConfig.getDataSetId()));
+                        if (count == 0) {
+                            LOGGER.error("节点绑定的数据中，缺少数据项,配置项：{},节点名称：{},数据项id:{}", dataSetConfig, nodeFullDto.getName(), itemId);
+                            throw new EeServiceException("节点(" + nodeFullDto.getName() + ")中，缺少变量(" + idNameMap.get(itemId) + ")对应数据项");
+                        }
                     }
+                    break;
             }
         }
     }

@@ -27,6 +27,7 @@ import com.vire.code.evaluate.service.*;
 import com.vire.code.evaluate.utils.TreeNodeUtil;
 import com.vire.code.exception.ServiceException;
 import org.apache.commons.lang3.StringUtils;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -117,48 +118,18 @@ public class IndicatorEvaluationRecordServiceImpl extends ServiceImpl<IndicatorE
         if (dataItemInfo == null) {
             throw new ServiceException("数据项不存在");
         }
+        String itemName = dataItemInfo.getName();
         if (dataItemInfo.getItemType() == DataItemTypeEnum.DYNAMIC) {
             //TODO 是否需要过滤超范围数据？
-
-            //查询指标项对应的评估数据信息
-            List<EvaluationDataInfo> dataInfoList = nodeService.getNodeRelatedDataInfos(nodeId, configId)
-                    .stream()
-                    .filter(e -> dataItemId.equals(e.getDataItemId()))
-                    .collect(Collectors.toList());
-            //整理评估数据信息id
-            List<Integer> infoIds = dataInfoList.stream().map(EvaluationDataInfo::getId).collect(Collectors.toList());
-            //查询评估数据
-            List<EvaluationData> list = dataService.listByInfoIds(infoIds);
-            //将查询到的数据按时间分组,求平均值
-            Map<Double, Double> dataMap = list.stream()
-                    .collect(Collectors.groupingBy(EvaluationData::getTime, Collectors.averagingDouble(EvaluationData::getData)));
-            List<EvaluationData> groupedList = dataMap.entrySet()
-                    .stream()
-                    .sorted(Map.Entry.comparingByKey())
-                    .map(e -> {
-                        EvaluationData data = new EvaluationData();
-                        data.setData(e.getValue());
-                        data.setTime(e.getKey());
-                        return data;
-                    })
-                    .collect(Collectors.toList());
-
-            //将数据采样为固定数量
-            List<EvaluationData> evaluationData = listSegmentByFormula(groupedList);
-            List<List<String>> data = evaluationData.stream()
-                    .map(e -> Arrays.asList(String.valueOf(e.getData()), String.valueOf(e.getTime())))
-                    .collect(Collectors.toList());
-            EvaluationDataListVo vo = new EvaluationDataListVo();
-            vo.setHeader(Arrays.asList(dataItemInfo.getName(), "值"));
-            vo.setData(data);
-            return vo;
+            return getDynamicEvaluationDataListVo(configId, nodeId, dataItemId, itemName);
         } else if (dataItemInfo.getItemType() == DataItemTypeEnum.STATIC) {
             //文件数据
             List<EvaluationFileData> fileData = fileDataMapper.selectList(Wrappers.<EvaluationFileData>lambdaQuery()
-                    .eq(EvaluationFileData::getItemName, dataItemInfo.getName())
+                    .eq(EvaluationFileData::getItemName, itemName)
                     .eq(EvaluationFileData::getDataSetId, config.getDataSetId()));
             if (CollectionUtil.isEmpty(fileData)) {
-                throw new ServiceException("找不到对应的数据");
+                // 从动态数据表找
+                return getDynamicEvaluationDataListVo(configId, nodeId, dataItemId, itemName);
             }
 
             EvaluationDataListVo vo = new EvaluationDataListVo();
@@ -174,6 +145,42 @@ public class IndicatorEvaluationRecordServiceImpl extends ServiceImpl<IndicatorE
             return vo;
         }
         throw new ServiceException("未实现");
+    }
+
+    @NotNull
+    private EvaluationDataListVo getDynamicEvaluationDataListVo(Integer configId, Integer nodeId, Integer dataItemId, String itemName) {
+        //查询指标项对应的评估数据信息
+        List<EvaluationDataInfo> dataInfoList = nodeService.getNodeRelatedDataInfos(nodeId, configId)
+                .stream()
+                .filter(e -> dataItemId.equals(e.getDataItemId()))
+                .collect(Collectors.toList());
+        //整理评估数据信息id
+        List<Integer> infoIds = dataInfoList.stream().map(EvaluationDataInfo::getId).collect(Collectors.toList());
+        //查询评估数据
+        List<EvaluationData> list = dataService.listByInfoIds(infoIds);
+        //将查询到的数据按时间分组,求平均值
+        Map<Double, Double> dataMap = list.stream()
+                .collect(Collectors.groupingBy(EvaluationData::getTime, Collectors.averagingDouble(EvaluationData::getData)));
+        List<EvaluationData> groupedList = dataMap.entrySet()
+                .stream()
+                .sorted(Map.Entry.comparingByKey())
+                .map(e -> {
+                    EvaluationData data = new EvaluationData();
+                    data.setData(e.getValue());
+                    data.setTime(e.getKey());
+                    return data;
+                })
+                .collect(Collectors.toList());
+
+        //将数据采样为固定数量
+        List<EvaluationData> evaluationData = listSegmentByFormula(groupedList);
+        List<List<String>> data = evaluationData.stream()
+                .map(e -> Arrays.asList(String.valueOf(e.getData()), String.valueOf(e.getTime())))
+                .collect(Collectors.toList());
+        EvaluationDataListVo vo = new EvaluationDataListVo();
+        vo.setHeader(Arrays.asList(itemName, "值"));
+        vo.setData(data);
+        return vo;
     }
 
     @Override

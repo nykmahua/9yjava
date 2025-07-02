@@ -255,7 +255,8 @@ public class DataSetInfoServiceImpl extends ServiceImpl<DataSetInfoMapper, DataS
             });
 
             //创建数据集
-            DataSetInfo dataSetInfo = createDataSetInfo(para.getScenarioId(), para.getStartTime(), para.getEndTime());
+            DataSetInfo dataSetInfo = getDataSetInfo(para.getScenarioId(), para.getStartTime(), para.getEndTime());
+//            DataSetInfo dataSetInfo = createDataSetInfo(para.getScenarioId(), para.getStartTime(), para.getEndTime());
             //存储所有文件到数据库
             CsvReadConfig csvReadConfig = CsvReadConfig.defaultConfig().setHeaderLineNo(0);
             for (File file : files) {

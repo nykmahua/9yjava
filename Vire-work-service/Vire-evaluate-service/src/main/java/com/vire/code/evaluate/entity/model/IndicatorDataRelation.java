@@ -26,7 +26,7 @@ public class IndicatorDataRelation implements Serializable {
 
 
     /**
-     * 评估数据ID
+     * 评估数据ID, EE_EVALUATE_DATA_INFO的ID
      */
     @TableField("DATA_ID")
     private Integer dataId;

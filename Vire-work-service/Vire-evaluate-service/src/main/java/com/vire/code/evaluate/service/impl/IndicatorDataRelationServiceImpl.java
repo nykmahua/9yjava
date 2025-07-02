@@ -1,11 +1,13 @@
 package com.vire.code.evaluate.service.impl;
 
+import cn.hutool.core.collection.CollectionUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.utils.CommonUtil;
 import com.vire.code.base.utils.ExcelUtil;
 import com.vire.code.evaluate.consts.DataInfoSourceType;
+import com.vire.code.evaluate.consts.enums.DataItemTypeEnum;
 import com.vire.code.evaluate.entity.excel.EvaluateDataImport;
 import com.vire.code.evaluate.entity.form.IndicatorDataRelationAddForm;
 import com.vire.code.evaluate.entity.model.*;
@@ -21,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -99,16 +102,42 @@ public class IndicatorDataRelationServiceImpl extends ServiceImpl<IndicatorDataR
      * 验证绑定数据是否缺少数据项
      */
     private void verifyDataItem(IndicatorDataRelationAddForm addForm) {
-        List<Integer> relatedDataItemIds = nodeService.getNodeRelatedDataInfos(addForm.getIndicatorNodeId(), addForm.getConfigId())
-                .stream()
-                .map(EvaluationDataInfo::getDataItemId)
-                .distinct()
-                .collect(Collectors.toList());
+        IndicatorSystemDataSetConfig config = configService.getById(addForm.getConfigId());
         List<DataItemInfoVo> operatorDataItems = nodeService.getOperatorDataItems(addForm.getIndicatorNodeId());
-        for (DataItemInfoVo itemInfoVo : operatorDataItems) {
-            boolean contains = relatedDataItemIds.contains(itemInfoVo.getId());
-            if (!contains) {
-                throw new EeServiceException("绑定的数据中，缺少数据项: " + itemInfoVo.getName());
+
+        List<EvaluationDataInfo> nodeRelatedDataInfos = nodeService.getNodeRelatedDataInfos(addForm.getIndicatorNodeId(), addForm.getConfigId());
+        // 动态数据项, 从EE_EVALUATE_DATA_INFO表获取
+        List<DataItemInfoVo> dynamicDataItems = operatorDataItems.stream().filter(a -> DataItemTypeEnum.DYNAMIC.equals(a.getItemType())).collect(Collectors.toList());
+        if (CollectionUtil.isNotEmpty(dynamicDataItems)) {
+            // relatedItemIds获取当前任务下的指定节点拥有的数据项, 该数据项是动态数据项
+            List<Integer> relatedDataItemIds = nodeRelatedDataInfos
+                    .stream()
+                    .map(EvaluationDataInfo::getDataItemId)
+                    .distinct()
+                    .collect(Collectors.toList());
+            for (DataItemInfoVo itemInfoVo : dynamicDataItems) {
+                boolean contains = relatedDataItemIds.contains(itemInfoVo.getId());
+                if (!contains) {
+                    throw new EeServiceException("绑定的数据中，缺少数据项: " + itemInfoVo.getName());
+                }
+            }
+        }
+
+        // 静态数据项, 静态数据项从EE_EVALUATE_FILE_DATA表和EE_EVALUATE_DATA_INFO表(外部导入数据)里获取
+        List<DataItemInfoVo> staticDataItems = operatorDataItems.stream().filter(a -> DataItemTypeEnum.DYNAMIC.equals(a.getItemType())).collect(Collectors.toList());
+        if (CollectionUtil.isNotEmpty(staticDataItems)) {
+            List<String> existDataItems = nodeService.getNodeRelatedFileDataInfos(config.getDataSetId()).stream()
+                    .map(EvaluationFileData::getItemName).distinct().collect(Collectors.toList());
+            existDataItems.addAll(nodeRelatedDataInfos.stream()
+                    .map(EvaluationDataInfo::getName)
+                    .distinct()
+                    .collect(Collectors.toList()));
+            existDataItems = existDataItems.stream().distinct().collect(Collectors.toList());
+            for (DataItemInfoVo itemInfoVo : staticDataItems) {
+                boolean contains = existDataItems.contains(itemInfoVo.getName());
+                if (!contains) {
+                    throw new EeServiceException("绑定的数据中，缺少数据项: " + itemInfoVo.getName());
+                }
             }
         }
     }
