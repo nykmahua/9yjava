@@ -96,4 +96,6 @@ public class IndicatorSystemClassificationServiceImpl extends ServiceImpl<Indica
                     .update();
         }
     }
+
+
 }

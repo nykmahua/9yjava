@@ -4,6 +4,7 @@ import com.vire.code.evaluate.entity.form.IndicatorSystemClassificationAddForm;
 import com.vire.code.evaluate.entity.form.IndicatorSystemClassificationMoveForm;
 import com.vire.code.evaluate.entity.model.IndicatorSystemClassification;
 import com.vire.code.entity.vo.Result;
+import com.vire.code.evaluate.entity.model.IndicatorSystemClassificationTarget;
 import com.vire.code.evaluate.service.IIndicatorSystemClassificationService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiImplicitParam;
@@ -66,6 +67,7 @@ public class IndicatorSystemClassificationController {
         List<IndicatorSystemClassification> list = classificationService.list();
         return Result.success(list);
     }
+
 
     @GetMapping("/listAllByTree")
     @ApiImplicitParams({

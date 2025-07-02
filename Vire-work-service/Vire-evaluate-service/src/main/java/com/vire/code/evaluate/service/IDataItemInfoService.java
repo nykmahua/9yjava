@@ -1,7 +1,10 @@
 package com.vire.code.evaluate.service;
 
+import com.vire.code.entity.vo.Result;
 import com.vire.code.evaluate.entity.model.DataItemInfo;
 import com.baomidou.mybatisplus.extension.service.IService;
+
+import java.util.List;
 
 /**
  * <p>
@@ -13,4 +16,9 @@ import com.baomidou.mybatisplus.extension.service.IService;
  */
 public interface IDataItemInfoService extends IService<DataItemInfo> {
 
+    Result<String> addDataItemInfo(DataItemInfo info);
+
+    Result<String> updataItemInfo(DataItemInfo info);
+
+    Result<String> deleteDataItemById(String id);
 }
