@@ -5,6 +5,7 @@ import com.vire.code.evaluate.entity.form.IndicatorSystemClassificationAddForm;
 import com.vire.code.evaluate.entity.form.IndicatorSystemClassificationMoveForm;
 import com.vire.code.evaluate.entity.model.IndicatorSystemClassification;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -42,5 +43,7 @@ public interface IIndicatorSystemClassificationService extends IService<Indicato
      * 移动指标体系或分类到其他分类
      */
     void moveClassification(IndicatorSystemClassificationMoveForm para);
+
+
 
 }

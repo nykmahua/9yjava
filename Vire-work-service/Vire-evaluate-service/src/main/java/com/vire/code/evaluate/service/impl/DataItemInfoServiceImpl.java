@@ -55,12 +55,12 @@ public class DataItemInfoServiceImpl extends ServiceImpl<DataItemInfoMapper, Dat
         }
         try {
             LambdaQueryWrapper<DataItemInfo> wrapper = new LambdaQueryWrapper<>();
-            wrapper.eq(DataItemInfo::getName, info.getName());
+            wrapper.eq(DataItemInfo::getId, info.getId());
             DataItemInfo one = getOne(wrapper);
             if (ObjectUtils.isEmpty(one)) {
                 return Result.fail("没有参数");
             }
-            updateById(info);
+            infoMapper.updateById(info);
             return Result.success();
         } catch (Exception e) {
             return Result.fail(e.getMessage());
@@ -71,8 +71,18 @@ public class DataItemInfoServiceImpl extends ServiceImpl<DataItemInfoMapper, Dat
     public Result<String> deleteDataItemById(String id) {
         LambdaQueryWrapper<DataItemInfo> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(DataItemInfo::getId, id);
-        DataItemInfo one = getOne(wrapper);
-        return null;
+        /*DataItemInfo one = getOne(wrapper);
+        if (ObjectUtils.isEmpty(one)) {
+            return Result.fail("没有该数据");
+        }*/
+        try {
+            infoMapper.deleteById(id);
+//            dataItemInfoService.removeById(id);
+//            remove(wrapper);
+            return Result.success();
+        } catch (Exception e) {
+            return Result.fail(e.getMessage());
+        }
     }
 
 }
