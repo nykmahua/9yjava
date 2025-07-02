@@ -37,7 +37,8 @@ public class DataItemInfoServiceImpl extends ServiceImpl<DataItemInfoMapper, Dat
         if (ObjectUtils.isEmpty(info)) {
             return Result.fail("请检查参数");
         }
-//        DataItemInfo one = dataItemInfoService.getOne(new LambdaQueryWrapper<>().eq(DataItemInfo::getName), info.getName());
+
+
         try {
             infoMapper.insert(info);
             return Result.success();
@@ -49,11 +50,28 @@ public class DataItemInfoServiceImpl extends ServiceImpl<DataItemInfoMapper, Dat
 
     @Override
     public Result<String> updataItemInfo(DataItemInfo info) {
-        return null;
+        if (ObjectUtils.isEmpty(info)) {
+            return Result.fail("请检查参数");
+        }
+        try {
+            LambdaQueryWrapper<DataItemInfo> wrapper = new LambdaQueryWrapper<>();
+            wrapper.eq(DataItemInfo::getName, info.getName());
+            DataItemInfo one = getOne(wrapper);
+            if (ObjectUtils.isEmpty(one)) {
+                return Result.fail("没有参数");
+            }
+            updateById(info);
+            return Result.success();
+        } catch (Exception e) {
+            return Result.fail(e.getMessage());
+        }
     }
 
     @Override
     public Result<String> deleteDataItemById(String id) {
+        LambdaQueryWrapper<DataItemInfo> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(DataItemInfo::getId, id);
+        DataItemInfo one = getOne(wrapper);
         return null;
     }
 

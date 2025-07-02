@@ -10,7 +10,7 @@ spring:
   cloud:
     nacos:
       discovery:
-        server-addr: ${NACOS_SERVER_ADDRESS:127.0.0.1:8848}
+        server-addr: ${NACOS_SERVER_ADDRESS:127.0.0.1:38848}
         group: ${NACOS_GROUP:${spring.profiles.active}}
         namespace: ${NACOS_NAMESPACE:ewx}
 
