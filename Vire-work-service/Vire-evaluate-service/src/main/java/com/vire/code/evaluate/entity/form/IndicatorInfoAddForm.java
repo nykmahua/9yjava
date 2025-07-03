@@ -13,9 +13,6 @@ import java.util.Map;
  * <p>
  * 指标信息 插入表单对象
  * </p>
- *
- * @author wuql@vire.cn
- * @since 2024-07-12 13:56:46
  */
 @ApiModel(value = "指标信息插入表单对象", description = "指标信息插入表单")
 public class IndicatorInfoAddForm implements Serializable {
