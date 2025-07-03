@@ -128,7 +128,7 @@ public class AutoMigration {
         boolean matchProject = StringUtils.isBlank(project) || projectManager.matchCurrentProject(project);
         if (!matchProject) {
             log.info("{}: Only for {} project, skipped.", filename, project);
-            return false;
+            return true;
         }
 
         if (latestSql == null) {
