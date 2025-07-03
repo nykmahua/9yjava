@@ -184,6 +184,85 @@ public class IndicatorInfoServiceImpl extends ServiceImpl<IndicatorInfoMapper, I
 
     }
 
+
+    @Override
+    public void editIndicatorTarget(IndicatorInfoEditForm para) {
+        Integer count = lambdaQuery().eq(IndicatorInfo::getName, para.getName())
+                .ne(IndicatorInfo::getId, para.getId())
+                .count();
+        if (count > 0) {
+            throw new EeServiceException("存在同名指标");
+        }
+
+        //查询指标
+        IndicatorInfo oldIndicator = getById(para.getId());
+        if (oldIndicator == null) {
+            throw new EeServiceException("找不到该指标" + para.getId());
+        }
+
+        //基础指标不能编辑
+        if (oldIndicator.getType() == IndicatorInfoType.BASIC) {
+            throw new EeServiceException("基础指标不能编辑");
+        }
+
+        //更新所有引用的指标节点名称
+        if (!oldIndicator.getName().equals(para.getName())) {
+            nodeService.lambdaUpdate().set(IndicatorSystemNode::getName, para.getName())
+                    .eq(IndicatorSystemNode::getIndicatorId, oldIndicator.getId())
+                    .update();
+        }
+
+
+        IndicatorInfo indicatorInfo = new IndicatorInfo();
+        //三级指标需要自定义算子和基础算子（增加）
+        if (para.getLevel() == IndicatorLevel.LEVEL3) {
+            if (para.getDataVariables() == null || para.getDataVariables().size() == 0) {
+                throw new EeServiceException("变量不能为空");
+            }
+
+            //变量名称校验
+            OperatorUtil.validateVariableNames(para.getDataVariables());
+
+            if (StringUtils.isEmpty(para.getFormula())) {
+                throw new EeServiceException("公式不能为空");
+            }
+            //新建算子
+            OperatorInfo operatorInfo = new OperatorInfo();
+            setOperatorPara(operatorInfo, para.getFormula(), para.getName(), para.getDataVariables());
+            boolean save = operatorInfoService.save(operatorInfo);
+            if (!save) {
+                throw new EeServiceException("保存失败");
+            }
+            //关联指标自定义算子
+            indicatorInfo.setIndicatorOperatorId(operatorInfo.getId());
+        } else {
+            indicatorInfo.setDataProperties(null);
+        }
+
+
+        //查询指标算子
+        OperatorInfo oldOperator = oldIndicator.getIndicatorOperatorId() == null
+                ? null : operatorInfoService.getById(oldIndicator.getIndicatorOperatorId());
+
+        //更新指标
+
+        indicatorInfo.setId(oldIndicator.getId());
+        indicatorInfo.setName(para.getName());
+        indicatorInfo.setIndicatorType(para.getIndicatorType());
+        indicatorInfo.setDescription(para.getDescription());
+        indicatorInfo.setDataProperties(para.getDataProperties());
+        updateById(indicatorInfo);
+
+        //更新对应算子
+        if (oldIndicator.getLevel() == IndicatorLevel.LEVEL3) {
+            OperatorInfo operatorInfo = new OperatorInfo();
+            operatorInfo.setId(oldOperator == null ? null : oldOperator.getId());
+            setOperatorPara(operatorInfo, para.getFormula(), oldIndicator.getName(), para.getDataVariables());
+            operatorInfoService.updateById(operatorInfo);
+        }
+
+    }
+
     private void setOperatorPara(OperatorInfo operatorInfo, String formula, String name, List<Map<String, Object>> dataVariables) {
         operatorInfo.setName(name);
         operatorInfo.setType(OperatorType.CUSTOM);
@@ -213,5 +292,29 @@ public class IndicatorInfoServiceImpl extends ServiceImpl<IndicatorInfoMapper, I
             indicatorInfoVo.setIndicatorOperator(operatorInfoVo);
         }
         return indicatorInfoVo;
+    }
+
+    @Override
+    public IndicatorInfo addName(IndicatorInfoAddForm form) {
+        //指标同名检查
+        Integer count = lambdaQuery().eq(IndicatorInfo::getName, form.getName()).count();
+        if (count > 0) {
+            throw new EeServiceException("存在同名指标");
+        }
+
+        //新建指标
+        IndicatorInfo indicatorInfo = new IndicatorInfo();
+        BeanUtil.copyProperties(form, indicatorInfo);
+        //设置为自定义类型
+        indicatorInfo.setType(IndicatorInfoType.CUSTOM);
+        indicatorInfo.setLevel(3);
+
+        //保存指标信息
+        boolean save = save(indicatorInfo);
+        if (!save) {
+            throw new EeServiceException("保存失败");
+        }
+
+        return indicatorInfo;
     }
 }

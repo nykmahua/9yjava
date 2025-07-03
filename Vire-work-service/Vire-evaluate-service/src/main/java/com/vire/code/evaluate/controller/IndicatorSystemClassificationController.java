@@ -1,15 +1,19 @@
 package com.vire.code.evaluate.controller;
 
+import cn.hutool.core.bean.BeanUtil;
 import com.vire.code.evaluate.entity.form.IndicatorSystemClassificationAddForm;
 import com.vire.code.evaluate.entity.form.IndicatorSystemClassificationMoveForm;
+import com.vire.code.evaluate.entity.model.IndicatorSystem;
 import com.vire.code.evaluate.entity.model.IndicatorSystemClassification;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.evaluate.entity.model.IndicatorSystemClassificationTarget;
 import com.vire.code.evaluate.service.IIndicatorSystemClassificationService;
+import com.vire.code.evaluate.service.IIndicatorSystemService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiImplicitParam;
 import io.swagger.annotations.ApiImplicitParams;
 import io.swagger.annotations.ApiOperation;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -32,6 +36,9 @@ public class IndicatorSystemClassificationController {
 
     @Autowired
     private IIndicatorSystemClassificationService classificationService;
+
+    @Autowired
+    private IIndicatorSystemService indicatorSystemService;
 
     @PostMapping("/add")
     @ApiOperation("新增指标体系分类")
@@ -79,5 +86,38 @@ public class IndicatorSystemClassificationController {
         return Result.success(map);
     }
 
+
+    @PostMapping("/updateClassification")
+    @ApiOperation("修改体系分类")
+    public Result<String> updateClassification(@RequestBody IndicatorSystemClassification addForm) {
+
+        if (ObjectUtils.isEmpty(addForm)) {
+            return Result.fail("请检查参数");
+        }
+        try {
+            classificationService.updateById(addForm);
+            return Result.success();
+
+        } catch (Exception e) {
+            return Result.fail(e.getMessage());
+        }
+    }
+
+    @PostMapping("/updateIndicatorSystem")
+    @ApiOperation("修改体系分类")
+    public Result<String> updateIndicatorSystem( @RequestBody IndicatorSystem addForm) {
+
+        if (ObjectUtils.isEmpty(addForm)) {
+            return Result.fail("请检查参数");
+        }
+        try {
+
+            indicatorSystemService.updateById(addForm);
+            return Result.success();
+
+        } catch (Exception e) {
+            return Result.fail(e.getMessage());
+        }
+    }
 
 }

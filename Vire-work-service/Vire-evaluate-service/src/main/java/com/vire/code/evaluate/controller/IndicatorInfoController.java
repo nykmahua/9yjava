@@ -47,10 +47,24 @@ public class IndicatorInfoController {
         return Result.success("ok");
     }
 
+    @PostMapping("/addName")
+    @ApiOperation("新增指标名称")
+    public Result<String> addName(@Valid @RequestBody IndicatorInfoAddForm para) {
+        indicatorInfoService.addName(para);
+        return Result.success("ok");
+    }
+
     @PostMapping("/edit")
     @ApiOperation("编辑指标信息")
     public Result<String> edit(@Valid @RequestBody IndicatorInfoEditForm para) {
         indicatorInfoService.editIndicator(para);
+        return Result.success("ok");
+    }
+
+    @PostMapping("/editTarget")
+    @ApiOperation("编辑指标信息")
+    public Result<String> editTarget(@Valid @RequestBody IndicatorInfoEditForm para) {
+        indicatorInfoService.editIndicatorTarget(para);
         return Result.success("ok");
     }
 
