@@ -51,4 +51,7 @@ public interface IIndicatorInfoService extends IService<IndicatorInfo> {
      */
     IndicatorInfoVo detailById(Integer id);
 
+    IndicatorInfo addName(IndicatorInfoAddForm para);
+
+    void editIndicatorTarget(IndicatorInfoEditForm para);
 }
