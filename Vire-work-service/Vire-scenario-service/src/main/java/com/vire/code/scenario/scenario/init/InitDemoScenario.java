@@ -75,7 +75,8 @@ public class InitDemoScenario implements ApplicationRunner {
             form.setSize(999);
             form.setIsCase(Constants.IS_CASE_YES);
             Page<GroupListInfoVo> list = groupService.selectList(1L, form);
-            Map<String, GroupListInfoVo> map = CommonUtil.toMap(list.getRecords(), GroupListInfoVo::getName);
+            // 使用 Remark 去匹配文件夹名称
+            Map<String, GroupListInfoVo> map = CommonUtil.toMap(list.getRecords(), GroupListInfoVo::getRemark);
 
             List<File> failFiles = new ArrayList<>();
             List<File> repeatFiles = new ArrayList<>();

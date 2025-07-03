@@ -125,17 +125,19 @@ public class AutoMigration {
 
     private boolean notNeedExec(List<String> installedFileNameList, String filename,
                                 SchemaHistory latestSql, String version, String project) {
+        boolean matchProject = StringUtils.isBlank(project) || projectManager.matchCurrentProject(project);
+        if (!matchProject) {
+            log.info("{}: Only for {} project, skipped.", filename, project);
+            return false;
+        }
+
         if (latestSql == null) {
             return false;
         }
 
-        boolean matchProject = StringUtils.isBlank(project) || projectManager.matchCurrentProject(project);
-        if (!matchProject) {
-            log.info("{}: Only for {} project, skipped.", filename, project);
-        }
         boolean contains = installedFileNameList.contains(filename);
         boolean ltVersion = versionCompare(version, latestSql.getVersion()) < 0;
-        return !matchProject || contains || ltVersion;
+        return contains || ltVersion;
     }
 
     private int versionCompare(String v1, String v2) {
