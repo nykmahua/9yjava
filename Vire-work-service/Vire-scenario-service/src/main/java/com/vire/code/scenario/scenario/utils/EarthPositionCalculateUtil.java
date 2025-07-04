@@ -2,51 +2,60 @@ package com.vire.code.scenario.scenario.utils;
 
 import javafx.geometry.Point3D;
 import org.jetbrains.annotations.NotNull;
+import org.locationtech.proj4j.*;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Objects;
 
 public class EarthPositionCalculateUtil {
 
     // 地球半径
     private static final double R = 6371e3;
 
+    private static final CoordinateConverter converter4326 = new CoordinateConverter("EPSG:4326", "EPSG:3857");
+    private static final CoordinateConverter converter3857 = new CoordinateConverter("EPSG:3857", "EPSG:4326");
+
+
     public static List<List<Point3D>> pointListByGrid(double longitude, double latitude, double distance, int xCount, int yCount) {
         List<List<Point3D>> result = new ArrayList<>();
 
-        Point3D[][] point3DS = new Point3D[xCount + 1][yCount + 1];
+        double[] originPoint = ll2xy(longitude, latitude);
+        double x = originPoint[0];
+        double y = originPoint[1];
 
         for (int j = 0; j < yCount; j++) {
+            double leftTopY, rightTopY, leftBottomY, rightBottomY;
+            leftTopY = rightTopY = y - j * distance;
+            leftBottomY = rightBottomY = y - (j + 1) * distance;
             for (int i = 0; i < xCount; i++) {
-                // x 坐标 y 坐标
-                // 左上角点
-                Point3D point1;
-                if (Objects.nonNull(getFromCache(i, j, point3DS))) {
-                    point1 = getFromCache(i, j, point3DS);
-                } else {
-                    point1 = brokenLine(90, longitude, latitude, i * distance);
-                    point1 = brokenLine(180, point1.getX(), point1.getY(), j * distance);
-                }
-                cache(i, j, point1, point3DS);
+                double leftTopX, leftBottomX, rightTopX, rightBottomX;
+                leftTopX = leftBottomX = x + i * distance;
+                rightTopX = rightBottomX = x + (i + 1) * distance;
 
-                // 右上角点
-                Point3D point2 = Objects.nonNull(getFromCache(i + 1, j, point3DS)) ? getFromCache(i + 1, j, point3DS) : brokenLine(90, point1.getX(), point1.getY(), distance);
-                cache(i + 1, j, point2, point3DS);
+                double[] ltLLA = xy2ll(leftTopX, leftTopY);
+                double[] rtLLA = xy2ll(rightTopX, rightTopY);
+                double[] lbLLA = xy2ll(leftBottomX, leftBottomY);
+                double[] rbLLA = xy2ll(rightBottomX, rightBottomY);
 
-                // 右下角点
-                Point3D point3 = Objects.nonNull(getFromCache(i + 1, j + 1, point3DS)) ? getFromCache(i + 1, j + 1, point3DS) : brokenLine(180, point2.getX(), point2.getY(), distance);
-                cache(i + 1, j + 1, point3, point3DS);
-
-                // 左下角点
-                Point3D point4 = Objects.nonNull(getFromCache(i, j + 1, point3DS)) ? getFromCache(i, j + 1, point3DS) : brokenLine(-90, point3.getX(), point3.getY(), distance);
-                cache(i, j + 1, point4, point3DS);
-
-                result.add(Arrays.asList(point1, point2, point3, point4));
+                result.add(Arrays.asList(
+                        new Point3D(ltLLA[0], ltLLA[1], 0),
+                        new Point3D(rtLLA[0], rtLLA[1], 0),
+                        new Point3D(rbLLA[0], rbLLA[1], 0),
+                        new Point3D(lbLLA[0], lbLLA[1], 0)
+                ));
             }
         }
+
         return result;
+    }
+
+    private static double[] ll2xy(double lon, double lat) {
+        return converter4326.convert(lon, lat);
+    }
+
+    private static double[] xy2ll(double x, double y) {
+        return converter3857.convert(x, y);
     }
 
     private static Point3D getFromCache(int i, int j, Point3D[][] cache) {
@@ -101,21 +110,23 @@ public class EarthPositionCalculateUtil {
 
     /**
      * 经纬度转度分秒
+     *
      * @param decimalDegrees
      * @return
      */
     public static String decimalToDms(double decimalDegrees) {
-        int sign = (decimalDegrees < 0) ? -1 :1;
+        int sign = (decimalDegrees < 0) ? -1 : 1;
         double abs = Math.abs(decimalDegrees);
         int degrees = (int) abs;
         double fractional = abs - degrees;
-        int minutes = (int)(fractional * 60);
+        int minutes = (int) (fractional * 60);
         double seconds = (fractional * 60 - minutes) * 60;
         return String.format("%s%d:%d:%.4f", sign < 0 ? "-" : "", degrees, minutes, seconds);
     }
 
     /**
      * 度分秒转经纬度
+     *
      * @param str
      * @return
      */
@@ -128,8 +139,25 @@ public class EarthPositionCalculateUtil {
         return String.valueOf(result);
     }
 
+    static class CoordinateConverter {
+        private final CoordinateTransform transform;
+
+        public CoordinateConverter(String sourceEPSG, String targetEPSG) {
+            CoordinateReferenceSystem sourceCRS = new CRSFactory().createFromName(sourceEPSG);
+            CoordinateReferenceSystem targetCRS = new CRSFactory().createFromName(targetEPSG);
+            this.transform = new CoordinateTransformFactory().createTransform(sourceCRS, targetCRS);
+        }
+
+        public double[] convert(double lon, double lat) {
+            ProjCoordinate source = new ProjCoordinate(lon, lat);
+            ProjCoordinate target = new ProjCoordinate();
+            transform.transform(source, target);
+            return new double[]{target.x, target.y};
+        }
+    }
+
     public static void main(String[] args) {
-        List<List<Point3D>> point3DS = pointListByGrid(0, 0, 800_000, 4, 3);
+        List<List<Point3D>> point3DS = pointListByGrid(97.18432584881607, 44.981337464453546, 800_000, 2, 2);
         point3DS.forEach(a -> {
             Point3D point3D = a.get(0);
             System.out.printf("%-50s", point3D.getX() + "," + point3D.getY());
