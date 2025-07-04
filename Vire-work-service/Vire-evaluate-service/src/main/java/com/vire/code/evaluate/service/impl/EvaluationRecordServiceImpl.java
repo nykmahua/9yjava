@@ -70,7 +70,7 @@ public class EvaluationRecordServiceImpl extends ServiceImpl<EvaluationRecordMap
                         //忽略数据
                         return null;
                     }
-                    vo.setRecordDataName(dataSetInfo.getName());
+                    vo.setRecordDataName(dataSetInfo.getTaskName() + "-" + dataSetInfo.getName());
                     //指标体系名称、id
                     IndicatorSystem system = systemMap.get(e.getConfigId());
                     if (system != null) {
