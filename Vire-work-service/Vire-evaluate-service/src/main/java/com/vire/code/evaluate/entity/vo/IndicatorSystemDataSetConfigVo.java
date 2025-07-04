@@ -42,6 +42,12 @@ public class IndicatorSystemDataSetConfigVo{
     private Integer configType;
 
     /**
+     * 评估任务类型，0体系评估，1静态分析，2动态分析
+     */
+    @ApiModelProperty(value = "评估任务类型（中文）", required = true)
+    private String configTypeName;
+
+    /**
      * 想定ID
      */
     @ApiModelProperty(value = "想定ID")

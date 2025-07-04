@@ -3,6 +3,7 @@ package com.vire.code.evaluate.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.date.DateUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.feign.ScenarioFeignClient;
 import com.vire.code.base.feign.entity.para.ScenarioListByIdsPara;
@@ -10,6 +11,7 @@ import com.vire.code.base.feign.entity.vo.ScenarioVo;
 import com.vire.code.base.utils.CommonUtil;
 import com.vire.code.evaluate.consts.DataSetSourceType;
 import com.vire.code.evaluate.consts.EvaluationType;
+import com.vire.code.evaluate.consts.enums.ConfigTypeEnum;
 import com.vire.code.evaluate.entity.dto.IndicatorSystemNodeFullDto;
 import com.vire.code.evaluate.entity.form.IndicatorSystemDataSetConfigSaveForm;
 import com.vire.code.evaluate.entity.model.*;
@@ -175,20 +177,27 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
                 .collect(Collectors.toMap(DataSetInfo::getId, e -> e));
         return list.stream()
                 .map(e -> {
+                    String copy = "_copy";
                     IndicatorSystemDataSetConfigVo vo = BeanUtil.copyProperties(e, IndicatorSystemDataSetConfigVo.class);
                     if (e.getIndicatorSystemId() != null) {
                         IndicatorSystem system = systemMap.get(e.getIndicatorSystemId());
                         if (system != null) {
-                            vo.setIndicatorSystemName(system.getName());
+                            if (e.getIsCopy() == 0) {
+                                vo.setIndicatorSystemName(system.getName());
+                            } else {
+                                vo.setIndicatorSystemName(system.getName() + copy);
+                            }
                         }
                     }
                     if (e.getDataSetId() != null) {
                         if (dataSetMap.containsKey(e.getDataSetId())) {
                             DataSetInfo info = dataSetMap.get(e.getDataSetId());
                             vo.setDataSetId(e.getDataSetId());
-                            vo.setDataSetName(info.getName());
                             vo.setDataSource(info.getDataSource());
+                            vo.setDataSetName(info.getName());
                             vo.setTaskName(info.getTaskName());
+                            String configTypeName = ConfigTypeEnum.getConfigTypeEnumByCode(vo.getConfigType());
+                            vo.setConfigTypeName(configTypeName);
                         }
                     }
                     Integer configId = e.getId();
@@ -207,6 +216,7 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
     public IndicatorSystemDataSetConfig copy(Integer id) {
         IndicatorSystemDataSetConfig config = getById(id);
         config.setId(null);
+        config.setIsCopy(1);
         save(config);
 
         // 把节点关联数据也复制
