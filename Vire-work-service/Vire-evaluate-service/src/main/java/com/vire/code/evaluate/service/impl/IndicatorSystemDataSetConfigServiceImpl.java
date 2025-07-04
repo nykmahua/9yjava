@@ -123,6 +123,7 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
             DataSetInfo info = new DataSetInfo();
             info.setDataSource(DataSetSourceType.EXTERNAL);
             info.setName("外部数据_" + DateUtil.format(LocalDateTime.now(), "yyyyMMddHHmmss"));
+            info.setTaskName(form.getTaskName());
             dataSetInfoService.save(info);
             dataSetInfo = info;
         } else {
@@ -182,10 +183,13 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
                         }
                     }
                     if (e.getDataSetId() != null) {
-                        DataSetInfo info = dataSetMap.get(e.getDataSetId());
-                        vo.setDataSetId(e.getDataSetId());
-                        vo.setDataSetName(info.getName());
-                        vo.setDataSource(info.getDataSource());
+                        if (dataSetMap.containsKey(e.getDataSetId())) {
+                            DataSetInfo info = dataSetMap.get(e.getDataSetId());
+                            vo.setDataSetId(e.getDataSetId());
+                            vo.setDataSetName(info.getName());
+                            vo.setDataSource(info.getDataSource());
+                            vo.setTaskName(info.getTaskName());
+                        }
                     }
                     Integer configId = e.getId();
                     ScenarioVo scenario = scenarioMap.get(configId);

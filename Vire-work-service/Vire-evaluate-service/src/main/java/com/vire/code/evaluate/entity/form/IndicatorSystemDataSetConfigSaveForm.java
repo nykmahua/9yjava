@@ -65,4 +65,7 @@ public class IndicatorSystemDataSetConfigSaveForm implements Serializable {
     @ApiModelProperty(value = "外部数据时, 让其关联一个Excel表格")
     private MultipartFile file;
 
+    @ApiModelProperty(value = "任务id")
+    private String taskName;
+
 }

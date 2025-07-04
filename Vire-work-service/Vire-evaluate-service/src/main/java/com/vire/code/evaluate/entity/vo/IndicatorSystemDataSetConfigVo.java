@@ -73,4 +73,10 @@ public class IndicatorSystemDataSetConfigVo{
     @ApiModelProperty(value = "数据来源,0仿真数据，1外部数据")
     private Integer dataSource;
 
+    /**
+     * 任务名称
+     */
+    @ApiModelProperty(value = "任务名称")
+    private String taskName;
+
 }

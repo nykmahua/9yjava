@@ -57,4 +57,10 @@ public class DataSetInfo implements Serializable {
     @TableField("NAME")
     private String name;
 
+    /**
+     * 数据集名称
+     */
+    @TableField("TASK_NAME")
+    private String taskName;
+
 }
