@@ -145,4 +145,6 @@ public interface IIndicatorSystemNodeService extends IService<IndicatorSystemNod
      */
     List<IndicatorSystemNode> getNodesByIndicatorId(Integer indicatorId);
 
+    String etDataItemNameById(Integer operatorId);
+
 }

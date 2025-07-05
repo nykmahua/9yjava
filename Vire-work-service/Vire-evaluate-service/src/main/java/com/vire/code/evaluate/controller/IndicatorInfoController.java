@@ -9,6 +9,7 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiImplicitParam;
 import io.swagger.annotations.ApiImplicitParams;
 import io.swagger.annotations.ApiOperation;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -82,4 +83,20 @@ public class IndicatorInfoController {
         return Result.success("ok");
     }
 
+    @PostMapping("/deleteByIds")
+    @ApiOperation("批量删除指标信息")
+    public Result<String> deleteById(@RequestBody List<Integer> ids) {
+        try {
+            if (ObjectUtils.isEmpty(ids)) {
+                return Result.fail("请检查参数信息");
+            }
+            for (Integer id : ids) {
+                indicatorInfoService.deleteIndicator(id);
+                return Result.success("ok");
+            }
+        } catch (Exception e) {
+            return Result.fail(e.getMessage());
+        }
+        return Result.fail("删除失败");
+    }
 }

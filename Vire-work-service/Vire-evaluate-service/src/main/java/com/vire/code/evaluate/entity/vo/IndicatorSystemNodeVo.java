@@ -47,6 +47,12 @@ public class IndicatorSystemNodeVo {
     private Integer operatorId;
 
     /**
+     * 算子名称
+     */
+    @ApiModelProperty("算子名称")
+    private String operatorName;
+
+    /**
      * 权重配置ID
      */
     @ApiModelProperty("权重配置信息")
@@ -57,6 +63,14 @@ public class IndicatorSystemNodeVo {
      */
     @ApiModelProperty("权重配置ID")
     private String properties;
+
+    public String getOperatorName() {
+        return operatorName;
+    }
+
+    public void setOperatorName(String operatorName) {
+        this.operatorName = operatorName;
+    }
 
     public Integer getId() {
         return id;

@@ -5,10 +5,12 @@ import com.vire.code.entity.vo.Result;
 import com.vire.code.evaluate.service.IIndicatorSystemService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import javax.validation.Valid;
+import java.util.List;
 
 
 /**
@@ -32,7 +34,7 @@ public class IndicatorSystemController {
     @ApiOperation(value = "新增指标体系")
     public Result<?> add(@Valid @RequestBody IndicatorSystemAddForm para) {
         boolean ok = systemService.add(para);
-        if(ok){
+        if (ok) {
             return Result.success("ok");
         }
         return Result.fail("保存失败");
@@ -42,7 +44,7 @@ public class IndicatorSystemController {
     @ApiOperation(value = "复制指标体系")
     public Result<?> copy(@PathVariable Integer id) {
         boolean ok = systemService.copy(id);
-        if(ok){
+        if (ok) {
             return Result.success("ok");
         }
         return Result.fail("保存失败");
@@ -53,10 +55,27 @@ public class IndicatorSystemController {
     @ApiOperation(value = "根据id删除指标体系")
     public Result<?> deleteById(@PathVariable Integer id) {
         boolean ok = systemService.deleteIndicatorSystemById(id);
-        if(ok){
+        if (ok) {
             return Result.success("ok");
         }
         return Result.fail("删除失败");
+    }
+
+    @PostMapping("/deleteByIds")
+    @ApiOperation(value = "根据ids批量删除指标体系")
+    public Result<?> deleteById(@RequestBody List<Integer> ids) {
+        if (ObjectUtils.isEmpty(ids)) {
+            return Result.fail("请检查参数");
+        }
+
+        for (Integer id : ids) {
+            boolean ok = systemService.deleteIndicatorSystemById(id);
+            if (ok) {
+                return Result.success("ok");
+            }
+            return Result.fail("删除失败");
+        }
+        return Result.success();
     }
 
 }

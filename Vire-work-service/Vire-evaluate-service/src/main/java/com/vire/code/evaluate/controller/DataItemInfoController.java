@@ -69,4 +69,25 @@ public class DataItemInfoController {
         }
     }
 
+    @PostMapping("/deleteDataItems")
+    @ApiOperation("删除参数")
+    public Result<String> deleteDataItemByIds(@RequestBody List<String> ids) {
+        try {
+            for (String id : ids) {
+                DataItemInfo byId = itemInfoService.getById(id);
+                IndicatorInfo one = indicatorInfoService.getOne(new LambdaQueryWrapper<IndicatorInfo>().eq(IndicatorInfo::getName, byId.getName()));
+                if (ObjectUtils.isEmpty(one)) {
+                    itemInfoService.removeByIds(ids);
+                    return Result.success();
+                } else {
+                    return Result.fail("与指标关联暂不支持删除");
+                }
+            }
+
+        } catch (Exception e) {
+            return Result.fail(e.getMessage());
+        }
+        return Result.success();
+    }
+
 }
