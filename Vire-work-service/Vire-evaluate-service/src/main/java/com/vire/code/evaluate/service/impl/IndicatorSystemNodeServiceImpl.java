@@ -266,7 +266,7 @@ public class IndicatorSystemNodeServiceImpl extends ServiceImpl<IndicatorSystemN
             List<Integer> subIds = subNodes.stream().map(IndicatorSystemNode::getId).collect(Collectors.toList());
             List<Integer> weightIds = subNodes.stream().map(IndicatorSystemNode::getWeightAllocationId).collect(Collectors.toList());
 
-            checkNodeDelete(ids);
+            checkNodeDelete(id);
             //删除节点
             boolean ok = removeByIds(ids);
             if (!ok) {
@@ -289,7 +289,7 @@ public class IndicatorSystemNodeServiceImpl extends ServiceImpl<IndicatorSystemN
         return true;
     }
 
-    private void checkNodeDelete(List<Integer> ids) {
+    private void checkNodeDelete(Integer ids) {
         //检查节点是否被结果引用
         Integer count = indicatorEvaluationRecordMapper.selectCount(Wrappers.<IndicatorEvaluationRecord>lambdaQuery()
                 .in(IndicatorEvaluationRecord::getIndicatorNodeId, ids));
@@ -903,6 +903,18 @@ public class IndicatorSystemNodeServiceImpl extends ServiceImpl<IndicatorSystemN
     public List<IndicatorSystemNode> getNodesByIndicatorId(Integer indicatorId) {
         return lambdaQuery().eq(IndicatorSystemNode::getIndicatorId, indicatorId)
                 .list();
+    }
+
+    @Override
+    public String etDataItemNameById(Integer operatorId) {
+
+        try {
+            OperatorInfo byId = operatorInfoService.getById(operatorId);
+            return byId.getName();
+        } catch (Exception e) {
+            return "";
+        }
+
     }
 
 }

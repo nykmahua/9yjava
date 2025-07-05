@@ -52,6 +52,11 @@ public class IndicatorSystemNodeController {
                 .map(Integer::parseInt)
                 .collect(Collectors.toList());
         List<IndicatorSystemNodeVo> list = nodeService.nodeVosBySystemId(id, levels);
+        for (IndicatorSystemNodeVo indicatorSystemNodeVo : list) {
+
+            String name = nodeService.etDataItemNameById(indicatorSystemNodeVo.getOperatorId());
+            indicatorSystemNodeVo.setOperatorName(name);
+        }
         return Result.success(list);
     }
 
@@ -100,7 +105,7 @@ public class IndicatorSystemNodeController {
     @PostMapping("/parseExcel/{systemId}")
     @ApiOperation("从excel中解析指标体系")
     public Result<String> parseExcel(@PathVariable Integer systemId, MultipartFile file) throws Exception {
-        nodeService.parseExcel(systemId,file);
+        nodeService.parseExcel(systemId, file);
         return Result.success("ok");
     }
 

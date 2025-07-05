@@ -9,6 +9,7 @@ import com.vire.code.entity.vo.Result;
 import com.vire.code.evaluate.service.IIndicatorSystemDataSetConfigService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -40,9 +41,9 @@ public class IndicatorSystemDataSetConfigController {
         return Result.success(configService.listAll());
     }
 
+    // 表单提交
     @PostMapping("/save")
     @ApiOperation("保存配置")
-    // 表单提交
     public Result<String> add(@Valid IndicatorSystemDataSetConfigSaveForm form) {
         configService.saveConfig(form);
         return Result.success("ok");
@@ -64,6 +65,22 @@ public class IndicatorSystemDataSetConfigController {
             return Result.success("ok");
         }
         return Result.fail("删除失败");
+    }
+
+    @PostMapping("/deleteByIds")
+    @ApiOperation(value = "根据id批量删除任务配置")
+    public Result<?> deleteByIds(@RequestBody List<Integer> ids) {
+        if (ObjectUtils.isEmpty(ids)) {
+            return Result.fail("请检查参数");
+        }
+        for (Integer id : ids) {
+            boolean ok = configService.removeById(id);
+            if (ok) {
+                return Result.success("ok");
+            }
+            return Result.fail("删除失败");
+        }
+        return Result.success();
     }
 
     @PostMapping("/runConfigTaskAfter/{configId}")
