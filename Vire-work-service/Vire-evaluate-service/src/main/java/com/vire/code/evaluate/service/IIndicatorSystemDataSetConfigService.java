@@ -58,4 +58,6 @@ public interface IIndicatorSystemDataSetConfigService extends IService<Indicator
      * 通过配置id查询对应数据集
      */
     Map<Integer, IndicatorSystem> getIndicatorSystemByIds(List<Integer> ids);
+
+    boolean del(Integer id);
 }

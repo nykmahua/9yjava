@@ -177,16 +177,11 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
                 .collect(Collectors.toMap(DataSetInfo::getId, e -> e));
         return list.stream()
                 .map(e -> {
-                    String copy = "_copy";
                     IndicatorSystemDataSetConfigVo vo = BeanUtil.copyProperties(e, IndicatorSystemDataSetConfigVo.class);
                     if (e.getIndicatorSystemId() != null) {
                         IndicatorSystem system = systemMap.get(e.getIndicatorSystemId());
                         if (system != null) {
-                            if (e.getIsCopy() == 0) {
-                                vo.setIndicatorSystemName(system.getName());
-                            } else {
-                                vo.setIndicatorSystemName(system.getName() + copy);
-                            }
+                            vo.setIndicatorSystemName(system.getName());
                         }
                     }
                     if (e.getDataSetId() != null) {
@@ -215,8 +210,17 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
     @Transactional(rollbackFor = Exception.class)
     public IndicatorSystemDataSetConfig copy(Integer id) {
         IndicatorSystemDataSetConfig config = getById(id);
+
+        // 查询指标体系信息并保存
+        IndicatorSystem indicatorSystemById = systemService.getById(config.getIndicatorSystemId());
+        indicatorSystemById.setId(null);
+        indicatorSystemById.setName(indicatorSystemById.getName() + "_copy");
+        systemService.save(indicatorSystemById);
+        // 查询到新copy后的数据
+        List<IndicatorSystem> systemList = systemService.list(new LambdaQueryWrapper<IndicatorSystem>().eq(IndicatorSystem::getName, indicatorSystemById.getName()));
+
         config.setId(null);
-        config.setIsCopy(1);
+        config.setIndicatorSystemId(systemList.get(systemList.size() - 1).getId());
         save(config);
 
         // 把节点关联数据也复制
@@ -282,6 +286,14 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
             return systemMap.get(systemId);
         });
 
+    }
+
+    @Override
+    public boolean del(Integer id) {
+        IndicatorSystemDataSetConfig byId = getById(id);
+        systemService.removeById(byId.getIndicatorSystemId());
+        removeById(id);
+        return true;
     }
 
     /**

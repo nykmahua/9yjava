@@ -42,12 +42,6 @@ public class IndicatorSystemDataSetConfig implements Serializable {
     @TableField("CONFIG_TYPE")
     private Integer configType;
 
-    /**
-     * 是否复制 0-否 1-是
-     */
-    @TableField("IS_COPY")
-    private Integer isCopy;
-
 
     public Integer getId() {
         return id;
@@ -82,15 +76,6 @@ public class IndicatorSystemDataSetConfig implements Serializable {
 
     public IndicatorSystemDataSetConfig setConfigType(Integer configType) {
         this.configType = configType;
-        return this;
-    }
-
-    public Integer getIsCopy() {
-        return isCopy;
-    }
-
-    public IndicatorSystemDataSetConfig setIsCopy(Integer isCopy) {
-        this.isCopy = isCopy;
         return this;
     }
 

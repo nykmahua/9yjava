@@ -3,6 +3,7 @@ package com.vire.code.evaluate.controller;
 import cn.hutool.core.date.DateUtil;
 import com.vire.code.evaluate.consts.DataSetSourceType;
 import com.vire.code.evaluate.entity.model.DataSetInfo;
+import com.vire.code.evaluate.entity.model.IndicatorSystemDataSetConfig;
 import com.vire.code.evaluate.entity.vo.IndicatorSystemDataSetConfigVo;
 import com.vire.code.evaluate.entity.form.IndicatorSystemDataSetConfigSaveForm;
 import com.vire.code.entity.vo.Result;
@@ -60,7 +61,7 @@ public class IndicatorSystemDataSetConfigController {
     @ApiOperation(value = "根据id删除任务配置")
     public Result<?> deleteById(@PathVariable Integer id) {
         //TODO 删除任务配置时，是否需要删除数据源？
-        boolean ok = configService.removeById(id);
+        boolean ok = configService.del(id);
         if (ok) {
             return Result.success("ok");
         }
