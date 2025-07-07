@@ -22,51 +22,13 @@ public class OptimismSelectTest {
     private static final double ANGLE = 0.1D;
     public static final double PI = 3.1415926535897932384626433832795D;
     // WGS84 -> UTM Zone 33N
-    private static final CoordinateConverter coverter = new CoordinateConverter("EPSG:4326", "EPSG:3857");
-
-    // 夹角相差是否为指定值
-    private static final double PRECISE = ANGLE * 2 / 5;
-
-    static class Rectangle {
-        double xMin, yMin, xMax, yMax;
-
-        public Rectangle(double xMin, double yMin, double xMax, double yMax) {
-            this.xMin = xMin;
-            this.yMin = yMin;
-            this.xMax = xMax;
-            this.yMax = yMax;
-        }
-    }
-
-    static class Obstacle {
-        double x, y;
-
-        public Obstacle(double x, double y) {
-            this.x = x;
-            this.y = y;
-        }
-    }
+    private static final CoordinateConverter converter = new CoordinateConverter("EPSG:4326", "EPSG:3857");
 
     public static void main(String[] args) throws Exception {
-
-        Coordinate center = new Coordinate(0, 0);
-//        List<Coordinate> obstacles = Arrays.asList(new Coordinate(0, 0.5), new Coordinate(0.1, 0.6));
-//        List<Coordinate> obstacles = Arrays.asList(new Coordinate(0.7070462291502508, -3.80), new Coordinate(20, 0.6));
-//        List<Coordinate> obstacles = Arrays.asList(new Coordinate(20, -6.45), new Coordinate(20, 0.6));
-//        List<Coordinate> obstacles = Arrays.asList(new Coordinate(0, 0.9), new Coordinate(0.1, 0.6));
-
-//        Coordinate radar1 = new Coordinate();
-//        Coordinate radar2 = new Coordinate();
-//
-//        searchOpt(new Coordinate(-2, -2), 300 * 1000, 300 * 1000, 200 * 1000, obstacles, radar1, radar2);
-//        System.out.println("radar1:" + radar1.getX() + " " + radar1.getY());
-//        System.out.println("radar2:" + radar2.getX() + " " + radar2.getY());
-
-
         double radarLng = 120.88590;
         double radarLat = 23.43575;
         double radarHeight = 800;
-        double radarRadius = 10000;
+        double radarRadius = 5000;
 
         String data = FileUtil.readString("D:\\workspace_lhr\\tmp\\demData.txt", Charset.defaultCharset());
         Temp temp = JSON.parseObject(data, Temp.class);
@@ -82,35 +44,25 @@ public class OptimismSelectTest {
         System.out.println("radar1:" + radar1.getX() + " " + radar1.getY());
         System.out.println("radar2:" + radar2.getX() + " " + radar2.getY());
 
-        radarPoints(radarHeight, radarRadius, temp, radar1, "D:\\workspace_lhr\\tmp\\index_html_radar1.html");
-        radarPoints(radarHeight, radarRadius, temp, radar2, "D:\\workspace_lhr\\tmp\\index_html_radar2.html");
-
-//        double[] radar = coverter.convert(Math.toRadians(radarLng), Math.toRadians(radarLat));
-//        double lng = radar[0];
-//        double lat = radar[1];
-
-//        System.out.println(Math.toDegrees(convertLngLat(lng - 1000, lat)[0]));
-//        System.out.println(Math.toDegrees(convertLngLat(lng - 1000, lat)[1]));
-//
-//        System.out.println();
-//        Point3D point3D = EarthPositionCalculateUtil.brokenLine(-180, radarLng, radarLat, 1000);
-//        double[] convert1 = coverter.convert(Math.toRadians(point3D.getX()), Math.toRadians(point3D.getY()));
-//        System.out.println(point3D.getX() + "-----" + point3D.getY());
-//        System.out.println(convert1[0] + "-----" + convert1[1]);
-
-//        System.out.println(EarthPositionCalculateUtil.calculateDistance(radarLng, radarLat, point3D.getX(), point3D.getY()));
+        radarPoints(radarHeight, radarRadius, temp, radar1, radar2, "D:\\workspace_lhr\\tmp\\index_html_radar.html");
     }
 
-    private static void radarPoints(double radarHeight, double radarRadius, Temp temp, Coordinate radar1, String fileName) throws Exception {
-        List<List<Double>> doubles = OptimismSelectTest.radarPointCollection(radar1.getX(), radar1.getY(), radarRadius, radarHeight, temp.getSize(), temp.getPositions());
-        double[] centerData = new double[3];
-        centerData[0] = radar1.getX();
-        centerData[1] = radar1.getY();
-        centerData[2] = radarHeight;
-        output(JSON.toJSONString(doubles), JSON.toJSONString(centerData), fileName);
+    private static void radarPoints(double radarHeight, double radarRadius, Temp temp, Coordinate radar1, Coordinate radar2, String fileName) throws Exception {
+        List<List<Double>> radar1Data = OptimismSelectTest.radarPointCollection(radar1.getX(), radar1.getY(), radarRadius, radarHeight, temp.getSize(), temp.getPositions());
+        double[] center1Data = new double[3];
+        center1Data[0] = radar1.getX();
+        center1Data[1] = radar1.getY();
+        center1Data[2] = radarHeight;
+
+        List<List<Double>> radar2Data = OptimismSelectTest.radarPointCollection(radar2.getX(), radar2.getY(), radarRadius, radarHeight, temp.getSize(), temp.getPositions());
+        double[] center2Data = new double[3];
+        center2Data[0] = radar2.getX();
+        center2Data[1] = radar2.getY();
+        center2Data[2] = radarHeight;
+        output(JSON.toJSONString(radar1Data), JSON.toJSONString(center1Data), JSON.toJSONString(radar2Data), JSON.toJSONString(center2Data), fileName);
     }
 
-    public static void output(String radarData, String centerData, String fileName) {
+    public static void output(String radar1Data, String center1Data, String radar2Data, String center2Data, String fileName) {
         String content1 = "<!doctype html>\n" +
                 "<html lang=\"en\">\n" +
                 "<head>\n" +
@@ -124,8 +76,10 @@ public class OptimismSelectTest {
                 "    <script src=\"http://192.168.20.101:8080/femap/FreeXOnline.js\"></script>\n" +
                 "<div id=\"container\" style=\"width: 1000px;height:1000px\"></div>\n" +
                 "<script>\n";
-        String template = "    const data = %s\n" +
-                "    const center = %s\n";
+        String template = "    const data1 = %s\n" +
+                "    const center1 = %s\n" +
+                "    const data2 = %s\n" +
+                "    const center2 = %s\n";
         String content2 = "/**\n" +
                 " * 受扰雷达范围\n" +
                 " * @class JammedRangeManager\n" +
@@ -186,7 +140,7 @@ public class OptimismSelectTest {
                 "        ];\n" +
                 "    }\n" +
                 "\n" +
-                "    demo(data) { \n" +
+                "    demo(data, center) { \n" +
                 "      const modelMatrix = Cesium.Transforms.eastNorthUpToFixedFrame(Cesium.Cartesian3.fromDegrees(...center))\n" +
                 "      const geometries = this.createBufferGeometries(data);\n" +
                 "        geometries.forEach((geometry) => {\n" +
@@ -440,7 +394,8 @@ public class OptimismSelectTest {
                 "  }))\n" +
                 "\n" +
                 "\n" +
-                "new JammedRangeManager(earth3d).demo(data)\n" +
+                "new JammedRangeManager(earth3d).demo(data1, center1)\n" +
+                "new JammedRangeManager(earth3d).demo(data2, center2)\n" +
                 "\n" +
                 "const handler = new Cesium.ScreenSpaceEventHandler(earth3d.canvas)\n" +
                 "  \n" +
@@ -496,7 +451,7 @@ public class OptimismSelectTest {
                 "</script>\n" +
                 "</body>\n" +
                 "</html>";
-        String content = String.format(template, radarData, centerData);
+        String content = String.format(template, radar1Data, center1Data, radar2Data, center2Data);
         FileUtil.writeString(content1 + content + content2, fileName, Charset.defaultCharset());
     }
 
