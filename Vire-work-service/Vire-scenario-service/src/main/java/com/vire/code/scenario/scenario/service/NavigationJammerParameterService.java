@@ -50,9 +50,14 @@ public class NavigationJammerParameterService extends ServiceImpl<NavigationJamm
         }
         navigationJammerParameterLambdaQueryWrapper.eq(NavigationJammerParameter::getPlatformName, saveForm.getPlatformName());
 
-        NavigationJammerParameter update = new NavigationJammerParameter();
-        update.setData(saveForm.getData());
-        this.baseMapper.update(update, navigationJammerParameterLambdaQueryWrapper);
+        List<NavigationJammerParameter> navigationJammerParameters = this.baseMapper.selectList(navigationJammerParameterLambdaQueryWrapper);
+        if (CollectionUtil.isNotEmpty(navigationJammerParameters)) {
+            NavigationJammerParameter update = new NavigationJammerParameter();
+            update.setData(saveForm.getData());
+            this.baseMapper.update(update, navigationJammerParameterLambdaQueryWrapper);
+        } else {
+            this.baseMapper.insert(BeanUtil.copyProperties(saveForm, NavigationJammerParameter.class));
+        }
     }
 
     /**
