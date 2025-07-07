@@ -177,15 +177,14 @@ public class TaskAssignService {
     }
 
     public void batchTaskAssign(String scenarioEditId, BatchTaskAssignForm taskAssignForm) {
-
-        Map<String, String> a = new HashMap<>();
-        a.put("actionJson", taskAssignForm.getActionJson());
-        MAtomicActionSchemeDo behaviorInfo = ResultHandleUtil.handle(() -> behaviorFeignClient.bak(taskAssignForm.getBehaviorId(), a), "获取行为树信息失败");
-        String behaviorRawContent = behaviorInfo.getBakContent();
-        Long startTime = taskAssignForm.getStartTime();
-        Long endTime = taskAssignForm.getEndTime();
-
         for (String platName : taskAssignForm.getPlatformNameList()) {
+            Map<String, String> a = new HashMap<>();
+            a.put("actionJson", taskAssignForm.getActionJson());
+            MAtomicActionSchemeDo behaviorInfo = ResultHandleUtil.handle(() -> behaviorFeignClient.bak(taskAssignForm.getBehaviorId(), a), "获取行为树信息失败");
+            String behaviorRawContent = behaviorInfo.getBakContent();
+            Long startTime = taskAssignForm.getStartTime();
+            Long endTime = taskAssignForm.getEndTime();
+
             JSONObject data = new JSONObject();
             data.put("startTime", startTime + " s");
             data.put("endTime", endTime + " s");
