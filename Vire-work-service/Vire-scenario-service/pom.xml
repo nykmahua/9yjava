@@ -28,9 +28,6 @@
         <!-- 项目Jenkins 编译时读取该配置，用于替换deploy.yml 文件中的标签，必须完全匹配 -->
         <build.name>SCENARIO_BUILD_NAME</build.name>
         <build.image>SCENARIO_BUILD_IMAGE</build.image>
-        <jgit.version>3.2.0.201312181205-r</jgit.version>
-        <commons-pool.version>1.5.4</commons-pool.version>
-        <jts.version>1.20.0</jts.version>
     </properties>
 
     <dependencies>
@@ -83,29 +80,11 @@
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
 
-        <!--        <dependency>-->
-        <!--            <groupId>org.springframework.boot</groupId>-->
-        <!--            <artifactId>spring-boot-starter-data-redis</artifactId>-->
-        <!--        </dependency>-->
         <dependency>
             <groupId>com.baomidou</groupId>
             <artifactId>mybatis-plus-boot-starter</artifactId>
             <version>${mybatis-plus-boot-starter.version}</version>
         </dependency>
-        <!--        <dependency>-->
-        <!--            <groupId>mysql</groupId>-->
-        <!--            <artifactId>mysql-connector-java</artifactId>-->
-        <!--        </dependency>-->
-        <!--        <dependency>-->
-        <!--            <groupId>com.alicp.jetcache</groupId>-->
-        <!--            <artifactId>jetcache-starter-redis</artifactId>-->
-        <!--            <version>${jetcache-starter-redis.version}</version>-->
-        <!--        </dependency>-->
-        <!--        <dependency>-->
-        <!--            <groupId>redis.clients</groupId>-->
-        <!--            <artifactId>jedis</artifactId>-->
-        <!--            <version>${jedis.version}</version>-->
-        <!--        </dependency>-->
 
         <dependency>
             <groupId>org.apache.poi</groupId>
@@ -155,12 +134,6 @@
             <version>3.25.0-GA</version>
         </dependency>
 
-        <!--使用Vire-Base里的Git类-->
-        <!--        <dependency>-->
-        <!--            <groupId>org.eclipse.jgit</groupId>-->
-        <!--            <artifactId>org.eclipse.jgit</artifactId>-->
-        <!--            <version>${jgit.version}</version>-->
-        <!--        </dependency>-->
         <dependency>
             <groupId>org.geotools</groupId>
             <artifactId>gt-main</artifactId>
@@ -175,6 +148,12 @@
             <groupId>org.geotools</groupId>
             <artifactId>gt-referencing</artifactId>
             <version>28.0</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>commons-pool</groupId>
+                    <artifactId>commons-pool</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>org.eclipse.emf</groupId>
