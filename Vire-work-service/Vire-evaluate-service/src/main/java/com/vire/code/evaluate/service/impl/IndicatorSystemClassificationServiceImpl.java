@@ -46,6 +46,11 @@ public class IndicatorSystemClassificationServiceImpl extends ServiceImpl<Indica
 
     @Override
     public boolean add(IndicatorSystemClassificationAddForm para) {
+
+        Integer count = lambdaQuery().eq(IndicatorSystemClassification::getName, para.getName()).count();
+        if (count > 0) {
+            throw new EeServiceException("存在同名指标体系");
+        }
         IndicatorSystemClassification classification = new IndicatorSystemClassification();
         BeanUtil.copyProperties(para, classification);
         return save(classification);
@@ -81,7 +86,7 @@ public class IndicatorSystemClassificationServiceImpl extends ServiceImpl<Indica
         //校验分类存在
         Integer parentId = para.getParentId();
         IndicatorSystemClassification byId = getById(parentId);
-        if(byId == null){
+        if (byId == null) {
             throw new EeServiceException("父级分类不存在");
         }
 

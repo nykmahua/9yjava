@@ -92,11 +92,11 @@ public class IndicatorInfoController {
             }
             for (Integer id : ids) {
                 indicatorInfoService.deleteIndicator(id);
-                return Result.success("ok");
+//                return Result.success("ok");
             }
         } catch (Exception e) {
             return Result.fail(e.getMessage());
         }
-        return Result.fail("删除失败");
+        return Result.success();
     }
 }

@@ -105,7 +105,7 @@ public class IndicatorSystemClassificationController {
 
     @PostMapping("/updateIndicatorSystem")
     @ApiOperation("修改体系分类")
-    public Result<String> updateIndicatorSystem( @RequestBody IndicatorSystem addForm) {
+    public Result<String> updateIndicatorSystem(@RequestBody IndicatorSystem addForm) {
 
         if (ObjectUtils.isEmpty(addForm)) {
             return Result.fail("请检查参数");

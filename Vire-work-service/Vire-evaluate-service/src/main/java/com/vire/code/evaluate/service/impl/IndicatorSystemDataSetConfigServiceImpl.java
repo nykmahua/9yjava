@@ -5,6 +5,7 @@ import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.date.DateUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.base.common.ResultPage;
 import com.vire.code.base.feign.ScenarioFeignClient;
 import com.vire.code.base.feign.entity.para.ScenarioListByIdsPara;
 import com.vire.code.base.feign.entity.vo.ScenarioVo;
@@ -157,10 +158,11 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
     }
 
     @Override
-    public List<IndicatorSystemDataSetConfigVo> listAll() {
+    public ResultPage<IndicatorSystemDataSetConfigVo> listAll(Long current, Long size) {
         List<IndicatorSystemDataSetConfig> list = list();
         if (list.size() == 0) {
-            return new ArrayList<>();
+            return null;
+//            return new ArrayList<>();
         }
         List<Integer> systemIds = list.stream().map(IndicatorSystemDataSetConfig::getIndicatorSystemId).collect(Collectors.toList());
         List<Integer> dataSetIds = list.stream().map(IndicatorSystemDataSetConfig::getDataSetId).collect(Collectors.toList());
@@ -175,7 +177,7 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
                 : dataSetInfoService.listByIds(dataSetIds)
                 .stream()
                 .collect(Collectors.toMap(DataSetInfo::getId, e -> e));
-        return list.stream()
+        List<IndicatorSystemDataSetConfigVo> collect = list.stream()
                 .map(e -> {
                     IndicatorSystemDataSetConfigVo vo = BeanUtil.copyProperties(e, IndicatorSystemDataSetConfigVo.class);
                     if (e.getIndicatorSystemId() != null) {
@@ -204,6 +206,9 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
                     return vo;
                 })
                 .collect(Collectors.toList());
+
+        ResultPage<IndicatorSystemDataSetConfigVo> page = ResultPage.fromAllData(current, size, collect);
+        return page;
     }
 
     @Override
