@@ -40,6 +40,12 @@ public class IndicatorSystem implements Serializable {
     @TableField("DESCRIPTION")
     private String description;
 
+    /**
+     * 是否是复制 0-否，1-是
+     */
+    @TableField("IS_COPY")
+    private Integer isCopy;
+
     public Integer getId() {
         return id;
     }
@@ -73,6 +79,15 @@ public class IndicatorSystem implements Serializable {
 
     public IndicatorSystem setDescription(String description) {
         this.description = description;
+        return this;
+    }
+
+    public Integer getIsCopy() {
+        return isCopy;
+    }
+
+    public IndicatorSystem setIsCopy(Integer isCopy) {
+        this.isCopy = isCopy;
         return this;
     }
 

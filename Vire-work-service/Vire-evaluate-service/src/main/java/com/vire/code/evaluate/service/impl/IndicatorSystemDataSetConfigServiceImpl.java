@@ -215,6 +215,7 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
         IndicatorSystem indicatorSystemById = systemService.getById(config.getIndicatorSystemId());
         indicatorSystemById.setId(null);
         indicatorSystemById.setName(indicatorSystemById.getName() + "_copy");
+        indicatorSystemById.setIsCopy(1);
         systemService.save(indicatorSystemById);
         // 查询到新copy后的数据
         List<IndicatorSystem> systemList = systemService.list(new LambdaQueryWrapper<IndicatorSystem>().eq(IndicatorSystem::getName, indicatorSystemById.getName()));
