@@ -1,9 +1,6 @@
 package com.vire.code.evaluate.controller;
 
-import cn.hutool.core.date.DateUtil;
-import com.vire.code.evaluate.consts.DataSetSourceType;
-import com.vire.code.evaluate.entity.model.DataSetInfo;
-import com.vire.code.evaluate.entity.model.IndicatorSystemDataSetConfig;
+import com.vire.code.base.common.ResultPage;
 import com.vire.code.evaluate.entity.vo.IndicatorSystemDataSetConfigVo;
 import com.vire.code.evaluate.entity.form.IndicatorSystemDataSetConfigSaveForm;
 import com.vire.code.entity.vo.Result;
@@ -15,9 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import javax.validation.Valid;
-import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Objects;
 
 
 /**
@@ -38,8 +33,9 @@ public class IndicatorSystemDataSetConfigController {
 
     @GetMapping("/listAll")
     @ApiOperation("所有配置任务")
-    public Result<List<IndicatorSystemDataSetConfigVo>> listAll() {
-        return Result.success(configService.listAll());
+    public Result<ResultPage<IndicatorSystemDataSetConfigVo>> listAll(@RequestParam(required = false, defaultValue = "1") Long current,
+                                                                      @RequestParam(required = false, defaultValue = "10") Long size) {
+        return Result.success(configService.listAll(current, size));
     }
 
     // 表单提交
@@ -75,11 +71,7 @@ public class IndicatorSystemDataSetConfigController {
             return Result.fail("请检查参数");
         }
         for (Integer id : ids) {
-            boolean ok = configService.removeById(id);
-            if (ok) {
-                return Result.success("ok");
-            }
-            return Result.fail("删除失败");
+            configService.removeById(id);
         }
         return Result.success();
     }

@@ -1,6 +1,7 @@
 package com.vire.code.evaluate.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.vire.code.base.common.ResultPage;
 import com.vire.code.base.feign.entity.vo.ScenarioVo;
 import com.vire.code.evaluate.entity.vo.IndicatorSystemDataSetConfigVo;
 import com.vire.code.evaluate.entity.form.IndicatorSystemDataSetConfigSaveForm;
@@ -35,8 +36,10 @@ public interface IIndicatorSystemDataSetConfigService extends IService<Indicator
 
     /**
      * 列出所有任务配置
+     * @param current
+     * @param size
      */
-    List<IndicatorSystemDataSetConfigVo> listAll();
+    ResultPage<IndicatorSystemDataSetConfigVo> listAll(Long current, Long size);
 
     /**
      * 复制评估任务配置

@@ -50,11 +50,17 @@ public class IndicatorSystemServiceImpl extends ServiceImpl<IndicatorSystemMappe
             throw new EeServiceException("指标体系分类不存在");
         }
 
-        //检查同名
-        Integer count = lambdaQuery().eq(IndicatorSystem::getName, para.getName()).count();
+        Integer count = lambdaQuery().eq(IndicatorSystem::getName, para.getName())
+                .eq(IndicatorSystem::getClassificationId, para.getClassificationId()).count();
         if (count > 0) {
             throw new EeServiceException("存在同名指标体系");
         }
+
+       /* //检查同名,新建任务中同名指标体系显示问题
+        Integer count = lambdaQuery().eq(IndicatorSystem::getName, para.getName()).count();
+        if (count > 0) {
+            throw new EeServiceException("存在同名指标体系");
+        }*/
 
         //保存数据
         IndicatorSystem entity = new IndicatorSystem();

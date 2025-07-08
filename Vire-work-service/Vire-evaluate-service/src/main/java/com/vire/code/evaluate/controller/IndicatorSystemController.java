@@ -69,11 +69,7 @@ public class IndicatorSystemController {
         }
 
         for (Integer id : ids) {
-            boolean ok = systemService.deleteIndicatorSystemById(id);
-            if (ok) {
-                return Result.success("ok");
-            }
-            return Result.fail("删除失败");
+            systemService.deleteIndicatorSystemById(id);
         }
         return Result.success();
     }
