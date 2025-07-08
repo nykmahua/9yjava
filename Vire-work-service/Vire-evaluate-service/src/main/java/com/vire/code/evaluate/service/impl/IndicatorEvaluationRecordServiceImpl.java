@@ -2,15 +2,21 @@ package com.vire.code.evaluate.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
+import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.text.csv.CsvData;
 import cn.hutool.core.text.csv.CsvReadConfig;
 import cn.hutool.core.text.csv.CsvRow;
 import cn.hutool.core.text.csv.CsvUtil;
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONArray;
+import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.base.utils.CommonUtil;
 import com.vire.code.evaluate.config.ConfigValue;
 import com.vire.code.evaluate.consts.Constants;
+import com.vire.code.evaluate.consts.IndicatorInfoType;
 import com.vire.code.evaluate.consts.enums.DataItemTypeEnum;
 import com.vire.code.evaluate.consts.enums.IndicatorEvaluateResultLevelEnum;
 import com.vire.code.evaluate.entity.model.*;
@@ -18,6 +24,10 @@ import com.vire.code.evaluate.entity.vo.EvaluationDataListVo;
 import com.vire.code.evaluate.entity.vo.EvaluationRecordVo;
 import com.vire.code.evaluate.entity.vo.IndicatorEvaluationRecordVo;
 import com.vire.code.evaluate.entity.vo.TreeNode;
+import com.vire.code.evaluate.entity.xml.IndicatorEvaluationRecordAllExport;
+import com.vire.code.evaluate.entity.xml.IndicatorEvaluationRecordExport;
+import com.vire.code.evaluate.entity.xml.IndicatorInfoExport;
+import com.vire.code.evaluate.entity.xml.OperatorInfoExport;
 import com.vire.code.evaluate.evaluatecalc.Formula;
 import com.vire.code.evaluate.exceptionhandler.EeServiceException;
 import com.vire.code.evaluate.mapper.DataItemInfoMapper;
@@ -32,6 +42,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.servlet.http.HttpServletResponse;
+import javax.xml.bind.JAXBContext;
+import javax.xml.bind.Marshaller;
+import java.io.ByteArrayInputStream;
+import java.io.StringWriter;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -62,7 +77,16 @@ public class IndicatorEvaluationRecordServiceImpl extends ServiceImpl<IndicatorE
     private DataItemInfoMapper dataItemInfoMapper;
     @Autowired
     private EvaluationFileDataMapper fileDataMapper;
+    @Autowired
+    private IIndicatorInfoService iIndicatorInfoService;
 
+    @Autowired
+    private IOperatorInfoService operatorInfoService;
+    @Autowired
+    private IWeightAllocationService weightAllocationService;
+
+    @Autowired
+    private IDataItemInfoService dataItemInfoService;
 
     @Override
     public List<TreeNode<IndicatorEvaluationRecordVo>> treeByRecordId(Integer recordId, String level, Integer resultLevel, String key) {
@@ -70,6 +94,175 @@ public class IndicatorEvaluationRecordServiceImpl extends ServiceImpl<IndicatorE
         //转换树结构
         return TreeNodeUtil.toTree(records,
                 IndicatorEvaluationRecordVo::getIndicatorNodeId, IndicatorEvaluationRecordVo::getParentIndicatorNodeId);
+    }
+
+    @Override
+    public void exportXml(Integer recordId, HttpServletResponse response) {
+        List<TreeNode<IndicatorEvaluationRecordVo>> treeNodes = treeByRecordId(recordId, null, null, null);
+
+        List<IndicatorEvaluationRecordExport> indicatorEvaluationRecordExports = new ArrayList<>();
+        List<IndicatorInfoExport> indicatorInfoExports = new ArrayList<>();
+        List<OperatorInfoExport> operatorInfoExports = new ArrayList<>();
+        constructExportData(treeNodes, indicatorEvaluationRecordExports, indicatorInfoExports, operatorInfoExports);
+        String xmlContent = outputXml(indicatorEvaluationRecordExports, indicatorInfoExports, operatorInfoExports);
+        try {
+            CommonUtil.setHeaderFileName(response, System.currentTimeMillis() + ".xml");
+            IoUtil.copy(new ByteArrayInputStream(xmlContent.getBytes()), response.getOutputStream());
+            response.getOutputStream().flush();
+        } catch (Exception e) {
+            log.error("文件导出异常", e);
+            throw new ServiceException("文件导出异常");
+        }
+    }
+
+    /**
+     * 将Bean对象转换为xml
+     * @param indicatorEvaluationRecordExports
+     * @param indicatorInfoExports
+     * @param operatorInfoExports
+     * @return
+     */
+    private String outputXml(List<IndicatorEvaluationRecordExport> indicatorEvaluationRecordExports,
+                             List<IndicatorInfoExport> indicatorInfoExports,
+                             List<OperatorInfoExport> operatorInfoExports) {
+        IndicatorEvaluationRecordAllExport indicatorEvaluationRecordAllExport = new IndicatorEvaluationRecordAllExport();
+        indicatorEvaluationRecordAllExport.setRecord(indicatorEvaluationRecordExports.get(0));
+        indicatorEvaluationRecordAllExport.setIndicators(indicatorInfoExports);
+        indicatorEvaluationRecordAllExport.setOperators(operatorInfoExports);
+
+        try {
+            JAXBContext jaxbContext = JAXBContext.newInstance(IndicatorEvaluationRecordAllExport.class);
+            Marshaller marshaller = jaxbContext.createMarshaller();
+            marshaller.setProperty(Marshaller.JAXB_FORMATTED_OUTPUT, true);
+            StringWriter stringWriter = new StringWriter();
+            marshaller.marshal(indicatorEvaluationRecordAllExport, stringWriter);
+            return stringWriter.toString();
+        } catch (Exception exception) {
+            log.error("转换xml发生异常", exception);
+            throw new ServiceException("转换xml格式异常");
+        }
+    }
+
+    /**
+     * 构建指标结果导出数据
+     *
+     * @param treeNodes
+     * @param indicatorEvaluationRecordExports
+     * @param indicatorInfoExports
+     * @param operatorInfoExports
+     */
+    private void constructExportData(List<TreeNode<IndicatorEvaluationRecordVo>> treeNodes,
+                                     List<IndicatorEvaluationRecordExport> indicatorEvaluationRecordExports, List<IndicatorInfoExport> indicatorInfoExports, List<OperatorInfoExport> operatorInfoExports) {
+
+        // 获取所有的
+        Set<Integer> indicatorNodeIds = new HashSet<>();
+        Set<Integer> indicatorIds = new HashSet<>();
+        Set<Integer> operationIds = new HashSet<>();
+        Set<Integer> weightAllocationIds = new HashSet<>();
+        Set<Integer> dataItemIds = new HashSet<>();
+
+        // 获取indicatorIds
+        List<TreeNode<IndicatorEvaluationRecordVo>> targetData = treeNodes;
+        while (CollectionUtil.isNotEmpty(targetData)) {
+            List<TreeNode<IndicatorEvaluationRecordVo>> tmpData = new ArrayList<>();
+
+            for (TreeNode<IndicatorEvaluationRecordVo> treeNode : targetData) {
+                tmpData.addAll(treeNode.getChildren());
+                IndicatorEvaluationRecordVo nodeValue = treeNode.getNodeValue();
+                indicatorNodeIds.add(nodeValue.getIndicatorNodeId());
+            }
+            targetData = tmpData;
+        }
+
+        Map<Integer, IndicatorSystemNode> systemNodeMap = new HashMap<>();
+        if (CollectionUtil.isNotEmpty(indicatorNodeIds)) {
+            List<IndicatorSystemNode> indicatorSystemNodes = nodeService.listByIds(indicatorNodeIds);
+            systemNodeMap.putAll(indicatorSystemNodes.stream().collect(Collectors.toMap(IndicatorSystemNode::getId, a -> a, (a1, a2) -> a2)));
+
+            indicatorIds.addAll(indicatorSystemNodes.stream().map(IndicatorSystemNode::getIndicatorId).distinct().collect(Collectors.toList()));
+            operationIds.addAll(indicatorSystemNodes.stream().map(IndicatorSystemNode::getOperatorId).distinct().collect(Collectors.toList()));
+            weightAllocationIds.addAll(indicatorSystemNodes.stream().map(IndicatorSystemNode::getWeightAllocationId).distinct().collect(Collectors.toList()));
+        }
+
+        Map<Integer, IndicatorInfo> indicatorInfoMap = new HashMap<>();
+        if (CollectionUtil.isNotEmpty(indicatorIds)) {
+            List<IndicatorInfo> indicatorInfos = iIndicatorInfoService.listByIds(indicatorIds);
+            operationIds.addAll(indicatorInfos.stream().map(IndicatorInfo::getIndicatorOperatorId).filter(Objects::nonNull).collect(Collectors.toList()));
+            indicatorInfoMap.putAll(iIndicatorInfoService.listByIds(indicatorIds).stream().collect(Collectors.toMap(IndicatorInfo::getId, a -> a, (a1, a2) -> a2)));
+        }
+
+        Map<Integer, OperatorInfo> operatorInfoMap = new HashMap<>();
+        if (CollectionUtil.isNotEmpty(operationIds)) {
+            List<OperatorInfo> operatorInfos = operatorInfoService.listByIds(operationIds);
+            dataItemIds = operatorInfos.stream().filter(a -> IndicatorInfoType.BASIC != a.getType()).flatMap(a -> {
+                String data = a.getData();
+                JSONObject jsonObject = JSON.parseObject(data);
+                JSONArray dataVariables = jsonObject.getJSONArray("dataVariables");
+                List<Integer> tmpDataItemIds = new ArrayList<>();
+                for (Object object : dataVariables) {
+                    JSONObject tmpJsonObj = (JSONObject) object;
+                    Integer dataItemId = tmpJsonObj.getInteger("dataItemId");
+                    tmpDataItemIds.add(dataItemId);
+                }
+                return tmpDataItemIds.stream();
+            }).collect(Collectors.toSet());
+            operatorInfoMap.putAll(operatorInfos.stream().collect(Collectors.toMap(OperatorInfo::getId, a -> a, (a1, a2) -> a2)));
+        }
+
+        Map<Integer, WeightAllocation> weightAllocationMap = new HashMap<>();
+        if (CollectionUtil.isNotEmpty(weightAllocationIds)) {
+            weightAllocationMap.putAll(weightAllocationService.listByIds(weightAllocationIds).stream().collect(Collectors.toMap(WeightAllocation::getId, a -> a, (a1, a2) -> a2)));
+        }
+
+        Map<Integer, DataItemInfo> dataItemInfoMap = new HashMap<>();
+        if (CollectionUtil.isNotEmpty(dataItemIds)) {
+            dataItemInfoMap.putAll(dataItemInfoService.listByIds(dataItemIds).stream().collect(Collectors.toMap(DataItemInfo::getId, a -> a, (a1, a2) -> a2)));
+        }
+
+
+        // 补充数据
+        indicatorInfoMap.values().forEach(a -> {
+            IndicatorInfoExport indicatorInfoExport = new IndicatorInfoExport();
+            indicatorInfoExport.from(a, operatorInfoMap);
+            indicatorInfoExports.add(indicatorInfoExport);
+        });
+
+        operatorInfoMap.values().forEach(a -> {
+            OperatorInfoExport operatorInfoExport = new OperatorInfoExport();
+            operatorInfoExport.from(a, dataItemInfoMap);
+            operatorInfoExports.add(operatorInfoExport);
+        });
+
+        // 获取indicatorIds
+        copyIndicatorEvaluationRecord(treeNodes, systemNodeMap, indicatorInfoMap, operatorInfoMap, weightAllocationMap, indicatorEvaluationRecordExports);
+    }
+
+
+    /**
+     * 拷贝指标记录数据
+     *
+     * @param dataList
+     * @param systemNodeMap
+     * @param indicatorInfoMap
+     * @param operatorInfoMap
+     * @param weightAllocationMap
+     * @param exports
+     */
+    private void copyIndicatorEvaluationRecord(List<TreeNode<IndicatorEvaluationRecordVo>> dataList, Map<Integer, IndicatorSystemNode> systemNodeMap,
+                                               Map<Integer, IndicatorInfo> indicatorInfoMap,
+                                               Map<Integer, OperatorInfo> operatorInfoMap, Map<Integer, WeightAllocation> weightAllocationMap,
+                                               List<IndicatorEvaluationRecordExport> exports) {
+        if (CollectionUtil.isEmpty(dataList)) {
+            return;
+        }
+        for (TreeNode<IndicatorEvaluationRecordVo> treeNode : dataList) {
+            IndicatorEvaluationRecordVo nodeValue = treeNode.getNodeValue();
+            IndicatorEvaluationRecordExport indicatorEvaluationRecordExport = new IndicatorEvaluationRecordExport();
+            indicatorEvaluationRecordExport.from(nodeValue, systemNodeMap, indicatorInfoMap, operatorInfoMap, weightAllocationMap);
+            exports.add(indicatorEvaluationRecordExport);
+            indicatorEvaluationRecordExport.setChildren(new ArrayList<>());
+            copyIndicatorEvaluationRecord(treeNode.getChildren(), systemNodeMap, indicatorInfoMap, operatorInfoMap, weightAllocationMap, indicatorEvaluationRecordExport.getChildren());
+        }
     }
 
     @Override
@@ -93,18 +286,18 @@ public class IndicatorEvaluationRecordServiceImpl extends ServiceImpl<IndicatorE
                 .collect(Collectors.toMap(IndicatorSystemNode::getId, e -> e));
 
         return list.stream().map(e -> {
-                    IndicatorEvaluationRecordVo vo = BeanUtil.copyProperties(e, IndicatorEvaluationRecordVo.class);
-                    IndicatorSystemNode node = nodeMap.get(e.getIndicatorNodeId());
-                    Integer inLevel = indicatorLevelMap.get(node.getId());
-                    vo.setIndicatorLevel(inLevel);
-                    vo.setIndicatorNodeName(node.getName());
-                    vo.setParentIndicatorNodeId(node.getParentId());
-                    IndicatorEvaluateResultLevelEnum resultLevelEnum = IndicatorEvaluateResultLevelEnum.valueOf(e.getResultLevel());
-                    vo.setResultLevelStr(resultLevelEnum.getName());
-                    return vo;
-                }).filter(e -> (levels.contains(e.getIndicatorLevel()))
-                        && (resultLevel == null || resultLevel.equals(e.getResultLevel()))
-                        && (StringUtils.isEmpty(key) || e.getIndicatorNodeName().contains(key)))
+            IndicatorEvaluationRecordVo vo = BeanUtil.copyProperties(e, IndicatorEvaluationRecordVo.class);
+            IndicatorSystemNode node = nodeMap.get(e.getIndicatorNodeId());
+            Integer inLevel = indicatorLevelMap.get(node.getId());
+            vo.setIndicatorLevel(inLevel);
+            vo.setIndicatorNodeName(node.getName());
+            vo.setParentIndicatorNodeId(node.getParentId());
+            IndicatorEvaluateResultLevelEnum resultLevelEnum = IndicatorEvaluateResultLevelEnum.valueOf(e.getResultLevel());
+            vo.setResultLevelStr(resultLevelEnum.getName());
+            return vo;
+        }).filter(e -> (levels.contains(e.getIndicatorLevel()))
+                && (resultLevel == null || resultLevel.equals(e.getResultLevel()))
+                && (StringUtils.isEmpty(key) || e.getIndicatorNodeName().contains(key)))
                 .collect(Collectors.toList());
     }
 

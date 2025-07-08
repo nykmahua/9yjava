@@ -17,7 +17,7 @@ public class IndicatorDefault {
 
     static {
         HashMap<Object, Object> map = new HashMap<>();
-        map.put("type", "double");
+        map.put("type", 1);
         //默认无最大最小值
         map.put("min", null);
         map.put("max", null);

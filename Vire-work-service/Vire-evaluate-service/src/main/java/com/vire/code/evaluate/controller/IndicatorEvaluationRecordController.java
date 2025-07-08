@@ -1,11 +1,11 @@
 package com.vire.code.evaluate.controller;
 
+import com.vire.code.entity.vo.Result;
 import com.vire.code.evaluate.consts.Constants;
 import com.vire.code.evaluate.entity.vo.EvaluationDataListVo;
 import com.vire.code.evaluate.entity.vo.IndicatorEvaluationRecordVo;
 import com.vire.code.evaluate.entity.vo.TreeNode;
 import com.vire.code.evaluate.exceptionhandler.EeServiceException;
-import com.vire.code.entity.vo.Result;
 import com.vire.code.evaluate.service.IIndicatorEvaluationRecordService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiImplicitParam;
@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import javax.servlet.http.HttpServletResponse;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -52,6 +53,12 @@ public class IndicatorEvaluationRecordController {
                                                                           @RequestParam(required = false) String key) {
         List<TreeNode<IndicatorEvaluationRecordVo>> root = recordService.treeByRecordId(recordId, level, resultLevel, key);
         return Result.success(root);
+    }
+
+    @GetMapping("/exportXml")
+    @ApiOperation("导出结果为xml文件")
+    public void byRecordId(@RequestParam Integer recordId, HttpServletResponse response) {
+        recordService.exportXml(recordId, response);
     }
 
     @GetMapping("/listByRecordId")

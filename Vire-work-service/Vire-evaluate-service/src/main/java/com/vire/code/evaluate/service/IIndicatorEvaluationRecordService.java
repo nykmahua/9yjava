@@ -1,11 +1,13 @@
 package com.vire.code.evaluate.service;
 
+import cn.hutool.http.server.HttpServerResponse;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.vire.code.evaluate.entity.vo.EvaluationDataListVo;
 import com.vire.code.evaluate.entity.vo.IndicatorEvaluationRecordVo;
 import com.vire.code.evaluate.entity.vo.TreeNode;
 import com.vire.code.evaluate.entity.model.IndicatorEvaluationRecord;
 
+import javax.servlet.http.HttpServletResponse;
 import java.util.List;
 import java.util.Map;
 
@@ -20,6 +22,8 @@ import java.util.Map;
 public interface IIndicatorEvaluationRecordService extends IService<IndicatorEvaluationRecord> {
 
     List<TreeNode<IndicatorEvaluationRecordVo>> treeByRecordId(Integer recordId, String level, Integer resultLevel, String key);
+
+    void exportXml(Integer recordId, HttpServletResponse response);
 
     /**
      * 通过评估记录结果id获取各级指标评估结果
