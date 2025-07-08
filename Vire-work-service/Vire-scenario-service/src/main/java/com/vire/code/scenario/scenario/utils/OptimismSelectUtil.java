@@ -35,7 +35,7 @@ public class OptimismSelectUtil {
         // 计算最佳摆放点
         RadarSearchResult radar1 = new RadarSearchResult();
         RadarSearchResult radar2 = new RadarSearchResult();
-        search(demData, radarHeight, radarRadius, radar1, radar2);
+//        search(demData, radarHeight, radarRadius, radar1, radar2);
         System.out.println("radar1:" + radar1.getLongitude() + " " + radar1.getLatitude());
         System.out.println("radar2:" + radar2.getLongitude() + " " + radar2.getLatitude());
     }
@@ -45,6 +45,7 @@ public class OptimismSelectUtil {
         private double longitude;
         private double latitude;
         private double height;
+        private double radius;
         private List<List<Double>> data;
     }
 
@@ -58,22 +59,22 @@ public class OptimismSelectUtil {
      * @param radar2      第二个雷达(输出)
      * @throws Exception
      */
-    public static void search(DemData demData, double radarHeight, double radarRadius, RadarSearchResult radar1, RadarSearchResult radar2) throws Exception {
+    public static void search(DemData demData, RadarSearchResult radar1, RadarSearchResult radar2) throws Exception {
         Coordinate rectangleLeftPoint = new Coordinate(demData.getPosition().getLongitude(), demData.getPosition().getLatitude());
         LineOfSightAnalyzer lineOfSightAnalyzer = new LineOfSightAnalyzer(new ElevationGrid(demData.getPositions(), demData.getSize()));
-        searchOpt(rectangleLeftPoint, demData.getWidth(), demData.getHeight(), radarRadius, radarHeight, lineOfSightAnalyzer, radar1, radar2);
-        radarPoints(radarHeight, radarRadius, demData, radar1, radar2, "D:\\workspace_lhr\\tmp\\index_html_radar.html");
+        searchOpt(rectangleLeftPoint, demData.getWidth(), demData.getHeight(), lineOfSightAnalyzer, radar1, radar2);
+        radarPoints(demData, radar1, radar2, "D:\\workspace_lhr\\tmp\\index_html_radar.html");
     }
 
-    private static void radarPoints(double radarHeight, double radarRadius, DemData demData, RadarSearchResult radar1, RadarSearchResult radar2, String fileName) throws Exception {
-        List<List<Double>> radar1Data = OptimismSelectUtil.radarPointCollection(radar1.getLongitude(), radar1.getLatitude(), radarRadius, radarHeight, demData.getSize(), demData.getPositions());
+    private static void radarPoints(DemData demData, RadarSearchResult radar1, RadarSearchResult radar2, String fileName) throws Exception {
+        List<List<Double>> radar1Data = OptimismSelectUtil.radarPointCollection(radar1.getLongitude(), radar1.getLatitude(), radar1.getRadius(), radar1.getHeight(), demData.getSize(), demData.getPositions());
         radar1.data = radar1Data;
 //        double[] center1Data = new double[3];
 //        center1Data[0] = radar1.getX();
 //        center1Data[1] = radar1.getY();
 //        center1Data[2] = radarHeight;
 
-        List<List<Double>> radar2Data = OptimismSelectUtil.radarPointCollection(radar2.getLongitude(), radar2.getLatitude(), radarRadius, radarHeight, demData.getSize(), demData.getPositions());
+        List<List<Double>> radar2Data = OptimismSelectUtil.radarPointCollection(radar2.getLongitude(), radar2.getLatitude(), radar2.getRadius(), radar2.getHeight(), demData.getSize(), demData.getPositions());
         radar2.data = radar1Data;
 //        double[] center2Data = new double[3];
 //        center2Data[0] = radar2.getX();
@@ -495,7 +496,7 @@ public class OptimismSelectUtil {
      * @param radar1
      * @param radar2
      */
-    private static void searchOpt(Coordinate rectangle, double length, double width, double radarRadius, double radarHeight, LineOfSightAnalyzer lineOfSightAnalyzer, RadarSearchResult radar1, RadarSearchResult radar2) throws Exception {
+    private static void searchOpt(Coordinate rectangle, double length, double width, LineOfSightAnalyzer lineOfSightAnalyzer, RadarSearchResult radar1, RadarSearchResult radar2) throws Exception {
         double area = 0;
         radar1.longitude = rectangle.x;
         radar1.latitude = rectangle.y;
@@ -508,7 +509,7 @@ public class OptimismSelectUtil {
             Point3D tmpPoint3D = EarthPositionCalculateUtil.brokenLine(180, rectangle.x, rectangle.y, i * perWidth);
             for (int j = 0; j < size; j++) {
                 Point3D tmpPoint3D1 = EarthPositionCalculateUtil.brokenLine(90, tmpPoint3D.getX(), tmpPoint3D.getY(), j * perLength);
-                Coordinate[] circleCoordinates = coverWithBlock(new Coordinate(Math.toRadians(tmpPoint3D1.getX()), Math.toRadians(tmpPoint3D1.getY())), radarRadius, radarHeight, lineOfSightAnalyzer);
+                Coordinate[] circleCoordinates = coverWithBlock(new Coordinate(Math.toRadians(tmpPoint3D1.getX()), Math.toRadians(tmpPoint3D1.getY())), radar1.getRadius(), radar1.getHeight(), lineOfSightAnalyzer);
                 double areaTmp = getArea(Collections.singletonList(circleCoordinates));
                 if (areaTmp > area) {
                     area = areaTmp;
@@ -529,7 +530,7 @@ public class OptimismSelectUtil {
             Point3D tmpPoint3D = EarthPositionCalculateUtil.brokenLine(180, rectangle.x, rectangle.y, i * perWidth);
             for (int j = 0; j < size; j++) {
                 Point3D tmpPoint3D1 = EarthPositionCalculateUtil.brokenLine(90, tmpPoint3D.getX(), tmpPoint3D.getY(), j * perLength);
-                Coordinate[] circleCoordinates = coverWithBlock(new Coordinate(Math.toRadians(tmpPoint3D1.getX()), Math.toRadians(tmpPoint3D1.getY())), radarRadius, radarHeight, lineOfSightAnalyzer);
+                Coordinate[] circleCoordinates = coverWithBlock(new Coordinate(Math.toRadians(tmpPoint3D1.getX()), Math.toRadians(tmpPoint3D1.getY())), radar2.getRadius(), radar2.getHeight(), lineOfSightAnalyzer);
                 Geometry union;
                 try {
                     union = radar1Polygon.union(new GeometryFactory().createPolygon(circleCoordinates));

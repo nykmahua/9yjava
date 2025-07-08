@@ -11,10 +11,16 @@ import javax.validation.constraints.NotNull;
 public class RadarLocationSearchForm {
 
     @NotNull(message = "高度不能为空")
-    private double height;
+    private double radar1Height;
 
     @NotNull(message = "半径不能为空")
-    private double radius;
+    private double radar1Radius;
+
+    @NotNull(message = "高度不能为空")
+    private double radar2Height;
+
+    @NotNull(message = "半径不能为空")
+    private double radar2Radius;
 
     @NotNull(message = "高程数据不能为空")
     private OptimismSelectUtil.DemData demData;
