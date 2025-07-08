@@ -17,6 +17,7 @@ import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
 import com.vire.code.scenario.scenario.utils.ScenarioNativeUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.util.CollectionUtils;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -194,6 +195,20 @@ public class TaskAssignService {
             data.put("label", behaviorInfo.getLabel());
             String result = ScenarioNativeUtil.getInstance().AddProcessorLC(ScenarioCacheUtil.getNativeId(scenarioEditId), JSON.toJSONString(data));
             LibResultUtil.validate(result);
+        }
+    }
+
+    public void batchDeleteTask(String scenarioEditId, BatchTaskDeleteForm taskDeleteForm) {
+        for (String platName : taskDeleteForm.getPlatformNameList()) {
+            Map<String, List<BehaviorTreeWithPhaseVo>> stringListMap = allPlatformBehaviorPhases(scenarioEditId);
+            List<BehaviorTreeWithPhaseVo> behaviorTreeWithPhaseVos = stringListMap.get(platName);
+            if (!CollectionUtils.isEmpty(behaviorTreeWithPhaseVos)) {
+                for (BehaviorTreeWithPhaseVo behaviorTreeWithPhaseVo : behaviorTreeWithPhaseVos) {
+                    String processorName = behaviorTreeWithPhaseVo.getProcessorName();
+                    String result = ScenarioNativeUtil.getInstance().DeleteProcessorLC(ScenarioCacheUtil.getNativeId(scenarioEditId), platName, processorName);
+                    LibResultUtil.validate(result);
+                }
+            }
         }
     }
 }
