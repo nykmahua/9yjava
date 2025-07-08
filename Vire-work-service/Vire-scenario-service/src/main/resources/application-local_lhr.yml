@@ -81,6 +81,7 @@ vcs:
   local: true
   # 远程服务存放项目的根目录
   dir: ..\git-repository
+#  dir: \\192.168.20.81\git-repository
 
 rmiRegistryPort: 1100
 # 以class启动的时候(IDEA工具启动的项目)，设置是否需要添加DEBUG的参数

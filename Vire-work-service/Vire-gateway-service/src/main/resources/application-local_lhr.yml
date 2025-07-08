@@ -91,6 +91,14 @@ spring:
           filters:
             - StripPrefix=1
 
+        # VREM服务
+        - id: vrem-service
+          uri: http://127.0.0.1:9099
+          predicates:
+            - Path=/vrem-service/**
+          filters:
+            - StripPrefix=1
+
         - id: task-service
           uri: lb://task-service
           predicates:

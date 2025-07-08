@@ -25,6 +25,7 @@ import com.vire.code.scenario.scenario.entity.model.ScenarioLibraryLink;
 import com.vire.code.scenario.scenario.mapper.ScenarioEditCacheMapper;
 import com.vire.code.scenario.scenario.mapper.ScenarioLibraryLinkMapper;
 import com.vire.code.scenario.scenario.service.IScenarioService;
+import com.vire.code.scenario.scenario.service.NavigationJammerParameterService;
 import com.vire.code.scenario.scenario.service.ScenarioEditCacheDbManager;
 import lombok.Data;
 import lombok.SneakyThrows;
@@ -275,6 +276,13 @@ public class ScenarioCacheUtil {
                 bean.deleteById(info.getScenarioId());
             } catch (Exception e) {
                 log.error("删除数据库想定编辑缓存数据失败", e);
+            }
+
+            try {
+                NavigationJammerParameterService bean = SpringUtil.getBean(NavigationJammerParameterService.class);
+                bean.cancelCache(scenarioEditId);
+            } catch (Exception e) {
+                log.error("清除想定缓存数据失败", e);
             }
         }
     }

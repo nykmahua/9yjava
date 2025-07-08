@@ -8,14 +8,12 @@ import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.date.StopWatch;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.IORuntimeException;
-import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.io.file.FileSystemUtil;
 import cn.hutool.core.lang.UUID;
 import cn.hutool.core.text.csv.CsvUtil;
 import cn.hutool.core.text.csv.CsvWriter;
 import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.core.util.ZipUtil;
 import com.alibaba.fastjson.JSON;
 import com.baomidou.lock.LockInfo;
 import com.baomidou.lock.LockTemplate;
@@ -65,7 +63,6 @@ import com.vire.code.scenario.scenario.entity.vo.*;
 import com.vire.code.scenario.scenario.mapper.MetricsInfoMapper;
 import com.vire.code.scenario.scenario.mapper.ScenarioLibraryLinkMapper;
 import com.vire.code.scenario.scenario.mapper.ScenarioMapper;
-import com.vire.code.scenario.scenario.mapper.SimulationMetricsMapper;
 import com.vire.code.scenario.scenario.service.*;
 import com.vire.code.scenario.scenario.service.provider.ExperimentDesignProvider;
 import com.vire.code.scenario.scenario.service.provider.ExperimentSimpleSetProvider;
@@ -73,7 +70,6 @@ import com.vire.code.scenario.scenario.utils.*;
 import com.vire.code.utils.BaseUtils;
 import com.vire.code.utils.SpringContextUtils;
 import lombok.SneakyThrows;
-import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
@@ -88,7 +84,9 @@ import org.springframework.web.multipart.MultipartFile;
 import javax.annotation.PostConstruct;
 import javax.servlet.ServletOutputStream;
 import javax.servlet.http.HttpServletResponse;
-import java.io.*;
+import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
@@ -174,6 +172,8 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     private MetricsInfoMapper metricsInfoMapper;
     @Autowired
     private ScenarioModeConfig scenarioModeConfig;
+    @Autowired
+    private NavigationJammerParameterService navigationJammerParameterService;
 
     /**
      * 监听器刷新间隔
@@ -188,6 +188,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
     /**
      * 移除某个用户打开的想定记录
+     *
      * @param scenarioEditId
      * @param userId
      */
@@ -233,13 +234,14 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
     /**
      * 移除失效的打开想定缓存
+     *
      * @param scenarioEditId
      */
     private void removeScenarioFromCacheForTtl(String scenarioEditId) {
         // 任务结束
         List<Long> userIds = ScenarioCacheUtil.getUserId(scenarioEditId);
         if (CollectionUtil.isNotEmpty(userIds)) {
-            for (Long userId: userIds) {
+            for (Long userId : userIds) {
                 try {
                     TaskResultNotifyForm taskResultNotifyForm = new TaskResultNotifyForm();
                     taskResultNotifyForm.setTaskId(scenarioEditId + "-" + userId);
@@ -1213,6 +1215,13 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
                 throw new ServiceException("该想定未设置启动文件, 请设置后再使用");
             }
             scenarioEditId = UUID.fastUUID().toString(true);
+
+            try {
+                navigationJammerParameterService.copyData(scenarioEditId);
+            } catch (Exception e) {
+                LOGGER.error("复制想定缓存数据失败", e);
+            }
+
             StopWatch stopWatch = new StopWatch();
             stopWatch.start();
             ArrayList<String> libraryPaths = new ArrayList<>();
@@ -1471,6 +1480,12 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
         scenario.setFileId(fileId);
         updateById(scenario);
+
+        try {
+            navigationJammerParameterService.saveCache(scenarioEditId);
+        } catch (Exception e) {
+            LOGGER.error("保存想定缓存数据失败", e);
+        }
 
         //删除旧的想定文件
         Result<String> result = minioFeignClient.delete(oldScenario.getFileId());
@@ -2430,7 +2445,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         newNode.setSymbol(node.getSymbol());
         newNode.setThreeResourceId(node.getThreeResourceId());
 
-        if (currentLayer < totalLayers -1) {
+        if (currentLayer < totalLayers - 1) {
             List<PlatformTypeVo> children = node.getChildren();
             for (PlatformTypeVo child : children) {
                 PlatformTypeVo newChild = copyTreeExceptLastLayer(child, currentLayer + 1, totalLayers - 1, country);

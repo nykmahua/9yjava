@@ -70,7 +70,10 @@ public class IndicatorSystemClassificationServiceImpl extends ServiceImpl<Indica
 
         //获取所有指标体系
         LambdaQueryWrapper<IndicatorSystem> queryWrapper = new LambdaQueryWrapper<IndicatorSystem>()
-                .like(StringUtils.isNotBlank(key), IndicatorSystem::getName, key);//模糊查询
+                //模糊查询
+                .like(StringUtils.isNotBlank(key), IndicatorSystem::getName, key)
+                // 不查询出来复制的数据
+                .eq(IndicatorSystem::getIsCopy, 0);
         List<IndicatorSystem> systemList = systemService.list(queryWrapper);
         List<IndicatorSystemVo> systemVoList = BeanUtil.copyToList(systemList, IndicatorSystemVo.class);
         map.put("systems", systemVoList);
