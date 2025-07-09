@@ -56,6 +56,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
@@ -439,8 +440,8 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
     public Long addReplayFile(ReplayRecordDto replayRecordDto) {
         ReplayRecord replayRecord = replayRecordConvert.toEntity(replayRecordDto);
         // 更新人默认为创建人
-        if(replayRecord.getCreatedBy() == null) {
-            long createdBy = replayRecordDto.getUserId()  == null?0L:replayRecordDto.getUserId() ;
+        if (replayRecord.getCreatedBy() == null) {
+            long createdBy = replayRecordDto.getUserId() == null ? 0L : replayRecordDto.getUserId();
             replayRecord.setCreatedBy(createdBy);
         }
         replayRecord.setUpdatedBy(replayRecord.getCreatedBy());
@@ -542,7 +543,7 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
         Set<Long> scenarioIds = records.parallelStream().map(ReplayRecord::getSourceId).collect(Collectors.toSet());
         if (CollectionUtil.isNotEmpty(scenarioIds)) {
             Map<Long, Long> tmpMap = scenarioService.list(new LambdaQueryWrapper<Scenario>()
-                            .select(Scenario::getId, Scenario::getGroupId).in(Scenario::getId, scenarioIds))
+                    .select(Scenario::getId, Scenario::getGroupId).in(Scenario::getId, scenarioIds))
                     .stream()
                     .filter(a -> Objects.nonNull(a.getGroupId()))
                     .collect(Collectors.toMap(Scenario::getId, Scenario::getGroupId, (a1, a2) -> a2));
@@ -550,7 +551,7 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
             Collection<Long> groupIds = scenarioToGroupMap.values();
             if (CollectionUtil.isNotEmpty(groupIds)) {
                 groupMap.putAll(groupService.list(new LambdaQueryWrapper<Group>().select(Group::getId, Group::getName)
-                                .in(Group::getId, groupIds))
+                        .in(Group::getId, groupIds))
                         .stream()
                         .collect(Collectors.toMap(Group::getId, Group::getName, (a1, a2) -> a2)));
             }
@@ -843,6 +844,28 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
         } catch (Exception e) {
             throw new ServiceException("获取输出流异常");
         }
+    }
+
+    @Override
+    public InputStream downloadEvtFile(long id) {
+        ReplayRecord replayRecord = getById(id);
+        if (Objects.isNull(replayRecord)) {
+            throw new ServiceException("回放记录不存在");
+        }
+
+        List<ReplayFileInfoDto> replayFiles = JSON.parseArray(replayRecord.getFileList(), ReplayFileInfoDto.class);
+
+        ReplayFileInfoDto evtFileInfo = replayFiles.stream().
+                filter(r -> StringUtils.equalsIgnoreCase(r.getFileType(), "evt")).
+                findFirst().orElseThrow(() -> new ServiceException("evt 文件不存在"));
+
+        if (CollectionUtils.isEmpty(evtFileInfo.getFiles())) {
+            throw new ServiceException("evt 文件不存在");
+        }
+
+        Long fileId = evtFileInfo.getFiles().get(0).getFileId();
+
+        return minioFeignClient.downloadFile(fileId);
     }
 
     @Override
