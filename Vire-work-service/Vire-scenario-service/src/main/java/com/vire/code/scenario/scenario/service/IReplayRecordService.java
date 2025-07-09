@@ -23,6 +23,7 @@ public interface IReplayRecordService extends IService<ReplayRecord> {
 
     /**
      * 手动添加回放文件
+     *
      * @param req
      */
     void addReplayFileManual(ReplayRecordAddReq req, Long userId);
@@ -44,6 +45,7 @@ public interface IReplayRecordService extends IService<ReplayRecord> {
 
     /**
      * 删除指定的回放文件
+     *
      * @param replayFileId
      */
     void delete(Long replayFileId, Long userId);
@@ -51,20 +53,25 @@ public interface IReplayRecordService extends IService<ReplayRecord> {
     void download(Long id, HttpServletResponse response);
 
     void downloadReplayFile(Long id, String fileName, HttpServletResponse response);
+
     void downloadReplayFiles(Long id, String fileIds, HttpServletResponse response);
+
+    InputStream downloadEvtFile(long id);
 
     /**
      * 物理删除
+     *
      * @param id
      */
     void clear(Long id);
 
     /**
      * 恢复
+     *
      * @param id
      */
     void recover(Long id);
 
-    Map<String, Integer> countReplayFile(List<String>batchIds);
+    Map<String, Integer> countReplayFile(List<String> batchIds);
 
 }

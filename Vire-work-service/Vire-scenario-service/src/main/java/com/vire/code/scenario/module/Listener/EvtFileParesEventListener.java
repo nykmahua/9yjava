@@ -113,7 +113,7 @@ public class EvtFileParesEventListener {
 
 
 
-    private List<EvtObjectVo> paresEvtFile(InputStream inputStream,String fileId) {
+    public List<EvtObjectVo> paresEvtFile(InputStream inputStream, String fileId) {
 
         BufferedReader br = null;
         List<EvtObjectVo> evtObjectList = new ArrayList<>();
