@@ -4,11 +4,15 @@ import com.vire.code.evaluate.entity.form.IndicatorSystemAddForm;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.evaluate.service.IIndicatorSystemService;
 import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiImplicitParam;
+import io.swagger.annotations.ApiImplicitParams;
 import io.swagger.annotations.ApiOperation;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
 import java.util.List;
 
@@ -71,6 +75,25 @@ public class IndicatorSystemController {
         for (Integer id : ids) {
             systemService.deleteIndicatorSystemById(id);
         }
+        return Result.success();
+    }
+
+    @GetMapping("/exportXml")
+    @ApiOperation("导出结果为xml文件")
+    @ApiImplicitParams({
+            @ApiImplicitParam(name = "id", value = "指标体系id", required = true),
+    })
+    public void exportXml(@RequestParam Integer id, HttpServletResponse response) {
+        systemService.exportXml(id, response);
+    }
+
+    @PostMapping("/importXml")
+    @ApiOperation("导出结果为xml文件")
+    @ApiImplicitParams({
+            @ApiImplicitParam(name = "id", value = "指标体系分类id", required = true),
+    })
+    public Result<?> importXml(@RequestParam Integer id, MultipartFile file) {
+        systemService.importXml(id, file);
         return Result.success();
     }
 

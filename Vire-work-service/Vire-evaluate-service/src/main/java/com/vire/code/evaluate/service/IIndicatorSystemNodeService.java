@@ -13,6 +13,7 @@ import com.vire.code.evaluate.entity.model.IndicatorInfo;
 import com.vire.code.evaluate.entity.model.IndicatorSystemNode;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.servlet.http.HttpServletResponse;
 import java.util.List;
 import java.util.Map;
 
@@ -42,6 +43,8 @@ public interface IIndicatorSystemNodeService extends IService<IndicatorSystemNod
      * @return 指标体系所有树节点
      */
     List<IndicatorSystemNodeFullDto> nodeDtosBySystemId(Integer id);
+
+    List<IndicatorSystemNode> getIndicatorSystemNodes(Integer systemId);
 
     /**
      * 根据指标体系ID获取指标体系所有树节点
@@ -146,5 +149,4 @@ public interface IIndicatorSystemNodeService extends IService<IndicatorSystemNod
     List<IndicatorSystemNode> getNodesByIndicatorId(Integer indicatorId);
 
     String etDataItemNameById(Integer operatorId);
-
 }

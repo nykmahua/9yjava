@@ -1,14 +1,18 @@
 package com.vire.code.evaluate.entity.xml;
 
+import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
+import com.vire.code.evaluate.consts.IndicatorDefault;
 import com.vire.code.evaluate.consts.IndicatorLevel;
 import com.vire.code.evaluate.entity.model.IndicatorInfo;
 import com.vire.code.evaluate.entity.model.IndicatorSystemNode;
 import com.vire.code.evaluate.entity.model.OperatorInfo;
 import com.vire.code.evaluate.entity.model.WeightAllocation;
 import com.vire.code.evaluate.entity.vo.IndicatorEvaluationRecordVo;
+import com.vire.code.utils.StringUtils;
+import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
 import javax.xml.bind.annotation.*;
@@ -19,7 +23,13 @@ import java.util.Objects;
 
 @Data
 @XmlAccessorType(XmlAccessType.FIELD)
-@XmlType(propOrder = {"name", "level", "evaluateValue", "aimValue", "resultLevel", "weight", "sensitive", "indicatorName", "operationName", "weights", "children"})
+@XmlType(propOrder = {"name",
+        "evaluateValue", "aimValue",
+        "type", "min", "max", "correlation",
+        "resultLevel", "weight", "sensitive",
+        "level", "indicatorName",
+        "operationName",
+        "weights", "children"})
 public class IndicatorEvaluationRecordExport {
 
     /**
@@ -42,6 +52,21 @@ public class IndicatorEvaluationRecordExport {
      * 目标值
      */
     private Double aimValue;
+
+    /**
+     * 数据类型
+     */
+    @ApiModelProperty("数据类型,1double 2int")
+    private String type;
+    @ApiModelProperty("数据最小值")
+    private Double min;
+    @ApiModelProperty("数据最大值")
+    private Double max;
+    /**
+     * 相关性
+     */
+    @ApiModelProperty("相关性 0正相关 1负相关")
+    private String correlation;
 
     /**
      * 评估指标等级
@@ -79,12 +104,6 @@ public class IndicatorEvaluationRecordExport {
     @XmlElement(name = "weight")
     private List<WeightInfoExport> weights;
 
-    @Data
-    public static class WeightInfoExport {
-        private String nodeName;
-        private double weight;
-    }
-
     public void from(IndicatorEvaluationRecordVo record, Map<Integer, IndicatorSystemNode> systemNodeMap,
                      Map<Integer, IndicatorInfo> indicatorInfoMap,
                      Map<Integer, OperatorInfo> operatorInfoMap, Map<Integer, WeightAllocation> weightAllocationMap) {
@@ -103,6 +122,7 @@ public class IndicatorEvaluationRecordExport {
                 this.level = record.getIndicatorLevel() + "";
                 break;
         }
+
         this.evaluateValue = record.getEvaluateValue();
         this.aimValue = record.getAimValue();
         this.resultLevel = record.getResultLevelStr();
@@ -124,6 +144,62 @@ public class IndicatorEvaluationRecordExport {
                 weightInfoExport.setWeight(tmpJsonObj.getDouble("weight"));
                 this.weights.add(weightInfoExport);
             }
+        }
+
+        if (IndicatorLevel.LEVEL3 == record.getIndicatorLevel()) {
+            Map properties = JSONUtil.toBean(IndicatorDefault.DEFAULT_PROPERTIES, Map.class);
+            String dataProperties = indicatorSystemNode.getProperties();
+            int dataTypeTmp;
+            if (StringUtils.isNotEmpty(dataProperties)) {
+                properties.putAll(JSONUtil.toBean(dataProperties, Map.class));
+            }
+            try {
+                dataTypeTmp = (int) properties.get("type");
+                switch (dataTypeTmp) {
+                    case 1:
+                        this.type = "double";
+                        break;
+                    case 2:
+                        this.type = "int";
+                        break;
+                    default:
+                        this.type = "double";
+                        break;
+                }
+            } catch (Exception e) {
+                this.type = properties.get("type").toString();
+            }
+            Object minTmpObj = properties.get("min");
+            if (Objects.nonNull(minTmpObj)) {
+                try {
+                    this.min = (double) minTmpObj;
+                } catch (Exception e) {
+                    this.min = null;
+                }
+            } else {
+                this.min = null;
+            }
+            Object maxTmpObj = properties.get("max");
+            if (Objects.nonNull(maxTmpObj)) {
+                try {
+                    this.max = (double) maxTmpObj;
+                } catch (Exception e) {
+                    this.max = null;
+                }
+            } else {
+                this.max = null;
+            }
+            Object correlationTmpObj = properties.get("correlation");
+            String targetCorrelation = "正相关";
+            if (Objects.nonNull(correlationTmpObj)) {
+                try {
+                    if ((int) correlationTmpObj == 1) {
+                        targetCorrelation = "负相关";
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+            this.correlation = targetCorrelation;
         }
     }
 }
