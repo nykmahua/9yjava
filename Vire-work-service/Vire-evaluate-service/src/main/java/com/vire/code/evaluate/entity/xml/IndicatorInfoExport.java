@@ -181,17 +181,19 @@ public class IndicatorInfoExport {
             int dataTypeTmp;
             String dataType = this.dataType;
             if (StringUtils.isEmpty(dataType)) {
-                throw new ServiceException("三级指标的数据类型不能为空, 可填值范围[double, int]");
-            }
-            switch (dataType) {
-                case "double":
-                    dataTypeTmp = 1;
-                    break;
-                case "int":
-                    dataTypeTmp = 2;
-                    break;
-                default:
-                    throw new ServiceException("无法识别的三级指标数据类型, 可填值范围[double, int]");
+                dataTypeTmp = (int) properties.get("type");
+//                throw new ServiceException("三级指标的数据类型不能为空, 可填值范围[double, int]");
+            } else {
+                switch (dataType) {
+                    case "double":
+                        dataTypeTmp = 1;
+                        break;
+                    case "int":
+                        dataTypeTmp = 2;
+                        break;
+                    default:
+                        throw new ServiceException("无法识别的三级指标数据类型, 可填值范围[double, int]");
+                }
             }
             properties.put("type", dataTypeTmp);
             indicatorInfo.setDataProperties(JSON.toJSONString(properties));

@@ -13,6 +13,7 @@ import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.base.entity.vo.PageResult;
 import com.vire.code.base.utils.CommonUtil;
 import com.vire.code.evaluate.config.ConfigValue;
 import com.vire.code.evaluate.consts.Constants;
@@ -98,13 +99,21 @@ public class IndicatorEvaluationRecordServiceImpl extends ServiceImpl<IndicatorE
 
     @Override
     public void exportXml(Integer recordId, HttpServletResponse response) {
+        EvaluationRecord evaluationRecord = recordService.getById(recordId);
+        if (Objects.isNull(evaluationRecord)) {
+            throw new ServiceException("未找到指定记录");
+        }
+        IndicatorSystemDataSetConfig config = configService.getById(evaluationRecord.getConfigId());
+        if (Objects.isNull(config)) {
+            throw new ServiceException("未找到对应任务");
+        }
         List<TreeNode<IndicatorEvaluationRecordVo>> treeNodes = treeByRecordId(recordId, null, null, null);
 
         List<IndicatorEvaluationRecordExport> indicatorEvaluationRecordExports = new ArrayList<>();
         List<IndicatorInfoExport> indicatorInfoExports = new ArrayList<>();
         List<OperatorInfoExport> operatorInfoExports = new ArrayList<>();
         constructExportData(treeNodes, indicatorEvaluationRecordExports, indicatorInfoExports, operatorInfoExports);
-        String xmlContent = outputXml(indicatorEvaluationRecordExports, indicatorInfoExports, operatorInfoExports);
+        String xmlContent = outputXml(config, indicatorEvaluationRecordExports, indicatorInfoExports, operatorInfoExports);
         try {
             CommonUtil.setHeaderFileName(response, System.currentTimeMillis() + ".xml");
             IoUtil.copy(new ByteArrayInputStream(xmlContent.getBytes()), response.getOutputStream());
@@ -122,10 +131,12 @@ public class IndicatorEvaluationRecordServiceImpl extends ServiceImpl<IndicatorE
      * @param operatorInfoExports
      * @return
      */
-    private String outputXml(List<IndicatorEvaluationRecordExport> indicatorEvaluationRecordExports,
+    private String outputXml(IndicatorSystemDataSetConfig config,
+                             List<IndicatorEvaluationRecordExport> indicatorEvaluationRecordExports,
                              List<IndicatorInfoExport> indicatorInfoExports,
                              List<OperatorInfoExport> operatorInfoExports) {
         IndicatorEvaluationRecordAllExport indicatorEvaluationRecordAllExport = new IndicatorEvaluationRecordAllExport();
+//        indicatorEvaluationRecordAllExport.setTaskName(config);
         indicatorEvaluationRecordAllExport.setRecord(indicatorEvaluationRecordExports.get(0));
         indicatorEvaluationRecordAllExport.setIndicators(indicatorInfoExports);
         indicatorEvaluationRecordAllExport.setOperators(operatorInfoExports);

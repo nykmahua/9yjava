@@ -10,6 +10,8 @@ import java.util.List;
 @XmlAccessorType(XmlAccessType.FIELD)
 @XmlType(propOrder = {"record", "indicators", "operators"})
 public class IndicatorEvaluationRecordAllExport {
+    @XmlElement(name = "任务名称")
+    private String taskName;
     @XmlElement(name = "record")
     private IndicatorEvaluationRecordExport record;
     @XmlElementWrapper(name = "indicators")
