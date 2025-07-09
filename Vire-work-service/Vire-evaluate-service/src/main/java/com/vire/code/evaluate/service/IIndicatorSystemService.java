@@ -3,7 +3,9 @@ package com.vire.code.evaluate.service;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.vire.code.evaluate.entity.form.IndicatorSystemAddForm;
 import com.vire.code.evaluate.entity.model.IndicatorSystem;
+import org.springframework.web.multipart.MultipartFile;
 
+import javax.servlet.http.HttpServletResponse;
 import java.util.List;
 
 /**
@@ -18,6 +20,7 @@ public interface IIndicatorSystemService extends IService<IndicatorSystem> {
 
     /**
      * 新增质保体系
+     *
      * @param para 指标体系表
      * @return 是否成功
      */
@@ -25,12 +28,14 @@ public interface IIndicatorSystemService extends IService<IndicatorSystem> {
 
     /**
      * 根据id删除指标体系
+     *
      * @param id 指标体系id
      */
     boolean deleteIndicatorSystemById(Integer id);
 
     /**
      * 复制指标体系
+     *
      * @param id 指标体系id
      * @return 是否成功
      */
@@ -38,9 +43,13 @@ public interface IIndicatorSystemService extends IService<IndicatorSystem> {
 
     /**
      * 根据指标id获取关联的指标体系
+     *
      * @param indicatorId 指标id
      * @return 指标体系
      */
     List<IndicatorSystem> getByIndicatorId(Integer indicatorId);
 
+    void exportXml(Integer id, HttpServletResponse response);
+
+    void importXml(Integer parentId, MultipartFile file);
 }

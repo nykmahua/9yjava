@@ -1,25 +1,38 @@
 package com.vire.code.evaluate.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollectionUtil;
+import cn.hutool.core.io.IoUtil;
 import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONArray;
+import com.alibaba.fastjson.JSONObject;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.utils.CommonUtil;
+import com.vire.code.evaluate.consts.IndicatorInfoType;
 import com.vire.code.evaluate.entity.dto.WeightItemDto;
 import com.vire.code.evaluate.entity.form.IndicatorSystemAddForm;
-import com.vire.code.evaluate.entity.model.IndicatorSystem;
-import com.vire.code.evaluate.entity.model.IndicatorSystemDataSetConfig;
-import com.vire.code.evaluate.entity.model.IndicatorSystemNode;
-import com.vire.code.evaluate.entity.model.WeightAllocation;
+import com.vire.code.evaluate.entity.model.*;
+import com.vire.code.evaluate.entity.vo.TreeNode;
+import com.vire.code.evaluate.entity.xml.*;
 import com.vire.code.evaluate.exceptionhandler.EeServiceException;
 import com.vire.code.evaluate.mapper.IndicatorSystemMapper;
 import com.vire.code.evaluate.service.*;
+import com.vire.code.evaluate.utils.TreeNodeUtil;
+import com.vire.code.exception.ServiceException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
+import javax.servlet.http.HttpServletResponse;
+import javax.xml.bind.JAXBContext;
+import javax.xml.bind.Marshaller;
+import javax.xml.bind.Unmarshaller;
+import java.io.ByteArrayInputStream;
+import java.io.StringWriter;
+import java.math.BigDecimal;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -41,6 +54,12 @@ public class IndicatorSystemServiceImpl extends ServiceImpl<IndicatorSystemMappe
     private IIndicatorSystemDataSetConfigService configService;
     @Autowired
     private IWeightAllocationService weightAllocationService;
+    @Autowired
+    private IIndicatorInfoService iIndicatorInfoService;
+    @Autowired
+    private IDataItemInfoService dataItemInfoService;
+    @Autowired
+    private IOperatorInfoService operatorInfoService;
 
     @Override
     public boolean add(IndicatorSystemAddForm para) {
@@ -187,5 +206,381 @@ public class IndicatorSystemServiceImpl extends ServiceImpl<IndicatorSystemMappe
                 .distinct()
                 .collect(Collectors.toList());
         return listByIds(systemIds);
+    }
+
+    /**
+     * 导出指定体系指标
+     *
+     * @param id
+     * @param response
+     */
+    @Override
+    public void exportXml(Integer id, HttpServletResponse response) {
+        IndicatorSystem indicatorSystem = getById(id);
+        if (Objects.isNull(indicatorSystem)) {
+            throw new ServiceException("指标体系不存在");
+        }
+
+        List<IndicatorSystemNode> indicatorSystemNodes = nodeService.getIndicatorSystemNodes(id);
+        List<TreeNode<IndicatorSystemNode>> treeNodes = TreeNodeUtil.toTree(indicatorSystemNodes, IndicatorSystemNode::getId, IndicatorSystemNode::getParentId);
+        List<IndicatorSystemNodeExport> indicatorSystemNodeExports = new ArrayList<>();
+        List<IndicatorInfoExport> indicatorInfoExports = new ArrayList<>();
+        List<OperatorInfoExport> operatorInfoExports = new ArrayList<>();
+        constructExportData(treeNodes, indicatorSystemNodeExports, indicatorInfoExports, operatorInfoExports);
+        String xmlContent = outputXml(indicatorSystem, indicatorSystemNodeExports, indicatorInfoExports, operatorInfoExports);
+        try {
+            CommonUtil.setHeaderFileName(response, System.currentTimeMillis() + ".xml");
+            IoUtil.copy(new ByteArrayInputStream(xmlContent.getBytes()), response.getOutputStream());
+            response.getOutputStream().flush();
+        } catch (Exception e) {
+            log.error("文件导出异常", e);
+            throw new ServiceException("文件导出异常");
+        }
+
+    }
+
+    /**
+     * 将Bean对象转换为xml
+     *
+     * @param indicatorSystemNodeExports
+     * @param indicatorInfoExports
+     * @param operatorInfoExports
+     * @return
+     */
+    private String outputXml(IndicatorSystem indicatorSystem,
+                             List<IndicatorSystemNodeExport> indicatorSystemNodeExports,
+                             List<IndicatorInfoExport> indicatorInfoExports,
+                             List<OperatorInfoExport> operatorInfoExports) {
+        IndicatorSystemExport indicatorSystemExport = new IndicatorSystemExport();
+        indicatorSystemExport.setName(indicatorSystem.getName());
+        indicatorSystemExport.setDescription(indicatorSystem.getDescription());
+        indicatorSystemExport.setRecord(indicatorSystemNodeExports.get(0));
+        indicatorSystemExport.setIndicators(indicatorInfoExports);
+        indicatorSystemExport.setOperators(operatorInfoExports);
+
+        try {
+            JAXBContext jaxbContext = JAXBContext.newInstance(IndicatorSystemExport.class);
+            Marshaller marshaller = jaxbContext.createMarshaller();
+            marshaller.setProperty(Marshaller.JAXB_FORMATTED_OUTPUT, true);
+            StringWriter stringWriter = new StringWriter();
+            marshaller.marshal(indicatorSystemExport, stringWriter);
+            return stringWriter.toString();
+        } catch (Exception exception) {
+            log.error("转换xml发生异常", exception);
+            throw new ServiceException("转换xml格式异常");
+        }
+    }
+
+    /**
+     * 构建指标结果导出数据
+     *
+     * @param treeNodes
+     * @param indicatorSystemNodeExports
+     * @param indicatorInfoExports
+     * @param operatorInfoExports
+     */
+    private void constructExportData(List<TreeNode<IndicatorSystemNode>> treeNodes,
+                                     List<IndicatorSystemNodeExport> indicatorSystemNodeExports,
+                                     List<IndicatorInfoExport> indicatorInfoExports,
+                                     List<OperatorInfoExport> operatorInfoExports) {
+
+        // 获取所有的
+        Set<Integer> indicatorIds = new HashSet<>();
+        Set<Integer> operationIds = new HashSet<>();
+        Set<Integer> weightAllocationIds = new HashSet<>();
+        Set<Integer> dataItemIds = new HashSet<>();
+
+        Map<Integer, IndicatorSystemNode> systemNodeMap = new HashMap<>();
+
+        // 获取indicatorIds
+        List<TreeNode<IndicatorSystemNode>> targetData = treeNodes;
+        while (CollectionUtil.isNotEmpty(targetData)) {
+            List<TreeNode<IndicatorSystemNode>> tmpData = new ArrayList<>();
+
+            for (TreeNode<IndicatorSystemNode> treeNode : targetData) {
+                tmpData.addAll(treeNode.getChildren());
+                IndicatorSystemNode nodeValue = treeNode.getNodeValue();
+
+                indicatorIds.add(nodeValue.getIndicatorId());
+                operationIds.add(nodeValue.getOperatorId());
+                weightAllocationIds.add(nodeValue.getWeightAllocationId());
+                systemNodeMap.put(nodeValue.getId(), nodeValue);
+            }
+            targetData = tmpData;
+        }
+
+        Map<Integer, IndicatorInfo> indicatorInfoMap = new HashMap<>();
+        if (CollectionUtil.isNotEmpty(indicatorIds)) {
+            List<IndicatorInfo> indicatorInfos = iIndicatorInfoService.listByIds(indicatorIds);
+            operationIds.addAll(indicatorInfos.stream().map(IndicatorInfo::getIndicatorOperatorId).filter(Objects::nonNull).collect(Collectors.toList()));
+            indicatorInfoMap.putAll(iIndicatorInfoService.listByIds(indicatorIds).stream().collect(Collectors.toMap(IndicatorInfo::getId, a -> a, (a1, a2) -> a2)));
+        }
+
+        Map<Integer, OperatorInfo> operatorInfoMap = new HashMap<>();
+        if (CollectionUtil.isNotEmpty(operationIds)) {
+            List<OperatorInfo> operatorInfos = operatorInfoService.listByIds(operationIds);
+            dataItemIds = operatorInfos.stream().filter(a -> IndicatorInfoType.BASIC != a.getType()).flatMap(a -> {
+                String data = a.getData();
+                JSONObject jsonObject = JSON.parseObject(data);
+                JSONArray dataVariables = jsonObject.getJSONArray("dataVariables");
+                List<Integer> tmpDataItemIds = new ArrayList<>();
+                for (Object object : dataVariables) {
+                    JSONObject tmpJsonObj = (JSONObject) object;
+                    Integer dataItemId = tmpJsonObj.getInteger("dataItemId");
+                    tmpDataItemIds.add(dataItemId);
+                }
+                return tmpDataItemIds.stream();
+            }).collect(Collectors.toSet());
+            operatorInfoMap.putAll(operatorInfos.stream().collect(Collectors.toMap(OperatorInfo::getId, a -> a, (a1, a2) -> a2)));
+        }
+
+        Map<Integer, WeightAllocation> weightAllocationMap = new HashMap<>();
+        if (CollectionUtil.isNotEmpty(weightAllocationIds)) {
+            weightAllocationMap.putAll(weightAllocationService.listByIds(weightAllocationIds).stream().collect(Collectors.toMap(WeightAllocation::getId, a -> a, (a1, a2) -> a2)));
+        }
+
+        Map<Integer, DataItemInfo> dataItemInfoMap = new HashMap<>();
+        if (CollectionUtil.isNotEmpty(dataItemIds)) {
+            dataItemInfoMap.putAll(dataItemInfoService.listByIds(dataItemIds).stream().collect(Collectors.toMap(DataItemInfo::getId, a -> a, (a1, a2) -> a2)));
+        }
+
+
+        // 补充数据
+        indicatorInfoMap.values().forEach(a -> {
+            IndicatorInfoExport indicatorInfoExport = new IndicatorInfoExport();
+            indicatorInfoExport.from(a, operatorInfoMap);
+            indicatorInfoExports.add(indicatorInfoExport);
+        });
+
+        operatorInfoMap.values().forEach(a -> {
+            OperatorInfoExport operatorInfoExport = new OperatorInfoExport();
+            operatorInfoExport.from(a, dataItemInfoMap);
+            operatorInfoExports.add(operatorInfoExport);
+        });
+
+        // 获取indicatorIds
+        copyIndicatorSystemNode(treeNodes, systemNodeMap, indicatorInfoMap, operatorInfoMap, weightAllocationMap, indicatorSystemNodeExports);
+    }
+
+    /**
+     * 拷贝指标记录数据
+     *
+     * @param dataList
+     * @param indicatorInfoMap
+     * @param operatorInfoMap
+     * @param weightAllocationMap
+     * @param exports
+     */
+    private void copyIndicatorSystemNode(List<TreeNode<IndicatorSystemNode>> dataList,
+                                         Map<Integer, IndicatorSystemNode> systemNodeMap,
+                                         Map<Integer, IndicatorInfo> indicatorInfoMap,
+                                         Map<Integer, OperatorInfo> operatorInfoMap, Map<Integer, WeightAllocation> weightAllocationMap,
+                                         List<IndicatorSystemNodeExport> exports) {
+        if (CollectionUtil.isEmpty(dataList)) {
+            return;
+        }
+        for (TreeNode<IndicatorSystemNode> treeNode : dataList) {
+            IndicatorSystemNode nodeValue = treeNode.getNodeValue();
+            IndicatorSystemNodeExport indicatorSystemNodeExport = new IndicatorSystemNodeExport();
+            indicatorSystemNodeExport.from(nodeValue, systemNodeMap, indicatorInfoMap, operatorInfoMap, weightAllocationMap);
+            exports.add(indicatorSystemNodeExport);
+            indicatorSystemNodeExport.setChildren(new ArrayList<>());
+            copyIndicatorSystemNode(treeNode.getChildren(), systemNodeMap, indicatorInfoMap, operatorInfoMap, weightAllocationMap, indicatorSystemNodeExport.getChildren());
+        }
+    }
+
+    /**
+     * 从xml导入一个指标体系
+     *
+     * @param parentId
+     * @param file
+     */
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public void importXml(Integer parentId, MultipartFile file) {
+        // 反序列化数据
+        // 将数据进行关联得到indicatorOperatorId operatorId weightAllocationId
+        IndicatorSystemExport indicatorSystemExport;
+        try {
+            JAXBContext jaxbContext = JAXBContext.newInstance(IndicatorSystemExport.class);
+            Unmarshaller unmarshaller = jaxbContext.createUnmarshaller();
+            indicatorSystemExport = (IndicatorSystemExport) unmarshaller.unmarshal(file.getInputStream());
+        } catch (Exception exception) {
+            log.error("转换xml发生异常", exception);
+            throw new ServiceException("转换xml格式异常");
+        }
+        // 添加指标体系
+        Integer indicatorSystemId = tryAddIndicatorSystem(parentId, indicatorSystemExport.getName(), indicatorSystemExport.getDescription());
+
+        // 添加缺失的算子信息
+        // key Name
+        Map<String, OperatorInfo> operatorInfoMap = new HashMap<>();
+        tryAddOperation(indicatorSystemExport.getOperators(), operatorInfoMap);
+
+        // 添加缺失的指标信息
+        // key Level+$+Name
+        Map<String, IndicatorInfo> indicatorInfoMap = new HashMap<>();
+        tryAddIndicator(indicatorSystemExport.getIndicators(), operatorInfoMap, indicatorInfoMap);
+
+        // 添加指标体系的节点信息
+        List<IndicatorSystemNode> nodeList = new ArrayList<>();
+        tryAddIndicatorSystemNode(Collections.singletonList(indicatorSystemExport.getRecord()), operatorInfoMap, indicatorInfoMap, indicatorSystemId, nodeList);
+    }
+
+    private Integer tryAddIndicatorSystem(Integer classificationId, String name, String description) {
+        //校验指标体系分类ID是否存在
+        boolean exists = classificationService.existsById(classificationId);
+        if (!exists) {
+            throw new EeServiceException("指标体系分类不存在");
+        }
+        String targetName = name;
+        Integer count = 0;
+        for (int i = 0; i < 1000; i++) {
+            count = lambdaQuery().eq(IndicatorSystem::getName, targetName)
+                    .eq(IndicatorSystem::getClassificationId, classificationId).count();
+            if (count <= 0) {
+                break;
+            } else {
+                targetName = name + "_import_" + (i + 1);
+            }
+        }
+        if (count > 0) {
+            throw new EeServiceException("存在同名指标体系, " + targetName);
+        }
+
+        IndicatorSystem indicatorSystem = new IndicatorSystem();
+        indicatorSystem.setClassificationId(classificationId);
+        indicatorSystem.setName(targetName);
+        indicatorSystem.setDescription(description);
+        save(indicatorSystem);
+        return indicatorSystem.getId();
+    }
+
+    /**
+     * 尝试添加算子信息
+     *
+     * @param operatorInfoExports
+     * @param operatorInfoMap
+     */
+    private void tryAddOperation(List<OperatorInfoExport> operatorInfoExports, Map<String, OperatorInfo> operatorInfoMap) {
+        if (CollectionUtil.isEmpty(operatorInfoExports)) {
+            return;
+        }
+        Set<String> dataItemNameSet = operatorInfoExports.stream().filter(a -> "自定义算子".equals(a.getType())).flatMap(a -> {
+            List<FactorInfoExport> factors = a.getFactors();
+            return factors.stream().map(FactorInfoExport::getDataItemName);
+        }).collect(Collectors.toSet());
+        Map<String, Integer> dataItemNameMap = new HashMap<>();
+        if (CollectionUtil.isNotEmpty(dataItemNameSet)) {
+            dataItemNameMap.putAll(dataItemInfoService.list(new LambdaQueryWrapper<DataItemInfo>()
+                    .in(DataItemInfo::getName, dataItemNameSet)).stream().collect(Collectors.toMap(DataItemInfo::getName, DataItemInfo::getId, (a1, a2) -> a2)));
+        }
+        for (OperatorInfoExport export : operatorInfoExports) {
+            OperatorInfo operationTmp = export.to(dataItemNameMap);
+            String name = operationTmp.getName();
+            List<OperatorInfo> list = operatorInfoService.list(new LambdaQueryWrapper<OperatorInfo>()
+                    .eq(OperatorInfo::getName, name));
+            OperatorInfo targetOperatorInfo = null;
+            if (CollectionUtil.isNotEmpty(list)) {
+                targetOperatorInfo = list.get(0);
+            } else {
+                operatorInfoService.save(operationTmp);
+                targetOperatorInfo = operationTmp;
+            }
+            operatorInfoMap.put(targetOperatorInfo.getName(), targetOperatorInfo);
+        }
+    }
+
+    /**
+     * 尝试添加指标信息
+     *
+     * @param indicatorInfoExports
+     * @param operatorInfoMap
+     * @param indicatorInfoMap
+     */
+    private void tryAddIndicator(List<IndicatorInfoExport> indicatorInfoExports, Map<String, OperatorInfo> operatorInfoMap,
+                                 Map<String, IndicatorInfo> indicatorInfoMap) {
+        if (CollectionUtil.isEmpty(indicatorInfoExports)) {
+            return;
+        }
+
+        for (IndicatorInfoExport export : indicatorInfoExports) {
+            IndicatorInfo indicatorInfo = export.to(operatorInfoMap);
+            List<IndicatorInfo> list = iIndicatorInfoService.list(new LambdaQueryWrapper<IndicatorInfo>()
+                    .eq(IndicatorInfo::getLevel, indicatorInfo.getLevel())
+                    .eq(IndicatorInfo::getName, indicatorInfo.getName()));
+            IndicatorInfo targetIndicatorInfo;
+            if (CollectionUtil.isNotEmpty(list)) {
+                targetIndicatorInfo = list.get(0);
+            } else {
+                iIndicatorInfoService.save(indicatorInfo);
+                targetIndicatorInfo = indicatorInfo;
+            }
+            indicatorInfoMap.put(targetIndicatorInfo.getLevel() + "$" + targetIndicatorInfo.getName(), targetIndicatorInfo);
+        }
+    }
+
+    /**
+     * 尝试添加指标体系节点信息
+     *
+     * @param indicatorSystemNodeExports
+     * @param operatorInfoMap
+     * @param indicatorInfoMap
+     */
+    private void tryAddIndicatorSystemNode(List<IndicatorSystemNodeExport> indicatorSystemNodeExports,
+                                           Map<String, OperatorInfo> operatorInfoMap,
+                                           Map<String, IndicatorInfo> indicatorInfoMap, Integer indicatorSystemId, List<IndicatorSystemNode> nodeList) {
+        if (CollectionUtil.isEmpty(indicatorSystemNodeExports)) {
+            return;
+        }
+
+        for (IndicatorSystemNodeExport export : indicatorSystemNodeExports) {
+            IndicatorSystemNode indicatorSystemNode = export.to(indicatorSystemId, indicatorInfoMap, operatorInfoMap);
+            List<IndicatorSystemNodeExport> children = export.getChildren();
+            if (CollectionUtil.isNotEmpty(children)) {
+                List<IndicatorSystemNode> childrenNodeList = new ArrayList<>();
+                tryAddIndicatorSystemNode(children, operatorInfoMap, indicatorInfoMap, indicatorSystemId, childrenNodeList);
+                List<IndicatorSystemNode> updateNodeList = new ArrayList<>(childrenNodeList);
+                // 子节点添加后的节点, 处理权重数据
+                List<WeightInfoExport> weights = export.getWeights();
+                List<WeightItemDto> tmpWeights = new ArrayList<>();
+                for (WeightInfoExport weightInfoExport : weights) {
+                    WeightItemDto weightItemDto = new WeightItemDto();
+                    Double weight = weightInfoExport.getWeight();
+                    if (Objects.isNull(weight)) {
+                        throw new ServiceException("指标体系非三级指标节点的权重值不能为空");
+                    }
+                    weightItemDto.setWeight(BigDecimal.valueOf(weight));
+                    String nodeName = weightInfoExport.getNodeName();
+                    Optional<IndicatorSystemNode> first = childrenNodeList.stream().filter(a -> a.getName().equals(nodeName)).findFirst();
+                    if (!first.isPresent()) {
+                        throw new ServiceException("指标体系非三级指标节点的下属节点未找到");
+                    }
+                    weightItemDto.setNodeId(first.get().getId());
+                    // 移除
+                    childrenNodeList.remove(first.get());
+                    tmpWeights.add(weightItemDto);
+                }
+                WeightAllocation weightAllocation = new WeightAllocation();
+                weightAllocation.setType(0);
+                weightAllocation.setData(JSON.toJSONString(tmpWeights));
+                weightAllocationService.save(weightAllocation);
+
+                indicatorSystemNode.setWeightAllocationId(weightAllocation.getId());
+                nodeService.save(indicatorSystemNode);
+                nodeList.add(indicatorSystemNode);
+                // 给子节点赋值parentId
+                updateNodeList.forEach(a -> a.setParentId(indicatorSystemNode.getId()));
+                nodeService.updateBatchById(updateNodeList);
+            } else {
+                // 最后节点
+                if (!"三级指标".equals(export.getLevel())) {
+                    throw new ServiceException("指标体系树叶子节点非三级指标节点");
+                }
+                indicatorSystemNode.setWeightAllocationId(null);
+                nodeService.save(indicatorSystemNode);
+                nodeList.add(indicatorSystemNode);
+            }
+        }
     }
 }

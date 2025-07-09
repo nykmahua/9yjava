@@ -237,7 +237,8 @@ public class IndicatorSystemNodeServiceImpl extends ServiceImpl<IndicatorSystemN
         return weightAllocations;
     }
 
-    private List<IndicatorSystemNode> getIndicatorSystemNodes(Integer systemId) {
+    @Override
+    public List<IndicatorSystemNode> getIndicatorSystemNodes(Integer systemId) {
         LambdaQueryWrapper<IndicatorSystemNode> queryWrapper = new QueryWrapper<IndicatorSystemNode>()
                 .lambda()
                 .eq(IndicatorSystemNode::getIndicatorSystemId, systemId);
