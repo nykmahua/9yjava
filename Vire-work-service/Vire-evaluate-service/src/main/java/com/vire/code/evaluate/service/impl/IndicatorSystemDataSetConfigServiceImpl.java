@@ -35,6 +35,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * <p>
@@ -63,6 +64,10 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
     private IIndicatorEvaluationRecordService indicatorEvaluationRecordService;
     @Autowired
     private IIndicatorDataRelationService relationService;
+    @Autowired
+    private IEvaluationDataInfoService evaluationDataInfoService;
+    @Autowired
+    private IEvaluationDataService evaluationDataService;
 
     @Override
     public void runConfigTaskAfter(Integer configId) {
@@ -215,6 +220,25 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
     @Transactional(rollbackFor = Exception.class)
     public IndicatorSystemDataSetConfig copy(Integer id) {
         IndicatorSystemDataSetConfig config = getById(id);
+        // 查询数据集数据
+        DataSetInfo dataSetInfo = dataSetInfoService.getById(config.getDataSetId());
+        // 查询数据集节点
+        List<EvaluationDataInfo> evaluationDataInfos = evaluationDataInfoService.list(new LambdaQueryWrapper<EvaluationDataInfo>().eq(EvaluationDataInfo::getDataSetId, dataSetInfo.getId()));
+        // 数据集保存
+        dataSetInfo.setId(null);
+        dataSetInfoService.save(dataSetInfo);
+        // 数据集节点保存
+        evaluationDataInfos.forEach(e -> {
+            List<EvaluationData> evaluationData = evaluationDataService.list(new LambdaQueryWrapper<EvaluationData>().eq(EvaluationData::getEvaluationDataId, e.getId()));
+
+            e.setDataSetId(dataSetInfo.getId());
+            evaluationDataInfoService.save(e);
+
+            for (EvaluationData evaluationDatum : evaluationData) {
+                evaluationDatum.setEvaluationDataId(e.getId());
+                evaluationDataService.save(evaluationDatum);
+            }
+        });
 
         // 查询指标体系信息并保存
         IndicatorSystem indicatorSystemById = systemService.getById(config.getIndicatorSystemId());
@@ -224,9 +248,17 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
         systemService.save(indicatorSystemById);
         // 查询到新copy后的数据
         List<IndicatorSystem> systemList = systemService.list(new LambdaQueryWrapper<IndicatorSystem>().eq(IndicatorSystem::getName, indicatorSystemById.getName()));
+        Integer sysId = systemList.get(systemList.size() - 1).getId();
+        // 节点数据copy新增
+        List<IndicatorSystemNode> systemNodes = systemNodeService.list(new LambdaQueryWrapper<IndicatorSystemNode>().eq(IndicatorSystemNode::getIndicatorSystemId, id));
+        systemNodes.forEach(n -> {
+            n.setIndicatorSystemId(sysId);
+            systemNodeService.save(n);
+        });
 
         config.setId(null);
-        config.setIndicatorSystemId(systemList.get(systemList.size() - 1).getId());
+        config.setIndicatorSystemId(sysId);
+        config.setDataSetId(dataSetInfo.getId());
         save(config);
 
         // 把节点关联数据也复制
@@ -296,8 +328,23 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
 
     @Override
     public boolean del(Integer id) {
-        IndicatorSystemDataSetConfig byId = getById(id);
-        systemService.removeById(byId.getIndicatorSystemId());
+        IndicatorSystemDataSetConfig config = getById(id);
+        // 查询数据集数据
+        DataSetInfo dataSetInfo = dataSetInfoService.getById(config.getDataSetId());
+        // 查询数据集节点
+        List<EvaluationDataInfo> evaluationDataInfos = evaluationDataInfoService.list(new LambdaQueryWrapper<EvaluationDataInfo>().eq(EvaluationDataInfo::getDataSetId, dataSetInfo.getId()));
+        List<Integer> dataInfoIds = evaluationDataInfos.stream().map(EvaluationDataInfo::getId).collect(Collectors.toList());
+        // 数据集删除
+        dataSetInfoService.removeById(config.getDataSetId());
+        // 数据集节点删除
+        evaluationDataInfoService.remove(new LambdaQueryWrapper<EvaluationDataInfo>().eq(EvaluationDataInfo::getDataSetId, dataSetInfo.getId()));
+        for (Integer infoId : dataInfoIds) {
+            evaluationDataService.remove(new LambdaQueryWrapper<EvaluationData>().eq(EvaluationData::getEvaluationDataId, infoId));
+        }
+        // 指标体系删除
+        systemService.removeById(config.getIndicatorSystemId());
+        // 节点数据删除
+        systemNodeService.remove(new LambdaQueryWrapper<IndicatorSystemNode>().eq(IndicatorSystemNode::getIndicatorSystemId, id));
         removeById(id);
         return true;
     }
