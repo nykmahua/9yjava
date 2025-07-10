@@ -1,14 +1,17 @@
 package com.vire.code.evaluate.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.vire.code.evaluate.entity.vo.ModuleVo;
 import com.vire.code.base.common.ResultPage;
 import com.vire.code.evaluate.entity.excel.EvaluateDataImport;
 import com.vire.code.evaluate.entity.form.IndicatorDataRelationAddForm;
 import com.vire.code.evaluate.entity.model.EvaluationDataInfo;
 import com.vire.code.evaluate.entity.model.IndicatorDataRelation;
+import com.vire.code.evaluate.entity.vo.ModuleVo;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.List;
 
 /**
@@ -55,4 +58,6 @@ public interface IIndicatorDataRelationService extends IService<IndicatorDataRel
      * @return 外部数据
      */
     ResultPage<EvaluateDataImport> queryNodeExternalData(Integer configId, Integer nodeId, Integer pageNum, Integer pageSize);
+
+    void covertEvtToExcel(InputStream is, OutputStream os) throws IOException;
 }

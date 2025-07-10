@@ -1,11 +1,11 @@
 package com.vire.code.evaluate.service.impl;
 
 import cn.hutool.core.collection.CollectionUtil;
+import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.common.ResultPage;
-import com.vire.code.base.entity.vo.PageResult;
 import com.vire.code.base.utils.CommonUtil;
 import com.vire.code.base.utils.ExcelUtil;
 import com.vire.code.evaluate.consts.DataInfoSourceType;
@@ -14,21 +14,26 @@ import com.vire.code.evaluate.entity.excel.EvaluateDataImport;
 import com.vire.code.evaluate.entity.form.IndicatorDataRelationAddForm;
 import com.vire.code.evaluate.entity.model.*;
 import com.vire.code.evaluate.entity.vo.DataItemInfoVo;
+import com.vire.code.evaluate.entity.vo.EvaluateDataVo;
 import com.vire.code.evaluate.entity.vo.IndicatorSystemNodeVo;
 import com.vire.code.evaluate.entity.vo.ModuleVo;
 import com.vire.code.evaluate.exceptionhandler.EeServiceException;
 import com.vire.code.evaluate.mapper.IndicatorDataRelationMapper;
 import com.vire.code.evaluate.service.*;
+import com.vire.code.evaluate.utils.EvtParseUtil;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.*;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -351,5 +356,53 @@ public class IndicatorDataRelationServiceImpl extends ServiceImpl<IndicatorDataR
         return ResultPage.fromPage(page, resultMapper);
     }
 
+    private static final String[] WEAPON_EVENTS = new String[]{"WEAPON_FIRED", "WEAPON_HIT", "WEAPON_MISSED"};
+
+    private static final Pattern TARGET_KEY_PATTERN = Pattern.compile("Target_\\d*?");
+
+    @Override
+    public void covertEvtToExcel(InputStream is, OutputStream os) throws IOException {
+        List<EvtParseUtil.EvtObject> events = EvtParseUtil.parseEvtFile(is);
+
+        List<EvaluateDataVo> evaluateData = new ArrayList<>();
+        events.stream().filter(e -> StringUtils.equalsAnyIgnoreCase(e.getPlatform(), WEAPON_EVENTS)).forEach(e -> {
+            List<EvtParseUtil.EvtRow> rows = e.getRows();
+            if (StringUtils.equalsAnyIgnoreCase(e.getPlatform(), "WEAPON_MISSED")) {
+                EvtParseUtil.EvtRow missDistanceRow = rows.get(6);
+                if (missDistanceRow != null) {
+                    String missDistanceStr = EvtParseUtil.getContent(missDistanceRow.getString("Miss_Distance"));
+                    String[] missDistanceStrList = StringUtils.split(missDistanceStr, " ");
+                    if (missDistanceStrList.length > 0) {
+                        double missDistance = Double.parseDouble(missDistanceStrList[0]);
+                        EvaluateDataVo headingData = new EvaluateDataVo();
+                        headingData.setName("失准距离(m)");
+                        headingData.setValue(Double.toString(missDistance));
+                        headingData.setTime(Double.toString(EvtParseUtil.convertTimeToSeconds(e.getTime())));
+                        evaluateData.add(headingData);
+                    }
+                }
+            }
+
+            for (EvtParseUtil.EvtRow row : rows) {
+                for (String key : row.keySet()) {
+                    if (TARGET_KEY_PATTERN.matcher(key).matches()) {
+                        JSONObject target = row.getJSONObject(key);
+                        String heading = EvtParseUtil.getContent(target.getString("Heading"));
+                        heading = StringUtils.split(heading, " ")[0];
+                        EvaluateDataVo headingData = new EvaluateDataVo();
+                        headingData.setName("航向(deg)");
+                        headingData.setValue(heading);
+                        headingData.setTime(Double.toString(EvtParseUtil.convertTimeToSeconds(e.getTime())));
+                        evaluateData.add(headingData);
+                    }
+                }
+            }
+        });
+
+        ClassPathResource templateResource = new ClassPathResource("templates/excel/evaluate_data_template.xlsx");
+        Map<String, List<?>> sheets = new HashMap<>();
+        sheets.put("指标数据", evaluateData);
+        ExcelUtil.exportExcelNoConfig(os, sheets, templateResource.getInputStream());
+    }
 
 }

@@ -1,11 +1,12 @@
 package com.vire.code.evaluate.controller;
 
-import com.vire.code.evaluate.entity.vo.ModuleVo;
 import com.vire.code.base.common.ResultPage;
-import com.vire.code.evaluate.exceptionhandler.EeServiceException;
+import com.vire.code.base.utils.CommonUtil;
+import com.vire.code.entity.vo.Result;
 import com.vire.code.evaluate.entity.excel.EvaluateDataImport;
 import com.vire.code.evaluate.entity.form.IndicatorDataRelationAddForm;
-import com.vire.code.entity.vo.Result;
+import com.vire.code.evaluate.entity.vo.ModuleVo;
+import com.vire.code.evaluate.exceptionhandler.EeServiceException;
 import com.vire.code.evaluate.service.IIndicatorDataRelationService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -13,7 +14,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.List;
 
 /**
@@ -70,6 +75,18 @@ public class IndicatorDataRelationController {
         List<EvaluateDataImport> imports = dataRelationService.importEvaluateDataByExcel(configId, nodeId, file);
         ResultPage<EvaluateDataImport> resultPage = ResultPage.fromAllData(current, size, imports);
         return Result.success(resultPage);
+    }
+
+    @PostMapping("/convertEvtToExcel")
+    @ApiOperation("从 Evt 文件中提取指标")
+    public void covertEvtToExcel(@RequestParam MultipartFile file, HttpServletResponse response) throws IOException {
+        if (file.isEmpty()) {
+            throw new EeServiceException("上传文件不能为空");
+        }
+        try (InputStream is = file.getInputStream(); OutputStream os = response.getOutputStream()) {
+            CommonUtil.setHeaderFileName(response, "指标数据.xlsx");
+            dataRelationService.covertEvtToExcel(is, os);
+        }
     }
 
 }
