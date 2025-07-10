@@ -2,7 +2,13 @@ package com.vire.code.scenario.scenario.utils;
 
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.io.FileUtil;
+import cn.hutool.http.HttpRequest;
+import cn.hutool.http.HttpResponse;
+import cn.hutool.http.HttpUtil;
 import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONArray;
+import com.alibaba.fastjson.JSONObject;
+import com.vire.code.base.components.ApplicationContext;
 import com.vire.code.exception.ServiceException;
 import javafx.geometry.Point3D;
 import lombok.Data;
@@ -10,15 +16,20 @@ import org.locationtech.jts.geom.*;
 import org.locationtech.proj4j.CoordinateTransform;
 import org.locationtech.proj4j.CoordinateTransformFactory;
 import org.locationtech.proj4j.ProjCoordinate;
+import org.springframework.util.StopWatch;
+import org.springframework.util.StringUtils;
 
 import java.nio.charset.Charset;
 import java.util.*;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.stream.Collectors;
 import java.util.stream.DoubleStream;
 
 public class OptimismSelectUtil {
     private static final double R_EARTH = 6371008.8D;
-    private static final double ANGLE = 0.1D;
+    private static final double ANGLE = 0.2D;
     public static final double PI = 3.1415926535897932384626433832795D;
     // WGS84 -> UTM Zone 33N
     private static final CoordinateConverter converter = new CoordinateConverter("EPSG:4326", "EPSG:3857");
@@ -31,11 +42,16 @@ public class OptimismSelectUtil {
 
         String data = FileUtil.readString("D:\\workspace_lhr\\tmp\\demData.txt", Charset.defaultCharset());
         DemData demData = JSON.parseObject(data, DemData.class);
+        demData.setLayer("taihai_30m_dem");
 
         // 计算最佳摆放点
         RadarSearchResult radar1 = new RadarSearchResult();
+        radar1.setRadius(radarRadius);
+        radar1.setHeight(radarHeight);
         RadarSearchResult radar2 = new RadarSearchResult();
-//        search(demData, radarHeight, radarRadius, radar1, radar2);
+        radar2.setRadius(radarRadius);
+        radar2.setHeight(radarHeight);
+        search(demData, radar1, radar2);
         System.out.println("radar1:" + radar1.getLongitude() + " " + radar1.getLatitude());
         System.out.println("radar2:" + radar2.getLongitude() + " " + radar2.getLatitude());
     }
@@ -52,29 +68,33 @@ public class OptimismSelectUtil {
     /**
      * 寻优布局
      *
-     * @param demData     高程数据，包含左上角顶点，高程数据
-     * @param radarHeight 雷达高度
-     * @param radarRadius 雷达半径
-     * @param radar1      第一个雷达(输出)
-     * @param radar2      第二个雷达(输出)
+     * @param demData 高程数据，包含左上角顶点，高程数据
+     * @param radar1  第一个雷达(输出)
+     * @param radar2  第二个雷达(输出)
      * @throws Exception
      */
     public static void search(DemData demData, RadarSearchResult radar1, RadarSearchResult radar2) throws Exception {
+        StopWatch stopWatch = new StopWatch();
+        stopWatch.start("计算点位");
         Coordinate rectangleLeftPoint = new Coordinate(demData.getPosition().getLongitude(), demData.getPosition().getLatitude());
-        LineOfSightAnalyzer lineOfSightAnalyzer = new LineOfSightAnalyzer(new ElevationGrid(demData.getPositions(), demData.getSize()));
+        LineOfSightAnalyzer lineOfSightAnalyzer = new LineOfSightAnalyzer(demData);
         searchOpt(rectangleLeftPoint, demData.getWidth(), demData.getHeight(), lineOfSightAnalyzer, radar1, radar2);
-        radarPoints(demData, radar1, radar2, "D:\\workspace_lhr\\tmp\\index_html_radar.html");
+        stopWatch.stop();
+        stopWatch.start("计算凹陷");
+        radarPoints(demData, radar1, radar2, "D:\\workspace_lhr\\tmp\\index_html_radar.html", lineOfSightAnalyzer);
+        stopWatch.stop();
+        System.out.println(stopWatch.prettyPrint());
     }
 
-    private static void radarPoints(DemData demData, RadarSearchResult radar1, RadarSearchResult radar2, String fileName) throws Exception {
-        List<List<Double>> radar1Data = OptimismSelectUtil.radarPointCollection(radar1.getLongitude(), radar1.getLatitude(), radar1.getRadius(), radar1.getHeight(), demData.getSize(), demData.getPositions());
+    private static void radarPoints(DemData demData, RadarSearchResult radar1, RadarSearchResult radar2, String fileName, LineOfSightAnalyzer lineOfSightAnalyzer) throws Exception {
+        List<List<Double>> radar1Data = OptimismSelectUtil.radarPointCollection(radar1.getLongitude(), radar1.getLatitude(), radar1.getRadius(), radar1.getHeight(), lineOfSightAnalyzer);
         radar1.data = radar1Data;
 //        double[] center1Data = new double[3];
 //        center1Data[0] = radar1.getX();
 //        center1Data[1] = radar1.getY();
 //        center1Data[2] = radarHeight;
 
-        List<List<Double>> radar2Data = OptimismSelectUtil.radarPointCollection(radar2.getLongitude(), radar2.getLatitude(), radar2.getRadius(), radar2.getHeight(), demData.getSize(), demData.getPositions());
+        List<List<Double>> radar2Data = OptimismSelectUtil.radarPointCollection(radar2.getLongitude(), radar2.getLatitude(), radar2.getRadius(), radar2.getHeight(), lineOfSightAnalyzer);
         radar2.data = radar1Data;
 //        double[] center2Data = new double[3];
 //        center2Data[0] = radar2.getX();
@@ -482,6 +502,7 @@ public class OptimismSelectUtil {
         private int width;
         private int height;
         private int size;
+        private String layer;
         private List<InnerCoordinate> positions;
     }
 
@@ -491,7 +512,6 @@ public class OptimismSelectUtil {
      * @param rectangle
      * @param length
      * @param width
-     * @param radarRadius
      * @param lineOfSightAnalyzer 通视工具类
      * @param radar1
      * @param radar2
@@ -511,7 +531,7 @@ public class OptimismSelectUtil {
                 Point3D tmpPoint3D1 = EarthPositionCalculateUtil.brokenLine(90, tmpPoint3D.getX(), tmpPoint3D.getY(), j * perLength);
                 Coordinate[] circleCoordinates = coverWithBlock(new Coordinate(Math.toRadians(tmpPoint3D1.getX()), Math.toRadians(tmpPoint3D1.getY())), radar1.getRadius(), radar1.getHeight(), lineOfSightAnalyzer);
                 double areaTmp = getArea(Collections.singletonList(circleCoordinates));
-                if (areaTmp > area) {
+                if (areaTmp >= area) {
                     area = areaTmp;
                     radar1.longitude = tmpPoint3D1.getX();
                     radar1.latitude = tmpPoint3D1.getY();
@@ -539,7 +559,7 @@ public class OptimismSelectUtil {
                     throw e;
                 }
                 double areaTmp = getArea(union);
-                if (areaTmp > area2) {
+                if (areaTmp >= area2) {
                     area2 = areaTmp;
                     radar2.longitude = tmpPoint3D1.getX();
                     radar2.latitude = tmpPoint3D1.getY();
@@ -585,6 +605,7 @@ public class OptimismSelectUtil {
     private static Coordinate[] coverWithBlock(Coordinate center, Coordinate[] coordinates, double radarHeight, LineOfSightAnalyzer lineOfSightAnalyzer) {
         List<Coordinate> target = new ArrayList<>();
 
+        List<Future<Double[]>> futures = new ArrayList<>();
         for (Coordinate tmp : coordinates) {
             // 获取当前最近可达点
             double lngRad = tmp.getX();
@@ -594,14 +615,35 @@ public class OptimismSelectUtil {
             double centerLatRad = center.y;
 
             double distance = Math.sqrt(Math.pow(lngRad - centerLngRad, 2) + Math.pow(latRad - centerLatRad, 2));
+            futures.add(lineOfSightAnalyzer.isLineOfSightClearWithExecutors(centerLngRad, centerLatRad, radarHeight, lngRad, latRad, radarHeight, distance / 3, null));
+        }
+        Map<String, Double[]> resultMap = new HashMap<>();
+        for (Future<Double[]> future : futures) {
+            try {
+                Double[] doubles = future.get();
+                resultMap.put(doubles[0] + "$" + doubles[1], doubles);
+            } catch (Exception e) {
+                e.printStackTrace();
+                throw new ServiceException("获取高程数据异常");
+            }
+        }
+
+        for (Coordinate tmp : coordinates) {
+            // 获取当前最近可达点
+            double lngRad = tmp.getX();
+            double latRad = tmp.getY();
+
+            double centerLngRad = center.x;
+            double centerLatRad = center.y;
+
+            Double[] lineOfSightClear = resultMap.get(lngRad + "$" + latRad);
+            Double pointTmpX = lineOfSightClear[2];
             // 运用通视计算获取离起始点最近的被遮挡的点
-            Double[] lineOfSightClear = lineOfSightAnalyzer.isLineOfSightClear(centerLngRad, centerLatRad, radarHeight, lngRad, latRad, radarHeight, distance / 3);
-            Double pointTmpX = lineOfSightClear[0];
             if (Double.isNaN(pointTmpX)) {
                 // 无法获取到指定点位的高程数据，不被遮挡
                 target.add(new Coordinate(lngRad, latRad));
             } else {
-                target.add(new Coordinate(lineOfSightClear[0], lineOfSightClear[1]));
+                target.add(new Coordinate(lineOfSightClear[2], lineOfSightClear[3]));
             }
         }
         return target.toArray(new Coordinate[0]);
@@ -712,75 +754,124 @@ public class OptimismSelectUtil {
      * @param radarLng
      * @param radarLat
      * @param radarRadius
-     * @param width
-     * @param height
-     * @param size
-     * @param demData
      * @return
-     * @throws Exception
      */
-    public static List<List<Double>> radarPointCollection(double radarLng, double radarLat, double radarRadius, double radarHeight, int size, List<InnerCoordinate> demData) throws Exception {
-        LineOfSightAnalyzer lineOfSightAnalyzer = new LineOfSightAnalyzer(new ElevationGrid(demData, size));
+    public static List<List<Double>> radarPointCollection(double radarLng, double radarLat, double radarRadius, double radarHeight, LineOfSightAnalyzer lineOfSightAnalyzer) {
 
-        double angleRadians = Math.toRadians(4);
+        double angleRadians = Math.toRadians(10);
         double radarLngRad = Math.toRadians(radarLng);
         double radarLatRad = Math.toRadians(radarLat);
-//        double[] convert = coverter.convert(radarX, radarLatRad);
-//        radarX = convert[0];
-//        radarLatRad = convert[1];
-
         List<List<Double>> points = new ArrayList<>();
+
+        List<Future<Double[]>> futures = new ArrayList<>();
+        for (double angle = -Math.PI / 2; angle < (Math.PI / 2) + angleRadians; angle += angleRadians) {
+            if (angle > Math.PI / 2) {
+                angle = Math.PI / 2;
+//                continue;
+            }
+            for (double angle2 = -Math.PI; angle2 < Math.PI + angleRadians; angle2 += angleRadians) {
+                if (angle2 > Math.PI) {
+                    continue;
+                }
+                double tmpDis;
+                double pointLng;
+                double pointLat;
+                double pointAbsHeight;
+                if (angle == Math.PI / 2 || angle == -Math.PI / 2) {
+                    pointLng = radarLngRad;
+                    pointLat = radarLatRad;
+                    tmpDis = 0;
+                    double pointRelativeHeight = radarRadius;
+                    pointAbsHeight = radarHeight + (angle < 0 ? -pointRelativeHeight : pointRelativeHeight);
+                } else {
+                    double distance = radarRadius * Math.cos(angle);
+                    Point3D point3D = EarthPositionCalculateUtil.brokenLine(Math.toDegrees(angle2), radarLng, radarLat, distance);
+
+                    pointLng = Math.toRadians(point3D.getX());
+                    pointLat = Math.toRadians(point3D.getY());
+                    tmpDis = Math.sqrt(Math.pow(pointLng - radarLngRad, 2) + Math.pow(pointLat - radarLatRad, 2)) * 100 / distance;
+                    // 目标点的高度
+                    double pointRelativeHeight = Math.sqrt(Math.pow(radarRadius, 2) - Math.pow(distance, 2));
+                    // 如果angle < 0, 目标点的高度在雷达高度之下，反之在上
+                    pointAbsHeight = radarHeight + (angle < 0 ? -pointRelativeHeight : pointRelativeHeight);
+                }
+
+                futures.add(lineOfSightAnalyzer.isLineOfSightClearWithExecutors(radarLngRad, radarLatRad, radarHeight, pointLng, pointLat, pointAbsHeight, tmpDis, angle));
+            }
+        }
+        Map<String, Double[]> resultMap = new HashMap<>();
+        for (Future<Double[]> future : futures) {
+            try {
+                Double[] doubles = future.get();
+                resultMap.put(doubles[5] + "$" + doubles[0] + "$" + doubles[1], doubles);
+            } catch (Exception e) {
+                e.printStackTrace();
+                throw new ServiceException("获取高程数据异常");
+            }
+        }
 
         for (double angle = -Math.PI / 2; angle < (Math.PI / 2) + angleRadians; angle += angleRadians) {
             if (angle > Math.PI / 2) {
-                continue;
-//                angle = Math.PI / 2;
+                angle = Math.PI / 2;
+//                continue;
             }
-
             for (double angle2 = -Math.PI; angle2 < Math.PI + angleRadians; angle2 += angleRadians) {
 
                 if (angle2 > Math.PI) {
                     continue;
-//                    angle2 = Math.PI;
                 }
-
-                double distance = radarRadius * Math.cos(angle);
-                Point3D point3D = EarthPositionCalculateUtil.brokenLine(Math.toDegrees(angle2), radarLng, radarLat, distance);
-//                double[] convert1 = coverter.convert(Math.toRadians(point3D.getX()), Math.toRadians(point3D.getY()));
-//                double pointX = convert1[0];
-//                double pointY = convert1[1];
-
-                double pointLng = Math.toRadians(point3D.getX());
-                double pointLat = Math.toRadians(point3D.getY());
-
-                double tmpDis = Math.sqrt(Math.pow(pointLng - radarLngRad, 2) + Math.pow(pointLat - radarLatRad, 2));
-
-                // 目标点的高度
-                double pointRelativeHeight = Math.sqrt(Math.pow(radarRadius, 2) - Math.pow(distance, 2));
-                // 如果angle < 0, 目标点的高度在雷达高度之下，反之在上
-                double pointAbsHeight = radarHeight + (angle < 0 ? -pointRelativeHeight : pointRelativeHeight);
 
                 double[] tmp = new double[3];
                 tmp[0] = angle2;
                 tmp[1] = angle;
 
-                Double[] lineOfSightClear = lineOfSightAnalyzer.isLineOfSightClear(radarLngRad, radarLatRad, radarHeight, pointLng, pointLat, pointAbsHeight, tmpDis / 3);
-                Double pointTmpX = lineOfSightClear[0];
-                if (Double.isNaN(pointTmpX)) {
-                    tmp[2] = radarRadius;
+                double pointLng;
+                double pointLat;
+                if (angle == Math.PI / 2 || angle == -Math.PI / 2) {
+                    pointLng = radarLngRad;
+                    pointLat = radarLatRad;
+                    Double[] lineOfSightClear = resultMap.get(angle + "$" + pointLng + "$" + pointLat);
+                    double pointAbsHeight = radarHeight + (angle < 0 ? -radarRadius : radarRadius);
+                    if (angle < 0) {
+                        if (lineOfSightClear[4] >= pointAbsHeight) {
+                            // 同一点高于会被遮挡
+                            tmp[2] = Math.max(0, radarHeight - lineOfSightClear[4]);
+                        } else {
+                            tmp[2] = radarRadius;
+                        }
+                    }
+                    if (angle > 0) {
+                        if (lineOfSightClear[4] > radarHeight) {
+                            // 同一点高于会被遮挡
+                            tmp[2] = 0;
+                        } else {
+                            tmp[2] = radarRadius;
+                        }
+                    }
                 } else {
-                    double distanceTmp = EarthPositionCalculateUtil.calculateDistance(radarLng, radarLat, Math.toDegrees(lineOfSightClear[0]), Math.toDegrees(lineOfSightClear[1]));
-                    if (distanceTmp > distance || distance == 0) {
-                        tmp[2] = 0;
+                    double distance = radarRadius * Math.cos(angle);
+                    Point3D point3D = EarthPositionCalculateUtil.brokenLine(Math.toDegrees(angle2), radarLng, radarLat, distance);
+
+                    pointLng = Math.toRadians(point3D.getX());
+                    pointLat = Math.toRadians(point3D.getY());
+
+                    Double[] lineOfSightClear = resultMap.get(angle + "$" + pointLng + "$" + pointLat);
+                    Double pointTmpX = lineOfSightClear[2];
+                    if (Double.isNaN(pointTmpX)) {
+                        tmp[2] = radarRadius;
                     } else {
-                        tmp[2] = distanceTmp * radarRadius / distance;
+                        double distanceTmp = EarthPositionCalculateUtil.calculateDistance(radarLng, radarLat, Math.toDegrees(lineOfSightClear[2]), Math.toDegrees(lineOfSightClear[3]));
+                        if (distanceTmp > distance || distance == 0) {
+                            tmp[2] = 0;
+                        } else {
+                            tmp[2] = distanceTmp * radarRadius / distance;
+                        }
                     }
                 }
 
                 tmp[0] = Math.toDegrees(tmp[0]);
                 tmp[1] = Math.toDegrees(tmp[1]);
 
-//                tmp[2] = radarRadius;
                 points.add(DoubleStream.of(tmp).boxed().collect(Collectors.toList()));
             }
         }
@@ -891,9 +982,13 @@ public class OptimismSelectUtil {
      */
     static class ElevationInterpolator {
         private final ElevationGrid grid;
+        private final String freexserverAddress;
+        private final String layerName;
 
-        public ElevationInterpolator(ElevationGrid grid) {
+        public ElevationInterpolator(ElevationGrid grid, String freexserverAddress, String layerName) {
             this.grid = grid;
+            this.freexserverAddress = freexserverAddress;
+            this.layerName = layerName;
         }
 
         /**
@@ -903,33 +998,66 @@ public class OptimismSelectUtil {
          * @param latRad
          * @return
          */
+//        public Double getInterpolatedElevation(double lngRad, double latRad) {
+//            int col = (int) ((lngRad - grid.minLngRad) / grid.cellSizeLng);
+//            int row = (int) ((latRad - grid.minLatRad) / grid.cellSizeLat);
+//
+//            // 计算当前点位临近的左下角点位和左上角点位
+//            double x1LngRad = grid.minLngRad + col * grid.cellSizeLng;
+//            double y1LatRad = grid.minLatRad + row * grid.cellSizeLat;
+//            double x2LngRad = x1LngRad + grid.cellSizeLng;
+//            double y2LatRad = y1LatRad + grid.cellSizeLat;
+//
+//            Double q11 = grid.getElevation(x1LngRad, y1LatRad);
+//            Double q12 = grid.getElevation(x1LngRad, y2LatRad);
+//            Double q21 = grid.getElevation(x2LngRad, y1LatRad);
+//            Double q22 = grid.getElevation(x2LngRad, y2LatRad);
+//
+//            // 未获取到高程数据，默认为0
+//            if (Double.isNaN(q11) || Double.isNaN(q12) || Double.isNaN(q21) || Double.isNaN(q22)) {
+//                return Double.NaN;
+//            }
+//
+//            double dx = (lngRad - x1LngRad) / grid.cellSizeLng;
+//            double dy = (latRad - y1LatRad) / grid.cellSizeLat;
+//
+//            double q1 = q11 * (1 - dx) + q21 * dx;
+//            double q2 = q12 * (1 - dx) + q22 * dx;
+//
+//            return q1 * (1 - dy) + q2 * dy;
+//        }
+
+        /**
+         * 从freeXserver服务获取指定点位高程
+         *
+         * @param lngRad 经度（弧度制）
+         * @param latRad 纬度（弧度值）
+         * @return
+         */
         public Double getInterpolatedElevation(double lngRad, double latRad) {
-            int col = (int) ((lngRad - grid.minLngRad) / grid.cellSizeLng);
-            int row = (int) ((latRad - grid.minLatRad) / grid.cellSizeLat);
-
-            // 计算当前点位临近的左下角点位和左上角点位
-            double x1LngRad = grid.minLngRad + col * grid.cellSizeLng;
-            double y1LatRad = grid.minLatRad + row * grid.cellSizeLat;
-            double x2LngRad = x1LngRad + grid.cellSizeLng;
-            double y2LatRad = y1LatRad + grid.cellSizeLat;
-
-            Double q11 = grid.getElevation(x1LngRad, y1LatRad);
-            Double q12 = grid.getElevation(x1LngRad, y2LatRad);
-            Double q21 = grid.getElevation(x2LngRad, y1LatRad);
-            Double q22 = grid.getElevation(x2LngRad, y2LatRad);
-
-            // 未获取到高程数据，默认为0
-            if (Double.isNaN(q11) || Double.isNaN(q12) || Double.isNaN(q21) || Double.isNaN(q22)) {
-                return Double.NaN;
+            if (StringUtils.isEmpty(layerName)) {
+                return 0d;
             }
 
-            double dx = (lngRad - x1LngRad) / grid.cellSizeLng;
-            double dy = (latRad - y1LatRad) / grid.cellSizeLat;
-
-            double q1 = q11 * (1 - dx) + q21 * dx;
-            double q2 = q12 * (1 - dx) + q22 * dx;
-
-            return q1 * (1 - dy) + q2 * dy;
+            String urlTemplate = freexserverAddress + "/dataserver/analysis/dem/position?layer=%s&lon=%s&lat=%s&format=application/json";
+            String realUrl = String.format(urlTemplate, layerName, Math.toDegrees(lngRad), Math.toDegrees(latRad));
+            HttpRequest request = HttpUtil.createGet(realUrl);
+            try (HttpResponse response = request.execute()) {
+                if (!response.isOk()) {
+                    throw new ServiceException("请求FreeXServer服务获取高程数据失败, 状态码非200");
+                }
+                String body = response.body();
+                JSONObject bodyJson = JSON.parseObject(body);
+                if (bodyJson.getInteger("statusCode") != 200) {
+                    throw new ServiceException("请求FreeXServer服务获取高程数据失败, 返回statusCode非200");
+                }
+                try {
+                    JSONArray jsonArray = bodyJson.getJSONObject("items").getJSONArray("demArray");
+                    return Double.parseDouble(jsonArray.get(0).toString());
+                } catch (Exception e) {
+                    throw new ServiceException("请求FreeXServer服务获取高程数据失败, 高程数据格式异常");
+                }
+            }
         }
     }
 
@@ -941,10 +1069,19 @@ public class OptimismSelectUtil {
     }
 
     static class LineOfSightAnalyzer {
+        private static final ExecutorService executors = Executors.newFixedThreadPool(100);
         private final ElevationInterpolator interpolator;
 
-        public LineOfSightAnalyzer(ElevationGrid elevationGrid) {
-            this.interpolator = new ElevationInterpolator(elevationGrid);
+        public LineOfSightAnalyzer(DemData demData) throws Exception {
+            ElevationGrid elevationGrid = new ElevationGrid(demData.getPositions(), demData.getSize());
+            String defaultAddress = "http://localhost:8088/freexserver";
+//            String defaultAddress = "http://192.168.20.101:8088/freexserver";
+            String freexserverAddress = defaultAddress;
+            try {
+                freexserverAddress = ApplicationContext.getContext().getEnvironment().getProperty("freexserver.address", defaultAddress);
+            } catch (Exception ignore) {
+            }
+            this.interpolator = new ElevationInterpolator(elevationGrid, freexserverAddress, demData.getLayer());
         }
 
         /**
@@ -980,12 +1117,16 @@ public class OptimismSelectUtil {
             int numberSteps = (int) (distance / stepSize) + 1;
             for (int i = 0; i <= numberSteps; i++) {
                 double t = (double) i / numberSteps;
+
+                // TODO 通过比例获取A->B点中间的点, 不一定正确
                 double lngRad = lngRad1 + t * (lngRad2 - lngRad1);
                 double latRad = latRad1 + t * (latRad2 - latRad1);
                 double d5 = Math.toDegrees(lngRad);
                 double d6 = Math.toDegrees(latRad);
+
                 // 指定点的高程数据
                 double demElevation = interpolator.getInterpolatedElevation(lngRad, latRad);
+                // 按比例计算(lngRad, latRad)点最高遮挡高度
                 double losElevation = elevation1 * (1 - t) + elevation2 * t;
 
                 if (demElevation > losElevation) {
@@ -995,6 +1136,56 @@ public class OptimismSelectUtil {
             }
 
             return new Double[]{Double.NaN};
+        }
+
+        public Future<Double[]> isLineOfSightClearWithExecutors(double lngRad1, double latRad1, double elevation1Tmp,
+                                                                double lngRad2, double latRad2, double elevation2Tmp,
+                                                                double stepSize, Double angle) {
+            return executors.submit(() -> {
+                double d1 = Math.toDegrees(lngRad1);
+                double d2 = Math.toDegrees(latRad1);
+                double d3 = Math.toDegrees(lngRad2);
+                double d4 = Math.toDegrees(latRad2);
+                double elevation2 = elevation2Tmp;
+                double elevation1 = elevation1Tmp;
+
+                if (elevation2 == -1) {
+                    // 获取
+                    elevation2 = interpolator.getInterpolatedElevation(lngRad2, latRad2);
+                }
+                if (elevation1 == -1) {
+                    elevation1 = interpolator.getInterpolatedElevation(lngRad1, latRad1);
+                }
+
+                double distance = Math.sqrt(Math.pow(lngRad2 - lngRad1, 2) + Math.pow(latRad2 - latRad1, 2));
+
+                if (stepSize == 0) {
+                    // 直接返回
+                    return new Double[]{lngRad2, latRad2, lngRad1, latRad1, interpolator.getInterpolatedElevation(lngRad2, latRad2), angle};
+                } else {
+                    int numberSteps = (int) (distance / stepSize) + 1;
+                    for (int i = 0; i <= numberSteps; i++) {
+                        double t = (double) i / numberSteps;
+
+                        // TODO 通过比例获取A->B点中间的点, 不一定正确
+                        double lngRad = lngRad1 + t * (lngRad2 - lngRad1);
+                        double latRad = latRad1 + t * (latRad2 - latRad1);
+                        double d5 = Math.toDegrees(lngRad);
+                        double d6 = Math.toDegrees(latRad);
+
+                        // 指定点的高程数据
+                        double demElevation = interpolator.getInterpolatedElevation(lngRad, latRad);
+                        // 按比例计算(lngRad, latRad)点最高遮挡高度
+                        double losElevation = elevation1 * (1 - t) + elevation2 * t;
+
+                        if (demElevation > losElevation) {
+                            // 范围遮挡的点位和该点位的高程
+                            return new Double[]{lngRad2, latRad2, lngRad, latRad, demElevation, angle};
+                        }
+                    }
+                    return new Double[]{lngRad2, latRad2, Double.NaN, Double.NaN, Double.NaN, angle};
+                }
+            });
         }
     }
 

@@ -63,5 +63,8 @@ scenario:
   mode:
     # 默认使用并发机制
     parallel: true
+
+freexserver:
+  address: http://localhost:8088/freexserver
 ewx:
   bin-path: D:\hjj\dasim_cloud_2025R1_common\services\server\engine\EWX\bin
