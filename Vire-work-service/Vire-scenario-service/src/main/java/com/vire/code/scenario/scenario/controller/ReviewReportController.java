@@ -60,15 +60,15 @@ public class ReviewReportController {
         }
 
         try (ServletOutputStream os = response.getOutputStream()) {
-            reviewReportService.generateReport(replayId, reportName, format, type, os);
-
             if (preview && StringUtils.equalsIgnoreCase(format, "pdf")) {
+                response.setContentType("application/pdf");
+            } else {
                 response.setContentType("application/octet-stream");
                 response.setHeader("Content-Disposition", "attachment;filename=" + URLEncoder.encode(reportName + "." + format, "UTF-8"));
                 response.setCharacterEncoding("utf-8");
-            } else {
-                response.setContentType("application/pdf");
             }
+
+            reviewReportService.generateReport(replayId, reportName, format, type, os);
         }
     }
 
