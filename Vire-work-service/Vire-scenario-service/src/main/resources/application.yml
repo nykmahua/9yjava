@@ -14,7 +14,7 @@ spring:
       thread-name-prefix: scenario-scheduler-
   datasource:
     driver-class-name: dm.jdbc.driver.DmDriver
-    url: jdbc:dm://localhost:5236/EWX_CLOUD_SCENARIO?characterEncoding=UTF-8&useUnicode=true&useSSL=false&serverTimezone=GMT
+    url: jdbc:dm://127.0.0.1:5236/EWX_CLOUD_SCENARIO?characterEncoding=UTF-8&useUnicode=true&useSSL=false&serverTimezone=GMT
     username: EWX_CLOUD_SCENARIO
     password: product_123456
 
@@ -63,3 +63,8 @@ scenario:
   mode:
     # 默认使用并发机制
     parallel: true
+
+freexserver:
+  address: http://localhost:8088/freexserver
+ewx:
+  bin-path: D:\hjj\dasim_cloud_2025R1_common\services\server\engine\EWX\bin

@@ -72,4 +72,7 @@ public interface IScenarioCalculationService {
 	 * @return java.util.List
 	 */
 	List<Point3D> getEight(EightCalculationForm calculationForm);
+
+	List<Point3D> getEightForLc(EightCalculationFormForLc calculationForm);
+
 }

@@ -222,6 +222,10 @@ public class IndicatorSystemServiceImpl extends ServiceImpl<IndicatorSystemMappe
         }
 
         List<IndicatorSystemNode> indicatorSystemNodes = nodeService.getIndicatorSystemNodes(id);
+        if (CollectionUtil.isEmpty(indicatorSystemNodes)) {
+            throw new ServiceException("当前指标体系无内容");
+        }
+
         List<TreeNode<IndicatorSystemNode>> treeNodes = TreeNodeUtil.toTree(indicatorSystemNodes, IndicatorSystemNode::getId, IndicatorSystemNode::getParentId);
         List<IndicatorSystemNodeExport> indicatorSystemNodeExports = new ArrayList<>();
         List<IndicatorInfoExport> indicatorInfoExports = new ArrayList<>();

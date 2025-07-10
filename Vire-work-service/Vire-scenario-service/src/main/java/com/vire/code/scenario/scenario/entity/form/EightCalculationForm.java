@@ -6,28 +6,22 @@ import lombok.Data;
 @Data
 public class EightCalculationForm extends ScenarioCalculationForm {
 
-//    /**
-//     * 直道长度
-//     */
-//    @ApiModelProperty("直道长度")
-//    private double ellipseLong;
-//
-//    /**
-//     * 弯道半径
-//     */
-//    @ApiModelProperty("弯道半径")
-//    private double ellipseShort;
+    /**
+     * 矩形长轴
+     */
+    @ApiModelProperty("椭圆长轴")
+    private double ellipseLong;
 
     /**
-     * 8字形直道长度
+     * 矩形短轴
      */
-    @ApiModelProperty("8字形直道长度")
-    private double eightLong;
+    @ApiModelProperty("椭圆短轴")
+    private double ellipseShort;
 
     /**
-     * 弯道半径
+     * 半径
      */
-    @ApiModelProperty("弯道半径")
+    @ApiModelProperty("半径")
     private double radius;
 
     @ApiModelProperty("数量")

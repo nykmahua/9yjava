@@ -86,3 +86,6 @@ vcs:
 rmiRegistryPort: 1100
 # 以class启动的时候(IDEA工具启动的项目)，设置是否需要添加DEBUG的参数
 rmiRemoteDebug: false
+
+freexserver:
+  address: http://192.168.20.101:8088/freexserver

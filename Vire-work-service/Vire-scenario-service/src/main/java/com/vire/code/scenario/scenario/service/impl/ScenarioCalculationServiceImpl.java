@@ -201,6 +201,42 @@ public class ScenarioCalculationServiceImpl implements IScenarioCalculationServi
         // 角度
         double angle = calculationForm.getAngle();
         double radius = calculationForm.getRadius() * 1000;
+        int size = calculationForm.getSize();
+
+        double perAngle = BigDecimal.valueOf(180).divide(BigDecimal.valueOf(size), 4, RoundingMode.HALF_UP).doubleValue();
+
+        // 左边中心点
+        Point3D left = brokenLine(angle + 270, longitude, latitude, radius);
+        // 右边中心点
+        Point3D right = brokenLine(angle + 90, longitude, latitude, radius);
+
+        points.add(new Point3D(longitude, latitude, 0.0));
+        for (int i = 1; i < size; i++) {
+            points.add(brokenLine((angle + 0) - (perAngle * i), left.getX(), left.getY(), radius));
+        }
+
+        points.add(new Point3D(longitude, latitude, 0.0));
+
+        for (int i = 1; i < size; i++) {
+            points.add(brokenLine((angle + 0) + (perAngle * i), right.getX(), right.getY(), radius));
+        }
+
+        points.add(new Point3D(longitude, latitude, 0.0));
+
+        return points;
+    }
+
+    @SneakyThrows
+    @Override
+    public List<Point3D> getEightForLc(EightCalculationFormForLc calculationForm) {
+        List<Point3D> points = new LinkedList<Point3D>();
+        // 原点纬度
+        double latitude = calculationForm.getLatitude();
+        // 原点经度
+        double longitude = calculationForm.getLongitude();
+        // 角度
+        double angle = calculationForm.getAngle();
+        double radius = calculationForm.getRadius() * 1000;
         // 直道长度
         double eightLong = (calculationForm.getEightLong() * 1000) / 2;
         if (radius >= eightLong) {

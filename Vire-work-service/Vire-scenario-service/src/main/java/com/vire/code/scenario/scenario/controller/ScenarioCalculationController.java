@@ -70,4 +70,11 @@ public class ScenarioCalculationController {
     public Result<List<Point3D>> getEight(@RequestBody EightCalculationForm calculationForm) {
         return Result.success(scenarioCalculationService.getEight(calculationForm));
     }
+
+    @ApiOperation(value = "根据一点的坐标得到八字形点的集合", notes = "根据一点的坐标得到八字形点的集合")
+    @ApiResponses(@ApiResponse(code = 0, message = "处理成功", response = Result.class))
+    @PostMapping("/eightForLc")
+    public Result<List<Point3D>> getEightForLc(@RequestBody EightCalculationFormForLc calculationForm) {
+        return Result.success(scenarioCalculationService.getEightForLc(calculationForm));
+    }
 }
