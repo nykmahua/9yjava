@@ -88,6 +88,8 @@ public class IndicatorEvaluationRecordServiceImpl extends ServiceImpl<IndicatorE
 
     @Autowired
     private IDataItemInfoService dataItemInfoService;
+    @Autowired
+    private IDataSetInfoService dataSetInfoService;
 
     @Override
     public List<TreeNode<IndicatorEvaluationRecordVo>> treeByRecordId(Integer recordId, String level, Integer resultLevel, String key) {
@@ -108,12 +110,18 @@ public class IndicatorEvaluationRecordServiceImpl extends ServiceImpl<IndicatorE
             throw new ServiceException("未找到对应任务");
         }
         List<TreeNode<IndicatorEvaluationRecordVo>> treeNodes = treeByRecordId(recordId, null, null, null);
+        if (CollectionUtil.isEmpty(treeNodes)) {
+            throw new ServiceException("当前记录无结果");
+        }
+
+        Integer dataSetId = config.getDataSetId();
+        DataSetInfo datasetInfo = dataSetInfoService.getById(dataSetId);
 
         List<IndicatorEvaluationRecordExport> indicatorEvaluationRecordExports = new ArrayList<>();
         List<IndicatorInfoExport> indicatorInfoExports = new ArrayList<>();
         List<OperatorInfoExport> operatorInfoExports = new ArrayList<>();
         constructExportData(treeNodes, indicatorEvaluationRecordExports, indicatorInfoExports, operatorInfoExports);
-        String xmlContent = outputXml(config, indicatorEvaluationRecordExports, indicatorInfoExports, operatorInfoExports);
+        String xmlContent = outputXml(datasetInfo, indicatorEvaluationRecordExports, indicatorInfoExports, operatorInfoExports);
         try {
             CommonUtil.setHeaderFileName(response, System.currentTimeMillis() + ".xml");
             IoUtil.copy(new ByteArrayInputStream(xmlContent.getBytes()), response.getOutputStream());
@@ -131,12 +139,12 @@ public class IndicatorEvaluationRecordServiceImpl extends ServiceImpl<IndicatorE
      * @param operatorInfoExports
      * @return
      */
-    private String outputXml(IndicatorSystemDataSetConfig config,
+    private String outputXml(DataSetInfo datasetInfo,
                              List<IndicatorEvaluationRecordExport> indicatorEvaluationRecordExports,
                              List<IndicatorInfoExport> indicatorInfoExports,
                              List<OperatorInfoExport> operatorInfoExports) {
         IndicatorEvaluationRecordAllExport indicatorEvaluationRecordAllExport = new IndicatorEvaluationRecordAllExport();
-//        indicatorEvaluationRecordAllExport.setTaskName(config);
+        indicatorEvaluationRecordAllExport.setTaskName(datasetInfo.getTaskName());
         indicatorEvaluationRecordAllExport.setRecord(indicatorEvaluationRecordExports.get(0));
         indicatorEvaluationRecordAllExport.setIndicators(indicatorInfoExports);
         indicatorEvaluationRecordAllExport.setOperators(operatorInfoExports);
