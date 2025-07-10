@@ -27,7 +27,7 @@ import java.util.stream.Collectors;
 
 @Slf4j
 @Service
-public class IEvtResourceServiceImp extends ServiceImpl<EvtResourceMapper,EvtResource> implements IEvtResourceService{
+public class IEvtResourceServiceImp extends ServiceImpl<EvtResourceMapper, EvtResource> implements IEvtResourceService {
 
     @Resource
     private EvtResourceMapper evtResourceMapper;
@@ -39,12 +39,11 @@ public class IEvtResourceServiceImp extends ServiceImpl<EvtResourceMapper,EvtRes
     private MinioFeignClient minioFeignClient;
 
     /**
-     *
      * @param files
      * @param currentUserId
      */
     @Override
-    public List<String> addEvtResource( MultipartFile[] files, Long currentUserId) {
+    public List<String> addEvtResource(MultipartFile[] files, Long currentUserId) {
 
         List<String> fileIds = new ArrayList<>();
         //上传文件
@@ -54,34 +53,34 @@ public class IEvtResourceServiceImp extends ServiceImpl<EvtResourceMapper,EvtRes
                 //切割,找到文件名， 文件后缀， 上传的文件名
                 String originalFilename = file.getOriginalFilename();
                 int lastIndex = originalFilename.lastIndexOf(".");
-                 fileName = originalFilename.substring(0,lastIndex);
-                String alias = fileName +currentUserId;
+                fileName = originalFilename.substring(0, lastIndex);
+                String alias = fileName + currentUserId;
                 QueryWrapper<EvtResource> queryWrapper = new QueryWrapper<>();
                 queryWrapper.lambda().eq(EvtResource::getAlias, alias);
                 EvtResource evtResource = evtResourceMapper.selectOne(queryWrapper);
                 //存在的evt文件直接进行更新
-                if(evtResource != null){
-                    log.info("用户:{},上传的{}文件已存在,正在进行文件更新",currentUserId,originalFilename);
+                if (evtResource != null) {
+                    log.info("用户:{},上传的{}文件已存在,正在进行文件更新", currentUserId, originalFilename);
                     Result<MinioFileCommonVo> minioFileCommonVoResult = minioFeignClient.updateFile(Long.parseLong(evtResource.getFileId()), file);
-                    if(minioFileCommonVoResult == null || minioFileCommonVoResult.getData() == null){
+                    if (minioFileCommonVoResult == null || minioFileCommonVoResult.getData() == null) {
                         continue;
                     }
                     MinioFileCommonVo data = minioFileCommonVoResult.getData();
                     evtResource.setFileSize(String.valueOf(data.getSize()));
                     evtResource.setUpdateTime(new Date());
                     evtResourceMapper.updateById(evtResource);
-                    log.info("用户:{},上传的{}文件更新成功",currentUserId,originalFilename);
+                    log.info("用户:{},上传的{}文件更新成功", currentUserId, originalFilename);
                     fileIds.add(evtResource.getFileId());
                     continue;
                 }
 
-                log.info("用户:{},正在上传{}文件",currentUserId,originalFilename);
+                log.info("用户:{},正在上传{}文件", currentUserId, originalFilename);
                 //不存在的evt文件进行新建
-                InputStreamResource resource = new InputStreamResource(file.getInputStream(),file.getOriginalFilename() );
-                minioFeignClient.addFileWithFileName("scenario-file",alias,resource.getStream());
+                InputStreamResource resource = new InputStreamResource(file.getInputStream(), file.getOriginalFilename());
+                minioFeignClient.addFileWithFileName("scenario-file", alias, resource.getStream());
                 Result<MinioFileCommonVo> minioFileCommonVoResult = minioFeignClient.addFile("scenario-file", file);
-                if(minioFileCommonVoResult == null || minioFileCommonVoResult.getData() == null){
-                    log.info("用户:{},上传{}文件失败,原因未知,请排查minio日志",currentUserId,originalFilename);
+                if (minioFileCommonVoResult == null || minioFileCommonVoResult.getData() == null) {
+                    log.info("用户:{},上传{}文件失败,原因未知,请排查minio日志", currentUserId, originalFilename);
                     continue;
                 }
                 MinioFileCommonVo data = minioFileCommonVoResult.getData();
@@ -98,9 +97,9 @@ public class IEvtResourceServiceImp extends ServiceImpl<EvtResourceMapper,EvtRes
                 evtResource.setRemoteFileLocal(data.getFullPath());
                 evtResourceMapper.insert(evtResource);
                 fileIds.add(evtResource.getFileId());
-                log.info("用户:{},上传{}文件成功",currentUserId,originalFilename);
-            }catch (Exception e){
-                log.error("上传evt文件失败，文件名：{},上传用户id：{},错误原因：{}",fileName,currentUserId,e.getMessage());
+                log.info("用户:{},上传{}文件成功", currentUserId, originalFilename);
+            } catch (Exception e) {
+                log.error("上传evt文件失败，文件名：{},上传用户id：{},错误原因：{}", fileName, currentUserId, e.getMessage());
                 continue;
             }
         }
@@ -110,16 +109,16 @@ public class IEvtResourceServiceImp extends ServiceImpl<EvtResourceMapper,EvtRes
     @Override
     public List<EvtResource> selectEvtResourceVos(EvtResourceVo evtResourceVo) {
         Long userId = null;
-        if(StringUtils.isEmpty(evtResourceVo.getCreateUserId())){
+        if (StringUtils.isEmpty(evtResourceVo.getCreateUserId())) {
             userId = LoginUtil.currentUserId();
-        }else {
+        } else {
             userId = Long.parseLong(evtResourceVo.getCreateUserId());
         }
 
-        LambdaQueryWrapper<EvtResource> queryWrapper = new LambdaQueryWrapper <>();
-        queryWrapper.eq(EvtResource::getCreateUserId,userId);
-        if(!StringUtils.isEmpty(evtResourceVo.getFileName())){
-            queryWrapper.like(EvtResource::getFileName,evtResourceVo.getFileName());
+        LambdaQueryWrapper<EvtResource> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(EvtResource::getCreateUserId, userId);
+        if (!StringUtils.isEmpty(evtResourceVo.getFileName())) {
+            queryWrapper.like(EvtResource::getFileName, evtResourceVo.getFileName());
         }
         return evtResourceMapper.selectList(queryWrapper);
     }
@@ -132,38 +131,38 @@ public class IEvtResourceServiceImp extends ServiceImpl<EvtResourceMapper,EvtRes
         EvtResourceVo evtResourceVo = new EvtResourceVo();
         evtResourceVo.setCreateUserId(String.valueOf(userId));
         List<EvtResource> evtResources = this.selectEvtResourceVos(evtResourceVo);
-        if(evtResources ==null || evtResources.isEmpty()){
-            log.info("用户:{} 删除evt文件失败,fileIds:{},原因当前用户不存在上传的evt文件",userId, JSONArray.toJSONString(fileIds));
+        if (evtResources == null || evtResources.isEmpty()) {
+            log.info("用户:{} 删除evt文件失败,fileIds:{},原因当前用户不存在上传的evt文件", userId, JSONArray.toJSONString(fileIds));
             return;
         }
 
         Set<String> deleteFileIds = new HashSet<>();
         Set<String> deleteEvtIds = new HashSet<>();
         for (EvtResource evtResource : evtResources) {
-            if(fileIds.contains(evtResource.getFileId())){
+            if (fileIds.contains(evtResource.getFileId())) {
                 deleteFileIds.add(evtResource.getFileId());
                 deleteEvtIds.add(evtResource.getId());
             }
         }
 //deleteFileIds
-        if(!deleteFileIds.isEmpty()){
+        if (!deleteFileIds.isEmpty()) {
             //权限校验完进行删除
             LambdaQueryWrapper<EvtResource> queryWrapper = new LambdaQueryWrapper<>();
-            queryWrapper.in(EvtResource::getFileId,deleteFileIds);
+            queryWrapper.in(EvtResource::getFileId, deleteFileIds);
             evtResourceMapper.delete(queryWrapper);
         }
 
-        if(!deleteEvtIds.isEmpty()){
+        if (!deleteEvtIds.isEmpty()) {
             //权限校验完进行删除
             LambdaQueryWrapper<EvtParesContent> contentWrapper = new LambdaQueryWrapper<>();
-            contentWrapper.in(EvtParesContent::getEvtId,deleteEvtIds);
+            contentWrapper.in(EvtParesContent::getEvtId, deleteEvtIds);
             evtParesContentMapper.delete(contentWrapper);
         }
 
         for (String fileId : deleteFileIds) {
-            log.info("用户:{} 正在删除evt文件,fileId:{}",userId,fileId);
+            log.info("用户:{} 正在删除evt文件,fileId:{}", userId, fileId);
             minioFeignClient.delete(Long.valueOf(fileId));
-            log.info("用户:{} 删除evt文件成功,fileId:{}",userId,fileId);
+            log.info("用户:{} 删除evt文件成功,fileId:{}", userId, fileId);
         }
 
     }
