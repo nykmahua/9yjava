@@ -165,6 +165,14 @@
             <artifactId>proj4j</artifactId>
             <version>1.1.5</version>
         </dependency>
+        <dependency>
+            <groupId>com.aspose</groupId>
+            <artifactId>aspose-words</artifactId>
+            <version>21.11</version>
+            <classifier>jdk17</classifier>
+            <scope>system</scope>
+            <systemPath>${basedir}/lib/aspose-words-21.11-jdk17.jar</systemPath>
+        </dependency>
     </dependencies>
 
     <build>
