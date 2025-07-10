@@ -789,7 +789,8 @@ public class OptimismSelectUtil {
 
                     pointLng = Math.toRadians(point3D.getX());
                     pointLat = Math.toRadians(point3D.getY());
-                    tmpDis = Math.sqrt(Math.pow(pointLng - radarLngRad, 2) + Math.pow(pointLat - radarLatRad, 2)) * 100 / distance;
+                    double v = distance / 4;
+                    tmpDis = Math.sqrt(Math.pow(pointLng - radarLngRad, 2) + Math.pow(pointLat - radarLatRad, 2)) * Math.max(v, 100) / distance;
                     // 目标点的高度
                     double pointRelativeHeight = Math.sqrt(Math.pow(radarRadius, 2) - Math.pow(distance, 2));
                     // 如果angle < 0, 目标点的高度在雷达高度之下，反之在上

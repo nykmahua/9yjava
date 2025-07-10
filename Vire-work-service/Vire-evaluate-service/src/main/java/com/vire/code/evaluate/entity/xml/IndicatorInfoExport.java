@@ -155,20 +155,23 @@ public class IndicatorInfoExport {
         indicatorInfo.setType(targetType);
 
         if (IndicatorLevel.LEVEL3 == indicatorInfo.getLevel()) {
+            Integer indicatorType;
             if (StringUtils.isEmpty(this.indicatorType)) {
-                throw new ServiceException("指标的类型不能为空, " + this.name + ",可选范围值[静态指标, 动态指标]");
+                indicatorType = null;
+//                throw new ServiceException("指标的类型不能为空, " + this.name + ",可选范围值[静态指标, 动态指标]");
+            } else {
+                switch (this.indicatorType) {
+                    case "静态指标":
+                        indicatorType = IndicatorInfoType.STATIC;
+                        break;
+                    case "动态指标":
+                        indicatorType = IndicatorInfoType.DYNAMIC;
+                        break;
+                    default:
+                        throw new ServiceException("指标的类型无法识别, " + this.name + ", 可填值范围[静态指标, 动态指标]");
+                }
             }
-            int indicatorType;
-            switch (this.indicatorType) {
-                case "静态指标":
-                    indicatorType = IndicatorInfoType.STATIC;
-                    break;
-                case "动态指标":
-                    indicatorType = IndicatorInfoType.DYNAMIC;
-                    break;
-                default:
-                    throw new ServiceException("指标的类型无法识别, " + this.name + ", 可填值范围[静态指标, 动态指标]");
-            }
+
             indicatorInfo.setIndicatorType(indicatorType);
 
             OperatorInfo operatorInfo = operatorInfoMap.get(this.relativeOperatorName);

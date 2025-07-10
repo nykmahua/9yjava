@@ -8,7 +8,7 @@ import java.util.List;
 @Data
 @XmlRootElement(name = "result")
 @XmlAccessorType(XmlAccessType.FIELD)
-@XmlType(propOrder = {"record", "indicators", "operators"})
+@XmlType(propOrder = {"taskName", "record", "indicators", "operators"})
 public class IndicatorEvaluationRecordAllExport {
     @XmlElement(name = "任务名称")
     private String taskName;
