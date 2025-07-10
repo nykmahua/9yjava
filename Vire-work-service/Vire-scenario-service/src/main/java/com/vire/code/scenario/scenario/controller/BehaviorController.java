@@ -58,6 +58,18 @@ public class BehaviorController {
         return Result.success("编辑成功");
     }
 
+    /**
+     * 编辑行为节点参数(LC)
+     */
+    @ApiOperation(value = "编辑行为节点参数(LC)", notes = "编辑行为节点参数(LC)")
+    @PostMapping("/editBehaviorNodesScriptLC")
+    public Result<String> editBehaviorNodesScriptLC(@Validated @RequestBody EditBehaviorNodeScriptPara para) {
+        String jsonStr = JacksonUtil.toJsonStr(para);
+        String res = ScenarioNativeUtil.getInstance().EditBehaviorNodeScriptLC(ScenarioCacheUtil.getNativeId(para.getScenarioEditId()), jsonStr);
+        LibResultUtil.validate(res);
+        return Result.success("编辑成功");
+    }
+
 
     /**
      * 编辑平台的行为树

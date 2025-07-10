@@ -1,13 +1,8 @@
 package com.vire.code.scenario.scenario.rmi;
 
 import cn.hutool.core.io.FileUtil;
-import cn.hutool.core.util.ZipUtil;
-import com.vire.code.scenario.scenario.utils.ScenarioNativeUtil;
 
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.IOException;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
 
@@ -128,6 +123,7 @@ public interface IScenarioNative extends RemoteLibrary {
      * 删除平台
      */
     String DeletePlatform(int scenarioId, String platformName);
+
     String DeleteMultiPlatform(int scenarioId, String data);
 
     /**
@@ -139,6 +135,7 @@ public interface IScenarioNative extends RemoteLibrary {
 //     * 修改平台组件参数(脚本变量除外)
 //     */
 //    String EditPlatComponent(int scenarioId, String platName, String componentName, String componentType, String paramName, String value);
+
     /**
      * 批量修改平台组件参数(脚本变量除外)
      */
@@ -289,11 +286,13 @@ public interface IScenarioNative extends RemoteLibrary {
     String GetLocalZoneInfo(int scenarioId);
 
     String AddZone(int scenarioId, String data);
+
     String AddMultiZone(int scenarioId, String data);
 
     String EditZone(int scenarioId, String data);
 
     String DeleteZone(int scenarioId, String platformName, String zoneName);
+
     String DeleteMultiZone(int scenarioId, String data);
 
     /*--------------------------场景参数-----------------------------*/
@@ -356,6 +355,7 @@ public interface IScenarioNative extends RemoteLibrary {
 
     /**
      * 获取平台指定的行为树详情
+     *
      * @param scenario_id
      * @param platformName
      * @param aProcName
@@ -374,6 +374,7 @@ public interface IScenarioNative extends RemoteLibrary {
 
     /**
      * 更新平台的行为树[节点变量值]
+     *
      * @param aScenarioId
      * @param aJsonStr
      * @return
@@ -396,6 +397,12 @@ public interface IScenarioNative extends RemoteLibrary {
      * 编辑行为节点参数
      */
     String EditBehaviorNodeScript(int scenarioId, String paramJson);
+
+
+    /**
+     * 编辑行为节点参数(LC)
+     */
+    String EditBehaviorNodeScriptLC(int scenarioId, String paramJson);
 
     /**
      * 编辑平台的行为树
