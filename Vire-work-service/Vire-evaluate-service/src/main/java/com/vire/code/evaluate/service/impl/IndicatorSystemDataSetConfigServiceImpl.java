@@ -332,22 +332,26 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
     @Override
     public boolean del(Integer id) {
         IndicatorSystemDataSetConfig config = getById(id);
-        // 查询数据集数据
-        DataSetInfo dataSetInfo = dataSetInfoService.getById(config.getDataSetId());
-        // 查询数据集节点
-        List<EvaluationDataInfo> evaluationDataInfos = evaluationDataInfoService.list(new LambdaQueryWrapper<EvaluationDataInfo>().eq(EvaluationDataInfo::getDataSetId, dataSetInfo.getId()));
-        List<Integer> dataInfoIds = evaluationDataInfos.stream().map(EvaluationDataInfo::getId).collect(Collectors.toList());
-        // 数据集删除
-        dataSetInfoService.removeById(config.getDataSetId());
-        // 数据集节点删除
-        evaluationDataInfoService.remove(new LambdaQueryWrapper<EvaluationDataInfo>().eq(EvaluationDataInfo::getDataSetId, dataSetInfo.getId()));
-        for (Integer infoId : dataInfoIds) {
-            evaluationDataService.remove(new LambdaQueryWrapper<EvaluationData>().eq(EvaluationData::getEvaluationDataId, infoId));
+        // 查询指标体系信息并保存
+        IndicatorSystem indicatorSystemById = systemService.getById(config.getIndicatorSystemId());
+        if (indicatorSystemById.getIsCopy() == 1) {
+            // 查询数据集数据
+            DataSetInfo dataSetInfo = dataSetInfoService.getById(config.getDataSetId());
+            // 查询数据集节点
+            List<EvaluationDataInfo> evaluationDataInfos = evaluationDataInfoService.list(new LambdaQueryWrapper<EvaluationDataInfo>().eq(EvaluationDataInfo::getDataSetId, dataSetInfo.getId()));
+            List<Integer> dataInfoIds = evaluationDataInfos.stream().map(EvaluationDataInfo::getId).collect(Collectors.toList());
+            // 数据集删除
+            dataSetInfoService.removeById(config.getDataSetId());
+            // 数据集节点删除
+            evaluationDataInfoService.remove(new LambdaQueryWrapper<EvaluationDataInfo>().eq(EvaluationDataInfo::getDataSetId, dataSetInfo.getId()));
+            for (Integer infoId : dataInfoIds) {
+                evaluationDataService.remove(new LambdaQueryWrapper<EvaluationData>().eq(EvaluationData::getEvaluationDataId, infoId));
+            }
+            // 指标体系删除
+            systemService.removeById(config.getIndicatorSystemId());
+            // 节点数据删除
+            systemNodeService.remove(new LambdaQueryWrapper<IndicatorSystemNode>().eq(IndicatorSystemNode::getIndicatorSystemId, id));
         }
-        // 指标体系删除
-        systemService.removeById(config.getIndicatorSystemId());
-        // 节点数据删除
-        systemNodeService.remove(new LambdaQueryWrapper<IndicatorSystemNode>().eq(IndicatorSystemNode::getIndicatorSystemId, id));
         removeById(id);
         return true;
     }
