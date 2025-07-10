@@ -51,6 +51,7 @@ public class PluginResourceServiceImpl implements PluginResourceService {
     private String binPath;
     @Autowired
     private PluginResourceProvider pluginResourceProvider;
+
     @Autowired
     private MinioFeignClient minioFeignClient;
 

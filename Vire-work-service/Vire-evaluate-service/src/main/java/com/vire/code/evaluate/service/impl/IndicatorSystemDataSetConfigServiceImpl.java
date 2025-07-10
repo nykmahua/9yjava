@@ -165,6 +165,9 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
     @Override
     public ResultPage<IndicatorSystemDataSetConfigVo> listAll(Long current, Long size) {
         List<IndicatorSystemDataSetConfig> list = list();
+
+        Collections.reverse(list);
+
         if (list.size() == 0) {
             return null;
 //            return new ArrayList<>();
