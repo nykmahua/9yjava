@@ -25,17 +25,19 @@ import com.vire.code.evaluate.mapper.IndicatorSystemDataSetConfigMapper;
 import com.vire.code.evaluate.service.*;
 import com.vire.code.evaluate.utils.TreeNodeUtil;
 import com.vire.code.exception.ServiceException;
+import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /**
  * <p>
@@ -225,10 +227,17 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
         IndicatorSystemDataSetConfig config = getById(id);
         // 查询数据集数据
         DataSetInfo dataSetInfo = dataSetInfoService.getById(config.getDataSetId());
+        // 根据名称查询到旧数据
+        String taskName = dataSetInfo.getTaskName();
+        String splitTaskName = copyCheckData(taskName);
+        List<DataSetInfo> oldDataInfo = dataSetInfoService.list(new LambdaQueryWrapper<DataSetInfo>().like(DataSetInfo::getTaskName, splitTaskName));
+        List<String> nameTaskList = oldDataInfo.stream().map(DataSetInfo::getTaskName).collect(Collectors.toList());
+        String copyTaskName = checkName(splitTaskName, nameTaskList);
         // 查询数据集节点
         List<EvaluationDataInfo> evaluationDataInfos = evaluationDataInfoService.list(new LambdaQueryWrapper<EvaluationDataInfo>().eq(EvaluationDataInfo::getDataSetId, dataSetInfo.getId()));
         // 数据集保存
         dataSetInfo.setId(null);
+        dataSetInfo.setTaskName(copyTaskName);
         dataSetInfoService.save(dataSetInfo);
         // 数据集节点保存
         evaluationDataInfos.forEach(e -> {
@@ -245,8 +254,15 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
 
         // 查询指标体系信息并保存
         IndicatorSystem indicatorSystemById = systemService.getById(config.getIndicatorSystemId());
+        String name = indicatorSystemById.getName();
+        String splitName = copyCheckData(name);
+        // 根据名称查询到旧数据
+        List<IndicatorSystem> oldSystem = systemService.list(new LambdaQueryWrapper<IndicatorSystem>().like(IndicatorSystem::getName, splitName));
+        // copy后的名字
+        List<String> nameList = oldSystem.stream().map(IndicatorSystem::getName).collect(Collectors.toList());
+        String copyName = checkName(splitName, nameList);
         indicatorSystemById.setId(null);
-        indicatorSystemById.setName(indicatorSystemById.getName() + "_copy");
+        indicatorSystemById.setName(copyName);
         indicatorSystemById.setIsCopy(1);
         systemService.save(indicatorSystemById);
         // 查询到新copy后的数据
@@ -254,10 +270,13 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
         Integer sysId = systemList.get(systemList.size() - 1).getId();
         // 节点数据copy新增
         List<IndicatorSystemNode> systemNodes = systemNodeService.list(new LambdaQueryWrapper<IndicatorSystemNode>().eq(IndicatorSystemNode::getIndicatorSystemId, id));
-        systemNodes.forEach(n -> {
+        Integer newId = null;
+        for (IndicatorSystemNode n : systemNodes) {
             n.setIndicatorSystemId(sysId);
+            n.setParentId(newId);
             systemNodeService.save(n);
-        });
+            newId = n.getId();
+        }
 
         config.setId(null);
         config.setIndicatorSystemId(sysId);
@@ -266,7 +285,10 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
 
         // 把节点关联数据也复制
         List<IndicatorDataRelation> list = relationService.lambdaQuery().eq(IndicatorDataRelation::getConfigId, id).list();
-        list.forEach(a -> a.setConfigId(config.getId()));
+        list.forEach(a -> {
+            a.setIndicatorNodeId(systemNodes.get(systemNodes.size() - 1).getId());
+            a.setConfigId(config.getId());
+        });
         relationService.saveBatch(list);
         return config;
     }
@@ -384,6 +406,35 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
             Long scenarioId = map.get(setId);
             return scenarioMap.get(scenarioId);
         });
+    }
+
+    private String checkName(String checkName, List<String> nameList) {
+        String tarName = null;
+        for (int i = 0; i < 10000; i++) {
+            String name = checkName + "_copy" + (i + 1);
+
+            if (CollectionUtils.isEmpty(nameList)) {
+                tarName = name;
+                break;
+            }
+            if (!nameList.contains(name)) {
+                tarName = name;
+                break;
+            }
+        }
+        if (StringUtils.isEmpty(tarName)) {
+            throw new ServiceException("校验当前名字为空");
+        }
+        return tarName;
+    }
+
+    private String copyCheckData(String name) {
+        String splitName = null;
+        int lastIndexOf = name.lastIndexOf("_");
+        if (lastIndexOf != -1) {
+            splitName = name.substring(0, lastIndexOf);
+        }
+        return StringUtils.isEmpty(splitName) ? name : splitName;
     }
 
 }
