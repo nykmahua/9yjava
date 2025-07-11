@@ -17,6 +17,7 @@ import com.vire.code.evaluate.entity.dto.IndicatorSystemNodeFullDto;
 import com.vire.code.evaluate.entity.form.IndicatorSystemDataSetConfigSaveForm;
 import com.vire.code.evaluate.entity.model.*;
 import com.vire.code.evaluate.entity.vo.IndicatorSystemDataSetConfigVo;
+import com.vire.code.evaluate.entity.vo.WeightAllocationVo;
 import com.vire.code.evaluate.evaluatecalc.CalcTreeNode;
 import com.vire.code.evaluate.evaluatecalc.LeafTreeNode;
 import com.vire.code.evaluate.evaluatecalc.WeightTreeNode;
@@ -25,6 +26,7 @@ import com.vire.code.evaluate.mapper.IndicatorSystemDataSetConfigMapper;
 import com.vire.code.evaluate.service.*;
 import com.vire.code.evaluate.utils.TreeNodeUtil;
 import com.vire.code.exception.ServiceException;
+import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -269,7 +271,7 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
         List<IndicatorSystem> systemList = systemService.list(new LambdaQueryWrapper<IndicatorSystem>().eq(IndicatorSystem::getName, indicatorSystemById.getName()));
         Integer sysId = systemList.get(systemList.size() - 1).getId();
         // 节点数据copy新增
-        List<IndicatorSystemNode> systemNodes = systemNodeService.list(new LambdaQueryWrapper<IndicatorSystemNode>().eq(IndicatorSystemNode::getIndicatorSystemId, id));
+        List<IndicatorSystemNode> systemNodes = systemNodeService.list(new LambdaQueryWrapper<IndicatorSystemNode>().eq(IndicatorSystemNode::getIndicatorSystemId, config.getIndicatorSystemId()));
         Integer newId = null;
         for (IndicatorSystemNode n : systemNodes) {
             n.setIndicatorSystemId(sysId);
@@ -282,6 +284,7 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
         config.setIndicatorSystemId(sysId);
         config.setDataSetId(dataSetInfo.getId());
         save(config);
+
 
         // 把节点关联数据也复制
         List<IndicatorDataRelation> list = relationService.lambdaQuery().eq(IndicatorDataRelation::getConfigId, id).list();
