@@ -221,7 +221,7 @@ public class ReviewReportGenerator {
 
         Shape shape = builder.insertChart(ChartType.PIE, 400, 300);
         shape.setStroked(false);
-        shape.setWrapType(WrapType.TOP_BOTTOM);
+        shape.setWrapType(WrapType.SQUARE);
         shape.setRelativeHorizontalPosition(RelativeHorizontalPosition.PAGE);
         shape.setHorizontalAlignment(HorizontalAlignment.CENTER);
 
@@ -319,7 +319,7 @@ public class ReviewReportGenerator {
 
         Shape shape = builder.insertChart(ChartType.PIE, 400, 300);
         shape.setStroked(false);
-        shape.setWrapType(WrapType.TOP_BOTTOM);
+        shape.setWrapType(WrapType.SQUARE);
         shape.setRelativeHorizontalPosition(RelativeHorizontalPosition.PAGE);
         shape.setHorizontalAlignment(HorizontalAlignment.CENTER);
 
