@@ -11,6 +11,7 @@ import com.vire.code.evaluate.entity.dto.SystemNodePropertiesDto;
 import com.vire.code.evaluate.entity.model.EvaluationDataInfo;
 import com.vire.code.evaluate.entity.model.IndicatorInfo;
 import com.vire.code.evaluate.entity.model.IndicatorSystemNode;
+import com.vire.code.evaluate.entity.vo.WeightAllocationVo;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
@@ -143,10 +144,12 @@ public interface IIndicatorSystemNodeService extends IService<IndicatorSystemNod
 
     /**
      * 通过指标id获取节点
+     *
      * @param indicatorId 指标id
      * @return 节点
      */
     List<IndicatorSystemNode> getNodesByIndicatorId(Integer indicatorId);
 
     String etDataItemNameById(Integer operatorId);
+
 }
