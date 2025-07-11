@@ -1,6 +1,7 @@
 package com.vire.code.scenario.scenario.utils;
 
 import com.aspose.words.*;
+import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.module.Listener.EvtFileParesEventListener;
 import com.vire.code.scenario.scenario.entity.pojo.EvtRow;
 import com.vire.code.scenario.scenario.entity.vo.EvtObjectVo;
@@ -20,7 +21,7 @@ import java.util.regex.Pattern;
 
 public class ReviewReportGenerator {
 
-    private static final String[] WEAPON_EVENTS = new String[]{"WEAPON_FIRED", "WEAPON_HIT", "WEAPON_MISSED"};
+    private static final String[] WEAPON_EVENTS = new String[]{"WEAPON_FIRED", "WEAPON_TERMINATED"};
 
     private static final String[] ALL_EVENTS = ArrayUtils.addAll(WEAPON_EVENTS);
 
@@ -91,12 +92,25 @@ public class ReviewReportGenerator {
         builder.getParagraphFormat().clearFormatting();
 
 
+        com.aspose.words.List list = document.getLists().add(ListTemplate.NUMBER_DEFAULT);
+        ListLevel level0 = list.getListLevels().get(0);
+        level0.setNumberStyle(NumberStyle.SIMP_CHIN_NUM_1);
+        level0.setNumberFormat("\u0000、");
+        level0.setTrailingCharacter(ListTrailingCharacter.NOTHING);
+        level0.setTextPosition(document.getFirstSection().getPageSetup().getLeftMargin() - builder.getParagraphFormat().getFirstLineIndent());
+        level0.setTabPosition(level0.getTextPosition());
+
+        builder.getListFormat().setList(list);
+        builder.getListFormat().setListLevelNumber(0);
+
         if (type == REPORT_TYPE_COMBAT) {
-            writeCombatTable(report.getCombats(), document, builder);
-            writeCombatChart(report.getCombats(), document, builder);
+            writeCombatTable(report.getCombats(), document, builder, list);
+            writeCombatChart(report.getCombats(), document, builder, list);
         } else if (type == REPORT_TYPE_EVENT) {
-            writeEventTable(report.getEvents(), document, builder);
-            writeEventChart(report.getEvents(), document, builder);
+            writeEventTable(report.getEvents(), document, builder, list);
+            writeEventChart(report.getEvents(), document, builder, list);
+        } else {
+            throw new ServiceException("未知的复盘报告类型");
         }
 
         if (StringUtils.equalsAnyIgnoreCase(format, "docx")) {
@@ -108,7 +122,7 @@ public class ReviewReportGenerator {
         }
     }
 
-    public static void writeCombatTable(List<Combat> combats, Document document, DocumentBuilder builder) throws Exception {
+    public static void writeCombatTable(List<Combat> combats, Document document, DocumentBuilder builder, com.aspose.words.List list) throws Exception {
         if (CollectionUtils.isEmpty(combats)) {
             return;
         }
@@ -116,25 +130,32 @@ public class ReviewReportGenerator {
         builder.getParagraphFormat().setStyle(document.getStyles().get("Heading 1"));
         builder.getParagraphFormat().setLineSpacingRule(LineSpacingRule.MULTIPLE);
         builder.getParagraphFormat().setLineSpacing(12);
-        builder.write("一、交战统计表");
+        builder.getListFormat().setList(list);
+        builder.write("交战统计表");
         builder.insertParagraph();
         builder.getParagraphFormat().clearFormatting();
 
         Table table = builder.startTable();
 
         builder.getRowFormat().setHeightRule(HeightRule.AUTO);
-        builder.getCellFormat().setPreferredWidth(PreferredWidth.AUTO);
-        builder.insertCell();
+        builder.getCellFormat().setVerticalAlignment(TableAlignment.CENTER);
+        builder.getParagraphFormat().setAlignment(ParagraphAlignment.CENTER);
 
-        table.setPreferredWidth(PreferredWidth.AUTO);
+        builder.insertCell();
+        builder.getCellFormat().setWidth(50);
+
+        table.autoFit(AutoFitBehavior.FIXED_COLUMN_WIDTHS);
+        table.setAlignment(TableAlignment.CENTER);
         table.setTitle("交战统计表");
 
         builder.write("时间(s)");
 
         builder.insertCell();
+        builder.getCellFormat().setWidth(80);
         builder.write("结束时间(s)");
 
         builder.insertCell();
+        builder.getCellFormat().setWidth(80);
         builder.write("攻击者");
 
         builder.insertCell();
@@ -144,6 +165,7 @@ public class ReviewReportGenerator {
         builder.write("武器");
 
         builder.insertCell();
+        builder.getCellFormat().setWidth(50);
         builder.write("失准距离(m)");
 
         builder.insertCell();
@@ -153,12 +175,15 @@ public class ReviewReportGenerator {
 
         for (Combat combat : combats) {
             builder.insertCell();
+            builder.getCellFormat().setWidth(50);
             builder.write(Double.toString(combat.getStartTimeSecs()));
 
             builder.insertCell();
+            builder.getCellFormat().setWidth(80);
             builder.write(Double.toString(combat.getEndTimeSecs()));
 
             builder.insertCell();
+            builder.getCellFormat().setWidth(80);
             builder.write(ensureNotNull(combat.getAttacker()));
 
             builder.insertCell();
@@ -168,7 +193,7 @@ public class ReviewReportGenerator {
             builder.write(ensureNotNull(combat.getWeapon()));
 
             builder.insertCell();
-            builder.getCellFormat().setWidth(10);
+            builder.getCellFormat().setWidth(80);
             builder.write(METER_FORMATTER.format(combat.getMissDistance()));
 
             builder.insertCell();
@@ -177,11 +202,11 @@ public class ReviewReportGenerator {
             builder.endRow();
         }
 
-
         builder.endTable();
+        builder.getParagraphFormat().clearFormatting();
     }
 
-    private static void writeCombatChart(List<Combat> combats, Document document, DocumentBuilder builder) throws Exception {
+    private static void writeCombatChart(List<Combat> combats, Document document, DocumentBuilder builder, com.aspose.words.List list) throws Exception {
         if (CollectionUtils.isEmpty(combats)) {
             return;
         }
@@ -189,7 +214,8 @@ public class ReviewReportGenerator {
         builder.getParagraphFormat().setStyle(document.getStyles().get("Heading 1"));
         builder.getParagraphFormat().setLineSpacingRule(LineSpacingRule.MULTIPLE);
         builder.getParagraphFormat().setLineSpacing(12);
-        builder.write("二、交战统计图");
+        builder.getListFormat().setList(list);
+        builder.write("交战统计图");
         builder.insertParagraph();
         builder.getParagraphFormat().clearFormatting();
 
@@ -233,7 +259,7 @@ public class ReviewReportGenerator {
         labels.setShowCategoryName(true);
     }
 
-    private static void writeEventTable(List<Event> events, Document document, DocumentBuilder builder) throws Exception {
+    private static void writeEventTable(List<Event> events, Document document, DocumentBuilder builder, com.aspose.words.List list) throws Exception {
         if (CollectionUtils.isEmpty(events)) {
             return;
         }
@@ -241,12 +267,15 @@ public class ReviewReportGenerator {
         builder.getParagraphFormat().setStyle(document.getStyles().get("Heading 1"));
         builder.getParagraphFormat().setLineSpacingRule(LineSpacingRule.MULTIPLE);
         builder.getParagraphFormat().setLineSpacing(12);
-        builder.write("三、事件统计表");
+        builder.getListFormat().setList(list);
+        builder.write("事件统计表");
         builder.insertParagraph();
         builder.getParagraphFormat().clearFormatting();
 
         Table table = builder.startTable();
 
+        builder.getCellFormat().setVerticalAlignment(TableAlignment.CENTER);
+        builder.getParagraphFormat().setAlignment(ParagraphAlignment.CENTER);
         builder.insertCell();
 
         table.setTitle("事件统计表");
@@ -272,9 +301,10 @@ public class ReviewReportGenerator {
 
 
         builder.endTable();
+        builder.getParagraphFormat().clearFormatting();
     }
 
-    private static void writeEventChart(List<Event> events, Document document, DocumentBuilder builder) throws Exception {
+    private static void writeEventChart(List<Event> events, Document document, DocumentBuilder builder, com.aspose.words.List list) throws Exception {
         if (CollectionUtils.isEmpty(events)) {
             return;
         }
@@ -282,7 +312,8 @@ public class ReviewReportGenerator {
         builder.getParagraphFormat().setStyle(document.getStyles().get("Heading 1"));
         builder.getParagraphFormat().setLineSpacingRule(LineSpacingRule.MULTIPLE);
         builder.getParagraphFormat().setLineSpacing(12);
-        builder.write("四、事件统计图");
+        builder.getListFormat().setList(list);
+        builder.write("事件统计图");
         builder.insertParagraph();
         builder.getParagraphFormat().clearFormatting();
 
@@ -375,36 +406,19 @@ public class ReviewReportGenerator {
     }
 
     public static double convertTimeToSeconds(String time) {
-        String[] timeParts = StringUtils.split(time, ".");
-        String hmsPart = null;
-        String millPart = null;
-
         double hours = 0;
         double minutes = 0;
         double seconds = 0;
 
-        if (timeParts.length > 0) {
-            hmsPart = timeParts[0];
+        String[] hmsParts = StringUtils.split(time, ":");
+        if (hmsParts.length > 0) {
+            hours = Double.parseDouble(hmsParts[0]);
         }
-        if (timeParts.length > 1) {
-            millPart = timeParts[1];
+        if (hmsParts.length > 1) {
+            minutes = Double.parseDouble(hmsParts[1]);
         }
-
-        if (StringUtils.isNotBlank(hmsPart)) {
-            String[] hmsParts = StringUtils.split(hmsPart, ":");
-            if (hmsParts.length > 0) {
-                hours = Double.parseDouble(hmsParts[0]);
-            }
-            if (hmsParts.length > 1) {
-                minutes = Double.parseDouble(hmsParts[1]);
-            }
-            if (hmsParts.length > 2) {
-                seconds = Double.parseDouble(hmsParts[2]);
-            }
-        }
-
-        if (StringUtils.isNotBlank(millPart)) {
-            seconds += Double.parseDouble(millPart);
+        if (hmsParts.length > 2) {
+            seconds = Double.parseDouble(hmsParts[2]);
         }
 
         return hours * 3600 + minutes * 60 + seconds;
@@ -425,30 +439,26 @@ public class ReviewReportGenerator {
         }
 
         String key = attacker + "->" + target + "@" + weapon;
-        Combat comat = combatMap.get(key);
-        if (comat == null) {
-            comat = new Combat();
+        Combat combat = combatMap.get(key);
+        if (combat == null) {
+            combat = new Combat();
         }
 
         if (StringUtils.equalsAnyIgnoreCase(eventName, "WEAPON_FIRED")) {
-            comat.setStartTimeSecs(convertTimeToSeconds(time));
-            comat.setAttacker(attacker);
-            comat.setTarget(target);
-            comat.setWeapon(weapon);
+            combat.setStartTimeSecs(convertTimeToSeconds(time));
+            combat.setAttacker(attacker);
+            combat.setTarget(target);
+            combat.setWeapon(weapon);
             for (EvtRow row : rows) {
                 if (row.containsKey("Target_Track")) {
                     String targetTrack = row.getString("Target_Track");
-                    comat.setTrackId(getContent(targetTrack));
+                    combat.setTrackId(getContent(targetTrack));
                     break;
                 }
             }
-        } else if (StringUtils.equalsAnyIgnoreCase(eventName, "WEAPON_HIT")) {
-            comat.setResult("命中目标");
-            comat.setHitTarget(target);
-            comat.setEndTimeSecs(convertTimeToSeconds(time));
-        } else if (StringUtils.equalsAnyIgnoreCase(eventName, "WEAPON_MISSED")) {
-            comat.setHitTarget(target);
-            comat.setEndTimeSecs(convertTimeToSeconds(time));
+        } else if (StringUtils.equalsAnyIgnoreCase(eventName, "WEAPON_TERMINATED")) {
+            combat.setHitTarget(target);
+            combat.setEndTimeSecs(convertTimeToSeconds(time));
 
             EvtRow missDistanceRow = rows.get(6);
             if (missDistanceRow != null) {
@@ -461,14 +471,14 @@ public class ReviewReportGenerator {
             }
 
             if (missDistance < 1) {
-                comat.setResult("命中目标");
+                combat.setResult("命中目标");
             } else {
-                comat.setResult("空中爆炸，波及到目标");
+                combat.setResult("空中爆炸，波及到目标");
             }
 
-            comat.setMissDistance(missDistance);
+            combat.setMissDistance(missDistance);
         }
 
-        combatMap.put(key, comat);
+        combatMap.put(key, combat);
     }
 }

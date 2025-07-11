@@ -308,36 +308,19 @@ public class EvtParseUtil {
     }
 
     public static double convertTimeToSeconds(String time) {
-        String[] timeParts = StringUtils.split(time, ".");
-        String hmsPart = null;
-        String millPart = null;
-
         double hours = 0;
         double minutes = 0;
         double seconds = 0;
 
-        if (timeParts.length > 0) {
-            hmsPart = timeParts[0];
+        String[] hmsParts = StringUtils.split(time, ":");
+        if (hmsParts.length > 0) {
+            hours = Double.parseDouble(hmsParts[0]);
         }
-        if (timeParts.length > 1) {
-            millPart = timeParts[1];
+        if (hmsParts.length > 1) {
+            minutes = Double.parseDouble(hmsParts[1]);
         }
-
-        if (StringUtils.isNotBlank(hmsPart)) {
-            String[] hmsParts = StringUtils.split(hmsPart, ":");
-            if (hmsParts.length > 0) {
-                hours = Double.parseDouble(hmsParts[0]);
-            }
-            if (hmsParts.length > 1) {
-                minutes = Double.parseDouble(hmsParts[1]);
-            }
-            if (hmsParts.length > 2) {
-                seconds = Double.parseDouble(hmsParts[2]);
-            }
-        }
-
-        if (StringUtils.isNotBlank(millPart)) {
-            seconds += Double.parseDouble(millPart);
+        if (hmsParts.length > 2) {
+            seconds = Double.parseDouble(hmsParts[2]);
         }
 
         return hours * 3600 + minutes * 60 + seconds;

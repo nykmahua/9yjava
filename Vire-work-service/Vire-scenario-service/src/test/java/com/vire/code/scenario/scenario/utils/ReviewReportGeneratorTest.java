@@ -12,12 +12,12 @@ class ReviewReportGeneratorTest {
     @Test
     void generateReport() throws Exception {
         InputStream is = new FileInputStream("C:\\Users\\vire\\Workdir\\Temp\\timeline_demo.evt");
-        OutputStream os = new FileOutputStream("output.docx");
+        OutputStream os = new FileOutputStream("output.pdf");
 
         WordsUtil wordsUtil = new WordsUtil();
         wordsUtil.setLicense();
 
-        ReviewReportGenerator.generateReport(is, os, "测试报告", "docx", ReviewReportGenerator.REPORT_TYPE_EVENT);
+        ReviewReportGenerator.generateReport(is, os, "测试报告", "pdf", ReviewReportGenerator.REPORT_TYPE_EVENT);
     }
 
 }
