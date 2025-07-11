@@ -31,7 +31,10 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -400,9 +403,7 @@ public class IndicatorDataRelationServiceImpl extends ServiceImpl<IndicatorDataR
         });
 
         ClassPathResource templateResource = new ClassPathResource("templates/excel/evaluate_data_template.xlsx");
-        Map<String, List<?>> sheets = new HashMap<>();
-        sheets.put("指标数据", evaluateData);
-        ExcelUtil.exportExcelNoConfig(os, sheets, templateResource.getInputStream());
+        ExcelUtil.exportDescriptionExcelNoConfig(os, evaluateData, templateResource.getInputStream());
     }
 
 }
