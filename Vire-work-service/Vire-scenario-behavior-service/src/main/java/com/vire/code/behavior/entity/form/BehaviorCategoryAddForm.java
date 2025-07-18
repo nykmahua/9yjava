@@ -1,5 +1,6 @@
 package com.vire.code.behavior.entity.form;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.vire.code.behavior.enums.BehaviorCategoryNodeTypeEnum;
 import com.vire.code.behavior.enums.BehaviorCategoryDataTypeEnum;
@@ -18,9 +19,11 @@ import java.util.List;
  */
 @Data
 public class BehaviorCategoryAddForm {
-    /**
-     * 名称
-     */
+
+    @ApiModelProperty(value = "id", required = false)
+    @JsonIgnore
+    private Long id;
+
     @ApiModelProperty(value = "节点名称", required = true)
     @Length(max = 100, message = "长度限制为100个字符")
     private String name;

@@ -14,7 +14,16 @@ public interface NativeDllLoadLibrary extends Library {
     String parserBehavior(String path);
 
     /**
+     * 根据文件txt本地路径解析为json字符串(批量)
+     *
+     * @param path
+     * @return
+     */
+    String parserBehaviorMulti(String path);
+
+    /**
      * 行为树文件
+     *
      * @param path
      * @return
      */

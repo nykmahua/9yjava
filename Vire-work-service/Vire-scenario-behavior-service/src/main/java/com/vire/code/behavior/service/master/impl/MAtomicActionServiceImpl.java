@@ -22,6 +22,7 @@ import com.vire.code.behavior.utils.MinioUtils;
 import com.vire.code.behavior.utils.NativeDllLoadUtil;
 import com.vire.code.exception.ServiceException;
 import lombok.SneakyThrows;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.http.entity.ContentType;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -130,15 +131,17 @@ public class MAtomicActionServiceImpl extends ServiceImpl<MAtomicActionMapper, M
 
             JSONObject jsonObject = JSONObject.parseObject(actionJson);
             JSONArray nodes = jsonObject.getJSONArray("nodes");
-            for (int i = 0; i < nodes.size(); i++) {
-                JSONObject nodesObj = nodes.getJSONObject(i);
-                String minioUrl = nodesObj.getString("minioUrl");
-                if (StringUtils.isNotBlank(minioUrl)){
-                    if (!minioUrl.startsWith(minioConfig.getEndpoint())){
-                        // 拼成完整的路径
-                        minioUrl = minioUtils.setModelBucketPath(minioUrl);
+            if (CollectionUtils.isNotEmpty(nodes)) {
+                for (int i = 0; i < nodes.size(); i++) {
+                    JSONObject nodesObj = nodes.getJSONObject(i);
+                    String minioUrl = nodesObj.getString("minioUrl");
+                    if (StringUtils.isNotBlank(minioUrl)) {
+                        if (!minioUrl.startsWith(minioConfig.getEndpoint())) {
+                            // 拼成完整的路径
+                            minioUrl = minioUtils.setModelBucketPath(minioUrl);
+                        }
+                        nodesObj.put("minioUrl", minioUrl);
                     }
-                    nodesObj.put("minioUrl", minioUrl);
                 }
             }
             actionJson = JSONObject.toJSONString(jsonObject);

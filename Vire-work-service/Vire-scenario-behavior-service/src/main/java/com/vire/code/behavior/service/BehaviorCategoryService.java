@@ -17,6 +17,7 @@ import com.vire.code.behavior.entity.dto.ParaModuleInfo;
 import com.vire.code.behavior.entity.form.BehaviorCategoryAddForm;
 import com.vire.code.behavior.entity.form.BehaviorCategoryEditForm;
 import com.vire.code.behavior.entity.form.BehaviorCategoryQueryForm;
+import com.vire.code.behavior.entity.form.BehaviorTreeScriptEditForm;
 import com.vire.code.behavior.entity.model.BehaviorCategory;
 import com.vire.code.behavior.entity.model.model.MAtomicActionDo;
 import com.vire.code.behavior.entity.model.model.MAtomicActionSchemeDo;
@@ -175,28 +176,30 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             }
         }
 
-        // 判断同类数据下是否重复
-        List<BehaviorCategory> behaviorCategories = this.baseMapper.selectList(
-                new LambdaQueryWrapper<BehaviorCategory>()
-                        .eq(BehaviorCategory::getType, addForm.getType())
-                        .eq(BehaviorCategory::getParentId, parentId)
-                        .eq(BehaviorCategory::getName, addForm.getName())
-                        .eq(BehaviorCategory::getIsDeleted, CommonConstants.FALSE));
-        if (CollectionUtil.isNotEmpty(behaviorCategories)) {
-            if (BehaviorCategoryDataTypeEnum.ATOMIC_BEHAVIOR_NODE.name().equals(addForm.getType()) || BehaviorCategoryDataTypeEnum.ATOMIC_CONDITION.name().equals(addForm.getType())) {
-                if (BehaviorCategoryNodeTypeEnum.DATA.name().equals(addForm.getNodeType())) {
-                    return behaviorCategories.get(0);
+        if (addForm.getId() == null) {
+            // 判断同类数据下是否重复
+            List<BehaviorCategory> behaviorCategories = this.baseMapper.selectList(
+                    new LambdaQueryWrapper<BehaviorCategory>()
+                            .eq(BehaviorCategory::getType, addForm.getType())
+                            .eq(BehaviorCategory::getParentId, parentId)
+                            .eq(BehaviorCategory::getName, addForm.getName())
+                            .eq(BehaviorCategory::getIsDeleted, CommonConstants.FALSE));
+            if (CollectionUtil.isNotEmpty(behaviorCategories)) {
+                if (BehaviorCategoryDataTypeEnum.ATOMIC_BEHAVIOR_NODE.name().equals(addForm.getType()) || BehaviorCategoryDataTypeEnum.ATOMIC_CONDITION.name().equals(addForm.getType())) {
+                    if (BehaviorCategoryNodeTypeEnum.DATA.name().equals(addForm.getNodeType())) {
+                        return behaviorCategories.get(0);
+                    } else {
+                        throw new ServiceException(String.format("节点名称%s重复，请修改后添加", addForm.getName()));
+                    }
                 } else {
                     throw new ServiceException(String.format("节点名称%s重复，请修改后添加", addForm.getName()));
                 }
-            } else {
-                throw new ServiceException(String.format("节点名称%s重复，请修改后添加", addForm.getName()));
             }
         }
 
         BehaviorCategory behaviorCategory = BeanUtil.copyProperties(addForm, BehaviorCategory.class);
         behaviorCategory.setAbsolutePath("");
-        save(behaviorCategory);
+        saveOrUpdate(behaviorCategory);
         String absolutePath = Objects.isNull(parentBehaviorCategory) ? behaviorCategory.getId() + "" : String.join(".", parentBehaviorCategory.getAbsolutePath(), behaviorCategory.getId() + "");
         behaviorCategory.setAbsolutePath(absolutePath);
         updateById(behaviorCategory);
@@ -225,7 +228,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             mAtomicActionScheme.setName(addForm.getName());
             mAtomicActionScheme.setId(behaviorCategory.getId());
             if (StringUtils.isBlank(mAtomicActionScheme.getName())) throw new ServiceException("名称不能为空");
-            mAtomicActionSchemeService.save(mAtomicActionScheme);
+            mAtomicActionSchemeService.saveOrUpdate(mAtomicActionScheme);
 
             // 兼容actionJson传值
             if (StringUtils.isNotBlank(addForm.getActionJson())) {
@@ -338,9 +341,57 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
 //                    atomicBehaviorGroupId = list.get(0).getId();
 //                }
                 for (BehaviorTree behaviorTree : behaviorTrees) {
-                    dealBehavior(behaviorParentId, processorDir, label, behaviorTree);
+                    dealBehavior(behaviorParentId, processorDir, label, behaviorTree, null, false);
                 }
             }
+        } finally {
+            try {
+                FileUtil.del(randomDir);
+                if (Objects.nonNull(jsonFilePath)) {
+                    FileUtil.del(jsonFilePath);
+                }
+            } catch (Exception ignore) {
+
+            }
+        }
+    }
+
+    public static final String uuidRegex = "[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}";
+
+    @Transactional(rollbackFor = Exception.class)
+    public void editBehaviorTree(BehaviorTreeScriptEditForm form) {
+        BehaviorCategory originCategory = getById(form.getId());
+        if (originCategory == null) {
+            throw new ServiceException("分类不存在");
+        }
+
+        MAtomicActionSchemeDo originScheme = mAtomicActionSchemeService.getById(form.getId());
+        if (originScheme == null) {
+            throw new ServiceException("行为树不存在");
+        }
+
+        String script = form.getScript();
+        script = script.replaceAll("_" + uuidRegex, "");
+        form.setScript(script);
+
+        String randomDir = LocalCacheUtil.obtainRandomActionLocalCachePath();
+        String jsonFilePath = null;
+        try {
+            org.apache.commons.io.FileUtils.writeByteArrayToFile(new File(Paths.get(randomDir, "dir").toAbsolutePath().toString(), "setup.txt"), form.getScript().getBytes());
+            String processorDir = checkBehaviorDir(randomDir);
+
+            // 2、调用dll获取到多个行为树，及其树形结构
+            jsonFilePath = ModelLibraryImportUtil.getModelLibraryJsonFile(processorDir);
+            List<BehaviorTree> behaviorTrees = getBehaviorTrees(processorDir, jsonFilePath);
+
+            // 3、处理多个行为树
+            if (CollectionUtil.isNotEmpty(behaviorTrees)) {
+                for (BehaviorTree behaviorTree : behaviorTrees) {
+                    dealBehavior(originCategory.getParentId(), processorDir, originCategory.getLabel(), behaviorTree, form.getId(), true);
+                }
+            }
+        } catch (IOException e) {
+            throw new ServiceException("未获取到上传的文件数据");
         } finally {
             try {
                 FileUtil.del(randomDir);
@@ -449,21 +500,23 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
      * @param processorDir
      * @param behaviorTree
      */
-    private void dealBehavior(Long behaviorParentId, String processorDir, String label, BehaviorTree behaviorTree) {
+    private void dealBehavior(Long behaviorParentId, String processorDir, String label, BehaviorTree behaviorTree, Long id, boolean editMode) {
         String behaviorTreeName = behaviorTree.getBehaviorTreeName();
         String behaviorTreeType = behaviorTree.getBehaviorTreeType();
         List<BehaviorTree.BehaviorNode> behaviorTreeNodes = behaviorTree.getBehaviorTreeNode();
         String sourceFile = behaviorTree.getSourceFile();
 
-        // 判断下
-        Integer i = this.baseMapper.selectCount(
-                new LambdaQueryWrapper<BehaviorCategory>()
-                        .eq(BehaviorCategory::getParentId, behaviorParentId)
-                        .eq(BehaviorCategory::getName, behaviorTreeName)
-                        .eq(BehaviorCategory::getIsDeleted, CommonConstants.FALSE));
-        if (i > 0) {
-            // 该行为树存在，不再处理该行为树
-            return;
+        // 非编辑模式
+        if (!editMode) {
+            Integer i = this.baseMapper.selectCount(
+                    new LambdaQueryWrapper<BehaviorCategory>()
+                            .eq(BehaviorCategory::getParentId, behaviorParentId)
+                            .eq(BehaviorCategory::getName, behaviorTreeName)
+                            .eq(BehaviorCategory::getIsDeleted, CommonConstants.FALSE));
+            // 该行为树存在 ，不再处理该行为树
+            if (i > 0) {
+                return;
+            }
         }
 
 
@@ -483,7 +536,11 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
 
         behaviorTreeNodes = Objects.isNull(behaviorTreeNodes) ? new ArrayList<>() : behaviorTreeNodes;
         // 找出原子行为节点
-        List<String> behaviorNodeIncludeNameList = behaviorTreeNodes.stream().filter(a -> "behavior_node".equals(a.getType()) && StringUtils.isNotBlank(a.getSourceFile())).map(BehaviorTree.BehaviorNode::getSourceFile).collect(Collectors.toList());
+        List<String> behaviorNodeIncludeNameList = behaviorTreeNodes.stream()
+                .filter(a -> "behavior_node".equals(a.getType()) && StringUtils.isNotBlank(a.getSourceFile()))
+                .map(BehaviorTree.BehaviorNode::getSourceFile)
+                .distinct()
+                .collect(Collectors.toList());
         Map<String, MAtomicActionDo> targetMap = new HashMap<>();
         if (CollectionUtil.isNotEmpty(behaviorNodeIncludeNameList)) {
 
@@ -492,19 +549,24 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
                 // 这里调用parseFile接口继续解析
                 Path behaviorNodePath = Paths.get(processorDir, behaviorNodeIncludeName);
                 File behaviorNodeFile = behaviorNodePath.toFile();
-                String parserBehavior = dllLoadUtil.parserBehavior(behaviorNodeFile.toString());
-                JSONObject parseObject = JSON.parseObject(parserBehavior);
-                String behaviorNodeName = parseObject.getString("nodeChineseName");
-                String nodeName = parseObject.getString("nodeName");
+                String parserBehavior = dllLoadUtil.parserBehaviorMulti(behaviorNodeFile.toString());
 
-                MockMultipartFile file = new MockMultipartFile(behaviorNodeName, behaviorNodeFile.getName(), MediaType.APPLICATION_OCTET_STREAM_VALUE, FileUtil.readBytes(behaviorNodeFile));
-                // 上传minio
-                String url = minioUtils.uploadFile(file, minioConfig.getBucketNameModel(), FileUtils.randomFileNameByDate());
+                JSONArray jsonArray = JSON.parseArray(parserBehavior);
+                jsonArray.forEach(e -> {
+                    JSONObject parseObject = (JSONObject) e;
+                    String behaviorNodeName = parseObject.getString("nodeChineseName");
+                    String nodeName = parseObject.getString("nodeName");
+                    String script = parseObject.getString("scriptBlock");
 
-                MAtomicActionDo mAtomicActionDo = new MAtomicActionDo();
-                mAtomicActionDo.setMinioPath(minioUtils.setModelBucketPath(url));
-                mAtomicActionDo.setJson(parserBehavior);
-                targetMap.put(nodeName, mAtomicActionDo);
+                    MockMultipartFile file = new MockMultipartFile(behaviorNodeName, nodeName + ".txt", MediaType.APPLICATION_OCTET_STREAM_VALUE, script.getBytes());
+                    // 上传minio
+                    String url = minioUtils.uploadFile(file, minioConfig.getBucketNameModel(), FileUtils.randomFileNameByDate());
+
+                    MAtomicActionDo mAtomicActionDo = new MAtomicActionDo();
+                    mAtomicActionDo.setMinioPath(minioUtils.setModelBucketPath(url));
+                    mAtomicActionDo.setJson(JSON.toJSONString(parseObject));
+                    targetMap.put(nodeName, mAtomicActionDo);
+                });
             }
         }
 
@@ -520,6 +582,10 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
         behaviorCategoryAddForm.setBehaviorType(BehaviorTypeEnum.TREE.name());
         behaviorCategoryAddForm.setActionJson(actionJson);
         behaviorCategoryAddForm.setLabel(label);
+        if (editMode) {
+            behaviorCategoryAddForm.setId(id);
+        }
+
         addCategory(behaviorCategoryAddForm);
     }
 

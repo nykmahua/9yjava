@@ -51,6 +51,21 @@ public class NativeDllLoadUtil {
     }
 
     /**
+     * 根据文件txt本地路径解析为json字符串(批量)
+     *
+     * @param localPath
+     * @return
+     */
+    public String parserBehaviorMulti(String localPath) {
+        try {
+            return NATIVE_DLL.parserBehaviorMulti(localPath);
+        } catch (Throwable e) {
+            log.error("路径为{}，解析文件失败", localPath, e);
+            throw e;
+        }
+    }
+
+    /**
      * 根据模型树json生成txt文件
      *
      * @param sourcePath
@@ -63,6 +78,7 @@ public class NativeDllLoadUtil {
 
     /**
      * 获取行为树文件中的变量及公共块
+     *
      * @param behaviorTreeFilePath
      * @return
      */

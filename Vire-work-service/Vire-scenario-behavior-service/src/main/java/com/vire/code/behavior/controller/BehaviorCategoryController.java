@@ -3,6 +3,7 @@ package com.vire.code.behavior.controller;
 import com.vire.code.behavior.entity.form.BehaviorCategoryAddForm;
 import com.vire.code.behavior.entity.form.BehaviorCategoryEditForm;
 import com.vire.code.behavior.entity.form.BehaviorCategoryQueryForm;
+import com.vire.code.behavior.entity.form.BehaviorTreeScriptEditForm;
 import com.vire.code.behavior.entity.vo.BehaviorCategoryVo;
 import com.vire.code.behavior.enums.BehaviorCategoryDataTypeEnum;
 import com.vire.code.behavior.service.BehaviorCategoryService;
@@ -87,4 +88,12 @@ public class BehaviorCategoryController {
         behaviorCategoryService.uploadBehaviorTree(parentId, label, file);
         return Result.success();
     }
+
+    @ApiOperation(value = "编辑行为树")
+    @PostMapping("/edit-behavior-tree")
+    public Result<?> editBehaviorTree(@Validated @RequestBody BehaviorTreeScriptEditForm form) {
+        behaviorCategoryService.editBehaviorTree(form);
+        return Result.success();
+    }
+
 }
