@@ -4,8 +4,10 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.vire.code.evaluate.entity.model.DataItemInfo;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.evaluate.entity.model.IndicatorInfo;
+import com.vire.code.evaluate.entity.model.OperatorInfo;
 import com.vire.code.evaluate.service.IDataItemInfoService;
 import com.vire.code.evaluate.service.IIndicatorInfoService;
+import com.vire.code.evaluate.service.IOperatorInfoService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.apache.commons.lang3.ObjectUtils;
@@ -32,6 +34,9 @@ public class DataItemInfoController {
     @Autowired
     private IIndicatorInfoService indicatorInfoService;
 
+    @Autowired
+    private IOperatorInfoService iOperatorInfoService;
+
     @GetMapping("/getAll")
     @ApiOperation("获取数据项列表")
     public Result<List<DataItemInfo>> getAll() {
@@ -57,13 +62,25 @@ public class DataItemInfoController {
         try {
             DataItemInfo byId = itemInfoService.getById(id);
 
-            IndicatorInfo one = indicatorInfoService.getOne(new LambdaQueryWrapper<IndicatorInfo>().eq(IndicatorInfo::getName, byId.getName()));
-            if (ObjectUtils.isEmpty(one)) {
-                itemInfoService.removeById(id);
-                return Result.success();
-            } else {
-                return Result.fail("与指标关联暂不支持删除");
+//            IndicatorInfo one = indicatorInfoService.getOne(new LambdaQueryWrapper<IndicatorInfo>().eq(IndicatorInfo::getName, byId.getName()));
+            //删除时判断ee_operator_info表中是否有原数据
+            List<OperatorInfo> list = iOperatorInfoService.list();
+            for (OperatorInfo info : list) {
+                String data = info.getData();
+                String s = byId.getId().toString();
+                if (data.contains(s)) {
+                    return Result.fail("与指标关联暂不支持删除");
+                }
             }
+            itemInfoService.removeById(id);
+            return Result.success();
+
+//            if (ObjectUtils.isEmpty(one)) {
+//                itemInfoService.removeById(id);
+//                return Result.success();
+//            } else {
+//                return Result.fail("与指标关联暂不支持删除");
+//            }
         } catch (Exception e) {
             return Result.fail(e.getMessage());
         }
