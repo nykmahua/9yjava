@@ -129,42 +129,31 @@
         </dependency>
 
         <dependency>
-            <groupId>org.javassist</groupId>
-            <artifactId>javassist</artifactId>
-            <version>3.25.0-GA</version>
-        </dependency>
-
-        <dependency>
             <groupId>org.geotools</groupId>
             <artifactId>gt-main</artifactId>
             <version>28.0</version>
-        </dependency>
-        <dependency>
-            <groupId>org.geotools</groupId>
-            <artifactId>gt-geotiff</artifactId>
-            <version>28.0</version>
-        </dependency>
-        <dependency>
-            <groupId>org.geotools</groupId>
-            <artifactId>gt-referencing</artifactId>
-            <version>28.0</version>
             <exclusions>
+                <exclusion>
+                    <groupId>si.uom</groupId>
+                    <artifactId>si-quantity</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>tech.units</groupId>
+                    <artifactId>indriya</artifactId>
+                </exclusion>
                 <exclusion>
                     <groupId>commons-pool</groupId>
                     <artifactId>commons-pool</artifactId>
                 </exclusion>
             </exclusions>
         </dependency>
-        <dependency>
-            <groupId>org.eclipse.emf</groupId>
-            <artifactId>org.eclipse.emf.common</artifactId>
-            <version>2.15.0</version>
-        </dependency>
+
         <dependency>
             <groupId>org.locationtech.proj4j</groupId>
             <artifactId>proj4j</artifactId>
             <version>1.1.5</version>
         </dependency>
+
         <dependency>
             <groupId>com.aspose</groupId>
             <artifactId>aspose-words</artifactId>
