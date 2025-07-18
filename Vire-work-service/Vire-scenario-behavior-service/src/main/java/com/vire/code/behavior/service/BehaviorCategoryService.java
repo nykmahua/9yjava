@@ -212,6 +212,12 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
         // 保存行为
         if (BehaviorCategoryDataTypeEnum.BEHAVIOR.name().equals(addForm.getType()) && BehaviorCategoryNodeTypeEnum.DATA.name().equals(addForm.getNodeType())) {
             MAtomicActionSchemeDo mAtomicActionScheme = new MAtomicActionSchemeDo();
+            if (StringUtils.isBlank(addForm.getActionJson())) {
+                JSONObject actionJson = new JSONObject();
+                actionJson.put("processorName", addForm.getName());
+                actionJson.put("processorType", "WSF_SCRIPT_PROCESSOR");
+                addForm.setActionJson(actionJson.toJSONString());
+            }
             mAtomicActionScheme.setActionJson(addForm.getActionJson());
             mAtomicActionScheme.setSchemeJson(addForm.getSchemaJson());
             mAtomicActionScheme.setDesc(addForm.getDesc());
