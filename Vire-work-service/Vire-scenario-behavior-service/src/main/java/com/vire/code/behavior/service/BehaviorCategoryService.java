@@ -600,6 +600,10 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             put("negator", 6);
             put("succeeder", 7);
             put("behavior_node", 9);
+            put("selector_with_memory", 10); // 记忆选择节点
+            put("sequence_with_memory", 11); // 记忆顺序节点
+            put("priority_selector", 12); // 优先选择节点
+            put("weighted_random", 13); // 加权随机节点
         }
     };
 
