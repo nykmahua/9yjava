@@ -1,0 +1,12 @@
+server:
+  port: 60012
+
+spring:
+  cloud:
+    nacos:
+      discovery:
+        server-addr: localhost:38848
+        namespace: ewx
+        group: local_hfs
+
+
