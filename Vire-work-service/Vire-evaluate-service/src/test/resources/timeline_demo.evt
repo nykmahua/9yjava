@@ -1,0 +1,1490 @@
+00:00:00.0 BTREE_NODE_CHILDREN "C:/Users/vire/Workdir/Temp/timeline/timeline/platforms\striker.txt" sweep_1 56 root 2 57 64
+00:00:00.0 BTREE_NODE_CHILDREN "C:/Users/vire/Workdir/Temp/timeline/timeline/platforms\striker.txt" sweep_1 57 selector 6 58 59 60 61 62 63
+00:00:00.0 BTREE_NODE_CHILDREN "C:/Users/vire/Workdir/Temp/timeline/timeline/processors\quantum_agents\aiai\behavior_evade.txt" sweep_1 58 evade 0
+00:00:00.0 BTREE_NODE_CHILDREN "C:/Users/vire/Workdir/Temp/timeline/timeline/processors\quantum_agents\aiai\behavior_go_home.txt" sweep_1 59 go_home 0
+00:00:00.0 BTREE_NODE_CHILDREN "C:/Users/vire/Workdir/Temp/timeline/timeline/processors\quantum_agents\aiai\behavior_escort.txt" sweep_1 60 escort 0
+00:00:00.0 BTREE_NODE_CHILDREN "C:/Users/vire/Workdir/Temp/timeline/timeline/processors\quantum_agents\aiai\behavior_grinder.txt" sweep_1 61 grinder 0
+00:00:00.0 BTREE_NODE_CHILDREN "C:/Users/vire/Workdir/Temp/timeline/timeline/processors\quantum_agents\aiai\behavior_pursue_weapon_task_target.txt" sweep_1 62 pursue_weapon_task_target 0
+00:00:00.0 BTREE_NODE_CHILDREN "C:/Users/vire/Workdir/Temp/timeline/timeline/processors\quantum_agents\aiai\behavior_planned_route.txt" sweep_1 63 planned_route 0
+00:00:00.0 BTREE_NODE_CHILDREN "C:/Users/vire/Workdir/Temp/timeline/timeline/processors\quantum_agents\aiai\behavior_engage_weapon_task_target.txt" sweep_1 64 engage_weapon_task_target 0
+00:00:00.0 BTREE_NODE_CHILDREN "C:/Users/vire/Workdir/Temp/timeline/timeline/platforms\striker.txt" sweep_2 65 root 2 66 73
+00:00:00.0 BTREE_NODE_CHILDREN "C:/Users/vire/Workdir/Temp/timeline/timeline/platforms\striker.txt" sweep_2 66 selector 6 67 68 69 70 71 72
+00:00:00.0 BTREE_NODE_CHILDREN "C:/Users/vire/Workdir/Temp/timeline/timeline/processors\quantum_agents\aiai\behavior_evade.txt" sweep_2 67 evade 0
+00:00:00.0 BTREE_NODE_CHILDREN "C:/Users/vire/Workdir/Temp/timeline/timeline/processors\quantum_agents\aiai\behavior_go_home.txt" sweep_2 68 go_home 0
+00:00:00.0 BTREE_NODE_CHILDREN "C:/Users/vire/Workdir/Temp/timeline/timeline/processors\quantum_agents\aiai\behavior_escort.txt" sweep_2 69 escort 0
+00:00:00.0 BTREE_NODE_CHILDREN "C:/Users/vire/Workdir/Temp/timeline/timeline/processors\quantum_agents\aiai\behavior_grinder.txt" sweep_2 70 grinder 0
+00:00:00.0 BTREE_NODE_CHILDREN "C:/Users/vire/Workdir/Temp/timeline/timeline/processors\quantum_agents\aiai\behavior_pursue_weapon_task_target.txt" sweep_2 71 pursue_weapon_task_target 0
+00:00:00.0 BTREE_NODE_CHILDREN "C:/Users/vire/Workdir/Temp/timeline/timeline/processors\quantum_agents\aiai\behavior_planned_route.txt" sweep_2 72 planned_route 0
+00:00:00.0 BTREE_NODE_CHILDREN "C:/Users/vire/Workdir/Temp/timeline/timeline/processors\quantum_agents\aiai\behavior_engage_weapon_task_target.txt" sweep_2 73 engage_weapon_task_target 0
+00:00:00.0 BTREE_NODE_CHILDREN "C:/Users/vire/Workdir/Temp/timeline/timeline/platforms\striker.txt" north_cap_1 74 root 2 75 82
+00:00:00.0 BTREE_NODE_CHILDREN "C:/Users/vire/Workdir/Temp/timeline/timeline/platforms\striker.txt" north_cap_1 75 selector 6 76 77 78 79 80 81
+00:00:00.0 BTREE_NODE_CHILDREN "C:/Users/vire/Workdir/Temp/timeline/timeline/processors\quantum_agents\aiai\behavior_evade.txt" north_cap_1 76 evade 0
+00:00:00.0 BTREE_NODE_CHILDREN "C:/Users/vire/Workdir/Temp/timeline/timeline/processors\quantum_agents\aiai\behavior_go_home.txt" north_cap_1 77 go_home 0
+00:00:00.0 BTREE_NODE_CHILDREN "C:/Users/vire/Workdir/Temp/timeline/timeline/processors\quantum_agents\aiai\behavior_escort.txt" north_cap_1 78 escort 0
+00:00:00.0 BTREE_NODE_CHILDREN "C:/Users/vire/Workdir/Temp/timeline/timeline/processors\quantum_agents\aiai\behavior_grinder.txt" north_cap_1 79 grinder 0
+00:00:00.0 BTREE_NODE_CHILDREN "C:/Users/vire/Workdir/Temp/timeline/timeline/processors\quantum_agents\aiai\behavior_pursue_weapon_task_target.txt" north_cap_1 80 pursue_weapon_task_target 0
+00:00:00.0 BTREE_NODE_CHILDREN "C:/Users/vire/Workdir/Temp/timeline/timeline/processors\quantum_agents\aiai\behavior_planned_route.txt" north_cap_1 81 planned_route 0
+00:00:00.0 BTREE_NODE_CHILDREN "C:/Users/vire/Workdir/Temp/timeline/timeline/processors\quantum_agents\aiai\behavior_engage_weapon_task_target.txt" north_cap_1 82 engage_weapon_task_target 0
+00:00:00.0 BTREE_NODE_CHILDREN "C:/Users/vire/Workdir/Temp/timeline/timeline/platforms\striker.txt" north_cap_2 83 root 2 84 91
+00:00:00.0 BTREE_NODE_CHILDREN "C:/Users/vire/Workdir/Temp/timeline/timeline/platforms\striker.txt" north_cap_2 84 selector 6 85 86 87 88 89 90
+00:00:00.0 BTREE_NODE_CHILDREN "C:/Users/vire/Workdir/Temp/timeline/timeline/processors\quantum_agents\aiai\behavior_evade.txt" north_cap_2 85 evade 0
+00:00:00.0 BTREE_NODE_CHILDREN "C:/Users/vire/Workdir/Temp/timeline/timeline/processors\quantum_agents\aiai\behavior_go_home.txt" north_cap_2 86 go_home 0
+00:00:00.0 BTREE_NODE_CHILDREN "C:/Users/vire/Workdir/Temp/timeline/timeline/processors\quantum_agents\aiai\behavior_escort.txt" north_cap_2 87 escort 0
+00:00:00.0 BTREE_NODE_CHILDREN "C:/Users/vire/Workdir/Temp/timeline/timeline/processors\quantum_agents\aiai\behavior_grinder.txt" north_cap_2 88 grinder 0
+00:00:00.0 BTREE_NODE_CHILDREN "C:/Users/vire/Workdir/Temp/timeline/timeline/processors\quantum_agents\aiai\behavior_pursue_weapon_task_target.txt" north_cap_2 89 pursue_weapon_task_target 0
+00:00:00.0 BTREE_NODE_CHILDREN "C:/Users/vire/Workdir/Temp/timeline/timeline/processors\quantum_agents\aiai\behavior_planned_route.txt" north_cap_2 90 planned_route 0
+00:00:00.0 BTREE_NODE_CHILDREN "C:/Users/vire/Workdir/Temp/timeline/timeline/processors\quantum_agents\aiai\behavior_engage_weapon_task_target.txt" north_cap_2 91 engage_weapon_task_target 0
+00:00:00.0 BTREE_NODE_EXEC sweep_1 56 root 1
+00:00:00.0 BTREE_NODE_EXEC sweep_1 57 selector 1
+00:00:00.0 BTREE_NODE_EXEC sweep_1 63 planned_route 1
+00:00:00.0 BTREE_NODE_EXEC sweep_2 65 root 1
+00:00:00.0 BTREE_NODE_EXEC sweep_2 66 selector 1
+00:00:00.0 BTREE_NODE_EXEC sweep_2 72 planned_route 1
+00:00:00.0 BTREE_NODE_EXEC north_cap_1 74 root 1
+00:00:00.0 BTREE_NODE_EXEC north_cap_1 75 selector 1
+00:00:00.0 BTREE_NODE_EXEC north_cap_1 81 planned_route 1
+00:00:00.0 BTREE_NODE_EXEC north_cap_2 83 root 1
+00:00:00.0 BTREE_NODE_EXEC north_cap_2 84 selector 1
+00:00:00.0 BTREE_NODE_EXEC north_cap_2 90 planned_route 1
+00:06:00.0 TASK_ASSIGNED sweep_2 north_cap_2 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.2 \
+  Start_Time: 00:05:52.5 Update_Time: 00:05:54.5 Update_Count: 2 Quality: 0.5 Domain: air Type: P \
+  Target_Truth: Name: north_cap_2 Type: STRIKER Side: red \
+  Originator: LLA: 38:49:48.22n 92:05:20.66w 10668 m \
+  Track: LLA: 38:25:44.86n 90:08:45.16w 10668 m Flags: L3 \
+  Truth: LLA: 38:26:26.07n 90:08:43.20w 10668 m  Difference: 1273.88 m  \
+  Track: Vel: 231.5 m/s Hdg: 2.13497 deg  Truth: Vel: 231.5 m/s Hdg: 2.13497 deg \
+  Track: Range: 175244 m Bearing: 104.129 deg Elevation: -0.78501 deg \
+  Truth: Range: 174958 m Bearing: 103.723 deg Elevation: -0.783714 deg \
+ Assignee->Target_Range: 181971 m True_Bearing: 102.272 deg
+00:06:00.0 TASK_ASSIGNED sweep_1 north_cap_1 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.1 \
+  Start_Time: 00:05:50.3 Update_Time: 00:05:54.3 Update_Count: 4 Quality: 0.5 Domain: air Type: P \
+  Target_Truth: Name: north_cap_1 Type: STRIKER Side: red \
+  Originator: LLA: 38:49:48.21n 92:05:23.32w 10668 m \
+  Track: LLA: 38:28:41.29n 90:08:16.24w 10668 m Flags: L3 \
+  Truth: LLA: 38:29:24.38n 90:08:14.20w 10668 m  Difference: 1331.78 m  \
+  Track: Vel: 231.5 m/s Hdg: 2.13678 deg  Truth: Vel: 231.5 m/s Hdg: 2.13678 deg \
+  Track: Range: 174627 m Bearing: 102.338 deg Elevation: -0.782198 deg \
+  Truth: Range: 174368 m Bearing: 101.909 deg Elevation: -0.781028 deg \
+ Assignee->Target_Range: 172923 m True_Bearing: 102.024 deg
+00:06:00.0 TASK_ASSIGNED sweep_1 <none> sweep_lead Task_Type: TIMELINE Resource: <none> \
+ TrackId: <none>.0
+00:06:00.0 TASK_ASSIGNED sweep_2 <none> sweep_lead Task_Type: TIMELINE Resource: <none> \
+ TrackId: <none>.0
+00:06:00.0 TASK_ASSIGNED north_cap_1 sweep_1 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.1 \
+  Start_Time: 00:05:50.3 Update_Time: 00:05:54.1 Update_Count: 6 Quality: 0.5 Domain: air Type: P \
+  Target_Truth: Name: sweep_1 Type: STRIKER Side: blue \
+  Originator: LLA: 38:34:47.97n 89:21:40.97w -4.0046871e-08 m \
+  Track: LLA: 38:49:48.20n 92:05:24.49w 10668 m Flags: L3 \
+  Truth: LLA: 38:49:48.50n 92:04:22.08w 10668 m  Difference: 1507.99 m  \
+  Track: Vel: 257.222 m/s Hdg: 89.6521 deg  Truth: Vel: 257.222 m/s Hdg: 89.652 deg \
+  Track: Range: 239392 m Bearing: 277.523 deg Elevation: 1.48165 deg \
+  Truth: Range: 237896 m Bearing: 277.562 deg Elevation: 1.50444 deg \
+ Assignee->Target_Range: 172924 m True_Bearing: 283.233 deg
+00:06:00.0 TASK_ASSIGNED north_cap_1 <none> north_cap_lead Task_Type: TIMELINE Resource: <none> \
+ TrackId: <none>.0
+00:06:00.0 TASK_ASSIGNED north_cap_2 <none> north_cap_lead Task_Type: TIMELINE Resource: <none> \
+ TrackId: <none>.0
+00:06:05.0 BTREE_NODE_EXEC sweep_1 62 pursue_weapon_task_target 1
+00:06:05.0 BTREE_NODE_EXEC sweep_1 63 planned_route 0 "not considered"
+00:06:05.0 BTREE_NODE_EXEC sweep_1 64 engage_weapon_task_target 1
+00:06:05.0 BTREE_NODE_EXEC sweep_2 71 pursue_weapon_task_target 1
+00:06:05.0 BTREE_NODE_EXEC sweep_2 72 planned_route 0 "not considered"
+00:06:05.0 BTREE_NODE_EXEC sweep_2 73 engage_weapon_task_target 1
+00:06:05.0 BTREE_NODE_EXEC north_cap_1 80 pursue_weapon_task_target 1
+00:06:05.0 BTREE_NODE_EXEC north_cap_1 81 planned_route 0 "not considered"
+00:06:05.0 BTREE_NODE_EXEC north_cap_1 82 engage_weapon_task_target 1
+00:06:10.0 BTREE_NODE_EXEC north_cap_1 82 engage_weapon_task_target 0 "    north_cap_1 orientation too far off to fire!  (roll or pitch)"
+00:06:20.0 TASK_ASSIGNED north_cap_2 sweep_2 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.2 \
+  Start_Time: 00:06:14.5 Update_Time: 00:06:14.5 Update_Count: 0 Quality: 0.5 Domain: air Type: P \
+  Target_Truth: Name: sweep_2 Type: STRIKER Side: blue \
+  Originator: LLA: 38:31:20.37n 90:08:47.89w 10668 m \
+  Track: LLA: 38:48:05.53n 92:07:57.16w 10668 m Flags: L3 \
+  Truth: LLA: 38:47:53.71n 92:06:48.53w 10668 m  Difference: 1698.48 m  \
+  Track: Vel: 308.667 m/s Hdg: 102.754 deg  Truth: Vel: 308.667 m/s Hdg: 102.378 deg \
+  Track: Range: 175889 m Bearing: 280.786 deg Elevation: -0.787801 deg \
+  Truth: Range: 174193 m Bearing: 280.758 deg Elevation: -0.780203 deg \
+ Assignee->Target_Range: 175361 m True_Bearing: 282.171 deg
+00:06:25.0 BTREE_NODE_EXEC north_cap_2 89 pursue_weapon_task_target 1
+00:06:25.0 BTREE_NODE_EXEC north_cap_2 90 planned_route 0 "not considered"
+00:06:25.0 BTREE_NODE_EXEC north_cap_2 91 engage_weapon_task_target 1
+00:06:30.0 BTREE_NODE_EXEC north_cap_1 82 engage_weapon_task_target 1
+00:06:30.0 BTREE_NODE_EXEC north_cap_2 91 engage_weapon_task_target 0 "    north_cap_2 orientation too far off to fire!  (roll or pitch)"
+00:06:50.0 BTREE_NODE_EXEC north_cap_2 91 engage_weapon_task_target 1
+00:08:40.0 WEAPON_FIRED sweep_1 north_cap_1 sweep_1_mrm_1 Engagement: 1 Start_Time: 00:08:40.0 \
+ Launch: LLA: 38:44:57.34n 91:31:10.02w 10668 m Heading: 100.976 deg Pitch: 0.000 deg Roll: 0.000 deg \
+  Speed: 308.667 m/s * [ -0.190 0.982 -0.000 ] Acceleration: 0.015 m/s2 * [ 0.003 0.000 1.000 ] \
+ Target: LLA: 38:36:46.85n 90:38:43.91w 10668 m Heading: 281.522 deg Pitch: 0.000 deg Roll: 0.000 deg \
+  Speed: 308.667 m/s * [ 0.200 -0.980 -0.000 ] Acceleration: 0.015 m/s2 * [ 0.003 0.000 1.000 ] \
+ Truth: Slant_Range: 77661.4 m Ground_Range: 77660 m Down_Range: 77660 m Cross_Range: 0.222003 m Relative_Alt: -471.476 m \
+ Target_Track: sweep_1.2 \
+  Start_Time: 00:05:50.3 Update_Time: 00:08:40.0 Update_Count: 339 Quality: 1 Domain: air Type: P \
+  Target_Truth: Name: north_cap_1 Type: STRIKER Side: red \
+  Originator: LLA: 38:44:57.82n 91:31:13.15w 10668 m \
+  Track: LLA: 38:36:46.85n 90:38:43.90w 10668 m Flags: L3 \
+  Truth: LLA: 38:36:46.85n 90:38:43.91w 10668 m  Difference: 0.0380308 m  \
+  Track: Vel: 308.667 m/s Hdg: 281.522 deg  Truth: Vel: 308.667 m/s Hdg: 281.522 deg \
+  Track: Range: 77738.6 m Bearing: 100.975 deg Elevation: -0.348186 deg \
+  Truth: Range: 77738.6 m Bearing: 100.975 deg Elevation: -0.348186 deg
+00:08:40.0 WEAPON_FIRED north_cap_1 sweep_1 north_cap_1_mrm_1 Engagement: 2 Start_Time: 00:08:40.0 \
+ Launch: LLA: 38:36:46.85n 90:38:43.91w 10668 m Heading: 281.522 deg Pitch: 0.000 deg Roll: 0.000 deg \
+  Speed: 308.667 m/s * [ 0.200 -0.980 -0.000 ] Acceleration: 0.015 m/s2 * [ 0.003 0.000 1.000 ] \
+ Target: LLA: 38:44:57.34n 91:31:10.02w 10668 m Heading: 100.976 deg Pitch: 0.000 deg Roll: 0.000 deg \
+  Speed: 308.667 m/s * [ -0.190 0.982 -0.000 ] Acceleration: 0.015 m/s2 * [ 0.003 0.000 1.000 ] \
+ Truth: Slant_Range: 77661.4 m Ground_Range: 77660 m Down_Range: 77660 m Cross_Range: 0.108751 m Relative_Alt: -471.479 m \
+ Target_Track: north_cap_1.2 \
+  Start_Time: 00:05:50.3 Update_Time: 00:08:40.0 Update_Count: 339 Quality: 1 Domain: air Type: P \
+  Target_Truth: Name: sweep_1 Type: STRIKER Side: blue \
+  Originator: LLA: 38:36:46.35n 90:38:40.78w 10668 m \
+  Track: LLA: 38:44:57.34n 91:31:10.02w 10668 m Flags: L3 \
+  Truth: LLA: 38:44:57.34n 91:31:10.02w 10668 m  Difference: 0.0374326 m  \
+  Track: Vel: 308.667 m/s Hdg: 100.976 deg  Truth: Vel: 308.667 m/s Hdg: 100.976 deg \
+  Track: Range: 77738.6 m Bearing: 281.523 deg Elevation: -0.348189 deg \
+  Truth: Range: 77738.6 m Bearing: 281.523 deg Elevation: -0.348188 deg
+00:08:50.0 TASK_CANCELED sweep_1 north_cap_1 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.1 Time_Assigned: 00:06:00.0 Time_Updated: 00:06:00.0
+00:08:50.0 TASK_CANCELED sweep_2 north_cap_2 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.2 Time_Assigned: 00:06:00.0 Time_Updated: 00:06:00.0
+00:08:50.0 TASK_ASSIGNED sweep_1 north_cap_1_mrm_1 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.3 \
+  Start_Time: 00:08:40.0 Update_Time: 00:08:44.6 Update_Count: 10 Quality: 0.5 Domain: air Type: P \
+  Target_Truth: Name: north_cap_1_mrm_1 Type: MEDIUM_RANGE_RADAR_MISSILE Side: red \
+  Originator: LLA: 38:40:58.73n 93:23:44.41w -4.1909516e-08 m \
+  Track: LLA: 38:37:36.25n 90:43:53.55w 10634.945 m Flags: L3 \
+  Truth: LLA: 38:38:33.49n 90:49:54.27w 10607.716 m  Difference: 8916.04 m  \
+  Track: Vel: 1657.28 m/s Hdg: 281.406 deg  Truth: Vel: 1657.28 m/s Hdg: 281.406 deg \
+  Track: Range: 232400 m Bearing: 90.7098 deg Elevation: 1.58183 deg \
+  Truth: Range: 223617 m Bearing: 90.3486 deg Elevation: 1.71737 deg \
+ Assignee->Target_Range: 58032.2 m True_Bearing: 101.261 deg
+00:08:50.0 TASK_ASSIGNED sweep_2 north_cap_1 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.1 \
+  Start_Time: 00:05:50.3 Update_Time: 00:08:44.6 Update_Count: 324 Quality: 0.5 Domain: air Type: P \
+  Target_Truth: Name: north_cap_1 Type: STRIKER Side: red \
+  Originator: LLA: 38:40:58.73n 93:23:44.41w -4.1909516e-08 m \
+  Track: LLA: 38:36:56.08n 90:39:41.60w 10668 m Flags: L3 \
+  Truth: LLA: 38:36:58.92n 90:40:49.74w 10668 m  Difference: 1653.6 m  \
+  Track: Vel: 308.667 m/s Hdg: 281.5 deg  Truth: Vel: 308.667 m/s Hdg: 263.297 deg \
+  Track: Range: 238544 m Bearing: 90.9464 deg Elevation: 1.49461 deg \
+  Truth: Range: 236894 m Bearing: 90.9436 deg Elevation: 1.51989 deg \
+ Assignee->Target_Range: 80155.2 m True_Bearing: 98.3682 deg
+00:08:50.0 TASK_CANCELED north_cap_2 sweep_2 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.2 Time_Assigned: 00:06:20.0 Time_Updated: 00:06:20.0
+00:08:50.0 TASK_CANCELED north_cap_1 sweep_1 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.1 Time_Assigned: 00:06:00.0 Time_Updated: 00:06:00.0
+00:08:50.0 TASK_ASSIGNED north_cap_1 sweep_1_mrm_1 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.3 \
+  Start_Time: 00:08:40.0 Update_Time: 00:08:44.1 Update_Count: 8 Quality: 0.5 Domain: air Type: P \
+  Target_Truth: Name: sweep_1_mrm_1 Type: MEDIUM_RANGE_RADAR_MISSILE Side: blue \
+  Originator: LLA: 38:34:47.97n 89:21:40.97w -4.0046871e-08 m \
+  Track: LLA: 38:44:14.95n 91:26:31.56w 10637.927 m Flags: L3 \
+  Truth: LLA: 38:43:14.65n 91:19:57.65w 10607.716 m  Difference: 9710.77 m  \
+  Track: Vel: 1657.28 m/s Hdg: 101.093 deg  Truth: Vel: 1657.28 m/s Hdg: 101.093 deg \
+  Track: Range: 182401 m Bearing: 276.163 deg Elevation: 2.52694 deg \
+  Truth: Range: 172774 m Bearing: 275.817 deg Elevation: 2.74669 deg \
+ Assignee->Target_Range: 58026.8 m True_Bearing: 281.74 deg
+00:08:50.0 TASK_ASSIGNED north_cap_2 sweep_1 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.1 \
+  Start_Time: 00:05:50.3 Update_Time: 00:08:44.1 Update_Count: 346 Quality: 0.5 Domain: air Type: P \
+  Target_Truth: Name: sweep_1 Type: STRIKER Side: blue \
+  Originator: LLA: 38:34:47.97n 89:21:40.97w -4.0046871e-08 m \
+  Track: LLA: 38:44:49.46n 91:30:18.12w 10668 m Flags: L3 \
+  Truth: LLA: 38:44:46.96n 91:29:03.85w 10668 m  Difference: 1798.27 m  \
+  Track: Vel: 308.667 m/s Hdg: 100.998 deg  Truth: Vel: 308.667 m/s Hdg: 80.9976 deg \
+  Track: Range: 187941 m Bearing: 276.346 deg Elevation: 2.41259 deg \
+  Truth: Range: 186149 m Bearing: 276.371 deg Elevation: 2.45199 deg \
+ Assignee->Target_Range: 77351.4 m True_Bearing: 282.856 deg
+00:08:50.0 BTREE_NODE_EXEC sweep_1 64 engage_weapon_task_target 0 "    sweep_1 orientation too far off to fire!  (roll or pitch)"
+00:08:50.0 BTREE_NODE_EXEC north_cap_1 82 engage_weapon_task_target 0 "    north_cap_1 orientation too far off to fire!  (roll or pitch)"
+00:08:55.0 BTREE_NODE_EXEC sweep_1 64 engage_weapon_task_target 1
+00:08:55.0 WEAPON_FIRED sweep_1 north_cap_1_mrm_1 sweep_1_mrm_2 Engagement: 3 Start_Time: 00:08:55.0 \
+ Launch: LLA: 38:45:00.93n 91:28:02.65w 10668 m Heading: 71.486 deg Pitch: 0.000 deg Roll: 0.000 deg \
+  Speed: 308.667 m/s * [ 0.318 0.948 -0.000 ] Acceleration: 0.015 m/s2 * [ 0.003 -0.000 1.000 ] \
+ Target: LLA: 38:39:27.91n 90:55:29.23w 10593.3 m Heading: 285.416 deg Pitch: -0.073 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ 0.266 -0.964 0.001 ] Acceleration: 147.100 m/s2 * [ 0.964 0.265 0.003 ] \
+ Truth: Slant_Range: 48384.5 m Ground_Range: 48383.8 m Down_Range: 41638.2 m Cross_Range: 24642.6 m Relative_Alt: -257.709 m \
+ Target_Track: sweep_1.6 \
+  Start_Time: 00:08:40.0 Update_Time: 00:08:55.0 Update_Count: 30 Quality: 1 Domain: air Type: P \
+  Target_Truth: Name: north_cap_1_mrm_1 Type: MEDIUM_RANGE_RADAR_MISSILE Side: red \
+  Originator: LLA: 38:45:00.93n 91:28:02.65w 10668 m \
+  Track: LLA: 38:39:27.91n 90:55:29.23w 10593.3 m Flags: L3 \
+  Truth: LLA: 38:39:27.91n 90:55:29.23w 10593.3 m  Difference: 1.12039e-06 m  \
+  Track: Vel: 1657.28 m/s Hdg: 285.416 deg  Truth: Vel: 1657.28 m/s Hdg: 285.416 deg \
+  Track: Range: 48384.5 m Bearing: 102.104 deg Elevation: -0.305174 deg \
+  Truth: Range: 48384.5 m Bearing: 102.104 deg Elevation: -0.305174 deg
+00:08:55.0 WEAPON_FIRED sweep_2 north_cap_1 sweep_2_mrm_1 Engagement: 4 Start_Time: 00:08:55.0 \
+ Launch: LLA: 38:43:28.75n 91:34:18.54w 10668 m Heading: 99.738 deg Pitch: 0.000 deg Roll: 0.000 deg \
+  Speed: 308.667 m/s * [ -0.169 0.986 -0.000 ] Acceleration: 0.015 m/s2 * [ 0.003 -0.000 1.000 ] \
+ Target: LLA: 38:36:46.42n 90:41:51.29w 10668 m Heading: 251.969 deg Pitch: 0.000 deg Roll: 0.000 deg \
+  Speed: 308.667 m/s * [ -0.310 -0.951 -0.000 ] Acceleration: 0.015 m/s2 * [ 0.003 0.000 1.000 ] \
+ Truth: Slant_Range: 77216.5 m Ground_Range: 77215.1 m Down_Range: 77208.4 m Cross_Range: -1010.91 m Relative_Alt: -466.066 m \
+ Target_Track: sweep_2.1 \
+  Start_Time: 00:05:50.3 Update_Time: 00:08:55.0 Update_Count: 344 Quality: 1 Domain: air Type: P \
+  Target_Truth: Name: north_cap_1 Type: STRIKER Side: red \
+  Originator: LLA: 38:43:29.04n 91:34:20.63w 10668 m \
+  Track: LLA: 38:36:46.42n 90:41:51.29w 10668 m Flags: L3 \
+  Truth: LLA: 38:36:46.42n 90:41:51.29w 10668 m  Difference: 0.0253388 m  \
+  Track: Vel: 308.667 m/s Hdg: 251.969 deg  Truth: Vel: 308.667 m/s Hdg: 251.969 deg \
+  Track: Range: 77268 m Bearing: 98.988 deg Elevation: -0.346061 deg \
+  Truth: Range: 77267.9 m Bearing: 98.988 deg Elevation: -0.346061 deg
+00:08:55.0 BTREE_NODE_EXEC north_cap_1 82 engage_weapon_task_target 1
+00:08:55.0 WEAPON_FIRED north_cap_1 sweep_1_mrm_1 north_cap_1_mrm_2 Engagement: 5 Start_Time: 00:08:55.0 \
+ Launch: LLA: 38:36:46.42n 90:41:51.29w 10668 m Heading: 251.969 deg Pitch: 0.000 deg Roll: 0.000 deg \
+  Speed: 308.667 m/s * [ -0.310 -0.951 -0.000 ] Acceleration: 0.015 m/s2 * [ 0.003 0.000 1.000 ] \
+ Target: LLA: 38:42:21.33n 91:14:22.11w 10593.294 m Heading: 105.321 deg Pitch: -0.073 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ -0.264 0.964 0.001 ] Acceleration: 147.100 m/s2 * [ -0.965 -0.264 0.003 ] \
+ Truth: Slant_Range: 48364.1 m Ground_Range: 48363.5 m Down_Range: 41649.7 m Cross_Range: 24583 m Relative_Alt: -257.563 m \
+ Target_Track: north_cap_1.5 \
+  Start_Time: 00:08:40.0 Update_Time: 00:08:55.0 Update_Count: 30 Quality: 1 Domain: air Type: P \
+  Target_Truth: Name: sweep_1_mrm_1 Type: MEDIUM_RANGE_RADAR_MISSILE Side: blue \
+  Originator: LLA: 38:36:47.46n 90:41:47.25w 10668 m \
+  Track: LLA: 38:42:21.59n 91:14:22.03w 10593.292 m Flags: L3 \
+  Truth: LLA: 38:42:21.33n 91:14:22.11w 10593.294 m  Difference: 8.30548 m  \
+  Track: Vel: 1657.28 m/s Hdg: 103.626 deg  Truth: Vel: 1657.28 m/s Hdg: 105.321 deg \
+  Track: Range: 48452.5 m Bearing: 282.468 deg Elevation: -0.305367 deg \
+  Truth: Range: 48452.8 m Bearing: 282.458 deg Elevation: -0.305364 deg
+00:08:55.0 WEAPON_FIRED north_cap_2 sweep_1 north_cap_2_mrm_1 Engagement: 6 Start_Time: 00:08:55.0 \
+ Launch: LLA: 38:35:41.55n 90:38:09.80w 10668 m Heading: 280.323 deg Pitch: 0.000 deg Roll: 0.000 deg \
+  Speed: 308.667 m/s * [ 0.179 -0.984 -0.000 ] Acceleration: 0.015 m/s2 * [ 0.003 -0.000 1.000 ] \
+ Target: LLA: 38:45:00.93n 91:28:02.65w 10668 m Heading: 71.486 deg Pitch: 0.000 deg Roll: 0.000 deg \
+  Speed: 308.667 m/s * [ 0.318 0.948 -0.000 ] Acceleration: 0.015 m/s2 * [ 0.003 -0.000 1.000 ] \
+ Truth: Slant_Range: 74498.8 m Ground_Range: 74497.5 m Down_Range: 74370.5 m Cross_Range: 4349.14 m Relative_Alt: -433.89 m \
+ Target_Track: north_cap_2.1 \
+  Start_Time: 00:05:50.3 Update_Time: 00:08:55.0 Update_Count: 367 Quality: 1 Domain: air Type: P \
+  Target_Truth: Name: sweep_1 Type: STRIKER Side: blue \
+  Originator: LLA: 38:35:40.96n 90:38:05.62w 10668 m \
+  Track: LLA: 38:45:00.93n 91:28:02.65w 10668 m Flags: L3 \
+  Truth: LLA: 38:45:00.93n 91:28:02.65w 10668 m  Difference: 0.0498696 m  \
+  Track: Vel: 308.667 m/s Hdg: 71.4863 deg  Truth: Vel: 308.667 m/s Hdg: 71.4863 deg \
+  Track: Range: 74601.6 m Bearing: 283.666 deg Elevation: -0.33416 deg \
+  Truth: Range: 74601.6 m Bearing: 283.666 deg Elevation: -0.334159 deg
+00:09:00.0 BTREE_NODE_EXEC sweep_1 64 engage_weapon_task_target 0 "    sweep_1 orientation too far off to fire!  (roll or pitch)"
+00:09:00.0 BTREE_NODE_EXEC north_cap_1 82 engage_weapon_task_target 0 "    north_cap_1 orientation too far off to fire!  (roll or pitch)"
+00:09:05.0 BTREE_NODE_EXEC sweep_2 73 engage_weapon_task_target 0 "    sweep_2 orientation too far off to fire!  (roll or pitch)"
+00:09:05.0 BTREE_NODE_EXEC north_cap_2 91 engage_weapon_task_target 0 "    north_cap_2 orientation too far off to fire!  (roll or pitch)"
+00:09:09.8 WEAPON_MISSED sweep_1 north_cap_1_mrm_1 sweep_1_mrm_2 Engagement: 3 Start_Time: 00:08:55.0 \
+ Intercept_Pk: 0.0001 Pk_Degrade: 1 Pk: 0.0001 Pk_Drawn: 0.753765 INTENDED_TARGET Damage_Factor: 0 Result: MISSED \
+ Extended_Result: Target_proximity \
+ Weapon: LLA: 38:43:14.29n 91:11:39.94w 10466.068 m Heading: 107.028 deg Pitch: -0.335 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ -0.293 0.956 0.006 ] Acceleration: 147.100 m/s2 * [ 0.827 0.251 0.504 ] \
+ Target: LLA: 38:43:14.29n 91:11:39.94w 10466.092 m Heading: 287.640 deg Pitch: 0.012 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ 0.303 -0.953 -0.000 ] Acceleration: 2.995 m/s2 * [ 0.953 0.303 -0.005 ] \
+ Miss_Distance: 0.0477771 m \
+ Weapon_Loc_ECS: [ 0.000288432 0.0412853 0.0240435 ] m \
+ Weapon_Vel_ECS: 3314.51 m/s * [ -0.999982 0.00534273 0.00282197 ]
+00:09:09.8 WEAPON_TERMINATED sweep_1 north_cap_1_mrm_1 sweep_1_mrm_2 Engagement: 3 Start_Time: 00:08:55.0 \
+ Intercept_Pk: 0.0001 Pk_Degrade: 1 Pk: 0.0001 Pk_Drawn: 0.753765 INTENDED_TARGET Damage_Factor: 0 Result: MISSED \
+ Extended_Result: Target_proximity \
+ Weapon: LLA: 38:43:14.29n 91:11:39.94w 10466.068 m Heading: 107.028 deg Pitch: -0.335 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ -0.293 0.956 0.006 ] Acceleration: 147.100 m/s2 * [ 0.827 0.251 0.504 ] \
+ Target: LLA: 38:43:14.29n 91:11:39.94w 10466.092 m Heading: 287.640 deg Pitch: 0.012 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ 0.303 -0.953 -0.000 ] Acceleration: 2.995 m/s2 * [ 0.953 0.303 -0.005 ] \
+ Miss_Distance: 0.0477771 m \
+ Weapon_Loc_ECS: [ 0.000288432 0.0412853 0.0240435 ] m \
+ Weapon_Vel_ECS: 3314.51 m/s * [ -0.999982 0.00534273 0.00282197 ]
+00:09:09.8 WEAPON_MISSED north_cap_1 sweep_1_mrm_1 north_cap_1_mrm_2 Engagement: 5 Start_Time: 00:08:55.0 \
+ Intercept_Pk: 0.0001 Pk_Degrade: 1 Pk: 0.0001 Pk_Drawn: 0.216423 INTENDED_TARGET Damage_Factor: 0 Result: MISSED \
+ Extended_Result: Target_proximity \
+ Weapon: LLA: 38:38:34.93n 90:58:12.11w 10487.883 m Heading: 286.804 deg Pitch: -0.362 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ 0.289 -0.957 0.006 ] Acceleration: 147.100 m/s2 * [ -0.879 -0.263 0.398 ] \
+ Target: LLA: 38:38:34.93n 90:58:12.11w 10487.917 m Heading: 107.708 deg Pitch: -0.028 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ -0.304 0.953 0.000 ] Acceleration: 3.387 m/s2 * [ -0.934 -0.298 0.194 ] \
+ Miss_Distance: 0.0816029 m \
+ Weapon_Loc_ECS: [ 0.000701129 0.0744163 0.0334777 ] m \
+ Weapon_Vel_ECS: 3314.44 m/s * [ -0.999963 0.0078907 0.00340244 ]
+00:09:09.8 WEAPON_TERMINATED north_cap_1 sweep_1_mrm_1 north_cap_1_mrm_2 Engagement: 5 Start_Time: 00:08:55.0 \
+ Intercept_Pk: 0.0001 Pk_Degrade: 1 Pk: 0.0001 Pk_Drawn: 0.216423 INTENDED_TARGET Damage_Factor: 0 Result: MISSED \
+ Extended_Result: Target_proximity \
+ Weapon: LLA: 38:38:34.93n 90:58:12.11w 10487.883 m Heading: 286.804 deg Pitch: -0.362 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ 0.289 -0.957 0.006 ] Acceleration: 147.100 m/s2 * [ -0.879 -0.263 0.398 ] \
+ Target: LLA: 38:38:34.93n 90:58:12.11w 10487.917 m Heading: 107.708 deg Pitch: -0.028 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ -0.304 0.953 0.000 ] Acceleration: 3.387 m/s2 * [ -0.934 -0.298 0.194 ] \
+ Miss_Distance: 0.0816029 m \
+ Weapon_Loc_ECS: [ 0.000701129 0.0744163 0.0334777 ] m \
+ Weapon_Vel_ECS: 3314.44 m/s * [ -0.999963 0.0078907 0.00340244 ]
+00:09:09.8 PLATFORM_BROKEN sweep_1_mrm_2 Type: MEDIUM_RANGE_RADAR_MISSILE Side: blue Ps: 0 \
+ LLA: 38:43:14.29n 91:11:39.94w 10466.068 m Heading: 107.028 deg Pitch: -0.335 deg Roll: 0.000 deg \
+ Speed: 1657.283 m/s * [ -0.293 0.956 0.006 ] Acceleration: 147.100 m/s2 * [ 0.827 0.251 0.504 ]
+00:09:09.8 PLATFORM_BROKEN north_cap_1_mrm_2 Type: MEDIUM_RANGE_RADAR_MISSILE Side: red Ps: 0 \
+ LLA: 38:38:34.93n 90:58:12.11w 10487.883 m Heading: 286.804 deg Pitch: -0.362 deg Roll: 0.000 deg \
+ Speed: 1657.283 m/s * [ 0.289 -0.957 0.006 ] Acceleration: 147.100 m/s2 * [ -0.879 -0.263 0.398 ]
+00:09:10.0 TASK_CANCELED sweep_2 north_cap_1 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.1 Time_Assigned: 00:08:50.0 Time_Updated: 00:08:50.0
+00:09:10.0 TASK_ASSIGNED sweep_2 north_cap_1_mrm_2 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.5 \
+  Start_Time: 00:08:55.3 Update_Time: 00:09:04.6 Update_Count: 19 Quality: 0.5 Domain: air Type: P \
+  Originator: LLA: 38:40:58.73n 93:23:44.41w -4.1909516e-08 m \
+  Track: LLA: 38:37:14.33n 90:52:33.78w 10548.199 m Flags: L3 \
+  Track: Vel: 1657.28 m/s Hdg: 287.214 deg \
+  Track: Range: 219857 m Bearing: 91.0198 deg Elevation: 1.76524 deg \
+ Assignee->Target_Range: 48505.9 m True_Bearing: 100.778 deg
+00:09:10.0 TASK_CANCELED north_cap_2 sweep_1 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.1 Time_Assigned: 00:08:50.0 Time_Updated: 00:08:50.0
+00:09:10.0 TASK_ASSIGNED north_cap_2 sweep_1_mrm_2 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.5 \
+  Start_Time: 00:08:55.3 Update_Time: 00:09:04.1 Update_Count: 18 Quality: 0.5 Domain: air Type: P \
+  Originator: LLA: 38:34:47.97n 89:21:40.97w -4.0046871e-08 m \
+  Track: LLA: 38:44:43.12n 91:17:50.44w 10547.534 m Flags: L3 \
+  Track: Vel: 1657.28 m/s Hdg: 107.832 deg \
+  Track: Range: 169955 m Bearing: 276.82 deg Elevation: 2.79747 deg \
+ Assignee->Target_Range: 45956.1 m True_Bearing: 287.425 deg
+00:09:10.0 BTREE_NODE_EXEC sweep_1 58 evade 1
+00:09:10.0 BTREE_NODE_EXEC sweep_1 62 pursue_weapon_task_target 0 "not considered"
+00:09:10.0 BTREE_NODE_EXEC sweep_1 64 engage_weapon_task_target 1
+00:09:10.0 WEAPON_FIRED sweep_1 north_cap_1_mrm_1 sweep_1_mrm_3 Engagement: 7 Start_Time: 00:09:10.0 \
+ Launch: LLA: 38:45:30.85n 91:24:57.70w 10491.73 m Heading: 72.243 deg Pitch: 0.000 deg Roll: 0.000 deg \
+  Speed: 308.667 m/s * [ 0.305 0.952 -0.000 ] Acceleration: 0.015 m/s2 * [ 0.003 0.000 1.000 ] \
+ Target: LLA: 38:43:17.59n 91:11:53.19w 10466.17 m Heading: 287.640 deg Pitch: 0.015 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ 0.303 -0.953 -0.000 ] Acceleration: 0.000 m/s2 * [ -0.006 -0.002 1.000 ] \
+ Truth: Slant_Range: 19418.8 m Ground_Range: 19418.8 m Down_Range: 16829.7 m Cross_Range: 9687.57 m Relative_Alt: -55.0395 m \
+ Target_Track: sweep_1.6 \
+  Start_Time: 00:08:40.0 Update_Time: 00:09:10.0 Update_Count: 59 Quality: 1 Domain: air Type: P \
+  Target_Truth: Name: north_cap_1_mrm_1 Type: MEDIUM_RANGE_RADAR_MISSILE Side: red \
+  Originator: LLA: 38:45:29.53n 91:25:02.97w 10491.73 m \
+  Track: LLA: 38:43:17.59n 91:11:53.19w 10466.131 m Flags: L3 \
+  Truth: LLA: 38:43:17.59n 91:11:53.19w 10466.17 m  Difference: 0.0423631 m  \
+  Track: Vel: 1657.28 m/s Hdg: 287.638 deg  Truth: Vel: 1657.28 m/s Hdg: 287.64 deg \
+  Track: Range: 19534.9 m Bearing: 101.972 deg Elevation: -0.162581 deg \
+  Truth: Range: 19534.9 m Bearing: 101.972 deg Elevation: -0.162467 deg
+00:09:10.0 BTREE_NODE_EXEC sweep_2 73 engage_weapon_task_target 1
+00:09:10.0 BTREE_NODE_EXEC north_cap_1 76 evade 1
+00:09:10.0 BTREE_NODE_EXEC north_cap_1 80 pursue_weapon_task_target 0 "not considered"
+00:09:10.0 BTREE_NODE_EXEC north_cap_1 82 engage_weapon_task_target 1
+00:09:10.0 WEAPON_FIRED north_cap_1 sweep_1_mrm_1 north_cap_1_mrm_3 Engagement: 8 Start_Time: 00:09:10.0 \
+ Launch: LLA: 38:36:16.04n 90:44:56.02w 10501.669 m Heading: 252.588 deg Pitch: 0.000 deg Roll: 0.000 deg \
+  Speed: 308.667 m/s * [ -0.299 -0.954 -0.000 ] Acceleration: 0.015 m/s2 * [ 0.003 0.000 1.000 ] \
+ Target: LLA: 38:38:31.49n 90:57:58.38w 10487.755 m Heading: 107.710 deg Pitch: -0.025 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ -0.304 0.953 0.000 ] Acceleration: 78.582 m/s2 * [ 0.952 0.304 0.027 ] \
+ Truth: Slant_Range: 19412.3 m Ground_Range: 19412.3 m Down_Range: 16824.1 m Cross_Range: 9684.27 m Relative_Alt: -43.3742 m \
+ Target_Track: north_cap_1.5 \
+  Start_Time: 00:08:40.0 Update_Time: 00:09:10.0 Update_Count: 60 Quality: 1 Domain: air Type: P \
+  Target_Truth: Name: sweep_1_mrm_1 Type: MEDIUM_RANGE_RADAR_MISSILE Side: blue \
+  Originator: LLA: 38:36:16.44n 90:44:54.41w 10501.669 m \
+  Track: LLA: 38:38:31.49n 90:57:58.38w 10487.751 m Flags: L3 \
+  Truth: LLA: 38:38:31.49n 90:57:58.38w 10487.755 m  Difference: 0.00622313 m  \
+  Track: Vel: 1657.28 m/s Hdg: 107.71 deg  Truth: Vel: 1657.28 m/s Hdg: 107.71 deg \
+  Track: Range: 19447.8 m Bearing: 282.453 deg Elevation: -0.128114 deg \
+  Truth: Range: 19447.8 m Bearing: 282.453 deg Elevation: -0.128104 deg
+00:09:10.0 BTREE_NODE_EXEC north_cap_2 91 engage_weapon_task_target 1
+00:09:15.0 BTREE_NODE_EXEC sweep_1 58 evade 0 "my active weapons are closer, hold course"
+00:09:15.0 BTREE_NODE_EXEC sweep_1 62 pursue_weapon_task_target 1
+00:09:15.0 BTREE_NODE_EXEC sweep_1 64 engage_weapon_task_target 0 "    sweep_1 orientation too far off to fire!  (roll or pitch)"
+00:09:15.0 BTREE_NODE_EXEC sweep_2 67 evade 1
+00:09:15.0 BTREE_NODE_EXEC sweep_2 71 pursue_weapon_task_target 0 "not considered"
+00:09:15.0 BTREE_NODE_EXEC north_cap_1 76 evade 0 "my active weapons are closer, hold course"
+00:09:15.0 BTREE_NODE_EXEC north_cap_1 80 pursue_weapon_task_target 1
+00:09:15.0 BTREE_NODE_EXEC north_cap_1 82 engage_weapon_task_target 0 "    north_cap_1 orientation too far off to fire!  (roll or pitch)"
+00:09:15.0 BTREE_NODE_EXEC north_cap_2 85 evade 1
+00:09:15.0 BTREE_NODE_EXEC north_cap_2 89 pursue_weapon_task_target 0 "not considered"
+00:09:16.0 WEAPON_MISSED north_cap_1 sweep_1_mrm_1 north_cap_1_mrm_3 Engagement: 8 Start_Time: 00:09:10.0 \
+ Intercept_Pk: 0 Pk_Degrade: 1 Pk: 0 INTENDED_TARGET Damage_Factor: 0 Result: UNKNOWN \
+ Extended_Result: Target_proximity \
+ Weapon: LLA: 38:35:57.52n 90:51:44.67w 10317.454 m Heading: 281.317 deg Pitch: -1.632 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ 0.196 -0.980 0.028 ] Acceleration: 147.100 m/s2 * [ -0.032 0.022 0.999 ] \
+ Target: LLA: 38:36:44.50n 90:51:27.93w 10336.802 m Heading: 109.942 deg Pitch: 0.063 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ -0.341 0.940 -0.001 ] Acceleration: 52.739 m/s2 * [ 0.940 0.341 0.002 ] \
+ Miss_Distance: 1506.86 m \
+ Weapon_Loc_ECS: [ 113.494 1502.45 19.6507 ] m \
+ Weapon_Vel_ECS: 3304.88 m/s * [ -0.997078 0.075139 0.0137464 ]
+00:09:16.0 WEAPON_TERMINATED north_cap_1 sweep_1_mrm_1 north_cap_1_mrm_3 Engagement: 8 Start_Time: 00:09:10.0 \
+ Intercept_Pk: 0 Pk_Degrade: 1 Pk: 0 INTENDED_TARGET Damage_Factor: 0 Result: UNKNOWN \
+ Extended_Result: Target_proximity \
+ Weapon: LLA: 38:35:57.52n 90:51:44.67w 10317.454 m Heading: 281.317 deg Pitch: -1.632 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ 0.196 -0.980 0.028 ] Acceleration: 147.100 m/s2 * [ -0.032 0.022 0.999 ] \
+ Target: LLA: 38:36:44.50n 90:51:27.93w 10336.802 m Heading: 109.942 deg Pitch: 0.063 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ -0.341 0.940 -0.001 ] Acceleration: 52.739 m/s2 * [ 0.940 0.341 0.002 ] \
+ Miss_Distance: 1506.86 m \
+ Weapon_Loc_ECS: [ 113.494 1502.45 19.6507 ] m \
+ Weapon_Vel_ECS: 3304.88 m/s * [ -0.997078 0.075139 0.0137464 ]
+00:09:16.0 PLATFORM_BROKEN north_cap_1_mrm_3 Type: MEDIUM_RANGE_RADAR_MISSILE Side: red Ps: 0 \
+ LLA: 38:35:57.52n 90:51:44.67w 10317.454 m Heading: 281.317 deg Pitch: -1.632 deg Roll: 0.000 deg \
+ Speed: 1657.283 m/s * [ 0.196 -0.980 0.028 ] Acceleration: 147.100 m/s2 * [ -0.032 0.022 0.999 ]
+00:09:16.1 WEAPON_MISSED sweep_1 north_cap_1_mrm_1 sweep_1_mrm_3 Engagement: 7 Start_Time: 00:09:10.0 \
+ Intercept_Pk: 0 Pk_Degrade: 1 Pk: 0 INTENDED_TARGET Damage_Factor: 0 Result: UNKNOWN \
+ Extended_Result: Target_proximity \
+ Weapon: LLA: 38:45:49.53n 91:18:08.26w 10290.13 m Heading: 101.473 deg Pitch: -1.770 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ -0.199 0.980 0.031 ] Acceleration: 147.100 m/s2 * [ -0.980 -0.198 -0.017 ] \
+ Target: LLA: 38:45:04.59n 91:18:24.36w 10320.523 m Heading: 289.916 deg Pitch: 0.118 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ 0.341 -0.940 -0.002 ] Acceleration: 9.990 m/s2 * [ 0.940 0.341 -0.003 ] \
+ Miss_Distance: 1441.95 m \
+ Weapon_Loc_ECS: [ 106.584 1437.68 30.7731 ] m \
+ Weapon_Vel_ECS: 3305.22 m/s * [ -0.997181 0.0736172 0.0144867 ]
+00:09:16.1 WEAPON_TERMINATED sweep_1 north_cap_1_mrm_1 sweep_1_mrm_3 Engagement: 7 Start_Time: 00:09:10.0 \
+ Intercept_Pk: 0 Pk_Degrade: 1 Pk: 0 INTENDED_TARGET Damage_Factor: 0 Result: UNKNOWN \
+ Extended_Result: Target_proximity \
+ Weapon: LLA: 38:45:49.53n 91:18:08.26w 10290.13 m Heading: 101.473 deg Pitch: -1.770 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ -0.199 0.980 0.031 ] Acceleration: 147.100 m/s2 * [ -0.980 -0.198 -0.017 ] \
+ Target: LLA: 38:45:04.59n 91:18:24.36w 10320.523 m Heading: 289.916 deg Pitch: 0.118 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ 0.341 -0.940 -0.002 ] Acceleration: 9.990 m/s2 * [ 0.940 0.341 -0.003 ] \
+ Miss_Distance: 1441.95 m \
+ Weapon_Loc_ECS: [ 106.584 1437.68 30.7731 ] m \
+ Weapon_Vel_ECS: 3305.22 m/s * [ -0.997181 0.0736172 0.0144867 ]
+00:09:16.1 PLATFORM_BROKEN sweep_1_mrm_3 Type: MEDIUM_RANGE_RADAR_MISSILE Side: blue Ps: 0 \
+ LLA: 38:45:49.53n 91:18:08.26w 10290.13 m Heading: 101.473 deg Pitch: -1.770 deg Roll: 0.000 deg \
+ Speed: 1657.283 m/s * [ -0.199 0.980 0.031 ] Acceleration: 147.100 m/s2 * [ -0.980 -0.198 -0.017 ]
+00:09:20.0 BTREE_NODE_EXEC sweep_1 58 evade 1
+00:09:20.0 BTREE_NODE_EXEC sweep_1 62 pursue_weapon_task_target 0 "not considered"
+00:09:20.0 BTREE_NODE_EXEC sweep_2 67 evade 0 "no weapons incoming"
+00:09:20.0 BTREE_NODE_EXEC sweep_2 72 planned_route 1
+00:09:20.0 BTREE_NODE_EXEC sweep_2 73 engage_weapon_task_target 0 "    sweep_2 orientation too far off to fire!  (roll or pitch)"
+00:09:20.0 BTREE_NODE_EXEC north_cap_1 76 evade 1
+00:09:20.0 BTREE_NODE_EXEC north_cap_1 80 pursue_weapon_task_target 0 "not considered"
+00:09:20.0 BTREE_NODE_EXEC north_cap_2 91 engage_weapon_task_target 0 "    north_cap_2 orientation too far off to fire!  (roll or pitch)"
+00:09:20.3 WEAPON_MISSED sweep_1 north_cap_1 sweep_1_mrm_1 Engagement: 1 Start_Time: 00:08:40.0 \
+ Intercept_Pk: 0 Pk_Degrade: 1 Pk: 0 INTENDED_TARGET Damage_Factor: 0 Result: UNKNOWN \
+ Extended_Result: Target_proximity \
+ Weapon: LLA: 38:35:30.95n 90:46:52.67w 10342.254 m Heading: 107.696 deg Pitch: -1.560 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ -0.304 0.952 0.027 ] Acceleration: 147.100 m/s2 * [ -0.635 -0.223 0.740 ] \
+ Target: LLA: 38:35:31.02n 90:46:52.65w 10331.137 m Heading: 253.818 deg Pitch: -10.793 deg Roll: 63.435 deg \
+  Speed: 308.667 m/s * [ -0.274 -0.943 0.187 ] Acceleration: 19.613 m/s2 * [ 0.960 -0.279 -0.002 ] \
+ Miss_Distance: 11.3431 m \
+ Weapon_Loc_ECS: [ -0.92563 -10.823 -3.26669 ] m \
+ Weapon_Vel_ECS: 1915.91 m/s * [ -0.861886 -0.0746166 0.501582 ]
+00:09:20.3 WEAPON_TERMINATED sweep_1 north_cap_1 sweep_1_mrm_1 Engagement: 1 Start_Time: 00:08:40.0 \
+ Intercept_Pk: 0 Pk_Degrade: 1 Pk: 0 INTENDED_TARGET Damage_Factor: 0 Result: UNKNOWN \
+ Extended_Result: Target_proximity \
+ Weapon: LLA: 38:35:30.95n 90:46:52.67w 10342.254 m Heading: 107.696 deg Pitch: -1.560 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ -0.304 0.952 0.027 ] Acceleration: 147.100 m/s2 * [ -0.635 -0.223 0.740 ] \
+ Target: LLA: 38:35:31.02n 90:46:52.65w 10331.137 m Heading: 253.818 deg Pitch: -10.793 deg Roll: 63.435 deg \
+  Speed: 308.667 m/s * [ -0.274 -0.943 0.187 ] Acceleration: 19.613 m/s2 * [ 0.960 -0.279 -0.002 ] \
+ Miss_Distance: 11.3431 m \
+ Weapon_Loc_ECS: [ -0.92563 -10.823 -3.26669 ] m \
+ Weapon_Vel_ECS: 1915.91 m/s * [ -0.861886 -0.0746166 0.501582 ]
+00:09:20.3 WEAPON_MISSED north_cap_1 sweep_1 north_cap_1_mrm_1 Engagement: 2 Start_Time: 00:08:40.0 \
+ Intercept_Pk: 0 Pk_Degrade: 1 Pk: 0 INTENDED_TARGET Damage_Factor: 0 Result: UNKNOWN \
+ Extended_Result: Target_proximity \
+ Weapon: LLA: 38:46:17.83n 91:23:01.84w 10332.548 m Heading: 287.285 deg Pitch: -1.461 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ 0.297 -0.955 0.025 ] Acceleration: 147.100 m/s2 * [ 0.404 0.149 0.903 ] \
+ Target: LLA: 38:46:17.75n 91:23:01.87w 10320.492 m Heading: 73.672 deg Pitch: -10.793 deg Roll: 65.530 deg \
+  Speed: 308.667 m/s * [ 0.276 0.943 0.187 ] Acceleration: 21.549 m/s2 * [ -0.960 0.281 0.004 ] \
+ Miss_Distance: 12.2891 m \
+ Weapon_Loc_ECS: [ -1.05433 -11.8342 -3.14055 ] m \
+ Weapon_Vel_ECS: 1916.68 m/s * [ -0.864033 -0.0558003 0.500333 ]
+00:09:20.3 WEAPON_TERMINATED north_cap_1 sweep_1 north_cap_1_mrm_1 Engagement: 2 Start_Time: 00:08:40.0 \
+ Intercept_Pk: 0 Pk_Degrade: 1 Pk: 0 INTENDED_TARGET Damage_Factor: 0 Result: UNKNOWN \
+ Extended_Result: Target_proximity \
+ Weapon: LLA: 38:46:17.83n 91:23:01.84w 10332.548 m Heading: 287.285 deg Pitch: -1.461 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ 0.297 -0.955 0.025 ] Acceleration: 147.100 m/s2 * [ 0.404 0.149 0.903 ] \
+ Target: LLA: 38:46:17.75n 91:23:01.87w 10320.492 m Heading: 73.672 deg Pitch: -10.793 deg Roll: 65.530 deg \
+  Speed: 308.667 m/s * [ 0.276 0.943 0.187 ] Acceleration: 21.549 m/s2 * [ -0.960 0.281 0.004 ] \
+ Miss_Distance: 12.2891 m \
+ Weapon_Loc_ECS: [ -1.05433 -11.8342 -3.14055 ] m \
+ Weapon_Vel_ECS: 1916.68 m/s * [ -0.864033 -0.0558003 0.500333 ]
+00:09:20.3 PLATFORM_BROKEN sweep_1_mrm_1 Type: MEDIUM_RANGE_RADAR_MISSILE Side: blue Ps: 0 \
+ LLA: 38:35:30.95n 90:46:52.67w 10342.254 m Heading: 107.696 deg Pitch: -1.560 deg Roll: 0.000 deg \
+ Speed: 1657.283 m/s * [ -0.304 0.952 0.027 ] Acceleration: 147.100 m/s2 * [ -0.635 -0.223 0.740 ]
+00:09:20.3 PLATFORM_BROKEN north_cap_1_mrm_1 Type: MEDIUM_RANGE_RADAR_MISSILE Side: red Ps: 0 \
+ LLA: 38:46:17.83n 91:23:01.84w 10332.548 m Heading: 287.285 deg Pitch: -1.461 deg Roll: 0.000 deg \
+ Speed: 1657.283 m/s * [ 0.297 -0.955 0.025 ] Acceleration: 147.100 m/s2 * [ 0.404 0.149 0.903 ]
+00:09:25.0 BTREE_NODE_EXEC sweep_2 73 engage_weapon_task_target 1
+00:09:25.0 BTREE_NODE_EXEC north_cap_2 85 evade 0 "no weapons incoming"
+00:09:25.0 BTREE_NODE_EXEC north_cap_2 90 planned_route 1
+00:09:30.0 TASK_CANCELED sweep_2 north_cap_1_mrm_2 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.5 Time_Assigned: 00:09:10.0 Time_Updated: 00:09:10.0
+00:09:30.0 TASK_CANCELED sweep_1 north_cap_1_mrm_1 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.3 Time_Assigned: 00:08:50.0 Time_Updated: 00:08:50.0
+00:09:30.0 TASK_ASSIGNED sweep_2 north_cap_1_mrm_1 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.3 \
+  Start_Time: 00:08:40.0 Update_Time: 00:09:20.6 Update_Count: 56 Quality: 0.5 Domain: air Type: P \
+  Originator: LLA: 38:40:58.73n 93:23:44.41w -4.1909516e-08 m \
+  Track: LLA: 38:46:22.59n 91:23:21.29w 10330.805 m Flags: L3 \
+  Track: Vel: 1657.28 m/s Hdg: 287.244 deg \
+  Track: Range: 175195 m Bearing: 86.0966 deg Elevation: 2.59631 deg \
+ Assignee->Target_Range: 12657.3 m True_Bearing: 314.315 deg
+00:09:30.0 TASK_ASSIGNED sweep_1 north_cap_1_mrm_2 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.5 \
+  Start_Time: 00:08:55.3 Update_Time: 00:09:10.6 Update_Count: 30 Quality: 0.5 Domain: air Type: P \
+  Originator: LLA: 38:40:58.73n 93:23:44.41w -4.1909516e-08 m \
+  Track: LLA: 38:38:47.85n 90:59:06.52w 10479.63 m Flags: L3 \
+  Track: Vel: 1657.28 m/s Hdg: 286.62 deg \
+  Track: Range: 210254 m Bearing: 90.3488 deg Elevation: 1.91535 deg \
+ Assignee->Target_Range: 4731.24 m True_Bearing: 165.626 deg
+00:09:30.0 TASK_CANCELED north_cap_2 sweep_1_mrm_2 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.5 Time_Assigned: 00:09:10.0 Time_Updated: 00:09:10.0
+00:09:30.0 TASK_CANCELED north_cap_1 sweep_1_mrm_1 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.3 Time_Assigned: 00:08:50.0 Time_Updated: 00:08:50.0
+00:09:30.0 TASK_ASSIGNED north_cap_2 sweep_1_mrm_1 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.3 \
+  Start_Time: 00:08:40.0 Update_Time: 00:09:20.1 Update_Count: 80 Quality: 0.5 Domain: air Type: P \
+  Originator: LLA: 38:34:47.97n 89:21:40.97w -4.0046871e-08 m \
+  Track: LLA: 38:35:33.55n 90:47:03.10w 10347.912 m Flags: L3 \
+  Track: Vel: 1657.28 m/s Hdg: 107.858 deg \
+  Track: Range: 124504 m Bearing: 271.093 deg Elevation: 4.2112 deg \
+ Assignee->Target_Range: 14127.4 m True_Bearing: 114.709 deg
+00:09:30.0 TASK_ASSIGNED north_cap_1 sweep_1_mrm_2 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.5 \
+  Start_Time: 00:08:55.3 Update_Time: 00:09:10.1 Update_Count: 29 Quality: 0.5 Domain: air Type: P \
+  Originator: LLA: 38:34:47.97n 89:21:40.97w -4.0046871e-08 m \
+  Track: LLA: 38:43:08.91n 91:11:17.44w 10462.547 m Flags: L3 \
+  Track: Vel: 1657.28 m/s Hdg: 107.22 deg \
+  Track: Range: 160241 m Bearing: 276.118 deg Elevation: 3.02664 deg \
+ Assignee->Target_Range: 5046.86 m True_Bearing: 346.479 deg
+00:09:33.9 WEAPON_MISSED north_cap_2 sweep_1 north_cap_2_mrm_1 Engagement: 6 Start_Time: 00:08:55.0 \
+ Intercept_Pk: 0 Pk_Degrade: 1 Pk: 0 INTENDED_TARGET Damage_Factor: 0 Result: MISSED \
+ Extended_Result: Target_proximity \
+ Weapon: LLA: 38:45:57.58n 91:20:26.40w 9176.3165 m Heading: 279.407 deg Pitch: -4.101 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ 0.163 -0.984 0.072 ] Acceleration: 147.100 m/s2 * [ -0.678 -0.059 0.733 ] \
+ Target: LLA: 38:45:57.61n 91:20:26.39w 9176.9842 m Heading: 125.767 deg Pitch: -21.657 deg Roll: 65.530 deg \
+  Speed: 308.667 m/s * [ -0.543 0.754 0.369 ] Acceleration: 21.549 m/s2 * [ -0.811 -0.584 0.003 ] \
+ Miss_Distance: 1.13935 m \
+ Weapon_Loc_ECS: [ 0.577445 0.798033 -0.572565 ] m \
+ Weapon_Vel_ECS: 1914.34 m/s * [ -0.857492 0.471082 -0.206855 ]
+00:09:33.9 WEAPON_TERMINATED north_cap_2 sweep_1 north_cap_2_mrm_1 Engagement: 6 Start_Time: 00:08:55.0 \
+ Intercept_Pk: 0 Pk_Degrade: 1 Pk: 0 INTENDED_TARGET Damage_Factor: 0 Result: MISSED \
+ Extended_Result: Target_proximity \
+ Weapon: LLA: 38:45:57.58n 91:20:26.40w 9176.3165 m Heading: 279.407 deg Pitch: -4.101 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ 0.163 -0.984 0.072 ] Acceleration: 147.100 m/s2 * [ -0.678 -0.059 0.733 ] \
+ Target: LLA: 38:45:57.61n 91:20:26.39w 9176.9842 m Heading: 125.767 deg Pitch: -21.657 deg Roll: 65.530 deg \
+  Speed: 308.667 m/s * [ -0.543 0.754 0.369 ] Acceleration: 21.549 m/s2 * [ -0.811 -0.584 0.003 ] \
+ Miss_Distance: 1.13935 m \
+ Weapon_Loc_ECS: [ 0.577445 0.798033 -0.572565 ] m \
+ Weapon_Vel_ECS: 1914.34 m/s * [ -0.857492 0.471082 -0.206855 ]
+00:09:33.9 PLATFORM_BROKEN north_cap_2_mrm_1 Type: MEDIUM_RANGE_RADAR_MISSILE Side: red Ps: 0 \
+ LLA: 38:45:57.58n 91:20:26.40w 9176.3165 m Heading: 279.407 deg Pitch: -4.101 deg Roll: 0.000 deg \
+ Speed: 1657.283 m/s * [ 0.163 -0.984 0.072 ] Acceleration: 147.100 m/s2 * [ -0.678 -0.059 0.733 ]
+00:09:35.0 BTREE_NODE_EXEC sweep_1 58 evade 0 "no weapons incoming"
+00:09:35.0 BTREE_NODE_EXEC sweep_1 63 planned_route 1
+00:09:35.0 BTREE_NODE_EXEC north_cap_2 85 evade 1
+00:09:35.0 BTREE_NODE_EXEC north_cap_2 90 planned_route 0 "not considered"
+00:09:35.2 WEAPON_MISSED sweep_2 north_cap_1 sweep_2_mrm_1 Engagement: 4 Start_Time: 00:08:55.0 \
+ Intercept_Pk: 0.0001 Pk_Degrade: 1 Pk: 0.0001 Pk_Drawn: 0.963557 INTENDED_TARGET Damage_Factor: 0 Result: MISSED \
+ Extended_Result: Target_proximity \
+ Weapon: LLA: 38:35:11.09n 90:49:47.61w 9039.0773 m Heading: 99.773 deg Pitch: -4.615 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ -0.169 0.982 0.080 ] Acceleration: 147.100 m/s2 * [ -0.269 -0.124 0.955 ] \
+ Target: LLA: 38:35:11.12n 90:49:47.61w 9039.5803 m Heading: 270.375 deg Pitch: -23.265 deg Roll: 63.435 deg \
+  Speed: 308.667 m/s * [ 0.006 -0.919 0.395 ] Acceleration: 19.613 m/s2 * [ 1.000 0.007 -0.003 ] \
+ Miss_Distance: 0.862941 m \
+ Weapon_Loc_ECS: [ 0.289452 0.068056 0.810094 ] m \
+ Weapon_Vel_ECS: 1932.26 m/s * [ -0.907332 0.292265 0.302208 ]
+00:09:35.2 WEAPON_TERMINATED sweep_2 north_cap_1 sweep_2_mrm_1 Engagement: 4 Start_Time: 00:08:55.0 \
+ Intercept_Pk: 0.0001 Pk_Degrade: 1 Pk: 0.0001 Pk_Drawn: 0.963557 INTENDED_TARGET Damage_Factor: 0 Result: MISSED \
+ Extended_Result: Target_proximity \
+ Weapon: LLA: 38:35:11.09n 90:49:47.61w 9039.0773 m Heading: 99.773 deg Pitch: -4.615 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ -0.169 0.982 0.080 ] Acceleration: 147.100 m/s2 * [ -0.269 -0.124 0.955 ] \
+ Target: LLA: 38:35:11.12n 90:49:47.61w 9039.5803 m Heading: 270.375 deg Pitch: -23.265 deg Roll: 63.435 deg \
+  Speed: 308.667 m/s * [ 0.006 -0.919 0.395 ] Acceleration: 19.613 m/s2 * [ 1.000 0.007 -0.003 ] \
+ Miss_Distance: 0.862941 m \
+ Weapon_Loc_ECS: [ 0.289452 0.068056 0.810094 ] m \
+ Weapon_Vel_ECS: 1932.26 m/s * [ -0.907332 0.292265 0.302208 ]
+00:09:35.2 PLATFORM_BROKEN sweep_2_mrm_1 Type: MEDIUM_RANGE_RADAR_MISSILE Side: blue Ps: 0 \
+ LLA: 38:35:11.09n 90:49:47.61w 9039.0773 m Heading: 99.773 deg Pitch: -4.615 deg Roll: 0.000 deg \
+ Speed: 1657.283 m/s * [ -0.169 0.982 0.080 ] Acceleration: 147.100 m/s2 * [ -0.269 -0.124 0.955 ]
+00:09:40.0 TASK_CANCELED sweep_1 north_cap_1_mrm_2 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.5 Time_Assigned: 00:09:30.0 Time_Updated: 00:09:30.0
+00:09:40.0 TASK_CANCELED sweep_2 north_cap_1_mrm_1 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.3 Time_Assigned: 00:09:30.0 Time_Updated: 00:09:30.0
+00:09:40.0 TASK_ASSIGNED sweep_2 north_cap_2_mrm_1 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.4 \
+  Start_Time: 00:08:55.2 Update_Time: 00:09:34.6 Update_Count: 65 Quality: 0.5 Domain: air Type: P \
+  Originator: LLA: 38:40:58.73n 93:23:44.41w -4.1909516e-08 m \
+  Track: LLA: 38:46:04.03n 91:21:16.43w 9091.1786 m Flags: L3 \
+  Track: Vel: 1657.28 m/s Hdg: 279.273 deg \
+  Track: Range: 178094 m Bearing: 86.3257 deg Elevation: 2.12847 deg \
+ Assignee->Target_Range: 5954.89 m True_Bearing: 332.718 deg
+00:09:40.0 TASK_ASSIGNED sweep_1 north_cap_1_mrm_3 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.6 \
+  Start_Time: 00:09:10.1 Update_Time: 00:09:16.6 Update_Count: 12 Quality: 0.5 Domain: air Type: P \
+  Originator: LLA: 38:40:58.73n 93:23:44.41w -4.1909516e-08 m \
+  Track: LLA: 38:36:02.74n 90:52:23.19w 10292.498 m Flags: L3 \
+  Track: Vel: 1657.28 m/s Hdg: 279.799 deg \
+  Track: Range: 220207 m Bearing: 91.5917 deg Elevation: 1.69262 deg \
+ Assignee->Target_Range: 10960.4 m True_Bearing: 172.93 deg
+00:09:40.0 TASK_CANCELED north_cap_1 sweep_1_mrm_2 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.5 Time_Assigned: 00:09:30.0 Time_Updated: 00:09:30.0
+00:09:40.0 TASK_CANCELED north_cap_2 sweep_1_mrm_1 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.3 Time_Assigned: 00:09:30.0 Time_Updated: 00:09:30.0
+00:09:40.0 TASK_ASSIGNED north_cap_2 sweep_2_mrm_1 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.4 \
+  Start_Time: 00:08:55.2 Update_Time: 00:09:34.1 Update_Count: 78 Quality: 0.5 Domain: air Type: P \
+  Originator: LLA: 38:34:47.97n 89:21:40.97w -4.0046871e-08 m \
+  Track: LLA: 38:35:20.86n 90:50:55.75w 9156.4078 m Flags: L3 \
+  Track: Vel: 1657.28 m/s Hdg: 101.009 deg \
+  Track: Range: 130018 m Bearing: 270.912 deg Elevation: 3.45678 deg \
+ Assignee->Target_Range: 5757.71 m True_Bearing: 153.767 deg
+00:09:40.0 TASK_ASSIGNED north_cap_1 sweep_1_mrm_3 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.6 \
+  Start_Time: 00:09:10.1 Update_Time: 00:09:16.1 Update_Count: 12 Quality: 0.5 Domain: air Type: P \
+  Originator: LLA: 38:34:47.97n 89:21:40.97w -4.0046871e-08 m \
+  Track: LLA: 38:45:48.99n 91:18:02.05w 10285.941 m Flags: L3 \
+  Track: Vel: 1657.28 m/s Hdg: 100.047 deg \
+  Track: Range: 170424 m Bearing: 277.492 deg Elevation: 2.69735 deg \
+ Assignee->Target_Range: 12757.7 m True_Bearing: 356.437 deg
+00:09:40.0 BTREE_NODE_EXEC north_cap_1 76 evade 0 "no weapons incoming"
+00:09:40.0 BTREE_NODE_EXEC north_cap_1 81 planned_route 1
+00:09:40.0 BTREE_NODE_EXEC north_cap_2 85 evade 0 "no weapons incoming"
+00:09:40.0 BTREE_NODE_EXEC north_cap_2 90 planned_route 1
+00:09:50.0 TASK_CANCELED sweep_1 north_cap_1_mrm_3 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.6 Time_Assigned: 00:09:40.0 Time_Updated: 00:09:40.0
+00:09:50.0 TASK_CANCELED sweep_2 north_cap_2_mrm_1 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.4 Time_Assigned: 00:09:40.0 Time_Updated: 00:09:40.0
+00:09:50.0 TASK_ASSIGNED sweep_1 north_cap_2_mrm_1 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.4 \
+  Start_Time: 00:08:55.2 Update_Time: 00:09:34.6 Update_Count: 65 Quality: 0.5 Domain: air Type: P \
+  Originator: LLA: 38:40:58.73n 93:23:44.41w -4.1909516e-08 m \
+  Track: LLA: 38:46:04.03n 91:21:16.43w 9091.1786 m Flags: L3 \
+  Track: Vel: 1657.28 m/s Hdg: 279.155 deg \
+  Track: Range: 178094 m Bearing: 86.3257 deg Elevation: 2.12847 deg \
+ Assignee->Target_Range: 30382.1 m True_Bearing: 280.424 deg
+00:09:50.0 TASK_ASSIGNED sweep_2 north_cap_1_mrm_3 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.6 \
+  Start_Time: 00:09:10.1 Update_Time: 00:09:40.6 Update_Count: 13 Quality: 0.5 Domain: air Type: P \
+  Originator: LLA: 38:40:58.73n 93:23:44.41w -4.1909516e-08 m \
+  Track: LLA: 38:39:44.81n 91:19:20.09w 9253.8552 m Flags: L3 \
+  Track: Vel: 1657.28 m/s Hdg: 279.682 deg \
+  Track: Range: 180810 m Bearing: 90.0758 deg Elevation: 2.12395 deg \
+ Assignee->Target_Range: 10670.9 m True_Bearing: 236.911 deg
+00:09:50.0 TASK_CANCELED north_cap_1 sweep_1_mrm_3 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.6 Time_Assigned: 00:09:40.0 Time_Updated: 00:09:40.0
+00:09:50.0 TASK_CANCELED north_cap_2 sweep_2_mrm_1 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.4 Time_Assigned: 00:09:40.0 Time_Updated: 00:09:40.0
+00:09:50.0 TASK_ASSIGNED north_cap_1 sweep_2_mrm_1 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.4 \
+  Start_Time: 00:08:55.2 Update_Time: 00:09:35.1 Update_Count: 80 Quality: 0.5 Domain: air Type: P \
+  Originator: LLA: 38:34:47.97n 89:21:40.97w -4.0046871e-08 m \
+  Track: LLA: 38:35:11.20n 90:49:48.65w 9041.9408 m Flags: L3 \
+  Track: Vel: 1657.28 m/s Hdg: 100.386 deg \
+  Track: Range: 128388 m Bearing: 270.779 deg Elevation: 3.46421 deg \
+ Assignee->Target_Range: 28060.4 m True_Bearing: 101.896 deg
+00:09:50.0 TASK_ASSIGNED north_cap_2 sweep_1_mrm_3 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.6 \
+  Start_Time: 00:09:10.1 Update_Time: 00:09:40.1 Update_Count: 13 Quality: 0.5 Domain: air Type: P \
+  Originator: LLA: 38:34:47.97n 89:21:40.97w -4.0046871e-08 m \
+  Track: LLA: 38:42:07.45n 90:51:02.81w 9173.56 m Flags: L3 \
+  Track: Vel: 1657.28 m/s Hdg: 100.164 deg \
+  Track: Range: 130789 m Bearing: 276.431 deg Elevation: 3.43697 deg \
+ Assignee->Target_Range: 9842.09 m True_Bearing: 64.666 deg
+00:09:55.0 BTREE_NODE_EXEC sweep_1 64 engage_weapon_task_target 1
+00:10:00.0 TASK_CANCELED sweep_1 north_cap_2_mrm_1 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.4 Time_Assigned: 00:09:50.0 Time_Updated: 00:09:50.0
+00:10:00.0 TASK_ASSIGNED sweep_1 north_cap_1 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.1 \
+  Start_Time: 00:05:50.3 Update_Time: 00:09:54.6 Update_Count: 404 Quality: 0.5 Domain: air Type: P \
+  Target_Truth: Name: north_cap_1 Type: STRIKER Side: red \
+  Originator: LLA: 38:40:58.73n 93:23:44.41w -4.1909516e-08 m \
+  Track: LLA: 38:36:23.39n 90:52:27.22w 8449.0004 m Flags: L3 \
+  Truth: LLA: 38:36:57.24n 90:52:45.28w 8449.0004 m  Difference: 1133.31 m  \
+  Track: Vel: 231.5 m/s Hdg: 328.66 deg  Truth: Vel: 231.5 m/s Hdg: 344.521 deg \
+  Track: Range: 219965 m Bearing: 91.4273 deg Elevation: 1.21561 deg \
+  Truth: Range: 219477 m Bearing: 91.1607 deg Elevation: 1.2227 deg \
+ Assignee->Target_Range: 37546.1 m True_Bearing: 114.664 deg
+00:10:00.0 TASK_CANCELED north_cap_1 sweep_2_mrm_1 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.4 Time_Assigned: 00:09:50.0 Time_Updated: 00:09:50.0
+00:10:00.0 TASK_ASSIGNED north_cap_1 sweep_1 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.1 \
+  Start_Time: 00:05:50.3 Update_Time: 00:09:54.1 Update_Count: 486 Quality: 0.5 Domain: air Type: P \
+  Target_Truth: Name: sweep_1 Type: STRIKER Side: blue \
+  Originator: LLA: 38:34:47.97n 89:21:40.97w -4.0046871e-08 m \
+  Track: LLA: 38:45:23.48n 91:17:22.00w 10668 m Flags: L3 \
+  Truth: LLA: 38:45:26.65n 91:16:19.78w 10668 m  Difference: 1507.91 m  \
+  Track: Vel: 257.222 m/s Hdg: 86.2804 deg  Truth: Vel: 257.222 m/s Hdg: 86.2804 deg \
+  Track: Range: 169408 m Bearing: 277.263 deg Elevation: 2.85228 deg \
+  Truth: Range: 167926 m Bearing: 277.351 deg Elevation: 2.89083 deg \
+ Assignee->Target_Range: 37744.8 m True_Bearing: 294.8 deg
+00:10:05.0 BTREE_NODE_EXEC sweep_1 62 pursue_weapon_task_target 1
+00:10:05.0 BTREE_NODE_EXEC sweep_1 63 planned_route 0 "not considered"
+00:10:05.0 WEAPON_FIRED sweep_1 north_cap_1 sweep_1_mrm_4 Engagement: 9 Start_Time: 00:10:05.0 \
+ Launch: LLA: 38:45:29.35n 91:15:26.69w 10668 m Heading: 86.290 deg Pitch: 0.000 deg Roll: 0.000 deg \
+  Speed: 257.222 m/s * [ 0.065 0.998 -0.000 ] Acceleration: 0.010 m/s2 * [ 0.003 -0.000 1.000 ] \
+ Target: LLA: 38:37:31.21n 90:52:51.87w 8449.0004 m Heading: 358.173 deg Pitch: 0.000 deg Roll: 63.435 deg \
+  Speed: 231.500 m/s * [ 0.999 -0.032 -0.000 ] Acceleration: 11.032 m/s2 * [ 0.032 0.999 0.001 ] \
+ Truth: Slant_Range: 36030.4 m Ground_Range: 35955.6 m Down_Range: 31795.4 m Cross_Range: 16788.6 m Relative_Alt: -2320.15 m \
+ Target_Track: sweep_1.2 \
+  Start_Time: 00:05:50.3 Update_Time: 00:10:05.0 Update_Count: 508 Quality: 1 Domain: air Type: P \
+  Target_Truth: Name: north_cap_1 Type: STRIKER Side: red \
+  Originator: LLA: 38:45:29.18n 91:15:29.96w 10668 m \
+  Track: LLA: 38:37:31.40n 90:52:51.90w 8449.0004 m Flags: L3 \
+  Truth: LLA: 38:37:31.21n 90:52:51.87w 8449.0004 m  Difference: 5.82045 m  \
+  Track: Vel: 231.5 m/s Hdg: 357.331 deg  Truth: Vel: 231.5 m/s Hdg: 358.173 deg \
+  Track: Range: 36097.3 m Bearing: 114.057 deg Elevation: -3.68582 deg \
+  Truth: Range: 36100.4 m Bearing: 114.065 deg Elevation: -3.68553 deg
+00:10:05.0 BTREE_NODE_EXEC north_cap_1 80 pursue_weapon_task_target 1
+00:10:05.0 BTREE_NODE_EXEC north_cap_1 81 planned_route 0 "not considered"
+00:10:10.0 BTREE_NODE_EXEC sweep_1 59 go_home 1
+00:10:10.0 BTREE_NODE_EXEC sweep_1 62 pursue_weapon_task_target 0 "not considered"
+00:10:10.0 BTREE_NODE_EXEC sweep_1 64 engage_weapon_task_target 0 "    sweep_1 orientation too far off to fire!  (roll or pitch)"
+00:10:15.0 BTREE_NODE_EXEC north_cap_1 76 evade 1
+00:10:15.0 BTREE_NODE_EXEC north_cap_1 80 pursue_weapon_task_target 0 "not considered"
+00:10:20.0 TASK_CANCELED sweep_2 north_cap_1_mrm_3 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.6 Time_Assigned: 00:09:50.0 Time_Updated: 00:09:50.0
+00:10:20.0 TASK_ASSIGNED sweep_2 north_cap_2 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.2 \
+  Start_Time: 00:05:52.5 Update_Time: 00:10:14.6 Update_Count: 326 Quality: 0.5 Domain: air Type: P \
+  Target_Truth: Name: north_cap_2 Type: STRIKER Side: red \
+  Originator: LLA: 38:40:58.73n 93:23:44.41w -4.1909516e-08 m \
+  Track: LLA: 38:39:41.43n 90:43:08.54w 9618.5338 m Flags: L3 \
+  Truth: LLA: 38:39:32.96n 90:42:18.76w 9618.5338 m  Difference: 1233.37 m  \
+  Track: Vel: 231.5 m/s Hdg: 99.1626 deg  Truth: Vel: 231.5 m/s Hdg: 102.416 deg \
+  Track: Range: 233298 m Bearing: 89.7498 deg Elevation: 1.31762 deg \
+  Truth: Range: 234507 m Bearing: 89.8064 deg Elevation: 1.3 deg \
+ Assignee->Target_Range: 53367.2 m True_Bearing: 99.6745 deg
+00:10:20.0 TASK_CANCELED north_cap_1 sweep_1 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.1 Time_Assigned: 00:10:00.0 Time_Updated: 00:10:00.0
+00:10:20.0 TASK_CANCELED north_cap_2 sweep_1_mrm_3 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.6 Time_Assigned: 00:09:50.0 Time_Updated: 00:09:50.0
+00:10:20.0 TASK_ASSIGNED north_cap_1 sweep_1_mrm_4 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.7 \
+  Start_Time: 00:10:05.0 Update_Time: 00:10:14.1 Update_Count: 18 Quality: 0.5 Domain: air Type: P \
+  Target_Truth: Name: sweep_1_mrm_4 Type: MEDIUM_RANGE_RADAR_MISSILE Side: blue \
+  Originator: LLA: 38:34:47.97n 89:21:40.97w -4.0046871e-08 m \
+  Track: LLA: 38:43:25.54n 91:05:27.51w 10726.856 m Flags: L3 \
+  Truth: LLA: 38:41:27.38n 90:59:19.11w 9690.4246 m  Difference: 9689.25 m  \
+  Track: Vel: 1657.28 m/s Hdg: 112.829 deg  Truth: Vel: 1657.28 m/s Hdg: 110.934 deg \
+  Track: Range: 151904 m Bearing: 276.591 deg Elevation: 3.36991 deg \
+  Truth: Range: 142651 m Bearing: 275.476 deg Elevation: 3.25695 deg \
+ Assignee->Target_Range: 8932.79 m True_Bearing: 296.81 deg
+00:10:20.0 TASK_ASSIGNED north_cap_2 sweep_1 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.1 \
+  Start_Time: 00:05:50.3 Update_Time: 00:10:14.1 Update_Count: 526 Quality: 0.5 Domain: air Type: P \
+  Target_Truth: Name: sweep_1 Type: STRIKER Side: blue \
+  Originator: LLA: 38:34:47.97n 89:21:40.97w -4.0046871e-08 m \
+  Track: LLA: 38:45:14.41n 91:14:02.62w 10563.224 m Flags: L3 \
+  Truth: LLA: 38:44:47.19n 91:13:22.17w 10668 m  Difference: 1293.98 m  \
+  Track: Vel: 257.222 m/s Hdg: 117.999 deg  Truth: Vel: 257.222 m/s Hdg: 142.051 deg \
+  Track: Range: 164589 m Bearing: 277.344 deg Elevation: 2.94319 deg \
+  Truth: Range: 163539 m Bearing: 277.087 deg Elevation: 3.00839 deg \
+ Assignee->Target_Range: 46018.6 m True_Bearing: 282.622 deg
+00:10:20.0 BTREE_NODE_EXEC north_cap_2 91 engage_weapon_task_target 1
+00:10:24.9 WEAPON_MISSED sweep_1 north_cap_1 sweep_1_mrm_4 Engagement: 9 Start_Time: 00:10:05.0 \
+ Intercept_Pk: 0 Pk_Degrade: 1 Pk: 0 INTENDED_TARGET Damage_Factor: 0 Result: UNKNOWN \
+ Extended_Result: Target_proximity \
+ Weapon: LLA: 38:39:55.94n 90:54:07.50w 8453.5864 m Heading: 111.741 deg Pitch: -8.606 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ -0.366 0.918 0.150 ] Acceleration: 147.100 m/s2 * [ 0.797 0.227 0.559 ] \
+ Target: LLA: 38:39:55.83n 90:54:07.58w 8454.5074 m Heading: 353.844 deg Pitch: -23.265 deg Roll: 63.435 deg \
+  Speed: 308.667 m/s * [ 0.913 -0.099 0.395 ] Acceleration: 19.613 m/s2 * [ 0.107 0.994 0.000 ] \
+ Miss_Distance: 3.97159 m \
+ Weapon_Loc_ECS: [ 3.27108 0.629752 -2.16262 ] m \
+ Weapon_Vel_ECS: 1793.38 m/s * [ -0.510235 0.625803 -0.589942 ]
+00:10:24.9 WEAPON_TERMINATED sweep_1 north_cap_1 sweep_1_mrm_4 Engagement: 9 Start_Time: 00:10:05.0 \
+ Intercept_Pk: 0 Pk_Degrade: 1 Pk: 0 INTENDED_TARGET Damage_Factor: 0 Result: UNKNOWN \
+ Extended_Result: Target_proximity \
+ Weapon: LLA: 38:39:55.94n 90:54:07.50w 8453.5864 m Heading: 111.741 deg Pitch: -8.606 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ -0.366 0.918 0.150 ] Acceleration: 147.100 m/s2 * [ 0.797 0.227 0.559 ] \
+ Target: LLA: 38:39:55.83n 90:54:07.58w 8454.5074 m Heading: 353.844 deg Pitch: -23.265 deg Roll: 63.435 deg \
+  Speed: 308.667 m/s * [ 0.913 -0.099 0.395 ] Acceleration: 19.613 m/s2 * [ 0.107 0.994 0.000 ] \
+ Miss_Distance: 3.97159 m \
+ Weapon_Loc_ECS: [ 3.27108 0.629752 -2.16262 ] m \
+ Weapon_Vel_ECS: 1793.38 m/s * [ -0.510235 0.625803 -0.589942 ]
+00:10:24.9 PLATFORM_BROKEN sweep_1_mrm_4 Type: MEDIUM_RANGE_RADAR_MISSILE Side: blue Ps: 0 \
+ LLA: 38:39:55.94n 90:54:07.50w 8453.5864 m Heading: 111.741 deg Pitch: -8.606 deg Roll: 0.000 deg \
+ Speed: 1657.283 m/s * [ -0.366 0.918 0.150 ] Acceleration: 147.100 m/s2 * [ 0.797 0.227 0.559 ]
+00:10:25.0 BTREE_NODE_EXEC sweep_2 71 pursue_weapon_task_target 1
+00:10:25.0 BTREE_NODE_EXEC sweep_2 72 planned_route 0 "not considered"
+00:10:25.0 WEAPON_FIRED sweep_2 north_cap_2 sweep_2_mrm_2 Engagement: 10 Start_Time: 00:10:25.0 \
+ Launch: LLA: 38:44:33.37n 91:17:36.71w 10668 m Heading: 86.665 deg Pitch: 0.000 deg Roll: 0.000 deg \
+  Speed: 257.222 m/s * [ 0.058 0.998 -0.000 ] Acceleration: 0.010 m/s2 * [ 0.003 -0.000 1.000 ] \
+ Target: LLA: 38:39:24.90n 90:41:32.05w 9618.5338 m Heading: 102.424 deg Pitch: 0.000 deg Roll: 0.000 deg \
+  Speed: 231.500 m/s * [ -0.215 0.977 -0.000 ] Acceleration: 0.000 m/s2 * [ 0.000 0.000 0.000 ] \
+ Truth: Slant_Range: 53259.6 m Ground_Range: 53244.4 m Down_Range: 51783.3 m Cross_Range: 12387.6 m Relative_Alt: -1271.11 m \
+ Target_Track: sweep_2.2 \
+  Start_Time: 00:05:52.5 Update_Time: 00:10:25.0 Update_Count: 518 Quality: 1 Domain: air Type: P \
+  Target_Truth: Name: north_cap_2 Type: STRIKER Side: red \
+  Originator: LLA: 38:44:33.27n 91:17:38.83w 10668 m \
+  Track: LLA: 38:39:24.90n 90:41:32.05w 9618.5338 m Flags: L3 \
+  Truth: LLA: 38:39:24.90n 90:41:32.05w 9618.5338 m  Difference: 0.0227047 m  \
+  Track: Vel: 231.5 m/s Hdg: 102.424 deg  Truth: Vel: 231.5 m/s Hdg: 102.424 deg \
+  Track: Range: 53309.6 m Bearing: 100.105 deg Elevation: -1.36674 deg \
+  Truth: Range: 53309.6 m Bearing: 100.105 deg Elevation: -1.36674 deg
+00:10:25.0 BTREE_NODE_EXEC north_cap_1 76 evade 0 "no weapons incoming"
+00:10:25.0 BTREE_NODE_EXEC north_cap_1 81 planned_route 1
+00:10:25.0 BTREE_NODE_EXEC north_cap_2 89 pursue_weapon_task_target 1
+00:10:25.0 BTREE_NODE_EXEC north_cap_2 90 planned_route 0 "not considered"
+00:10:30.0 BTREE_NODE_EXEC sweep_2 73 engage_weapon_task_target 0 "    sweep_2 orientation too far off to fire!  (roll or pitch)"
+00:10:30.0 BTREE_NODE_EXEC north_cap_2 91 engage_weapon_task_target 0 "    north_cap_2 orientation too far off to fire!  (roll or pitch)"
+00:10:35.0 BTREE_NODE_EXEC north_cap_1 76 evade 1
+00:10:35.0 BTREE_NODE_EXEC north_cap_1 81 planned_route 0 "not considered"
+00:10:40.0 TASK_CANCELED north_cap_2 sweep_1 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.1 Time_Assigned: 00:10:20.0 Time_Updated: 00:10:20.0
+00:10:40.0 TASK_CANCELED north_cap_1 sweep_1_mrm_4 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.7 Time_Assigned: 00:10:20.0 Time_Updated: 00:10:20.0
+00:10:40.0 TASK_ASSIGNED north_cap_2 sweep_1_mrm_4 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.7 \
+  Start_Time: 00:10:05.0 Update_Time: 00:10:25.1 Update_Count: 40 Quality: 0.5 Domain: air Type: P \
+  Originator: LLA: 38:34:47.97n 89:21:40.97w -4.0046871e-08 m \
+  Track: LLA: 38:39:51.84n 90:53:53.27w 8397.9963 m Flags: L3 \
+  Track: Vel: 1657.28 m/s Hdg: 110.966 deg \
+  Track: Range: 134502 m Bearing: 274.484 deg Elevation: 2.97775 deg \
+ Assignee->Target_Range: 8266.03 m True_Bearing: 158.175 deg
+00:10:40.0 TASK_ASSIGNED north_cap_1 sweep_2_mrm_2 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.8 \
+  Start_Time: 00:10:25.0 Update_Time: 00:10:34.1 Update_Count: 18 Quality: 0.5 Domain: air Type: P \
+  Target_Truth: Name: sweep_2_mrm_2 Type: MEDIUM_RANGE_RADAR_MISSILE Side: blue \
+  Originator: LLA: 38:34:47.97n 89:21:40.97w -4.0046871e-08 m \
+  Track: LLA: 38:43:16.48n 91:07:20.12w 10442.002 m Flags: L3 \
+  Truth: LLA: 38:41:33.81n 91:01:00.93w 10464.722 m  Difference: 9709.29 m  \
+  Track: Vel: 1657.28 m/s Hdg: 105.688 deg  Truth: Vel: 1657.28 m/s Hdg: 110.439 deg \
+  Track: Range: 154558 m Bearing: 276.39 deg Elevation: 3.18238 deg \
+  Truth: Range: 145178 m Bearing: 275.478 deg Elevation: 3.48426 deg \
+ Assignee->Target_Range: 10727.2 m True_Bearing: 273.488 deg
+00:10:40.0 BTREE_NODE_EXEC sweep_2 73 engage_weapon_task_target 1
+00:10:45.0 BTREE_NODE_EXEC north_cap_1 76 evade 0 "no weapons incoming"
+00:10:45.0 BTREE_NODE_EXEC north_cap_1 80 pursue_weapon_task_target 1
+00:10:45.0 BTREE_NODE_EXEC north_cap_2 85 evade 1
+00:10:45.0 BTREE_NODE_EXEC north_cap_2 89 pursue_weapon_task_target 0 "not considered"
+00:10:55.0 BTREE_NODE_EXEC sweep_1 64 engage_weapon_task_target 1
+00:11:00.0 TASK_CANCELED sweep_2 north_cap_2 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.2 Time_Assigned: 00:10:20.0 Time_Updated: 00:10:20.0
+00:11:00.0 TASK_CANCELED sweep_1 north_cap_1 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.1 Time_Assigned: 00:10:00.0 Time_Updated: 00:10:00.0
+00:11:00.0 TASK_ASSIGNED sweep_2 north_cap_1 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.1 \
+  Start_Time: 00:05:50.3 Update_Time: 00:10:54.6 Update_Count: 464 Quality: 0.5 Domain: air Type: P \
+  Target_Truth: Name: north_cap_1 Type: STRIKER Side: red \
+  Originator: LLA: 38:40:58.73n 93:23:44.41w -4.1909516e-08 m \
+  Track: LLA: 38:43:10.02n 90:51:58.56w 9617.2357 m Flags: L3 \
+  Truth: LLA: 38:43:39.63n 90:51:11.11w 9476.3768 m  Difference: 1474.25 m  \
+  Track: Vel: 308.667 m/s Hdg: 40.4547 deg  Truth: Vel: 308.667 m/s Hdg: 60.8397 deg \
+  Track: Range: 220427 m Bearing: 88.1553 deg Elevation: 1.51311 deg \
+  Truth: Range: 221570 m Bearing: 87.9201 deg Elevation: 1.45858 deg \
+ Assignee->Target_Range: 28589.4 m True_Bearing: 96.0589 deg
+00:11:00.0 TASK_ASSIGNED sweep_1 north_cap_2 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.2 \
+  Start_Time: 00:05:52.5 Update_Time: 00:10:54.6 Update_Count: 406 Quality: 0.5 Domain: air Type: P \
+  Target_Truth: Name: north_cap_2 Type: STRIKER Side: red \
+  Originator: LLA: 38:40:58.73n 93:23:44.41w -4.1909516e-08 m \
+  Track: LLA: 38:35:55.62n 90:38:58.06w 9538.968 m Flags: L3 \
+  Truth: LLA: 38:35:22.76n 90:38:18.52w 8883.0569 m  Difference: 1542.2 m  \
+  Track: Vel: 308.667 m/s Hdg: 146.224 deg  Truth: Vel: 308.667 m/s Hdg: 127.672 deg \
+  Track: Range: 239620 m Bearing: 91.3808 deg Elevation: 1.20779 deg \
+  Truth: Range: 240595 m Bearing: 91.6098 deg Elevation: 1.03771 deg \
+ Assignee->Target_Range: 57091 m True_Bearing: 101.851 deg
+00:11:00.0 TASK_CANCELED north_cap_1 sweep_2_mrm_2 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.8 Time_Assigned: 00:10:40.0 Time_Updated: 00:10:40.0
+00:11:00.0 TASK_CANCELED north_cap_2 sweep_1_mrm_4 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.7 Time_Assigned: 00:10:40.0 Time_Updated: 00:10:40.0
+00:11:00.0 TASK_ASSIGNED north_cap_2 sweep_2_mrm_2 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.8 \
+  Start_Time: 00:10:25.0 Update_Time: 00:10:54.1 Update_Count: 58 Quality: 0.5 Domain: air Type: P \
+  Target_Truth: Name: sweep_2_mrm_2 Type: MEDIUM_RANGE_RADAR_MISSILE Side: blue \
+  Originator: LLA: 38:34:47.97n 89:21:40.97w -4.0046871e-08 m \
+  Track: LLA: 38:37:06.22n 90:45:56.97w 9532.7098 m Flags: L3 \
+  Truth: LLA: 38:35:34.10n 90:39:34.84w 8868.7591 m  Difference: 9709.21 m  \
+  Track: Vel: 1657.28 m/s Hdg: 108.727 deg  Truth: Vel: 1657.28 m/s Hdg: 105.229 deg \
+  Track: Range: 122878 m Bearing: 272.434 deg Elevation: 3.90005 deg \
+  Truth: Range: 113550 m Bearing: 271.125 deg Elevation: 3.97197 deg \
+ Assignee->Target_Range: 1934.45 m True_Bearing: 272.665 deg
+00:11:00.0 TASK_ASSIGNED north_cap_1 sweep_2 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.2 \
+  Start_Time: 00:06:14.5 Update_Time: 00:10:54.1 Update_Count: 556 Quality: 0.5 Domain: air Type: P \
+  Target_Truth: Name: sweep_2 Type: STRIKER Side: blue \
+  Originator: LLA: 38:34:47.97n 89:21:40.97w -4.0046871e-08 m \
+  Track: LLA: 38:45:17.11n 91:12:00.61w 10163.177 m Flags: L3 \
+  Truth: LLA: 38:45:26.92n 91:10:52.43w 9517.0409 m  Difference: 1796.43 m  \
+  Track: Vel: 308.667 m/s Hdg: 78.1214 deg  Truth: Vel: 308.667 m/s Hdg: 79.9605 deg \
+  Track: Range: 161643 m Bearing: 277.486 deg Elevation: 2.88137 deg \
+  Truth: Range: 159996 m Bearing: 277.659 deg Elevation: 2.69392 deg \
+ Assignee->Target_Range: 28789.3 m True_Bearing: 276.791 deg
+00:11:01.3 WEAPON_MISSED sweep_2 north_cap_2 sweep_2_mrm_2 Engagement: 10 Start_Time: 00:10:25.0 \
+ Intercept_Pk: 0 Pk_Degrade: 1 Pk: 0 INTENDED_TARGET Damage_Factor: 0 Result: UNKNOWN \
+ Extended_Result: Target_proximity \
+ Weapon: LLA: 38:35:16.15n 90:38:06.83w 8719.8356 m Heading: 103.320 deg Pitch: -3.900 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ -0.230 0.971 0.068 ] Acceleration: 147.100 m/s2 * [ -0.529 -0.183 0.828 ] \
+ Target: LLA: 38:35:16.21n 90:38:06.82w 8720.5614 m Heading: 123.214 deg Pitch: -23.265 deg Roll: -63.435 deg \
+  Speed: 308.667 m/s * [ -0.503 0.769 0.395 ] Acceleration: 19.613 m/s2 * [ 0.837 0.548 -0.002 ] \
+ Miss_Distance: 1.97979 m \
+ Weapon_Loc_ECS: [ 0.971169 0.42028 1.67325 ] m \
+ Weapon_Vel_ECS: 1390.18 m/s * [ 0.837445 0.147496 -0.526241 ]
+00:11:01.3 WEAPON_TERMINATED sweep_2 north_cap_2 sweep_2_mrm_2 Engagement: 10 Start_Time: 00:10:25.0 \
+ Intercept_Pk: 0 Pk_Degrade: 1 Pk: 0 INTENDED_TARGET Damage_Factor: 0 Result: UNKNOWN \
+ Extended_Result: Target_proximity \
+ Weapon: LLA: 38:35:16.15n 90:38:06.83w 8719.8356 m Heading: 103.320 deg Pitch: -3.900 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ -0.230 0.971 0.068 ] Acceleration: 147.100 m/s2 * [ -0.529 -0.183 0.828 ] \
+ Target: LLA: 38:35:16.21n 90:38:06.82w 8720.5614 m Heading: 123.214 deg Pitch: -23.265 deg Roll: -63.435 deg \
+  Speed: 308.667 m/s * [ -0.503 0.769 0.395 ] Acceleration: 19.613 m/s2 * [ 0.837 0.548 -0.002 ] \
+ Miss_Distance: 1.97979 m \
+ Weapon_Loc_ECS: [ 0.971169 0.42028 1.67325 ] m \
+ Weapon_Vel_ECS: 1390.18 m/s * [ 0.837445 0.147496 -0.526241 ]
+00:11:01.3 PLATFORM_BROKEN sweep_2_mrm_2 Type: MEDIUM_RANGE_RADAR_MISSILE Side: blue Ps: 0 \
+ LLA: 38:35:16.15n 90:38:06.83w 8719.8356 m Heading: 103.320 deg Pitch: -3.900 deg Roll: 0.000 deg \
+ Speed: 1657.283 m/s * [ -0.230 0.971 0.068 ] Acceleration: 147.100 m/s2 * [ -0.529 -0.183 0.828 ]
+00:11:05.0 WEAPON_FIRED sweep_2 north_cap_1 sweep_2_mrm_3 Engagement: 11 Start_Time: 00:11:05.0 \
+ Launch: LLA: 38:45:34.07n 91:09:52.44w 9144 m Heading: 81.402 deg Pitch: 0.000 deg Roll: 0.000 deg \
+  Speed: 308.667 m/s * [ 0.150 0.989 -0.000 ] Acceleration: 0.015 m/s2 * [ 0.003 0.000 1.000 ] \
+ Target: LLA: 38:43:56.26n 90:50:14.18w 9144 m Heading: 78.242 deg Pitch: 0.000 deg Roll: 63.435 deg \
+  Speed: 308.667 m/s * [ 0.204 0.979 -0.000 ] Acceleration: 19.613 m/s2 * [ -0.979 0.204 0.004 ] \
+ Truth: Slant_Range: 28653.8 m Ground_Range: 28653.7 m Down_Range: 27735.2 m Cross_Range: 7196.68 m Relative_Alt: -64.1902 m \
+ Target_Track: sweep_2.1 \
+  Start_Time: 00:05:50.3 Update_Time: 00:11:05.0 Update_Count: 603 Quality: 1 Domain: air Type: P \
+  Target_Truth: Name: north_cap_1 Type: STRIKER Side: red \
+  Originator: LLA: 38:45:33.39n 91:09:58.13w 9144 m \
+  Track: LLA: 38:43:56.32n 90:50:14.20w 9144 m Flags: L3 \
+  Truth: LLA: 38:43:56.26n 90:50:14.18w 9144 m  Difference: 1.98617 m  \
+  Track: Vel: 308.667 m/s Hdg: 76.6035 deg  Truth: Vel: 308.667 m/s Hdg: 78.2418 deg \
+  Track: Range: 28787.7 m Bearing: 95.874 deg Elevation: -0.128953 deg \
+  Truth: Range: 28788.3 m Bearing: 95.8777 deg Elevation: -0.128956 deg
+00:11:05.0 BTREE_NODE_EXEC north_cap_2 85 evade 0 "no weapons incoming"
+00:11:05.0 BTREE_NODE_EXEC north_cap_2 90 planned_route 1
+00:11:10.0 BTREE_NODE_EXEC north_cap_1 76 evade 1
+00:11:10.0 BTREE_NODE_EXEC north_cap_1 80 pursue_weapon_task_target 0 "not considered"
+00:11:15.0 BTREE_NODE_EXEC sweep_2 73 engage_weapon_task_target 0 "    sweep_2 orientation too far off to fire!  (roll or pitch)"
+00:11:15.0 BTREE_NODE_EXEC north_cap_2 91 engage_weapon_task_target 1
+00:11:20.0 TASK_CANCELED north_cap_1 sweep_2 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.2 Time_Assigned: 00:11:00.0 Time_Updated: 00:11:00.0
+00:11:20.0 TASK_ASSIGNED north_cap_1 sweep_2_mrm_3 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.9 \
+  Start_Time: 00:11:05.2 Update_Time: 00:11:14.1 Update_Count: 18 Quality: 0.5 Domain: air Type: P \
+  Target_Truth: Name: sweep_2_mrm_3 Type: MEDIUM_RANGE_RADAR_MISSILE Side: blue \
+  Originator: LLA: 38:34:47.97n 89:21:40.97w -4.0046871e-08 m \
+  Track: LLA: 38:45:37.63n 90:59:27.10w 8666.3933 m Flags: L3 \
+  Truth: LLA: 38:45:42.19n 90:52:46.62w 7930.9147 m  Difference: 9710.67 m  \
+  Track: Vel: 1657.28 m/s Hdg: 89.3694 deg  Truth: Vel: 1657.28 m/s Hdg: 89.2696 deg \
+  Track: Range: 143571 m Bearing: 278.549 deg Elevation: 2.81797 deg \
+  Truth: Range: 133971 m Bearing: 279.155 deg Elevation: 2.79403 deg \
+ Assignee->Target_Range: 7286.57 m True_Bearing: 276.727 deg
+00:11:20.0 BTREE_NODE_EXEC sweep_2 73 engage_weapon_task_target 1
+00:11:25.0 BTREE_NODE_EXEC north_cap_1 82 engage_weapon_task_target 1
+00:11:25.1 WEAPON_MISSED sweep_2 north_cap_1 sweep_2_mrm_3 Engagement: 11 Start_Time: 00:11:05.0 \
+ Intercept_Pk: 0 Pk_Degrade: 1 Pk: 0 INTENDED_TARGET Damage_Factor: 0 Result: MISSED \
+ Extended_Result: Target_proximity \
+ Weapon: LLA: 38:45:45.13n 90:47:00.87w 7643.9734 m Heading: 88.725 deg Pitch: 1.194 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ 0.022 1.000 -0.021 ] Acceleration: 147.100 m/s2 * [ 0.999 -0.021 0.026 ] \
+ Target: LLA: 38:45:45.09n 90:47:00.87w 7644 m Heading: 49.784 deg Pitch: 0.000 deg Roll: 5.730 deg \
+  Speed: 308.667 m/s * [ 0.646 0.764 -0.000 ] Acceleration: 19.613 m/s2 * [ -0.764 0.646 0.003 ] \
+ Miss_Distance: 1.19431 m \
+ Weapon_Loc_ECS: [ 0.869944 -0.811101 0.108116 ] m \
+ Weapon_Vel_ECS: 1430.48 m/s * [ 0.685145 0.721961 -0.0966907 ]
+00:11:25.1 WEAPON_TERMINATED sweep_2 north_cap_1 sweep_2_mrm_3 Engagement: 11 Start_Time: 00:11:05.0 \
+ Intercept_Pk: 0 Pk_Degrade: 1 Pk: 0 INTENDED_TARGET Damage_Factor: 0 Result: MISSED \
+ Extended_Result: Target_proximity \
+ Weapon: LLA: 38:45:45.13n 90:47:00.87w 7643.9734 m Heading: 88.725 deg Pitch: 1.194 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ 0.022 1.000 -0.021 ] Acceleration: 147.100 m/s2 * [ 0.999 -0.021 0.026 ] \
+ Target: LLA: 38:45:45.09n 90:47:00.87w 7644 m Heading: 49.784 deg Pitch: 0.000 deg Roll: 5.730 deg \
+  Speed: 308.667 m/s * [ 0.646 0.764 -0.000 ] Acceleration: 19.613 m/s2 * [ -0.764 0.646 0.003 ] \
+ Miss_Distance: 1.19431 m \
+ Weapon_Loc_ECS: [ 0.869944 -0.811101 0.108116 ] m \
+ Weapon_Vel_ECS: 1430.48 m/s * [ 0.685145 0.721961 -0.0966907 ]
+00:11:25.1 PLATFORM_BROKEN sweep_2_mrm_3 Type: MEDIUM_RANGE_RADAR_MISSILE Side: blue Ps: 0 \
+ LLA: 38:45:45.13n 90:47:00.87w 7643.9734 m Heading: 88.725 deg Pitch: 1.194 deg Roll: 0.000 deg \
+ Speed: 1657.283 m/s * [ 0.022 1.000 -0.021 ] Acceleration: 147.100 m/s2 * [ 0.999 -0.021 0.026 ]
+00:11:30.0 WEAPON_FIRED sweep_2 north_cap_1 sweep_2_mrm_4 Engagement: 12 Start_Time: 00:11:30.0 \
+ Launch: LLA: 38:44:07.85n 91:04:59.72w 9144 m Heading: 114.965 deg Pitch: 0.000 deg Roll: 0.000 deg \
+  Speed: 308.667 m/s * [ -0.422 0.907 -0.000 ] Acceleration: 0.015 m/s2 * [ 0.003 -0.000 1.000 ] \
+ Target: LLA: 38:46:15.17n 90:46:10.66w 7644 m Heading: 52.882 deg Pitch: 0.000 deg Roll: 0.000 deg \
+  Speed: 308.667 m/s * [ 0.603 0.797 -0.000 ] Acceleration: 0.015 m/s2 * [ 0.003 0.000 1.000 ] \
+ Truth: Slant_Range: 27620.7 m Ground_Range: 27576.6 m Down_Range: 23059.9 m Cross_Range: -15123.2 m Relative_Alt: -1559.47 m \
+ Target_Track: sweep_2.1 \
+  Start_Time: 00:05:50.3 Update_Time: 00:11:30.0 Update_Count: 653 Quality: 1 Domain: air Type: P \
+  Target_Truth: Name: north_cap_1 Type: STRIKER Side: red \
+  Originator: LLA: 38:44:09.75n 91:05:04.92w 9144 m \
+  Track: LLA: 38:46:15.17n 90:46:10.66w 7644 m Flags: L3 \
+  Truth: LLA: 38:46:15.17n 90:46:10.66w 7644 m  Difference: 0.0669987 m  \
+  Track: Vel: 308.667 m/s Hdg: 52.8818 deg  Truth: Vel: 308.667 m/s Hdg: 52.8818 deg \
+  Track: Range: 27736.8 m Bearing: 81.8635 deg Elevation: -3.22414 deg \
+  Truth: Range: 27736.8 m Bearing: 81.8634 deg Elevation: -3.22413 deg
+00:11:30.0 BTREE_NODE_EXEC north_cap_1 76 evade 0 "no weapons incoming"
+00:11:30.0 BTREE_NODE_EXEC north_cap_1 81 planned_route 1
+00:11:35.0 BTREE_NODE_EXEC sweep_2 68 go_home 1
+00:11:35.0 BTREE_NODE_EXEC sweep_2 71 pursue_weapon_task_target 0 "not considered"
+00:11:35.0 BTREE_NODE_EXEC sweep_2 73 engage_weapon_task_target 0 "    sweep_2 orientation too far off to fire!  (roll or pitch)"
+00:11:35.0 BTREE_NODE_EXEC north_cap_1 76 evade 1
+00:11:35.0 BTREE_NODE_EXEC north_cap_1 81 planned_route 0 "not considered"
+00:11:35.0 BTREE_NODE_EXEC north_cap_1 82 engage_weapon_task_target 0 "    north_cap_1 orientation too far off to fire!  (roll or pitch)"
+00:11:37.8 TASK_CANCELED north_cap_2 sweep_2_mrm_2 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.8 Time_Assigned: 00:11:00.0 Time_Updated: 00:11:00.0
+00:11:40.0 TASK_CANCELED north_cap_1 sweep_2_mrm_3 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.9 Time_Assigned: 00:11:20.0 Time_Updated: 00:11:20.0
+00:11:40.0 TASK_ASSIGNED north_cap_2 sweep_2_mrm_3 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.9 \
+  Start_Time: 00:11:05.2 Update_Time: 00:11:25.1 Update_Count: 40 Quality: 0.5 Domain: air Type: P \
+  Originator: LLA: 38:34:47.97n 89:21:40.97w -4.0046871e-08 m \
+  Track: LLA: 38:45:45.22n 90:46:54.73w 7647.0418 m Flags: L3 \
+  Track: Vel: 1657.28 m/s Hdg: 89.1517 deg \
+  Track: Range: 125574 m Bearing: 279.754 deg Elevation: 2.92913 deg \
+ Assignee->Target_Range: 21118.7 m True_Bearing: 7.60264 deg
+00:11:40.0 TASK_ASSIGNED north_cap_1 sweep_2_mrm_4 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.10 \
+  Start_Time: 00:11:30.0 Update_Time: 00:11:34.1 Update_Count: 8 Quality: 0.5 Domain: air Type: P \
+  Target_Truth: Name: sweep_2_mrm_4 Type: MEDIUM_RANGE_RADAR_MISSILE Side: blue \
+  Originator: LLA: 38:34:47.97n 89:21:40.97w -4.0046871e-08 m \
+  Track: LLA: 38:43:12.33n 91:00:26.64w 9050.3629 m Flags: L3 \
+  Truth: LLA: 38:44:08.55n 90:53:57.57w 8224.4707 m  Difference: 9604.84 m  \
+  Track: Vel: 1657.28 m/s Hdg: 95.8129 deg  Truth: Vel: 1657.28 m/s Hdg: 65.8309 deg \
+  Track: Range: 144511 m Bearing: 276.708 deg Elevation: 2.94387 deg \
+  Truth: Range: 135310 m Bearing: 277.838 deg Elevation: 2.87902 deg \
+ Assignee->Target_Range: 15656.8 m True_Bearing: 239.369 deg
+00:11:40.0 BTREE_NODE_EXEC north_cap_2 91 engage_weapon_task_target 0 "no weapon task target to shoot at!"
+00:11:45.0 BTREE_NODE_EXEC north_cap_2 91 engage_weapon_task_target 1
+00:11:50.3 WEAPON_MISSED sweep_2 north_cap_1 sweep_2_mrm_4 Engagement: 12 Start_Time: 00:11:30.0 \
+ Intercept_Pk: 0 Pk_Degrade: 1 Pk: 0 INTENDED_TARGET Damage_Factor: 0 Result: UNKNOWN \
+ Extended_Result: Target_proximity \
+ Weapon: LLA: 38:48:10.04n 90:43:33.62w 5783.331 m Heading: 63.317 deg Pitch: -8.499 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ 0.444 0.884 0.148 ] Acceleration: 147.100 m/s2 * [ 0.739 -0.454 0.498 ] \
+ Target: LLA: 38:48:09.91n 90:43:33.57w 5783.7553 m Heading: 21.956 deg Pitch: -23.265 deg Roll: 17.189 deg \
+  Speed: 308.667 m/s * [ 0.852 0.343 0.395 ] Acceleration: 19.613 m/s2 * [ -0.374 0.927 0.002 ] \
+ Miss_Distance: 4.20822 m \
+ Weapon_Loc_ECS: [ 3.04505 -2.90459 0.0115173 ] m \
+ Weapon_Vel_ECS: 1443.75 m/s * [ 0.636041 0.663289 -0.394334 ]
+00:11:50.3 WEAPON_TERMINATED sweep_2 north_cap_1 sweep_2_mrm_4 Engagement: 12 Start_Time: 00:11:30.0 \
+ Intercept_Pk: 0 Pk_Degrade: 1 Pk: 0 INTENDED_TARGET Damage_Factor: 0 Result: UNKNOWN \
+ Extended_Result: Target_proximity \
+ Weapon: LLA: 38:48:10.04n 90:43:33.62w 5783.331 m Heading: 63.317 deg Pitch: -8.499 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ 0.444 0.884 0.148 ] Acceleration: 147.100 m/s2 * [ 0.739 -0.454 0.498 ] \
+ Target: LLA: 38:48:09.91n 90:43:33.57w 5783.7553 m Heading: 21.956 deg Pitch: -23.265 deg Roll: 17.189 deg \
+  Speed: 308.667 m/s * [ 0.852 0.343 0.395 ] Acceleration: 19.613 m/s2 * [ -0.374 0.927 0.002 ] \
+ Miss_Distance: 4.20822 m \
+ Weapon_Loc_ECS: [ 3.04505 -2.90459 0.0115173 ] m \
+ Weapon_Vel_ECS: 1443.75 m/s * [ 0.636041 0.663289 -0.394334 ]
+00:11:50.3 PLATFORM_BROKEN sweep_2_mrm_4 Type: MEDIUM_RANGE_RADAR_MISSILE Side: blue Ps: 0 \
+ LLA: 38:48:10.04n 90:43:33.62w 5783.331 m Heading: 63.317 deg Pitch: -8.499 deg Roll: 0.000 deg \
+ Speed: 1657.283 m/s * [ 0.444 0.884 0.148 ] Acceleration: 147.100 m/s2 * [ 0.739 -0.454 0.498 ]
+00:11:55.0 BTREE_NODE_EXEC north_cap_1 76 evade 0 "no weapons incoming"
+00:11:55.0 BTREE_NODE_EXEC north_cap_1 81 planned_route 1
+00:12:07.8 TASK_CANCELED north_cap_2 sweep_2_mrm_3 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.9 Time_Assigned: 00:11:40.0 Time_Updated: 00:11:40.0
+00:12:10.0 TASK_CANCELED north_cap_1 sweep_2_mrm_4 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.10 Time_Assigned: 00:11:40.0 Time_Updated: 00:11:40.0
+00:12:10.0 TASK_ASSIGNED north_cap_2 sweep_2_mrm_4 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.10 \
+  Start_Time: 00:11:30.0 Update_Time: 00:11:51.1 Update_Count: 41 Quality: 0.5 Domain: air Type: P \
+  Originator: LLA: 38:34:47.97n 89:21:40.97w -4.0046871e-08 m \
+  Track: LLA: 38:48:31.08n 90:42:40.09w 5567.1985 m Flags: L3 \
+  Track: Vel: 1657.28 m/s Hdg: 63.5254 deg \
+  Track: Range: 120316 m Bearing: 282.618 deg Elevation: 2.11299 deg \
+ Assignee->Target_Range: 40853.8 m True_Bearing: 7.31512 deg
+00:12:10.0 TASK_ASSIGNED north_cap_1 sweep_2 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.2 \
+  Start_Time: 00:06:14.5 Update_Time: 00:12:04.1 Update_Count: 696 Quality: 0.5 Domain: air Type: P \
+  Target_Truth: Name: sweep_2 Type: STRIKER Side: blue \
+  Originator: LLA: 38:34:47.97n 89:21:40.97w -4.0046871e-08 m \
+  Track: LLA: 38:41:10.49n 91:01:52.02w 10668 m Flags: L3 \
+  Truth: LLA: 38:40:31.35n 91:02:28.54w 10668 m  Difference: 1497.82 m  \
+  Track: Vel: 257.222 m/s Hdg: 202.701 deg  Truth: Vel: 257.222 m/s Hdg: 227.833 deg \
+  Track: Range: 146371 m Bearing: 275.159 deg Elevation: 3.52502 deg \
+  Truth: Range: 147169 m Bearing: 274.664 deg Elevation: 3.49874 deg \
+ Assignee->Target_Range: 35480.2 m True_Bearing: 239.552 deg
+00:12:10.0 BTREE_NODE_EXEC north_cap_2 91 engage_weapon_task_target 0 "no weapon task target to shoot at!"
+00:12:15.0 BTREE_NODE_EXEC north_cap_1 80 pursue_weapon_task_target 1
+00:12:15.0 BTREE_NODE_EXEC north_cap_1 81 planned_route 0 "not considered"
+00:12:15.0 BTREE_NODE_EXEC north_cap_2 91 engage_weapon_task_target 1
+00:12:25.0 BTREE_NODE_EXEC sweep_2 73 engage_weapon_task_target 1
+00:12:37.8 TASK_CANCELED north_cap_2 sweep_2_mrm_4 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.10 Time_Assigned: 00:12:10.0 Time_Updated: 00:12:10.0
+00:12:40.0 TASK_ASSIGNED north_cap_2 sweep_1 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.1 \
+  Start_Time: 00:05:50.3 Update_Time: 00:12:34.1 Update_Count: 806 Quality: 0.5 Domain: air Type: P \
+  Target_Truth: Name: sweep_1 Type: STRIKER Side: blue \
+  Originator: LLA: 38:34:47.97n 89:21:40.97w -4.0046871e-08 m \
+  Track: LLA: 38:42:54.55n 91:33:23.58w 10668 m Flags: L3 \
+  Truth: LLA: 38:42:59.10n 91:34:25.63w 10668 m  Difference: 1507.94 m  \
+  Track: Vel: 257.222 m/s Hdg: 275.334 deg  Truth: Vel: 257.222 m/s Hdg: 275.334 deg \
+  Track: Range: 192132 m Bearing: 275.174 deg Elevation: 2.32273 deg \
+  Truth: Range: 193636 m Bearing: 275.186 deg Elevation: 2.29123 deg \
+ Assignee->Target_Range: 106042 m True_Bearing: 279.159 deg
+00:12:40.0 BTREE_NODE_EXEC north_cap_2 91 engage_weapon_task_target 0 "no weapon task target to shoot at!"
+00:12:45.0 BTREE_NODE_EXEC north_cap_2 89 pursue_weapon_task_target 1
+00:12:45.0 BTREE_NODE_EXEC north_cap_2 90 planned_route 0 "not considered"
+00:12:45.0 BTREE_NODE_EXEC north_cap_2 91 engage_weapon_task_target 1
+00:12:50.0 BTREE_NODE_EXEC north_cap_2 91 engage_weapon_task_target 0 "    north_cap_2 orientation too far off to fire!  (roll or pitch)"
+00:13:05.0 BTREE_NODE_EXEC north_cap_1 82 engage_weapon_task_target 1
+00:13:05.0 WEAPON_FIRED north_cap_1 sweep_2 north_cap_1_mrm_4 Engagement: 13 Start_Time: 00:13:05.0 \
+ Launch: LLA: 38:45:50.61n 90:40:28.43w 10668 m Heading: 257.014 deg Pitch: 0.000 deg Roll: 0.000 deg \
+  Speed: 299.805 m/s * [ -0.225 -0.974 -0.000 ] Acceleration: 0.014 m/s2 * [ 0.003 0.000 1.000 ] \
+ Target: LLA: 38:40:32.03n 91:12:01.49w 10668 m Heading: 274.921 deg Pitch: 0.000 deg Roll: 0.000 deg \
+  Speed: 257.222 m/s * [ 0.086 -0.996 -0.000 ] Acceleration: 0.010 m/s2 * [ 0.003 -0.000 1.000 ] \
+ Truth: Slant_Range: 46853 m Ground_Range: 46852.7 m Down_Range: 46845.2 m Cross_Range: 839.439 m Relative_Alt: -171.607 m \
+ Target_Track: north_cap_1.4 \
+  Start_Time: 00:06:14.5 Update_Time: 00:13:05.0 Update_Count: 819 Quality: 1 Domain: air Type: P \
+  Target_Truth: Name: sweep_2 Type: STRIKER Side: blue \
+  Originator: LLA: 38:45:51.23n 90:40:25.00w 10668 m \
+  Track: LLA: 38:40:32.03n 91:12:01.49w 10668 m Flags: L3 \
+  Truth: LLA: 38:40:32.03n 91:12:01.49w 10668 m  Difference: 0.0356708 m  \
+  Track: Vel: 257.222 m/s Hdg: 274.921 deg  Truth: Vel: 257.222 m/s Hdg: 274.921 deg \
+  Track: Range: 46937.9 m Bearing: 258.039 deg Elevation: -0.210236 deg \
+  Truth: Range: 46938 m Bearing: 258.039 deg Elevation: -0.210236 deg
+00:13:10.0 BTREE_NODE_EXEC north_cap_1 77 go_home 1
+00:13:10.0 BTREE_NODE_EXEC north_cap_1 80 pursue_weapon_task_target 0 "not considered"
+00:13:15.0 BTREE_NODE_EXEC north_cap_1 82 engage_weapon_task_target 0 "    north_cap_1 orientation too far off to fire!  (roll or pitch)"
+00:13:20.0 TASK_CANCELED sweep_1 north_cap_2 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.2 Time_Assigned: 00:11:00.0 Time_Updated: 00:11:00.0
+00:13:20.0 TASK_CANCELED sweep_2 north_cap_1 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.1 Time_Assigned: 00:11:00.0 Time_Updated: 00:11:00.0
+00:13:20.0 TASK_ASSIGNED sweep_2 north_cap_1_mrm_4 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.7 \
+  Start_Time: 00:13:05.0 Update_Time: 00:13:14.6 Update_Count: 10 Quality: 0.5 Domain: air Type: P \
+  Target_Truth: Name: north_cap_1_mrm_4 Type: MEDIUM_RANGE_RADAR_MISSILE Side: red \
+  Originator: LLA: 38:40:58.73n 93:23:44.41w -4.1909516e-08 m \
+  Track: LLA: 38:44:25.58n 90:51:18.55w 10622.271 m Flags: L3 \
+  Truth: LLA: 38:43:38.28n 90:57:22.11w 10612.146 m  Difference: 8916.13 m  \
+  Track: Vel: 1657.28 m/s Hdg: 260.537 deg  Truth: Vel: 1657.28 m/s Hdg: 260.538 deg \
+  Track: Range: 221479 m Bearing: 87.5523 deg Elevation: 1.75702 deg \
+  Truth: Range: 212684 m Bearing: 87.9092 deg Elevation: 1.90754 deg \
+ Assignee->Target_Range: 25707.2 m True_Bearing: 77.7321 deg
+00:13:20.0 TASK_ASSIGNED sweep_1 north_cap_1 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.1 \
+  Start_Time: 00:05:50.3 Update_Time: 00:13:14.6 Update_Count: 614 Quality: 0.5 Domain: air Type: P \
+  Target_Truth: Name: north_cap_1 Type: STRIKER Side: red \
+  Originator: LLA: 38:40:58.73n 93:23:44.41w -4.1909516e-08 m \
+  Track: LLA: 38:45:25.90n 90:42:18.51w 10668 m Flags: L3 \
+  Truth: LLA: 38:45:00.53n 90:42:59.60w 10668 m  Difference: 1265.5 m  \
+  Track: Vel: 258.548 m/s Hdg: 243.012 deg  Truth: Vel: 231.5 m/s Hdg: 221.667 deg \
+  Track: Range: 234548 m Bearing: 87.1423 deg Elevation: 1.55625 deg \
+  Truth: Range: 233541 m Bearing: 87.3295 deg Elevation: 1.57201 deg \
+ Assignee->Target_Range: 84708 m True_Bearing: 87.6982 deg
+00:13:25.0 BTREE_NODE_EXEC sweep_2 67 evade 1
+00:13:25.0 BTREE_NODE_EXEC sweep_2 68 go_home 0 "not considered"
+00:13:30.0 BTREE_NODE_EXEC sweep_2 73 engage_weapon_task_target 0 "    sweep_2 orientation too far off to fire!  (roll or pitch)"
+00:13:38.5 WEAPON_MISSED north_cap_1 sweep_2 north_cap_1_mrm_4 Engagement: 13 Start_Time: 00:13:05.0 \
+ Intercept_Pk: 0 Pk_Degrade: 1 Pk: 0 INTENDED_TARGET Damage_Factor: 0 Result: UNKNOWN \
+ Extended_Result: Target_proximity \
+ Weapon: LLA: 38:40:00.27n 91:17:52.12w 9544.7375 m Heading: 252.554 deg Pitch: -3.905 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ -0.299 -0.952 0.068 ] Acceleration: 147.100 m/s2 * [ -0.776 0.284 0.563 ] \
+ Target: LLA: 38:40:00.32n 91:17:52.13w 9545.4143 m Heading: 221.033 deg Pitch: -21.670 deg Roll: -65.530 deg \
+  Speed: 308.667 m/s * [ -0.701 -0.610 0.369 ] Acceleration: 21.549 m/s2 * [ -0.656 0.754 0.003 ] \
+ Miss_Distance: 1.78005 m \
+ Weapon_Loc_ECS: [ 1.18653 -0.773002 -1.07852 ] m \
+ Weapon_Vel_ECS: 1416.87 m/s * [ 0.736041 0.519669 0.433807 ]
+00:13:38.5 WEAPON_TERMINATED north_cap_1 sweep_2 north_cap_1_mrm_4 Engagement: 13 Start_Time: 00:13:05.0 \
+ Intercept_Pk: 0 Pk_Degrade: 1 Pk: 0 INTENDED_TARGET Damage_Factor: 0 Result: UNKNOWN \
+ Extended_Result: Target_proximity \
+ Weapon: LLA: 38:40:00.27n 91:17:52.12w 9544.7375 m Heading: 252.554 deg Pitch: -3.905 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ -0.299 -0.952 0.068 ] Acceleration: 147.100 m/s2 * [ -0.776 0.284 0.563 ] \
+ Target: LLA: 38:40:00.32n 91:17:52.13w 9545.4143 m Heading: 221.033 deg Pitch: -21.670 deg Roll: -65.530 deg \
+  Speed: 308.667 m/s * [ -0.701 -0.610 0.369 ] Acceleration: 21.549 m/s2 * [ -0.656 0.754 0.003 ] \
+ Miss_Distance: 1.78005 m \
+ Weapon_Loc_ECS: [ 1.18653 -0.773002 -1.07852 ] m \
+ Weapon_Vel_ECS: 1416.87 m/s * [ 0.736041 0.519669 0.433807 ]
+00:13:38.5 PLATFORM_BROKEN north_cap_1_mrm_4 Type: MEDIUM_RANGE_RADAR_MISSILE Side: red Ps: 0 \
+ LLA: 38:40:00.27n 91:17:52.12w 9544.7375 m Heading: 252.554 deg Pitch: -3.905 deg Roll: 0.000 deg \
+ Speed: 1657.283 m/s * [ -0.299 -0.952 0.068 ] Acceleration: 147.100 m/s2 * [ -0.776 0.284 0.563 ]
+00:13:40.0 BTREE_NODE_EXEC sweep_2 67 evade 0 "no weapons incoming"
+00:13:40.0 BTREE_NODE_EXEC sweep_2 68 go_home 1
+00:13:40.0 BTREE_NODE_EXEC north_cap_2 91 engage_weapon_task_target 1
+00:13:50.0 BTREE_NODE_EXEC north_cap_1 82 engage_weapon_task_target 1
+00:14:00.0 TASK_CANCELED sweep_1 north_cap_1 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.1 Time_Assigned: 00:13:20.0 Time_Updated: 00:13:20.0
+00:14:00.0 TASK_CANCELED sweep_2 north_cap_1_mrm_4 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.7 Time_Assigned: 00:13:20.0 Time_Updated: 00:13:20.0
+00:14:00.0 TASK_ASSIGNED sweep_1 north_cap_1_mrm_4 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.7 \
+  Start_Time: 00:13:05.0 Update_Time: 00:13:38.6 Update_Count: 34 Quality: 0.5 Domain: air Type: P \
+  Originator: LLA: 38:40:58.73n 93:23:44.41w -4.1909516e-08 m \
+  Track: LLA: 38:39:57.67n 91:18:02.69w 9527.1699 m Flags: L3 \
+  Track: Vel: 1657.28 m/s Hdg: 252.307 deg \
+  Track: Range: 182688 m Bearing: 89.9371 deg Elevation: 2.17123 deg \
+ Assignee->Target_Range: 21325.6 m True_Bearing: 149.658 deg
+00:14:00.0 TASK_ASSIGNED sweep_2 north_cap_1 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.1 \
+  Start_Time: 00:05:50.3 Update_Time: 00:13:54.6 Update_Count: 694 Quality: 0.5 Domain: air Type: P \
+  Target_Truth: Name: north_cap_1 Type: STRIKER Side: red \
+  Originator: LLA: 38:40:58.73n 93:23:44.41w -4.1909516e-08 m \
+  Track: LLA: 38:41:50.60n 90:41:04.01w 10668 m Flags: L3 \
+  Truth: LLA: 38:41:36.46n 90:40:15.79w 10668 m  Difference: 1246.12 m  \
+  Track: Vel: 231.5 m/s Hdg: 110.508 deg  Truth: Vel: 231.5 m/s Hdg: 110.508 deg \
+  Track: Range: 236306 m Bearing: 88.7641 deg Elevation: 1.52896 deg \
+  Truth: Range: 237474 m Bearing: 88.8672 deg Elevation: 1.51097 deg \
+ Assignee->Target_Range: 59161.1 m True_Bearing: 85.1939 deg
+00:14:00.0 BTREE_NODE_EXEC sweep_2 73 engage_weapon_task_target 1
+00:14:40.0 TASK_CANCELED sweep_2 north_cap_1 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.1 Time_Assigned: 00:14:00.0 Time_Updated: 00:14:00.0
+00:14:40.0 TASK_ASSIGNED sweep_2 north_cap_2 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.2 \
+  Start_Time: 00:05:52.5 Update_Time: 00:14:34.6 Update_Count: 756 Quality: 0.5 Domain: air Type: P \
+  Target_Truth: Name: north_cap_2 Type: STRIKER Side: red \
+  Originator: LLA: 38:40:58.73n 93:23:44.41w -4.1909516e-08 m \
+  Track: LLA: 38:39:59.36n 90:34:36.10w 10668 m Flags: L3 \
+  Truth: LLA: 38:40:03.55n 90:35:44.50w 10668 m  Difference: 1661.47 m  \
+  Track: Vel: 308.667 m/s Hdg: 274.444 deg  Truth: Vel: 308.667 m/s Hdg: 274.46 deg \
+  Track: Range: 245730 m Bearing: 89.5466 deg Elevation: 1.38735 deg \
+  Truth: Range: 244075 m Bearing: 89.5251 deg Elevation: 1.41167 deg \
+ Assignee->Target_Range: 75786.3 m True_Bearing: 89.1447 deg
+00:14:50.0 TASK_CANCELED north_cap_2 sweep_1 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.1 Time_Assigned: 00:12:40.0 Time_Updated: 00:12:40.0
+00:14:50.0 TASK_CANCELED north_cap_1 sweep_2 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.2 Time_Assigned: 00:12:10.0 Time_Updated: 00:12:10.0
+00:14:50.0 TASK_ASSIGNED north_cap_2 sweep_2 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.2 \
+  Start_Time: 00:06:14.5 Update_Time: 00:14:44.1 Update_Count: 1016 Quality: 0.5 Domain: air Type: P \
+  Target_Truth: Name: sweep_2 Type: STRIKER Side: blue \
+  Originator: LLA: 38:34:47.97n 89:21:40.97w -4.0046871e-08 m \
+  Track: LLA: 38:39:42.18n 91:28:37.60w 10668 m Flags: L3 \
+  Truth: LLA: 38:39:47.34n 91:29:39.52w 10668 m  Difference: 1507.98 m  \
+  Track: Vel: 257.222 m/s Hdg: 276.06 deg  Truth: Vel: 257.222 m/s Hdg: 276.06 deg \
+  Track: Range: 184927 m Bearing: 273.479 deg Elevation: 2.47925 deg \
+  Truth: Range: 186428 m Bearing: 273.511 deg Elevation: 2.44586 deg \
+ Assignee->Target_Range: 75262 m True_Bearing: 269.705 deg
+00:14:50.0 TASK_ASSIGNED north_cap_1 sweep_1 north_cap_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: north_cap_lead.1 \
+  Start_Time: 00:05:50.3 Update_Time: 00:14:44.1 Update_Count: 1066 Quality: 0.5 Domain: air Type: P \
+  Target_Truth: Name: sweep_1 Type: STRIKER Side: blue \
+  Originator: LLA: 38:34:47.97n 89:21:40.97w -4.0046871e-08 m \
+  Track: LLA: 38:44:33.21n 91:56:20.58w 10668 m Flags: L3 \
+  Truth: LLA: 38:44:37.55n 91:57:22.67w 10668 m  Difference: 1507.94 m  \
+  Track: Vel: 257.222 m/s Hdg: 275.096 deg  Truth: Vel: 257.222 m/s Hdg: 275.096 deg \
+  Track: Range: 225501 m Bearing: 275.403 deg Elevation: 1.70151 deg \
+  Truth: Range: 227005 m Bearing: 275.412 deg Elevation: 1.67677 deg \
+ Assignee->Target_Range: 123206 m True_Bearing: 274.936 deg
+00:14:52.8 TASK_CANCELED sweep_1 north_cap_1_mrm_4 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.7 Time_Assigned: 00:14:00.0 Time_Updated: 00:14:00.0
+00:14:55.0 BTREE_NODE_EXEC sweep_1 64 engage_weapon_task_target 0 "no weapon task target to shoot at!"
+00:14:55.0 WEAPON_FIRED north_cap_2 sweep_2 north_cap_2_mrm_2 Engagement: 14 Start_Time: 00:14:55.0 \
+ Launch: LLA: 38:40:15.25n 90:38:55.22w 10668 m Heading: 274.476 deg Pitch: 0.000 deg Roll: 0.000 deg \
+  Speed: 308.667 m/s * [ 0.078 -0.997 -0.000 ] Acceleration: 0.015 m/s2 * [ 0.003 -0.000 1.000 ] \
+ Target: LLA: 38:39:51.74n 91:30:32.36w 10668 m Heading: 276.051 deg Pitch: 0.000 deg Roll: 0.000 deg \
+  Speed: 257.222 m/s * [ 0.105 -0.994 -0.000 ] Acceleration: 0.010 m/s2 * [ 0.003 -0.000 1.000 ] \
+ Truth: Slant_Range: 75001.6 m Ground_Range: 75000.3 m Down_Range: 74741.3 m Cross_Range: -6226.7 m Relative_Alt: -439.667 m \
+ Target_Track: north_cap_2.3 \
+  Start_Time: 00:06:14.5 Update_Time: 00:14:55.0 Update_Count: 1036 Quality: 1 Domain: air Type: P \
+  Target_Truth: Name: sweep_2 Type: STRIKER Side: blue \
+  Originator: LLA: 38:40:15.21n 90:38:54.48w 10668 m \
+  Track: LLA: 38:39:51.74n 91:30:32.36w 10668 m Flags: L3 \
+  Truth: LLA: 38:39:51.74n 91:30:32.36w 10668 m  Difference: 0.00735315 m  \
+  Track: Vel: 257.222 m/s Hdg: 276.051 deg  Truth: Vel: 257.222 m/s Hdg: 276.051 deg \
+  Track: Range: 75019.5 m Bearing: 269.715 deg Elevation: -0.335956 deg \
+  Truth: Range: 75019.5 m Bearing: 269.715 deg Elevation: -0.335956 deg
+00:15:00.0 TASK_ASSIGNED sweep_1 north_cap_1 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.1 \
+  Start_Time: 00:05:50.3 Update_Time: 00:14:54.6 Update_Count: 814 Quality: 0.5 Domain: air Type: P \
+  Target_Truth: Name: north_cap_1 Type: STRIKER Side: red \
+  Originator: LLA: 38:40:58.73n 93:23:44.41w -4.1909516e-08 m \
+  Track: LLA: 38:39:12.69n 90:32:06.57w 10668 m Flags: L3 \
+  Truth: LLA: 38:38:58.50n 90:31:18.41w 10668 m  Difference: 1246.13 m  \
+  Track: Vel: 231.5 m/s Hdg: 110.601 deg  Truth: Vel: 231.5 m/s Hdg: 110.601 deg \
+  Track: Range: 249380 m Bearing: 89.8586 deg Elevation: 1.33452 deg \
+  Truth: Range: 250557 m Bearing: 89.9511 deg Elevation: 1.31772 deg \
+ Assignee->Target_Range: 128011 m True_Bearing: 94.3368 deg
+00:15:05.0 BTREE_NODE_EXEC sweep_1 64 engage_weapon_task_target 1
+00:15:05.0 BTREE_NODE_EXEC north_cap_2 91 engage_weapon_task_target 0 "    north_cap_2 orientation too far off to fire!  (roll or pitch)"
+00:15:10.0 TASK_CANCELED sweep_1 north_cap_1 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.1 Time_Assigned: 00:15:00.0 Time_Updated: 00:15:00.0
+00:15:10.0 TASK_CANCELED sweep_2 north_cap_2 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.2 Time_Assigned: 00:14:40.0 Time_Updated: 00:14:40.0
+00:15:10.0 TASK_ASSIGNED sweep_2 north_cap_2_mrm_2 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.8 \
+  Start_Time: 00:14:55.0 Update_Time: 00:15:04.6 Update_Count: 20 Quality: 0.5 Domain: air Type: P \
+  Target_Truth: Name: north_cap_2_mrm_2 Type: MEDIUM_RANGE_RADAR_MISSILE Side: red \
+  Originator: LLA: 38:40:58.73n 93:23:44.41w -4.1909516e-08 m \
+  Track: LLA: 38:40:22.80n 90:49:53.53w 10583.37 m Flags: L3 \
+  Truth: LLA: 38:40:25.85n 90:56:01.75w 10550.985 m  Difference: 8916.28 m  \
+  Track: Vel: 1657.28 m/s Hdg: 270.575 deg  Truth: Vel: 1657.28 m/s Hdg: 270.575 deg \
+  Track: Range: 223545 m Bearing: 89.4832 deg Elevation: 1.71233 deg \
+  Truth: Range: 214646 m Bearing: 89.5018 deg Elevation: 1.85621 deg \
+ Assignee->Target_Range: 53980.4 m True_Bearing: 89.119 deg
+00:15:10.0 TASK_ASSIGNED sweep_1 north_cap_2 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.2 \
+  Start_Time: 00:05:52.5 Update_Time: 00:15:04.6 Update_Count: 786 Quality: 0.5 Domain: air Type: P \
+  Target_Truth: Name: north_cap_2 Type: STRIKER Side: red \
+  Originator: LLA: 38:40:58.73n 93:23:44.41w -4.1909516e-08 m \
+  Track: LLA: 38:40:08.63n 90:40:57.02w 10668 m Flags: L3 \
+  Truth: LLA: 38:39:45.30n 90:41:58.65w 10668 m  Difference: 1657.32 m  \
+  Track: Vel: 308.667 m/s Hdg: 254.421 deg  Truth: Vel: 308.667 m/s Hdg: 240.196 deg \
+  Track: Range: 236521 m Bearing: 89.527 deg Elevation: 1.52564 deg \
+  Truth: Range: 235048 m Bearing: 89.7104 deg Elevation: 1.54846 deg \
+ Assignee->Target_Range: 114881 m True_Bearing: 94.1859 deg
+00:15:10.0 BTREE_NODE_EXEC north_cap_2 91 engage_weapon_task_target 1
+00:15:35.0 BTREE_NODE_EXEC sweep_2 67 evade 1
+00:15:35.0 BTREE_NODE_EXEC sweep_2 68 go_home 0 "not considered"
+00:15:40.0 BTREE_NODE_EXEC sweep_2 73 engage_weapon_task_target 0 "    sweep_2 orientation too far off to fire!  (roll or pitch)"
+00:15:48.4 WEAPON_MISSED north_cap_2 sweep_2 north_cap_2_mrm_2 Engagement: 14 Start_Time: 00:14:55.0 \
+ Intercept_Pk: 0 Pk_Degrade: 1 Pk: 0 INTENDED_TARGET Damage_Factor: 0 Result: UNKNOWN \
+ Extended_Result: Target_proximity \
+ Weapon: LLA: 38:39:49.80n 91:39:44.46w 9035.2181 m Heading: 264.590 deg Pitch: -3.993 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ -0.094 -0.993 0.070 ] Acceleration: 147.100 m/s2 * [ -0.598 0.112 0.794 ] \
+ Target: LLA: 38:39:49.89n 91:39:44.46w 9035.9441 m Heading: 225.268 deg Pitch: -23.265 deg Roll: -65.530 deg \
+  Speed: 308.667 m/s * [ -0.647 -0.653 0.395 ] Acceleration: 21.549 m/s2 * [ -0.710 0.704 0.003 ] \
+ Miss_Distance: 2.96327 m \
+ Weapon_Loc_ECS: [ 2.19432 -0.68307 -1.87065 ] m \
+ Weapon_Vel_ECS: 1445.12 m/s * [ 0.631 0.551668 0.545436 ]
+00:15:48.4 WEAPON_TERMINATED north_cap_2 sweep_2 north_cap_2_mrm_2 Engagement: 14 Start_Time: 00:14:55.0 \
+ Intercept_Pk: 0 Pk_Degrade: 1 Pk: 0 INTENDED_TARGET Damage_Factor: 0 Result: UNKNOWN \
+ Extended_Result: Target_proximity \
+ Weapon: LLA: 38:39:49.80n 91:39:44.46w 9035.2181 m Heading: 264.590 deg Pitch: -3.993 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ -0.094 -0.993 0.070 ] Acceleration: 147.100 m/s2 * [ -0.598 0.112 0.794 ] \
+ Target: LLA: 38:39:49.89n 91:39:44.46w 9035.9441 m Heading: 225.268 deg Pitch: -23.265 deg Roll: -65.530 deg \
+  Speed: 308.667 m/s * [ -0.647 -0.653 0.395 ] Acceleration: 21.549 m/s2 * [ -0.710 0.704 0.003 ] \
+ Miss_Distance: 2.96327 m \
+ Weapon_Loc_ECS: [ 2.19432 -0.68307 -1.87065 ] m \
+ Weapon_Vel_ECS: 1445.12 m/s * [ 0.631 0.551668 0.545436 ]
+00:15:48.4 PLATFORM_BROKEN north_cap_2_mrm_2 Type: MEDIUM_RANGE_RADAR_MISSILE Side: red Ps: 0 \
+ LLA: 38:39:49.80n 91:39:44.46w 9035.2181 m Heading: 264.590 deg Pitch: -3.993 deg Roll: 0.000 deg \
+ Speed: 1657.283 m/s * [ -0.094 -0.993 0.070 ] Acceleration: 147.100 m/s2 * [ -0.598 0.112 0.794 ]
+00:15:50.0 BTREE_NODE_EXEC sweep_2 67 evade 0 "no weapons incoming"
+00:15:50.0 BTREE_NODE_EXEC sweep_2 68 go_home 1
+00:15:50.0 BTREE_NODE_EXEC north_cap_2 91 engage_weapon_task_target 0 "    north_cap_2 orientation too far off to fire!  (roll or pitch)"
+00:16:00.0 BTREE_NODE_EXEC north_cap_2 91 engage_weapon_task_target 1
+00:16:00.0 WEAPON_FIRED north_cap_2 sweep_2 north_cap_2_mrm_3 Engagement: 15 Start_Time: 00:16:00.0 \
+ Launch: LLA: 38:36:34.91n 90:51:18.25w 9441.688 m Heading: 274.736 deg Pitch: 0.000 deg Roll: 0.000 deg \
+  Speed: 308.667 m/s * [ 0.083 -0.997 -0.000 ] Acceleration: 0.015 m/s2 * [ 0.003 0.000 1.000 ] \
+ Target: LLA: 38:39:04.52n 91:41:14.54w 10058.4 m Heading: 258.091 deg Pitch: 28.293 deg Roll: 61.585 deg \
+  Speed: 257.222 m/s * [ -0.182 -0.862 -0.474 ] Acceleration: 17.791 m/s2 * [ 0.978 -0.206 -0.003 ] \
+ Truth: Slant_Range: 72732.4 m Ground_Range: 72732.2 m Down_Range: 72724.5 m Cross_Range: -1059.26 m Relative_Alt: 203.188 m \
+ Target_Track: north_cap_2.3 \
+  Start_Time: 00:06:14.5 Update_Time: 00:16:00.0 Update_Count: 1166 Quality: 1 Domain: air Type: P \
+  Target_Truth: Name: sweep_2 Type: STRIKER Side: blue \
+  Originator: LLA: 38:36:34.87n 90:51:17.51w 9441.688 m \
+  Track: LLA: 38:39:04.51n 91:41:14.60w 10058.4 m Flags: L3 \
+  Truth: LLA: 38:39:04.52n 91:41:14.54w 10058.4 m  Difference: 1.55091 m  \
+  Track: Vel: 257.222 m/s Hdg: 257.887 deg  Truth: Vel: 257.222 m/s Hdg: 258.091 deg \
+  Track: Range: 72752 m Bearing: 273.902 deg Elevation: 0.159847 deg \
+  Truth: Range: 72750.5 m Bearing: 273.902 deg Elevation: 0.159863 deg
+00:16:05.0 BTREE_NODE_EXEC north_cap_2 91 engage_weapon_task_target 0 "    north_cap_2 orientation too far off to fire!  (roll or pitch)"
+00:16:10.0 TASK_CANCELED sweep_1 north_cap_2 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.2 Time_Assigned: 00:15:10.0 Time_Updated: 00:15:10.0
+00:16:10.0 TASK_CANCELED sweep_2 north_cap_2_mrm_2 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.8 Time_Assigned: 00:15:10.0 Time_Updated: 00:15:10.0
+00:16:10.0 TASK_ASSIGNED sweep_1 north_cap_2_mrm_2 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.8 \
+  Start_Time: 00:14:55.0 Update_Time: 00:15:48.4 Update_Count: 107 Quality: 0.5 Domain: air Type: P \
+  Originator: LLA: 38:40:58.73n 93:23:44.41w -4.1909516e-08 m \
+  Track: LLA: 38:39:49.89n 91:39:42.76w 9038.0813 m Flags: L3 \
+  Track: Vel: 1657.28 m/s Hdg: 263.682 deg \
+  Track: Range: 151266 m Bearing: 90.2642 deg Elevation: 2.74833 deg \
+ Assignee->Target_Range: 18467 m True_Bearing: 143.842 deg
+00:16:10.0 TASK_ASSIGNED sweep_2 north_cap_2_mrm_3 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.9 \
+  Start_Time: 00:16:00.2 Update_Time: 00:16:04.6 Update_Count: 9 Quality: 0.5 Domain: air Type: P \
+  Target_Truth: Name: north_cap_2_mrm_3 Type: MEDIUM_RANGE_RADAR_MISSILE Side: red \
+  Originator: LLA: 38:40:58.73n 93:23:44.41w -4.1909516e-08 m \
+  Track: LLA: 38:36:43.87n 90:56:33.22w 9958.5572 m Flags: L3 \
+  Truth: LLA: 38:36:52.34n 91:02:39.92w 10646.262 m  Difference: 8916.37 m  \
+  Track: Vel: 1657.28 m/s Hdg: 271.655 deg  Truth: Vel: 1657.28 m/s Hdg: 271.655 deg \
+  Track: Range: 214081 m Bearing: 91.3412 deg Elevation: 1.7073 deg \
+  Truth: Range: 205257 m Bearing: 91.3912 deg Elevation: 2.05401 deg \
+ Assignee->Target_Range: 58495.4 m True_Bearing: 93.9011 deg
+00:16:10.0 BTREE_NODE_EXEC sweep_2 73 engage_weapon_task_target 1
+00:16:15.0 BTREE_NODE_EXEC north_cap_2 91 engage_weapon_task_target 1
+00:16:35.0 BTREE_NODE_EXEC sweep_2 67 evade 1
+00:16:35.0 BTREE_NODE_EXEC sweep_2 68 go_home 0 "not considered"
+00:16:40.0 BTREE_NODE_EXEC sweep_2 73 engage_weapon_task_target 0 "    sweep_2 orientation too far off to fire!  (roll or pitch)"
+00:16:50.0 BTREE_NODE_EXEC north_cap_2 91 engage_weapon_task_target 0 "    north_cap_2 orientation too far off to fire!  (roll or pitch)"
+00:16:51.6 WEAPON_MISSED north_cap_2 sweep_2 north_cap_2_mrm_3 Engagement: 15 Start_Time: 00:16:00.0 \
+ Intercept_Pk: 0 Pk_Degrade: 1 Pk: 0 INTENDED_TARGET Damage_Factor: 0 Result: UNKNOWN \
+ Extended_Result: Target_proximity \
+ Weapon: LLA: 38:38:40.69n 91:49:51.77w 8640.6085 m Heading: 268.735 deg Pitch: -6.059 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ -0.022 -0.994 0.106 ] Acceleration: 147.100 m/s2 * [ -0.872 0.071 0.485 ] \
+ Target: LLA: 38:38:40.73n 91:49:51.76w 8641.2761 m Heading: 230.607 deg Pitch: -23.265 deg Roll: 0.000 deg \
+  Speed: 308.667 m/s * [ -0.583 -0.710 0.395 ] Acceleration: 0.015 m/s2 * [ 0.003 -0.000 1.000 ] \
+ Miss_Distance: 1.34343 m \
+ Weapon_Loc_ECS: [ 1.00662 -0.839752 0.293842 ] m \
+ Weapon_Vel_ECS: 1436.65 m/s * [ 0.662241 0.708258 -0.244555 ]
+00:16:51.6 WEAPON_TERMINATED north_cap_2 sweep_2 north_cap_2_mrm_3 Engagement: 15 Start_Time: 00:16:00.0 \
+ Intercept_Pk: 0 Pk_Degrade: 1 Pk: 0 INTENDED_TARGET Damage_Factor: 0 Result: UNKNOWN \
+ Extended_Result: Target_proximity \
+ Weapon: LLA: 38:38:40.69n 91:49:51.77w 8640.6085 m Heading: 268.735 deg Pitch: -6.059 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ -0.022 -0.994 0.106 ] Acceleration: 147.100 m/s2 * [ -0.872 0.071 0.485 ] \
+ Target: LLA: 38:38:40.73n 91:49:51.76w 8641.2761 m Heading: 230.607 deg Pitch: -23.265 deg Roll: 0.000 deg \
+  Speed: 308.667 m/s * [ -0.583 -0.710 0.395 ] Acceleration: 0.015 m/s2 * [ 0.003 -0.000 1.000 ] \
+ Miss_Distance: 1.34343 m \
+ Weapon_Loc_ECS: [ 1.00662 -0.839752 0.293842 ] m \
+ Weapon_Vel_ECS: 1436.65 m/s * [ 0.662241 0.708258 -0.244555 ]
+00:16:51.6 PLATFORM_BROKEN north_cap_2_mrm_3 Type: MEDIUM_RANGE_RADAR_MISSILE Side: red Ps: 0 \
+ LLA: 38:38:40.69n 91:49:51.77w 8640.6085 m Heading: 268.735 deg Pitch: -6.059 deg Roll: 0.000 deg \
+ Speed: 1657.283 m/s * [ -0.022 -0.994 0.106 ] Acceleration: 147.100 m/s2 * [ -0.872 0.071 0.485 ]
+00:16:52.8 TASK_CANCELED sweep_1 north_cap_2_mrm_2 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.8 Time_Assigned: 00:16:10.0 Time_Updated: 00:16:10.0
+00:16:55.0 BTREE_NODE_EXEC sweep_1 64 engage_weapon_task_target 0 "no weapon task target to shoot at!"
+00:16:55.0 BTREE_NODE_EXEC sweep_2 67 evade 0 "no weapons incoming"
+00:16:55.0 BTREE_NODE_EXEC sweep_2 68 go_home 1
+00:16:55.0 BTREE_NODE_EXEC north_cap_2 91 engage_weapon_task_target 1
+00:16:55.0 WEAPON_FIRED north_cap_2 sweep_2 north_cap_2_mrm_4 Engagement: 16 Start_Time: 00:16:55.0 \
+ Launch: LLA: 38:40:31.65n 91:01:06.27w 9144 m Heading: 298.124 deg Pitch: 0.000 deg Roll: 0.000 deg \
+  Speed: 308.667 m/s * [ 0.471 -0.882 -0.000 ] Acceleration: 0.015 m/s2 * [ 0.003 -0.000 1.000 ] \
+ Target: LLA: 38:38:21.04n 91:50:22.33w 8229.6 m Heading: 230.602 deg Pitch: -23.265 deg Roll: 0.000 deg \
+  Speed: 308.667 m/s * [ -0.583 -0.710 0.395 ] Acceleration: 0.015 m/s2 * [ 0.003 0.000 1.000 ] \
+ Truth: Slant_Range: 71689.1 m Ground_Range: 71677 m Down_Range: 61379.4 m Cross_Range: -37015.7 m Relative_Alt: -1316.12 m \
+ Target_Track: north_cap_2.3 \
+  Start_Time: 00:06:14.5 Update_Time: 00:16:55.0 Update_Count: 1276 Quality: 1 Domain: air Type: P \
+  Target_Truth: Name: sweep_2 Type: STRIKER Side: blue \
+  Originator: LLA: 38:40:31.38n 91:01:05.62w 9144 m \
+  Track: LLA: 38:38:21.04n 91:50:22.33w 8229.6 m Flags: L3 \
+  Truth: LLA: 38:38:21.04n 91:50:22.33w 8229.6 m  Difference: 0.00659119 m  \
+  Track: Vel: 308.667 m/s Hdg: 230.602 deg  Truth: Vel: 308.667 m/s Hdg: 230.602 deg \
+  Track: Range: 71704.5 m Bearing: 267.039 deg Elevation: -1.05185 deg \
+  Truth: Range: 71704.5 m Bearing: 267.039 deg Elevation: -1.05185 deg
+00:17:00.0 TASK_ASSIGNED sweep_1 north_cap_2 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.2 \
+  Start_Time: 00:05:52.5 Update_Time: 00:16:54.6 Update_Count: 962 Quality: 0.5 Domain: air Type: P \
+  Target_Truth: Name: north_cap_2 Type: STRIKER Side: red \
+  Originator: LLA: 38:40:58.73n 93:23:44.41w -4.1909516e-08 m \
+  Track: LLA: 38:40:29.86n 91:01:02.00w 9144 m Flags: L3 \
+  Truth: LLA: 38:40:47.88n 91:02:06.33w 9144 m  Difference: 1653.65 m  \
+  Track: Vel: 308.667 m/s Hdg: 298.114 deg  Truth: Vel: 308.667 m/s Hdg: 279.91 deg \
+  Track: Range: 207301 m Bearing: 89.5031 deg Elevation: 1.59943 deg \
+  Truth: Range: 205738 m Bearing: 89.3556 deg Elevation: 1.62566 deg \
+ Assignee->Target_Range: 114090 m True_Bearing: 94.5037 deg
+00:17:00.0 BTREE_NODE_EXEC north_cap_2 86 go_home 1
+00:17:00.0 BTREE_NODE_EXEC north_cap_2 89 pursue_weapon_task_target 0 "not considered"
+00:17:00.0 BTREE_NODE_EXEC north_cap_2 91 engage_weapon_task_target 0 "    north_cap_2 orientation too far off to fire!  (roll or pitch)"
+00:17:05.0 BTREE_NODE_EXEC sweep_1 64 engage_weapon_task_target 1
+00:17:10.0 TASK_CANCELED sweep_1 north_cap_2 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.2 Time_Assigned: 00:17:00.0 Time_Updated: 00:17:00.0
+00:17:10.0 TASK_CANCELED sweep_2 north_cap_2_mrm_3 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.9 Time_Assigned: 00:16:10.0 Time_Updated: 00:16:10.0
+00:17:10.0 TASK_ASSIGNED sweep_1 north_cap_2_mrm_3 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.9 \
+  Start_Time: 00:16:00.2 Update_Time: 00:16:51.6 Update_Count: 103 Quality: 0.5 Domain: air Type: P \
+  Originator: LLA: 38:40:58.73n 93:23:44.41w -4.1909516e-08 m \
+  Track: LLA: 38:38:40.69n 91:49:51.52w 8641.1994 m Flags: L3 \
+  Track: Vel: 1657.28 m/s Hdg: 268.655 deg \
+  Track: Range: 136611 m Bearing: 91.3013 deg Elevation: 3.01525 deg \
+ Assignee->Target_Range: 22795.5 m True_Bearing: 131.733 deg
+00:17:10.0 TASK_ASSIGNED sweep_2 north_cap_2_mrm_4 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.10 \
+  Start_Time: 00:16:55.3 Update_Time: 00:17:04.6 Update_Count: 10 Quality: 0.5 Domain: air Type: P \
+  Target_Truth: Name: north_cap_2_mrm_4 Type: MEDIUM_RANGE_RADAR_MISSILE Side: red \
+  Originator: LLA: 38:40:58.73n 93:23:44.41w -4.1909516e-08 m \
+  Track: LLA: 38:41:11.75n 91:11:44.84w 8218.3146 m Flags: L3 \
+  Truth: LLA: 38:40:12.17n 91:17:43.65w 7372.9308 m  Difference: 8916.45 m  \
+  Track: Vel: 1657.28 m/s Hdg: 258.009 deg  Truth: Vel: 1657.28 m/s Hdg: 258.009 deg \
+  Track: Range: 191698 m Bearing: 89.1923 deg Elevation: 1.59822 deg \
+  Truth: Range: 183009 m Bearing: 89.7937 deg Elevation: 1.48887 deg \
+ Assignee->Target_Range: 50674.9 m True_Bearing: 85.0357 deg
+00:17:15.0 BTREE_NODE_EXEC sweep_2 73 engage_weapon_task_target 1
+00:17:30.0 BTREE_NODE_EXEC sweep_2 67 evade 1
+00:17:30.0 BTREE_NODE_EXEC sweep_2 68 go_home 0 "not considered"
+00:17:35.0 BTREE_NODE_EXEC sweep_2 73 engage_weapon_task_target 0 "    sweep_2 orientation too far off to fire!  (roll or pitch)"
+00:17:45.8 WEAPON_MISSED north_cap_2 sweep_2 north_cap_2_mrm_4 Engagement: 16 Start_Time: 00:16:55.0 \
+ Intercept_Pk: 0 Pk_Degrade: 1 Pk: 0 INTENDED_TARGET Damage_Factor: 0 Result: UNKNOWN \
+ Extended_Result: Target_proximity \
+ Weapon: LLA: 38:39:35.24n 91:58:12.11w 8742.1187 m Heading: 273.256 deg Pitch: 2.049 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ 0.057 -0.998 -0.036 ] Acceleration: 147.100 m/s2 * [ -0.196 -0.047 0.980 ] \
+ Target: LLA: 38:39:35.14n 91:58:12.10w 8743.1963 m Heading: 309.278 deg Pitch: -23.265 deg Roll: -45.837 deg \
+  Speed: 308.667 m/s * [ 0.582 -0.711 0.395 ] Acceleration: 21.549 m/s2 * [ -0.774 -0.633 0.003 ] \
+ Miss_Distance: 3.4572 m \
+ Weapon_Loc_ECS: [ 2.55272 1.56943 1.72417 ] m \
+ Weapon_Vel_ECS: 1447.97 m/s * [ 0.620557 -0.179571 -0.763324 ]
+00:17:45.8 WEAPON_TERMINATED north_cap_2 sweep_2 north_cap_2_mrm_4 Engagement: 16 Start_Time: 00:16:55.0 \
+ Intercept_Pk: 0 Pk_Degrade: 1 Pk: 0 INTENDED_TARGET Damage_Factor: 0 Result: UNKNOWN \
+ Extended_Result: Target_proximity \
+ Weapon: LLA: 38:39:35.24n 91:58:12.11w 8742.1187 m Heading: 273.256 deg Pitch: 2.049 deg Roll: 0.000 deg \
+  Speed: 1657.283 m/s * [ 0.057 -0.998 -0.036 ] Acceleration: 147.100 m/s2 * [ -0.196 -0.047 0.980 ] \
+ Target: LLA: 38:39:35.14n 91:58:12.10w 8743.1963 m Heading: 309.278 deg Pitch: -23.265 deg Roll: -45.837 deg \
+  Speed: 308.667 m/s * [ 0.582 -0.711 0.395 ] Acceleration: 21.549 m/s2 * [ -0.774 -0.633 0.003 ] \
+ Miss_Distance: 3.4572 m \
+ Weapon_Loc_ECS: [ 2.55272 1.56943 1.72417 ] m \
+ Weapon_Vel_ECS: 1447.97 m/s * [ 0.620557 -0.179571 -0.763324 ]
+00:17:45.8 PLATFORM_BROKEN north_cap_2_mrm_4 Type: MEDIUM_RANGE_RADAR_MISSILE Side: red Ps: 0 \
+ LLA: 38:39:35.24n 91:58:12.11w 8742.1187 m Heading: 273.256 deg Pitch: 2.049 deg Roll: 0.000 deg \
+ Speed: 1657.283 m/s * [ 0.057 -0.998 -0.036 ] Acceleration: 147.100 m/s2 * [ -0.196 -0.047 0.980 ]
+00:17:50.0 BTREE_NODE_EXEC sweep_2 67 evade 0 "no weapons incoming"
+00:17:50.0 BTREE_NODE_EXEC sweep_2 68 go_home 1
+00:17:50.0 BTREE_NODE_EXEC north_cap_2 91 engage_weapon_task_target 1
+00:17:52.8 TASK_CANCELED sweep_1 north_cap_2_mrm_3 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.9 Time_Assigned: 00:17:10.0 Time_Updated: 00:17:10.0
+00:17:55.0 BTREE_NODE_EXEC sweep_1 64 engage_weapon_task_target 0 "no weapon task target to shoot at!"
+00:18:00.0 TASK_CANCELED sweep_2 north_cap_2_mrm_4 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.10 Time_Assigned: 00:17:10.0 Time_Updated: 00:17:10.0
+00:18:00.0 TASK_ASSIGNED sweep_1 north_cap_2_mrm_4 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.10 \
+  Start_Time: 00:16:55.3 Update_Time: 00:17:46.6 Update_Count: 52 Quality: 0 Domain: air Type: P \
+  Originator: LLA: 38:40:58.73n 93:23:44.41w -4.1909516e-08 m \
+  Track: LLA: 38:39:37.86n 91:59:08.96w 8791.798 m Flags: L3 \
+  Track: Vel: 1657.28 m/s Hdg: 273.198 deg \
+  Track: Range: 123113 m Bearing: 90.7238 deg Elevation: 3.54445 deg \
+ Assignee->Target_Range: 26987.9 m True_Bearing: 116.773 deg
+00:18:00.0 TASK_ASSIGNED sweep_2 north_cap_2 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.2 \
+  Start_Time: 00:05:52.5 Update_Time: 00:17:54.6 Update_Count: 1082 Quality: 0.5 Domain: air Type: P \
+  Target_Truth: Name: north_cap_2 Type: STRIKER Side: red \
+  Originator: LLA: 38:40:58.73n 93:23:44.41w -4.1909516e-08 m \
+  Track: LLA: 38:37:06.35n 91:02:00.05w 10668 m Flags: L3 \
+  Truth: LLA: 38:36:56.54n 91:01:10.17w 10668 m  Difference: 1246.15 m  \
+  Track: Vel: 231.5 m/s Hdg: 104.073 deg  Truth: Vel: 231.5 m/s Hdg: 104.073 deg \
+  Track: Range: 206200 m Bearing: 91.2577 deg Elevation: 2.04222 deg \
+  Truth: Range: 207419 m Bearing: 91.3253 deg Elevation: 2.0193 deg \
+ Assignee->Target_Range: 86298.2 m True_Bearing: 93.6386 deg
+00:18:05.0 BTREE_NODE_EXEC sweep_1 64 engage_weapon_task_target 1
+00:18:10.0 BTREE_NODE_EXEC sweep_2 73 engage_weapon_task_target 1
+00:18:52.8 TASK_CANCELED sweep_1 north_cap_2_mrm_4 sweep_lead Task_Type: WEAPON Resource: mrm \
+ TrackId: sweep_lead.10 Time_Assigned: 00:18:00.0 Time_Updated: 00:18:00.0
+00:18:55.0 BTREE_NODE_EXEC sweep_1 64 engage_weapon_task_target 0 "no weapon task target to shoot at!"
