@@ -30,6 +30,12 @@
             <artifactId>Vire-code-generator</artifactId>
             <version>${code.generator.version}</version>
         </dependency>
+
+        <dependency>
+            <groupId>com.dameng</groupId>
+            <artifactId>DmJdbcDriver18</artifactId>
+            <version>${DmJdbcDriver18.version}</version>
+        </dependency>
     </dependencies>
 
 </project>

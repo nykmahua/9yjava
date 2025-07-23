@@ -28,17 +28,15 @@ public class MyCodeGenerator extends CodeGenerator {
 
     public static void main(String[] args) {
         // 微服务模块名称/路径,从根目录出发,如不配置此项则代码生成到当前工程下
-        String serviceModuleName = "/Vire-work-service/Vire-efficiency-eval-service";
+        String serviceModuleName = "/Vire-work-service/Vire-scenario-service";
         // String serviceModuleName = "";
         // 模块名称,在 com.vire.code 下新增包模块
         String packageModuleName = "";
         // 表名前缀
-        List<String> tablePrefixList = Arrays.asList("ee");
+        List<String> tablePrefixList = Arrays.asList("");
         // 需要生成的表
         List<String> tables = Arrays.asList(
-                "ee_data_item_info","ee_data_set_info","ee_evaluation_record","ee_evalution_data","ee_evalution_data_info","ee_indicator_data_relation"
-        ,"ee_indicator_evalution_record","ee_indicator_info","ee_indicator_system","ee_indicator_system_classification","ee_indicator_system_data_set_config",
-                "ee_indicator_system_evalution_record","ee_indicator_system_node","ee_operator_info","ee_weight_allocation");
+                "");
         generatorCode(packageModuleName, serviceModuleName, tables, tablePrefixList);
     }
 
@@ -52,12 +50,12 @@ public class MyCodeGenerator extends CodeGenerator {
     @Override
     public CodeGeneratorConfig getConfig() {
         CodeGeneratorConfig config = super.getConfig()
-                .setJdbcUrl("jdbc:mysql://127.0.0.1:3306/efficiency")
+                .setJdbcUrl("jdbc:dm://localhost:5236/EWX_CLOUD_SCENARIO_HFS?characterEncoding=UTF-8&useUnicode=true&useSSL=false&serverTimezone=GMT")
                 // 除特殊情况保持默认即可
                 // .setJdbcUrlParam("?serverTimezone=GMT%2B8&useUnicode=true&characterEncoding=utf8&useInformationSchema=true")
-                .setJdbcUserName("root")
-                .setJdbcPassword("123456")
-                .setAuthor("wuql@vire.cn")
+                .setJdbcUserName("EWX_CLOUD_SCENARIO_HFS")
+                .setJdbcPassword("product_123456")
+                .setAuthor("hefs@vire.cn")
                 // .enableRemoveIsPrefix()
                 .setSrcMainJavaPath("/src/main/java" + temporaryPath)
                 .setMapperXmlPath("/src/main/resources/mappers" + temporaryPath);
