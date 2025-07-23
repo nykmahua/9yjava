@@ -179,11 +179,11 @@ public class IndicatorInfoServiceImpl extends ServiceImpl<IndicatorInfoMapper, I
             OperatorInfo operatorInfo = new OperatorInfo();
             operatorInfo.setId(oldOperator == null ? null : oldOperator.getId());
             setOperatorPara(operatorInfo, para.getFormula(), oldIndicator.getName(), para.getDataVariables());
+
             operatorInfoService.updateById(operatorInfo);
         }
 
     }
-
 
     @Override
     public void editIndicatorTarget(IndicatorInfoEditForm para) {
@@ -212,7 +212,6 @@ public class IndicatorInfoServiceImpl extends ServiceImpl<IndicatorInfoMapper, I
                     .update();
         }
 
-
         IndicatorInfo indicatorInfo = new IndicatorInfo();
         //三级指标需要自定义算子和基础算子（增加）
         if (para.getLevel() == IndicatorLevel.LEVEL3) {
@@ -229,6 +228,10 @@ public class IndicatorInfoServiceImpl extends ServiceImpl<IndicatorInfoMapper, I
             //新建算子
             OperatorInfo operatorInfo = new OperatorInfo();
             setOperatorPara(operatorInfo, para.getFormula(), para.getName(), para.getDataVariables());
+
+            //更新前删除掉上次的数据
+            operatorInfoService.remove(new LambdaQueryWrapper<OperatorInfo>().eq(OperatorInfo::getName, operatorInfo.getName()));
+
             boolean save = operatorInfoService.save(operatorInfo);
             if (!save) {
                 throw new EeServiceException("保存失败");

@@ -110,6 +110,7 @@ public class IndicatorSystemClassificationController {
         if (ObjectUtils.isEmpty(addForm)) {
             return Result.fail("请检查参数");
         }
+
         try {
 
             indicatorSystemService.updateById(addForm);
