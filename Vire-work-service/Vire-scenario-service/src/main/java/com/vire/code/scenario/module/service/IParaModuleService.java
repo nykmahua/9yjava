@@ -1,6 +1,5 @@
 package com.vire.code.scenario.module.service;
 
-import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.vire.code.base.entity.vo.ResultPage;
 import com.vire.code.scenario.module.entity.dto.ComponentInfo;
@@ -8,13 +7,15 @@ import com.vire.code.scenario.module.entity.excel.LibraryModelInfoImport;
 import com.vire.code.scenario.module.entity.form.*;
 import com.vire.code.scenario.module.entity.form.para.ParaModuleAddForm;
 import com.vire.code.scenario.module.entity.form.para.ParaModuleInfoEditForm;
-import com.vire.code.scenario.module.entity.model.*;
+import com.vire.code.scenario.module.entity.model.ModelCategoryForm;
+import com.vire.code.scenario.module.entity.model.ParaModule;
 import com.vire.code.scenario.module.entity.vo.*;
 import com.vire.code.scenario.module.entity.vo.para.ParaModuleInfoAggregationVo;
 import com.vire.code.scenario.module.entity.vo.para.ParaModuleVo;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -83,4 +84,13 @@ public interface IParaModuleService extends IService<ParaModule> {
     List<ModelLiteratureMapVo> relatedLiteratures(Long id);
 
     void removeModelLiteratureLink(ParaModule paraModule, ModelLiteratureRemoveLinkForm removeForm);
+
+    ModelFileTreeGetResponse getFileTree(Long libraryId);
+
+    String getFileContent(ModelFileContentGetRequest request);
+
+    void modifyFileContent(ModelFileContentModifyRequest request) throws IOException;
+
+    String getEntryFile(Long id);
+
 }

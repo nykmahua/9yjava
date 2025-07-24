@@ -54,6 +54,9 @@ import com.vire.code.scenario.module.service.*;
 import com.vire.code.scenario.module.utils.*;
 import com.vire.code.utils.StringUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.fileupload.FileItem;
+import org.apache.commons.fileupload.disk.DiskFileItem;
+import org.apache.commons.io.IOUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
@@ -61,19 +64,23 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.multipart.commons.CommonsMultipartFile;
 
 import javax.servlet.ServletOutputStream;
 import javax.servlet.http.HttpServletResponse;
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.text.SimpleDateFormat;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static com.vire.code.scenario.module.constant.GlobalConst.DEFAULT_OTHER_PLATFORM_CATEGORY;
@@ -1271,18 +1278,18 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
         Map<String, Resource> imageResourceInfoMap = new HashMap<>();
         if (CollectionUtil.isNotEmpty(threeResourceNameSet)) {
             threeResourceInfoMap.putAll(resourceService.list(
-                    new LambdaQueryWrapper<Resource>()
-                            .eq(Resource::getType, ResourceTypeEnum.THREE_DIMENSION_MODEL.getCode())
-                            .eq(Resource::getIsDelete, CommonConstants.FALSE)
-                            .in(Resource::getName, threeResourceNameSet))
+                            new LambdaQueryWrapper<Resource>()
+                                    .eq(Resource::getType, ResourceTypeEnum.THREE_DIMENSION_MODEL.getCode())
+                                    .eq(Resource::getIsDelete, CommonConstants.FALSE)
+                                    .in(Resource::getName, threeResourceNameSet))
                     .parallelStream().collect(Collectors.toMap(Resource::getName, a -> a, (a1, a2) -> a2)));
         }
         if (CollectionUtil.isNotEmpty(imageResourceNameSet)) {
             imageResourceInfoMap.putAll(resourceService.list(
-                    new LambdaQueryWrapper<Resource>()
-                            .eq(Resource::getType, ResourceTypeEnum.TWO_DIMENSION_IMAGE.getCode())
-                            .eq(Resource::getIsDelete, CommonConstants.FALSE)
-                            .in(Resource::getName, imageResourceNameSet))
+                            new LambdaQueryWrapper<Resource>()
+                                    .eq(Resource::getType, ResourceTypeEnum.TWO_DIMENSION_IMAGE.getCode())
+                                    .eq(Resource::getIsDelete, CommonConstants.FALSE)
+                                    .in(Resource::getName, imageResourceNameSet))
                     .parallelStream().collect(Collectors.toMap(Resource::getName, a -> a, (a1, a2) -> a2)));
         }
         Set<Long> fileIds = new HashSet<>();
@@ -2255,4 +2262,134 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
     public void removeModelLiteratureLink(ParaModule paraModule, ModelLiteratureRemoveLinkForm removeForm) {
         modelLiteratureMapService.removeModelLiteratureMap(paraModule, removeForm);
     }
+
+    @Override
+    public ModelFileTreeGetResponse getFileTree(Long libraryId) {
+        String libraryLocalPath = modelLibraryService.getModuleLibraryLocalPath(libraryId);
+        File root = new File(libraryLocalPath);
+        List<ModelFileTreeGetResponse.ModelFileTreeNode> tree = getFileTree(root, path -> {
+            Path relativePath = root.toPath().relativize(Paths.get(path));
+            return StringUtils.replace(relativePath.toString(), "\\", "/");
+        });
+
+        ModelFileTreeGetResponse response = new ModelFileTreeGetResponse();
+        response.setTree(tree);
+
+        return response;
+    }
+
+    private List<ModelFileTreeGetResponse.ModelFileTreeNode> getFileTree(File root, Function<String, String> pathRewriter) {
+        File[] files = root.listFiles(f -> {
+            if (f.isDirectory() && StringUtils.equalsAnyIgnoreCase(f.getName(), ".git")) {
+                return false;
+            }
+            return !StringUtils.endsWithAny(f.getName(), ".log", ".xlsx", ".yaml");
+        });
+
+        if (files == null || files.length == 0) {
+            return Collections.emptyList();
+        }
+
+        Arrays.sort(files, (f1, f2) -> {
+            if (f1.isDirectory() && !f2.isDirectory()) return -1;
+            if (!f1.isDirectory() && f2.isDirectory()) return 1;
+            return f1.getName().compareToIgnoreCase(f2.getName());
+        });
+
+        List<ModelFileTreeGetResponse.ModelFileTreeNode> nodes = new ArrayList<>();
+        for (File f : files) {
+            List<ModelFileTreeGetResponse.ModelFileTreeNode> children = getFileTree(f, pathRewriter);
+            ModelFileTreeGetResponse.ModelFileTreeNode node = new ModelFileTreeGetResponse.ModelFileTreeNode();
+            node.setChildren(children);
+            node.setName(f.getName());
+            node.setPath(pathRewriter.apply(f.getPath()));
+            node.setDirectory(f.isDirectory());
+            nodes.add(node);
+        }
+
+        return nodes;
+    }
+
+    @Override
+    public void modifyFileContent(ModelFileContentModifyRequest request) throws IOException {
+        Map<String, String> files = new HashMap<>();
+        files.put("setup.txt", "include_once " + request.getSourceFile());
+        files.put(request.getSourceFile(), request.getContent());
+
+        List<MultipartFile> multipartFiles = new ArrayList<>();
+        for (String path : files.keySet()) {
+            String content = files.get(path);
+            path = Paths.get("Library", path).toString();
+            path = StringUtils.replace(path, "\\", "/");
+            FileItem fileItem = new DiskFileItem(
+                    "file", "text/plain;charset=UTF-8", false,
+                    path, content.length(), null
+            );
+            IOUtils.copy(new ByteArrayInputStream(content.getBytes(StandardCharsets.UTF_8)), fileItem.getOutputStream());
+            CommonsMultipartFile multipartFile = new CommonsMultipartFile(fileItem);
+            multipartFile.setPreserveFilename(true);
+            multipartFiles.add(multipartFile);
+        }
+
+        ModelParseAggVo modelParseAggVo = parseModels(multipartFiles);
+        ModelImportAggVo modelImportAggVo = convertToImportVo(request, modelParseAggVo);
+        importModels(modelImportAggVo);
+    }
+
+    private ModelImportAggVo convertToImportVo(ModelFileContentModifyRequest request, ModelParseAggVo modelParseAggVo) {
+        List<ModelImportAggVo.ModelImportInfoVo> importModels = new ArrayList<>();
+        for (ModelParseInfoVo info : modelParseAggVo.getInfos()) {
+            ModelImportAggVo.ModelImportInfoVo modelImportInfoVo = new ModelImportAggVo.ModelImportInfoVo();
+            modelImportInfoVo.setModelName(info.getName());
+            modelImportInfoVo.setSourceFile(info.getFilePath());
+            modelImportInfoVo.setCategory(info.getCategory());
+            importModels.add(modelImportInfoVo);
+        }
+
+        ModelImportAggVo modelImportAggVo = new ModelImportAggVo();
+        modelImportAggVo.setLibraryId(request.getLibraryId());
+        modelImportAggVo.setRandomId(modelParseAggVo.getRandomId());
+        modelImportAggVo.setImportModels(importModels);
+        return modelImportAggVo;
+    }
+
+
+    @Override
+    public String getFileContent(ModelFileContentGetRequest request) {
+        Long libraryId = request.getLibraryId();
+
+        String sourceFile = request.getSourceFile();
+        String localPath = modelLibraryService.getModuleLibraryLocalPath(libraryId);
+        log.debug("localPath:{},sourceFile:{}", localPath, sourceFile);
+
+        String fileContent = FileUtil.readUtf8String(Paths.get(localPath, sourceFile).toFile());
+        log.debug("fileContent:{}", fileContent);
+
+        return fileContent;
+    }
+
+    @Override
+    public String getEntryFile(Long id) {
+        ParaModuleJson moduleJson = paraModuleJsonService.getByModuleId(id);
+        return getEntryFile(moduleJson.getDetail());
+    }
+
+    private String getEntryFile(String jsonDetail) {
+        try {
+            ObjectMapper objectMapper = new ObjectMapper();
+            JsonNode root = objectMapper.readValue(jsonDetail, JsonNode.class);
+            JsonNode paraModule = root.get("paraModule");
+            if (paraModule != null) {
+                JsonNode sourceFile = paraModule.get("sourceFile");
+                if (sourceFile != null) {
+                    return sourceFile.asText();
+                }
+            }
+        } catch (JsonProcessingException e) {
+            log.error("获取入口文件失败", e);
+            throw new ServiceException("获取入口文件失败");
+        }
+        return null;
+    }
+
 }

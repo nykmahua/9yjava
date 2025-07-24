@@ -34,6 +34,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
+import java.io.IOException;
 import java.util.List;
 import java.util.Objects;
 
@@ -275,6 +276,34 @@ public class ParaModuleController {
     public Result<?> importModels(@RequestBody @Validated ModelImportAggVo aggVo) {
         paraModuleService.importModels(aggVo);
         return Result.success();
+    }
+
+    @ApiOperation(value = "获取模型文件树")
+    @GetMapping("/file-tree")
+    public Result<ModelFileTreeGetResponse> getFileTree(@ApiParam(name = "libraryId", value = "模型库ID", required = true) @RequestParam Long libraryId) {
+        ModelFileTreeGetResponse response = paraModuleService.getFileTree(libraryId);
+        return Result.success(response);
+    }
+
+    @ApiOperation(value = "获取模型文件内容")
+    @PostMapping("/file-content")
+    public Result<String> getFileContent(@RequestBody @Validated ModelFileContentGetRequest request) {
+        String fileContent = paraModuleService.getFileContent(request);
+        return Result.success(fileContent);
+    }
+
+    @ApiOperation(value = "更新模型文件内容")
+    @PutMapping("/file-content")
+    public Result<Void> modifyFileContent(@RequestBody @Validated ModelFileContentModifyRequest request) throws IOException {
+        paraModuleService.modifyFileContent(request);
+        return Result.success();
+    }
+
+    @ApiOperation(value = "获取模型入口文件")
+    @GetMapping("/entry-file")
+    public Result<String> getEntryFile(@ApiParam(name = "id", value = "模型ID", required = true) @RequestParam Long id) {
+        String entryFile = paraModuleService.getEntryFile(id);
+        return Result.success(entryFile);
     }
 
 }
