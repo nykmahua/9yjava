@@ -18,6 +18,7 @@ import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
 import com.vire.code.scenario.scenario.utils.WsUtil;
 import lombok.experimental.ExtensionMethod;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.commons.util.InetUtils;
@@ -83,6 +84,15 @@ public class QuickSimulationWs {
     // 0 样本仿真任务 1 人在回路任务 2 快速仿真任务
     private static Integer TYPE = 2;
 
+    // 运行模式-事件步进
+    private static final int RUN_MODE_EVENT_STEP = 0;
+
+    // 运行模式-帧步进
+    private static final int RUN_MODE_FRAME_STEP = 1;
+
+    // 运行模式-实时帧步进
+    private static final int RUN_MODE_REALTIME_FRAME_STEP = 2;
+
     private final static ConcurrentHashMap<String, Process> processMap = new ConcurrentHashMap<>();
     private final static ConcurrentHashMap<String, NodeHeartBeatForm.TaskHeartBeatInfo> taskInfos = new ConcurrentHashMap<>();
 
@@ -118,9 +128,10 @@ public class QuickSimulationWs {
         String scenarioEditId = session.getStringQueryParam("scenarioEditId", true);
         long scenarioId = session.getLongQueryParam("scenarioId", true);
         String startUpFile = session.getStringQueryParam("startUpFile", true);
+        int runMode = session.getIntegerQueryParam("runMode", true);
 
         log.info("建立一个快速仿真websocket连接,sessionId:{}, scenarioEditId:{}, scenarioId:{},startUpFile:{}", session.getId(), scenarioEditId, scenarioId, startUpFile);
-        startQuickSimulation(session, scenarioEditId, startUpFile);
+        startQuickSimulation(session, scenarioEditId, runMode, startUpFile);
     }
 
     @OnClose
@@ -230,23 +241,23 @@ public class QuickSimulationWs {
         }
     }
 
-    private void startQuickSimulation(Session session, String scenarioEditId, String startUpFile) {
+    private void startQuickSimulation(Session session, String scenarioEditId, int runMode, String startUpFile) {
         ProcessBuilder builder = new ProcessBuilder();
         Path path = Paths.get(ewxBinPath, "DASIM.Mission");
         String localPath = ScenarioCacheUtil.getScenarioLocalCopy(scenarioEditId);
         cachePath = localPath;
         builder.directory(new File(localPath));
-        builder.command(path.toAbsolutePath().toString(), new File(localPath, startUpFile).getAbsolutePath());
+        builder.command(path.toAbsolutePath().toString(), convertRunMode(runMode), new File(localPath, startUpFile).getAbsolutePath());
         builder.redirectErrorStream(true);
         // 先清空日志文件
         try {
             FileUtil.del(FileUtil.getParent(tmpFilePath(session), 1));
         } catch (Exception ignore) {
-
         }
 
         Process process;
         try {
+            log.info("starting process: command:{},workdir:{}", StringUtils.join(builder.command(), " "), localPath);
             process = builder.start();
         } catch (IOException e) {
             log.error("启动服务失败");
@@ -370,6 +381,17 @@ public class QuickSimulationWs {
             }
 
 
+        }
+    }
+
+    private String convertRunMode(int runMode) {
+        switch (runMode) {
+            case RUN_MODE_FRAME_STEP:
+                return "-fs";
+            case RUN_MODE_REALTIME_FRAME_STEP:
+                return "-rt";
+            default:
+                return "-es";
         }
     }
 

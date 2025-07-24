@@ -45,6 +45,19 @@ public class WsUtil {
         }
     }
 
+    public static Integer getIntegerQueryParam(Session session, String paramName, boolean required) {
+        String param = getStringQueryParam(session, paramName, required);
+        if (StringUtils.isEmpty(param) && !required) {
+            return null;
+        }
+        try {
+            return Integer.parseInt(param);
+        } catch (NumberFormatException e) {
+            sendMessage(session, paramName + "(" + param + ")不能转为Integer类型");
+            throw e;
+        }
+    }
+
     public static String getStringQueryParam(Session session, String paramName, boolean required) {
         Map<String, List<String>> parameterMap = session.getRequestParameterMap();
         List<String> paramList = parameterMap.getOrDefault(paramName, Collections.emptyList());
