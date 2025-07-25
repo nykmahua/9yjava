@@ -56,6 +56,7 @@ import com.vire.code.utils.StringUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.fileupload.FileItem;
 import org.apache.commons.fileupload.disk.DiskFileItem;
+import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
@@ -2312,20 +2313,27 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
 
     @Override
     public void modifyFileContent(ModelFileContentModifyRequest request) throws IOException {
-        Map<String, String> files = new HashMap<>();
-        files.put("setup.txt", "include_once " + request.getSourceFile());
-        files.put(request.getSourceFile(), request.getContent());
+        String libraryLocalPath = modelLibraryService.getModuleLibraryLocalPath(request.getLibraryId());
+
+        Map<String, byte[]> files = new HashMap<>();
+        files.put("setup.txt", ("include_once " + request.getSourceFile()).getBytes(StandardCharsets.UTF_8));
+        files.put(request.getSourceFile(), request.getContent().getBytes(StandardCharsets.UTF_8));
+
+        // TODO: 可以自定义导入逻辑，优化速度
+        String platformDescriptionPath = Paths.get(libraryLocalPath, GlobalConst.DESCRIPTION_FILE_PATH).toAbsolutePath().toString();
+        log.debug("platformDescriptionPath: {}", platformDescriptionPath);
+        files.put(GlobalConst.DESCRIPTION_FILE_PATH, FileUtils.readFileToByteArray(new File(platformDescriptionPath)));
 
         List<MultipartFile> multipartFiles = new ArrayList<>();
         for (String path : files.keySet()) {
-            String content = files.get(path);
+            byte[] content = files.get(path);
             path = Paths.get("Library", path).toString();
             path = StringUtils.replace(path, "\\", "/");
             FileItem fileItem = new DiskFileItem(
                     "file", "text/plain;charset=UTF-8", false,
-                    path, content.length(), null
+                    path, content.length, null
             );
-            IOUtils.copy(new ByteArrayInputStream(content.getBytes(StandardCharsets.UTF_8)), fileItem.getOutputStream());
+            IOUtils.copy(new ByteArrayInputStream(content), fileItem.getOutputStream());
             CommonsMultipartFile multipartFile = new CommonsMultipartFile(fileItem);
             multipartFile.setPreserveFilename(true);
             multipartFiles.add(multipartFile);
