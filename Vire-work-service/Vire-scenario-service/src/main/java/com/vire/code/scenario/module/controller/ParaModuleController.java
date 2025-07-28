@@ -306,5 +306,12 @@ public class ParaModuleController {
         return Result.success(entryFile);
     }
 
+    @ApiOperation(value = "获取定义位置")
+    @PostMapping("/definition-location")
+    public Result<List<ModelFileDefinitionLocationGetResponse>> getDefinitionLocation(@RequestBody ModelFileDefinitionLocationGetRequest request) throws IOException {
+        List<ModelFileDefinitionLocationGetResponse> definitions = paraModuleService.getDefinitions(request);
+        return Result.success(definitions);
+    }
+
 }
 

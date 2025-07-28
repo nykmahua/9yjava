@@ -93,4 +93,6 @@ public interface IParaModuleService extends IService<ParaModule> {
 
     String getEntryFile(Long id);
 
+    List<ModelFileDefinitionLocationGetResponse> getDefinitions(ModelFileDefinitionLocationGetRequest request) throws IOException;
+
 }

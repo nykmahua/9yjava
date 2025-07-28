@@ -2410,4 +2410,60 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
         return null;
     }
 
+    @Override
+    public List<ModelFileDefinitionLocationGetResponse> getDefinitions(ModelFileDefinitionLocationGetRequest request) throws IOException {
+        Long libraryId = request.getLibraryId();
+        ModelFileDefinitionLocationGetRequest.Position position = request.getPosition();
+
+        String libraryLocalPath = modelLibraryService.getModuleLibraryLocalPath(libraryId);
+        String scriptFile = request.getTextDocument().getUri();
+        List<String> lines = IOUtils.readLines(new FileReader(Paths.get(libraryLocalPath, scriptFile).toFile()));
+
+        StringBuilder nameBuilder = new StringBuilder();
+        String line = lines.get(position.getLine());
+        char[] chars = line.toCharArray();
+
+        for (int i = position.getCharacter(); i < chars.length; i++) {
+            char c = chars[i];
+            if (c == ' ') {
+                break;
+            }
+            nameBuilder.append(c);
+        }
+        String moduleName = nameBuilder.toString();
+        if (org.apache.commons.lang3.StringUtils.startsWith(moduleName, "WSF_")) {
+            return Collections.emptyList();
+        }
+
+        List<ModelFileDefinitionLocationGetResponse> locations = new ArrayList<>();
+
+        File file = new File(libraryLocalPath);
+        FileUtils.listFiles(file, new String[]{"txt"}, true).parallelStream().forEach(f -> {
+            if (org.apache.commons.lang3.StringUtils.equals(f.getName(), ".git")) {
+                return;
+            }
+            try {
+                BufferedReader reader = new BufferedReader(new FileReader(f));
+                String xLine;
+                int lineNumber = 0;
+                while ((xLine = reader.readLine()) != null) {
+                    lineNumber++;
+                    int startC = xLine.indexOf(moduleName);
+                    int endC = startC + moduleName.length() - 1;
+                    if (!StringUtils.startsWith(xLine, "#") &&
+                            StringUtils.contains(xLine, " " + moduleName + " ")) {
+                        locations.add(ModelFileDefinitionLocationGetResponse.create(
+                                f.getName(), lineNumber - 1, startC, lineNumber - 1, endC
+                        ));
+                    }
+                }
+            } catch (IOException e) {
+                log.error("查找定义失败", e);
+                throw new ServiceException("查找定义失败");
+            }
+        });
+
+        return locations;
+    }
+
 }
