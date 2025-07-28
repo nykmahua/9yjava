@@ -69,7 +69,7 @@ public interface IModelLibraryService extends IService<ModelLibrary> {
 
     ModelLibraryVo info(Long libraryId);
 
-    void downloadLibrary(Long id, HttpServletResponse response);
+    void downloadLibrary(Long id, boolean encrypt, HttpServletResponse response);
 
     void syncLocalToVcsServer(Long libraryId);
 

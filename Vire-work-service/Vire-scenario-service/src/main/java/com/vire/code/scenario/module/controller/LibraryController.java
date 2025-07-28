@@ -180,8 +180,8 @@ public class LibraryController {
     @ApiOperation(value = "模型库下载")
     @GetMapping("/download/{id}")
     @NoLogin
-    public void downloadLibrary(@PathVariable Long id, HttpServletResponse response) {
-        modelLibraryService.downloadLibrary(id, response);
+    public void downloadLibrary(@PathVariable Long id, @RequestParam(required = false) boolean encrypt, HttpServletResponse response) {
+        modelLibraryService.downloadLibrary(id, encrypt, response);
     }
 
     @ApiOperation(value = "拉取集成模型分类")

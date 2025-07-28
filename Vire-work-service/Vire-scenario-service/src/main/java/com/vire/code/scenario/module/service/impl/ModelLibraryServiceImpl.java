@@ -55,11 +55,13 @@ import com.vire.code.scenario.module.service.*;
 import com.vire.code.scenario.module.utils.*;
 import com.vire.code.scenario.scenario.entity.model.ScenarioLibraryLink;
 import com.vire.code.scenario.scenario.mapper.ScenarioLibraryLinkMapper;
+import com.vire.code.scenario.scenario.utils.LibraryEncryptor;
 import com.vire.code.utils.BaseUtils;
 import com.vire.code.utils.SpringContextUtils;
 import feign.Response;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.compress.utils.IOUtils;
+import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -142,6 +144,9 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
 
     @Autowired
     private ScenarioLibraryLinkMapper scenarioLibraryLinkMapper;
+
+    @Autowired
+    private LibraryEncryptor libraryEncryptor;
 
     @Override
     @Lock4j(name = CustomerLockExecutor.MODEL_LIBRARY_LOCK, keys = {"#libraryId"}, acquireTimeout = 2000L)
@@ -725,8 +730,8 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
             Map<String, LibraryModelInfoImport> importMap = CommonUtil.toMap(infoList, LibraryModelInfoImport::getModule);
             Set<String> moduleNameList = importMap.keySet();
             Map<String, ModelMetaInfo> moduleNameToIdMap = modelMetaInfoService.list(new LambdaQueryWrapper<ModelMetaInfo>()
-                    .select(ModelMetaInfo::getModule)
-                    .in(ModelMetaInfo::getModule, moduleNameList))
+                            .select(ModelMetaInfo::getModule)
+                            .in(ModelMetaInfo::getModule, moduleNameList))
                     .stream().collect(Collectors.toMap(ModelMetaInfo::getModule, a -> a, (a1, a2) -> a2));
             List<ModelMetaInfo> addList = new ArrayList<>();
             List<ModelMetaInfo> updateList = new ArrayList<>();
@@ -968,8 +973,8 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
         }
         String libraryUniqueId = library.getUniqueId();
         List<ModelLibraryVersionVo> data = modelLibraryVersionMapper.selectList(new LambdaQueryWrapper<ModelLibraryVersion>()
-                .eq(ModelLibraryVersion::getLibraryUniqueId, libraryUniqueId)
-                .orderByDesc(ModelLibraryVersion::getId)).stream()
+                        .eq(ModelLibraryVersion::getLibraryUniqueId, libraryUniqueId)
+                        .orderByDesc(ModelLibraryVersion::getId)).stream()
                 .map(a -> BeanUtil.copyProperties(a, ModelLibraryVersionVo.class)).collect(Collectors.toList());
         List<Long> userIds = data.stream().map(ModelLibraryVersionVo::getCreatedBy).distinct().collect(Collectors.toList());
         Map<Long, String> userMap = ResultHandleUtil.handle(() -> userFeign.userNameMap(userIds), "获取用户信息失败");
@@ -1515,7 +1520,7 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
     }
 
     @Override
-    public void downloadLibrary(Long id, HttpServletResponse response) {
+    public void downloadLibrary(Long id, boolean encrypt, HttpServletResponse response) {
 
         // localPath：模型库本地位置
         String localPath = getModuleLibraryLocalPath(id);
@@ -1537,8 +1542,13 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
         }, FileUtil.file(tmpDirPath));
         try {
             response.setHeader("Content-Disposition", "attachment;filename=" + URLEncoder.encode(modelLibrary.getName() + ".zip", "UTF-8"));
-            InputStream inputStream = Files.newInputStream(new File(filePath).toPath());
-            IOUtils.copy(inputStream, response.getOutputStream());
+            if (encrypt) {
+                byte[] zipData = FileUtils.readFileToByteArray(new File(filePath));
+                libraryEncryptor.encryptLibrary(zipData, response.getOutputStream());
+            } else {
+                InputStream inputStream = Files.newInputStream(new File(filePath).toPath());
+                IOUtils.copy(inputStream, response.getOutputStream());
+            }
             response.getOutputStream().flush();
         } catch (Exception e) {
             log.error("下载模型库失败", e);

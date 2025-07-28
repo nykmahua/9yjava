@@ -52,6 +52,7 @@ import com.vire.code.scenario.module.mapper.ParaModuleJsonMapper;
 import com.vire.code.scenario.module.mapper.ParaModuleMapper;
 import com.vire.code.scenario.module.service.*;
 import com.vire.code.scenario.module.utils.*;
+import com.vire.code.scenario.scenario.utils.LibraryEncryptor;
 import com.vire.code.utils.StringUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.fileupload.FileItem;
@@ -69,10 +70,7 @@ import org.springframework.web.multipart.commons.CommonsMultipartFile;
 
 import javax.servlet.ServletOutputStream;
 import javax.servlet.http.HttpServletResponse;
-import java.io.ByteArrayInputStream;
-import java.io.File;
-import java.io.IOException;
-import java.io.InputStream;
+import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -142,6 +140,9 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
 
     @Autowired
     private IResourceService resourceService;
+
+    @Autowired
+    private LibraryEncryptor libraryEncryptor;
 
     private static final String MODEL_LIBRARY_SAVE_LOCK_PREFIX = "ModelLibrarySave-";
 
@@ -1501,8 +1502,16 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                 ServletOutputStream os = response.getOutputStream();
                 String exportName = library.getName() + new SimpleDateFormat("yyyyMMddHHmmss").format(new Date());
                 CommonUtil.setHeaderFileName(response, exportName + ".zip");
-                ZipUtil.zip(os, path.toArray(new String[]{}), inputStreams.toArray(new InputStream[]{}));
+                if (req.isEncrypt()) {
+                    ByteArrayOutputStream bOs = new ByteArrayOutputStream();
+                    ZipUtil.zip(bOs, path.toArray(new String[]{}), inputStreams.toArray(new InputStream[]{}));
+                    libraryEncryptor.encryptLibrary(bOs.toByteArray(), os);
+                    os.flush();
+                } else {
+                    ZipUtil.zip(os, path.toArray(new String[]{}), inputStreams.toArray(new InputStream[]{}));
+                }
             } catch (Exception e) {
+                log.error("输入流写入异常", e);
                 throw new ServiceException("输出流写入异常");
             }
         } finally {
@@ -1535,7 +1544,8 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
             Future<Boolean> future = MODEL_PARSE_EXECUTOR_SERVICE.submit(() -> {
                 try {
                     // 将file存入path中
-                    FileUtil.writeFromStream(file.getInputStream(), new File(path));
+                    byte[] fileData = IOUtils.toByteArray(file.getInputStream());
+                    FileUtil.writeBytes(libraryEncryptor.decryptFile(fileData), new File(path));
                     return true;
                 } catch (IOException e) {
                     log.error("文件写入本地缓存异常", e);
