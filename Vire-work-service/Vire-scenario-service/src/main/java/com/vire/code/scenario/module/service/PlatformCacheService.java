@@ -3,6 +3,7 @@ package com.vire.code.scenario.module.service;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.io.LineHandler;
 import cn.hutool.core.lang.UUID;
 import com.alibaba.fastjson.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -19,16 +20,21 @@ import com.vire.code.scenario.module.enums.SubmodulesEnum;
 import com.vire.code.scenario.module.mapper.ParaModuleJsonMapper;
 import com.vire.code.scenario.module.utils.*;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.File;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Paths;
 import java.util.*;
 import java.util.stream.Collectors;
+
+import static com.vire.code.scenario.module.service.impl.ParaModuleServiceImpl.MODEL_PARSE_PREFIX;
 
 /**
  * @author luohuanran@vire.cn
@@ -954,9 +960,20 @@ public class PlatformCacheService {
             paramMap = params.stream().collect(Collectors.toMap(EditComponentReq.Param::getTgtParamName, a -> a, (a1, a2) -> a2));
         }
 
+        // 写入依赖文件
+        String cacheDirStr = LocalCacheUtil.genModelCommonCacheRandomPath(MODEL_PARSE_PREFIX);
+        File setupFile = Paths.get(cacheDirStr, "setup.txt").toAbsolutePath().toFile();
+        try {
+            FileUtils.writeStringToFile(setupFile, "include_once " + sourceFile, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            log.error("文件写入错误", e);
+            throw new ServiceException("文件写入错误");
+        }
+        List<String> fileList = getDependencyFileList(sourceFile, moduleLibraryLocalPath, cacheDirStr);
+
         try {
             // 修改组件模型的参数
-            updateComponentModelParams(paraEdit, moduleLibraryLocalPath, params, componentJsonInfo);
+            updateComponentModelParams(paraEdit, moduleLibraryLocalPath, params, componentJsonInfo, fileList);
 
             // 修改组件模型的基本信息
             updateComponentBaseInfo(moduleNameChanged, paraEdit, module, oldModuleName, componentModel.getType(), lastCommitId, commitId, moduleLibraryLocalPath, usedPlatforms, paramMap, componentJsonInfo);
@@ -1004,6 +1021,26 @@ public class PlatformCacheService {
         }
         // 模型库的提交
         modelLibraryService.syncLocalToVcsServer(libraryId, commitId, commitMsg);
+    }
+
+    private static List<String> getDependencyFileList(String setupFile, String modelCommonCacheRandomPath, String importModelsCache) {
+        List<String> paths = new ArrayList<>();
+        String outputFile = Paths.get(importModelsCache, "output.txt").toAbsolutePath().toString();
+        try {
+            ModelImportUtil.parseDependencies(modelCommonCacheRandomPath, setupFile, outputFile);
+            FileUtil.readLines(new File(outputFile), StandardCharsets.UTF_8, (LineHandler) line -> {
+                String tmp = modelCommonCacheRandomPath.replace("\\", "/");
+                if (line.startsWith(tmp)) {
+                    paths.add(line.substring(tmp.length() + 1));
+                }
+            });
+            return paths;
+        } finally {
+            try {
+                FileUtil.del(outputFile);
+            } catch (Exception ignore) {
+            }
+        }
     }
 
     /**
@@ -1107,12 +1144,16 @@ public class PlatformCacheService {
         }
     }
 
-    private void updateComponentModelParams(boolean paraEdit, String dbRoot, List<EditComponentReq.Param> params, PlatformInfo componentJsonInfo) {
+    private void updateComponentModelParams(boolean paraEdit, String dbRoot, List<EditComponentReq.Param> params, PlatformInfo componentJsonInfo, List<String> deps) {
         if (paraEdit) {
             String sourceFile = componentJsonInfo.getParaModule().getSourceFile();
 
+            String uuid = UUID.fastUUID().toString(true);
             // 进行的拷贝
-            String componentCacheLocalPath = LocalCacheUtil.genLocalCache(UUID.fastUUID().toString(true), dbRoot, sourceFile);
+            String componentCacheLocalPath = LocalCacheUtil.genLocalCache(uuid, dbRoot, sourceFile);
+            for (String dep : deps) {
+                LocalCacheUtil.genLocalCache(uuid, dbRoot, dep);
+            }
             String tgtPlatPath = Paths.get(componentCacheLocalPath, sourceFile).toAbsolutePath().toString();
 
             // 参数的编辑
@@ -1131,29 +1172,29 @@ public class PlatformCacheService {
                         break;
                     }
                 }
-                if (Objects.isNull(moduleParameterInfo)) {
-                    throw new ServiceException("未找到参数信息");
-                }
+//                if (Objects.isNull(moduleParameterInfo)) {
+//                    throw new ServiceException("未找到参数信息");
+//                }
 
                 // 这里的tgtComponentVal是带了单位的
-                String valueType = moduleParameterInfo.getValueType();
-                boolean isRemove = StringUtils.isBlank(tgtParamVal);
-                Integer hasEdit = isRemove ? CommonConstants.FALSE : CommonConstants.TRUE;
-                boolean isInherited = isRemove;
+//                String valueType = moduleParameterInfo.getValueType();
+//                boolean isRemove = StringUtils.isBlank(tgtParamVal);
+//                Integer hasEdit = isRemove ? CommonConstants.FALSE : CommonConstants.TRUE;
+//                boolean isInherited = isRemove;
 
-                tgtParamVal = StringUtils.isBlank(tgtParamVal) ? "" : tgtParamVal;
-                tgtParamUnit = StringUtils.isBlank(tgtParamUnit) ? "" : tgtParamUnit;
-                String targetValue;
-                if (ParamValueType.SINGLE_VALUE_TYPE.contains(valueType)) {
-                    targetValue = tgtParamVal;
-                } else {
-                    targetValue = tgtParamVal + " " + tgtParamUnit;
-                }
-                String label = moduleParameterInfo.getLabel();
-                PlatformComponentOperUtil.editComponentSelfParam(label, dbRoot, tgtPlatPath, tgtCompType, tgtParamName, targetValue, tgtParamLevel);
+//                tgtParamVal = StringUtils.isBlank(tgtParamVal) ? "" : tgtParamVal;
+//                tgtParamUnit = StringUtils.isBlank(tgtParamUnit) ? "" : tgtParamUnit;
+//                String targetValue;
+//                if (ParamValueType.SINGLE_VALUE_TYPE.contains(valueType)) {
+//                    targetValue = tgtParamVal;
+//                } else {
+//                    targetValue = tgtParamVal + " " + tgtParamUnit;
+//                }
+//                String label = moduleParameterInfo.getLabel();
+                PlatformComponentOperUtil.editComponentSelfParam("", dbRoot, tgtPlatPath, tgtCompType, tgtParamName, "slant_45", tgtParamLevel);
 
                 // 进行修改
-                editPlatformComponentParamInCache(moduleParameterInfo, tgtParamVal, tgtParamUnit, tgtParamLevel, hasEdit, isInherited);
+                editPlatformComponentParamInCache(moduleParameterInfo, tgtParamVal, tgtParamUnit, tgtParamLevel, CommonConstants.FALSE, true);
             }
 
             // 拷贝回模型库

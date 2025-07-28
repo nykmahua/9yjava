@@ -151,7 +151,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
 
     // 10分钟的超时时间
     private static final TimedCache<String, String> MODEL_PARSE_CACHE = new TimedCache<String, String>(10 * 60 * 1000);
-    private static final String MODEL_PARSE_PREFIX = "ModelParse";
+    public static final String MODEL_PARSE_PREFIX = "ModelParse";
 
     static {
         // 设置过期监听
