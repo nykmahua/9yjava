@@ -28,6 +28,7 @@ import com.vire.code.scenario.config.FileConfig;
 import com.vire.code.scenario.module.utils.LocalCacheUtil;
 import com.vire.code.scenario.scenario.consts.Constants;
 import com.vire.code.scenario.scenario.entity.convert.IReplayRecordConvert;
+import com.vire.code.scenario.scenario.entity.dto.ReplayConfig;
 import com.vire.code.scenario.scenario.entity.dto.ReplayFileInfoDto;
 import com.vire.code.scenario.scenario.entity.dto.ReplayRecordDto;
 import com.vire.code.scenario.scenario.entity.dto.ReplayRecordSourceDto;
@@ -48,6 +49,7 @@ import com.vire.code.scenario.scenario.service.IScenarioService;
 import com.vire.code.scenario.scenario.service.provider.ExperimentDesignProvider;
 import com.vire.code.utils.StringUtils;
 import lombok.SneakyThrows;
+import org.apache.commons.io.IOUtils;
 import org.apache.poi.util.BoundedInputStream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -60,9 +62,7 @@ import org.springframework.util.CollectionUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
-import java.io.File;
-import java.io.InputStream;
-import java.io.OutputStream;
+import java.io.*;
 import java.net.URLEncoder;
 import java.nio.file.CopyOption;
 import java.nio.file.Path;
@@ -543,7 +543,7 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
         Set<Long> scenarioIds = records.parallelStream().map(ReplayRecord::getSourceId).collect(Collectors.toSet());
         if (CollectionUtil.isNotEmpty(scenarioIds)) {
             Map<Long, Long> tmpMap = scenarioService.list(new LambdaQueryWrapper<Scenario>()
-                    .select(Scenario::getId, Scenario::getGroupId).in(Scenario::getId, scenarioIds))
+                            .select(Scenario::getId, Scenario::getGroupId).in(Scenario::getId, scenarioIds))
                     .stream()
                     .filter(a -> Objects.nonNull(a.getGroupId()))
                     .collect(Collectors.toMap(Scenario::getId, Scenario::getGroupId, (a1, a2) -> a2));
@@ -551,7 +551,7 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
             Collection<Long> groupIds = scenarioToGroupMap.values();
             if (CollectionUtil.isNotEmpty(groupIds)) {
                 groupMap.putAll(groupService.list(new LambdaQueryWrapper<Group>().select(Group::getId, Group::getName)
-                        .in(Group::getId, groupIds))
+                                .in(Group::getId, groupIds))
                         .stream()
                         .collect(Collectors.toMap(Group::getId, Group::getName, (a1, a2) -> a2)));
             }
@@ -945,5 +945,91 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
             return Collections.emptyMap();
         }
         return this.baseMapper.countReplayFile(batchIds);
+    }
+
+    @Override
+    public void setReplayConfig(ReplayRecordConfigSetRequest request) {
+        ReplayConfig config = request.getConfig();
+
+        ReplayRecord replayRecord = getById(request.getId());
+        if (Objects.isNull(replayRecord)) {
+            throw new ServiceException("回放记录不存在");
+        }
+
+        byte[] configJsonBytes = JSON.toJSONBytes(config);
+        List<ReplayFileInfoDto> replayFiles = JSON.parseArray(replayRecord.getFileList(), ReplayFileInfoDto.class);
+        int replayFileIdx = -1;
+        long originalFileId = -1;
+        for (int i = 0; i < replayFiles.size(); i++) {
+            ReplayFileInfoDto replayFile = replayFiles.get(i);
+            for (ReplayFileInfoDto.FileInfo file : replayFile.getFiles()) {
+                if ("replay.vconfig".equals(file.getFileName())) {
+                    replayFileIdx = i;
+                    originalFileId = file.getFileId();
+                    break;
+                }
+            }
+        }
+
+        String originalFilename = "replay.vconfig";
+        String suffix = PicUtil.isValidReplayFileName(originalFilename);
+        String message = "调用文件服务上传文件失败";
+        MinioFileCommonVo resultData = ResultHandleUtil.handle(
+                () -> minioFeignClient.addFileWithFileName(Constants.REPLAY_FILE_BUCKET, originalFilename, new ByteArrayInputStream(configJsonBytes)),
+                message);
+        if (Objects.isNull(resultData)) {
+            log.error(message + ", 返回数据为空");
+            throw new ServiceException(message + ", 返回数据为空");
+        }
+
+        if (replayFileIdx != -1) {
+            replayFiles.remove(replayFileIdx);
+        }
+
+        ReplayFileInfoDto configFileSets = new ReplayFileInfoDto();
+        configFileSets.setFileType(suffix);
+        ReplayFileInfoDto.FileInfo configFile = new ReplayFileInfoDto.FileInfo(originalFilename, resultData.getId());
+        configFileSets.setFiles(Collections.singletonList(configFile));
+        replayFiles.add(configFileSets);
+
+        String replayFilesJsonStr = JSON.toJSONString(replayFiles);
+        replayRecord.setFileList(replayFilesJsonStr);
+
+        updateById(replayRecord);
+
+        if (originalFileId != -1) {
+            minioFeignClient.delete(originalFileId);
+        }
+    }
+
+    @Override
+    public ReplayConfig getReplayConfig(long id) {
+        ReplayRecord replayRecord = getById(id);
+        if (Objects.isNull(replayRecord)) {
+            throw new ServiceException("回放记录不存在");
+        }
+
+        List<ReplayFileInfoDto> replayFiles = JSON.parseArray(replayRecord.getFileList(), ReplayFileInfoDto.class);
+
+        long configFileId = 0;
+        for (ReplayFileInfoDto replayFile : replayFiles) {
+            for (ReplayFileInfoDto.FileInfo file : replayFile.getFiles()) {
+                if ("replay.vconfig".equals(file.getFileName())) {
+                    configFileId = file.getFileId();
+                }
+            }
+        }
+        if (configFileId == 0) {
+            return new ReplayConfig();
+        }
+
+        InputStream is = minioFeignClient.downloadFile(configFileId);
+        try {
+            byte[] configBytes = IOUtils.toByteArray(is);
+            return JSON.parseObject(configBytes, ReplayConfig.class);
+        } catch (IOException e) {
+            log.error("读取回放配置文件失败", e);
+            throw new ServiceException("读取回放配置文件失败");
+        }
     }
 }

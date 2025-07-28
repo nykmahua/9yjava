@@ -2,6 +2,7 @@ package com.vire.code.scenario.scenario.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.vire.code.base.entity.vo.ResultPage;
+import com.vire.code.scenario.scenario.entity.dto.ReplayConfig;
 import com.vire.code.scenario.scenario.entity.dto.ReplayRecordDto;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.ReplayRecord;
@@ -73,5 +74,9 @@ public interface IReplayRecordService extends IService<ReplayRecord> {
     void recover(Long id);
 
     Map<String, Integer> countReplayFile(List<String> batchIds);
+
+    void setReplayConfig(ReplayRecordConfigSetRequest request);
+
+    ReplayConfig getReplayConfig(long id);
 
 }

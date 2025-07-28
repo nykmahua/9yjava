@@ -6,6 +6,7 @@ import com.vire.code.base.entity.vo.ResultPage;
 import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
+import com.vire.code.scenario.scenario.entity.dto.ReplayConfig;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.vo.ReplayRecordSourceInfoVo;
 import com.vire.code.scenario.scenario.entity.vo.ReplayRecordVo;
@@ -14,6 +15,7 @@ import com.vire.code.user_auth_starter.annotation.NoLogin;
 import com.vire.code.utils.StringUtils;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import io.swagger.annotations.ApiParam;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.HttpUrl;
 import okhttp3.OkHttpClient;
@@ -264,6 +266,20 @@ public class ReplayRecordController {
     @PostMapping("/countReplayFile")
     public Result<Map<String, Integer>> countReplayFile(@RequestBody List<String> ids) {
         return Result.success(replayRecordService.countReplayFile(ids));
+    }
+
+    @ApiOperation(value = "设置回放配置")
+    @PostMapping("/replay-config")
+    public Result<Void> setReplayConfig(@RequestBody ReplayRecordConfigSetRequest request) {
+        replayRecordService.setReplayConfig(request);
+        return Result.success();
+    }
+
+    @ApiOperation(value = "获取回放配置")
+    @GetMapping("/replay-config")
+    public Result<ReplayConfig> getReplayConfig(@ApiParam(name = "id", value = "回放记录ID") @RequestParam Long id) {
+        ReplayConfig replayConfig = replayRecordService.getReplayConfig(id);
+        return Result.success(replayConfig);
     }
 
 }
