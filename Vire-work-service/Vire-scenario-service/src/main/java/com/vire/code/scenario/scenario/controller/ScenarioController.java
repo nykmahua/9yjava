@@ -11,6 +11,7 @@ import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.config.CustomerLockExecutor;
 import com.vire.code.scenario.module.utils.JsonObjectUtil;
 import com.vire.code.scenario.scenario.consts.Constants;
+import com.vire.code.scenario.scenario.entity.dto.ScenarioConfig;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.Scenario;
 import com.vire.code.scenario.scenario.entity.vo.*;
@@ -20,10 +21,7 @@ import com.vire.code.scenario.scenario.ws.ScenarioEditWs;
 import com.vire.code.user_auth_starter.annotation.HasPermission;
 import com.vire.code.user_auth_starter.annotation.NoLogin;
 import com.vire.code.user_auth_starter.constants.PermissionConstants;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiImplicitParam;
-import io.swagger.annotations.ApiImplicitParams;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.annotations.*;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
@@ -266,8 +264,8 @@ public class ScenarioController {
     @ApiOperation(value = "想定的平台类型列表")
     @GetMapping("/platformTypesForLc")
     public Result<List<PlatformTypeVo>> platformTypesForLc(@RequestParam String scenarioEditId,
-                                                      @RequestParam(required = false) String spatialDomain,
-                                                      @RequestParam(required = false) String searchKey) {
+                                                           @RequestParam(required = false) String spatialDomain,
+                                                           @RequestParam(required = false) String searchKey) {
         List<PlatformTypeVo> typeDtoList = scenarioService.platformTypesForLc(scenarioEditId, spatialDomain, searchKey);
         return Result.success(typeDtoList);
     }
@@ -488,4 +486,17 @@ public class ScenarioController {
         return Result.success(scenarioService.canViewScenarioIdCollection(LoginUtil.currentUserId()));
     }
 
+    @ApiOperation(value = "保存想定配置")
+    @PostMapping("/config")
+    public Result<Void> setReplayConfig(@RequestBody ScenarioConfigSetRequest request) {
+        scenarioService.setScenarioConfig(request);
+        return Result.success();
+    }
+
+    @ApiOperation(value = "获取想定配置")
+    @GetMapping("/config")
+    public Result<ScenarioConfig> getReplayConfig(@ApiParam(name = "scenarioEditId", value = "想定编辑ID") @RequestParam String scenarioEditId) {
+       ScenarioConfig scenarioConfig = scenarioService.getScenarioConfig(scenarioEditId);
+        return Result.success(scenarioConfig);
+    }
 }

@@ -3,6 +3,7 @@ package com.vire.code.scenario.scenario.service;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.vire.code.scenario.scenario.entity.dto.ScenarioConfig;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.Scenario;
 import com.vire.code.scenario.scenario.entity.vo.*;
@@ -80,7 +81,9 @@ public interface IScenarioService extends IService<Scenario> {
     String open(Long scenarioId, String startUpFile, String editorServerInstanceId);
 
     void close(String scenarioEditId, Long userId);
+
     void close(String scenarioEditId);
+
     /**
      * 平台类型列表
      */
@@ -173,4 +176,9 @@ public interface IScenarioService extends IService<Scenario> {
 
     @Transactional(rollbackFor = Exception.class)
     void syncRemoteScenario(Long scenarioId, String dirPath, String commitHash);
+
+    void setScenarioConfig(ScenarioConfigSetRequest request);
+
+    ScenarioConfig getScenarioConfig(String scenarioEditId);
+
 }
