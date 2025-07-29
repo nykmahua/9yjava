@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.util.Objects;
 
 
@@ -32,8 +33,8 @@ public class ModelLibraryImportUtil {
     public static String getModelLibraryJsonFile(String path) {
         try {
             String jsonFileName = UUID.fastUUID().toString(true) + ".json";
-            String jsonFilePath = path + "/" + jsonFileName;
-            String command = modelImportToolPath + "/ModelImportTool " + path + " " + jsonFilePath;
+            String jsonFilePath = Paths.get(path, jsonFileName).toString();
+            String command = Paths.get(modelImportToolPath, "ModelImportTool") + " " + path + " " + jsonFilePath;
             log.info("解析模型库json,执行命令:{}", command);
             // 模型库解析程序10分钟超时
             int code = com.vire.code.base.utils.ExecUtil.exec(command, null, null, 10 * 60, "模型库解析", null);
@@ -82,6 +83,7 @@ public class ModelLibraryImportUtil {
 
     /**
      * 不删除文件，返回文件路径
+     *
      * @param path
      * @return
      */
