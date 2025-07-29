@@ -72,6 +72,9 @@ scenario:
   recent:
     # 最近记录保留条数
     retain-count: 10
+  file:
+    # 除txt文件之外的文件后缀
+    extra-exts: ".json,.xml,.ini"
 
 ewx:
   bin-path: E:\WorkdirHDD\Products\dasim_cloud_product\services\server\engine\EWX\bin

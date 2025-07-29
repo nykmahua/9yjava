@@ -75,6 +75,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -175,6 +176,9 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     private ScenarioModeConfig scenarioModeConfig;
     @Autowired
     private NavigationJammerParameterService navigationJammerParameterService;
+
+    @Value("${scenario.file.extra-exts}")
+    private String[] extraExts;
 
     /**
      * 监听器刷新间隔
@@ -1023,7 +1027,8 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             String[] split = path.split("/");
             // 模型库的根级文件夹不允许操作
             boolean contains = libraryNames.contains(path);
-            treeVo.setCanModify(!contains);
+            boolean editable = StringUtils.endsWith(path, ".txt") || StringUtils.endsWithAny(path, extraExts);
+            treeVo.setCanModify(!contains && editable);
             putFileInParent(map, Arrays.asList(split), treeVo);
         }
         for (FileTreeVo vo : map.values()) {
