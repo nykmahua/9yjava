@@ -20,8 +20,25 @@ public class ReplayConfig {
         @ApiModelProperty(value = "颜色")
         private String color;
 
+        @ApiModelProperty(value = "相机参数")
+        private Camera camera;
+
         @ApiModelProperty(value = "备注")
         private String remark;
+
+    }
+
+    @Data
+    public static class Camera {
+
+        @ApiModelProperty(value = "经度")
+        private float longitude;
+
+        @ApiModelProperty(value = "纬度")
+        private float latitude;
+
+        @ApiModelProperty(value = "高度")
+        private float altitude;
 
     }
 
