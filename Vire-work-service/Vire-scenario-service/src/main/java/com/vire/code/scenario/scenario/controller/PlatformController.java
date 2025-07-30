@@ -70,6 +70,16 @@ public class PlatformController {
     }
 
     /**
+     * 复制平台
+     */
+    @ApiOperation(value = "复制平台", notes = "复制平台")
+    @PostMapping("/copy")
+    public Result<String> add(@Validated @RequestBody PlatformCopyRequest request) {
+        platformService.copyPlatform(request);
+        return Result.success("复制成功");
+    }
+
+    /**
      * 根据平台名称删除平台
      */
     @ApiOperation(value = "根据平台名称删除平台", notes = "根据平台名称删除平台")

@@ -104,6 +104,16 @@ public class PlatformServiceImpl implements IPlatformService {
         throw new ServiceException("生成平台名称失败");
     }
 
+    @Override
+    public void copyPlatform(PlatformCopyRequest request) {
+        String platformName = request.getPlatformName();
+        String platformType = request.getPlatformType();
+
+        int nativeId = ScenarioCacheUtil.getNativeId(request.getScenarioEditId());
+        String res = ScenarioNativeUtil.getInstance().
+                CopyPlatform(nativeId, platformName, platformType);
+        LibResultUtil.validate(res);
+    }
 
     @Override
     public void deleteByPlatformName(PlatformDeletePara para) {
