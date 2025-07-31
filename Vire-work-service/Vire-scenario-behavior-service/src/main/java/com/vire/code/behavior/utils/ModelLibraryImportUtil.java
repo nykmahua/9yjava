@@ -49,6 +49,26 @@ public class ModelLibraryImportUtil {
         }
     }
 
+    public static String getModelLibraryJsonFileName(String path) {
+        try {
+            String jsonFileName = UUID.fastUUID().toString(true) + ".json";
+            String jsonFilePath = path + "/" + jsonFileName;
+            String command = modelImportToolPath + "/ModelImportTool " + path + " " + jsonFilePath;
+            log.info("解析模型库json,执行命令:{}", command);
+            // 模型库解析程序10分钟超时
+            int code = com.vire.code.behavior.utils.ExecUtils.exec(command, null, null, 10 * 60, "模型库解析", null);
+            if (code != 0) {
+                log.error("调用EXE程序解析模型库返回值错误, 返回值:{}", code);
+                throw new ServiceException("解析模型库出现错误");
+            }
+            File file = new File(jsonFilePath);
+            return file.toPath().toAbsolutePath().toString();
+        } catch (Exception e) {
+            log.error("调用EXE程序解析模型库执行异常", e);
+            throw new ServiceException("解析模型库出现错误");
+        }
+    }
+
     public static JSONObject readModelLibraryToJSON(String path) {
         File file = null;
         try {

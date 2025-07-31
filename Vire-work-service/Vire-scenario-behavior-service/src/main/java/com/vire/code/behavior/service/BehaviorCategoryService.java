@@ -2,6 +2,7 @@ package com.vire.code.behavior.service;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
+import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.ZipUtil;
 import com.alibaba.fastjson.JSON;
@@ -14,10 +15,7 @@ import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.behavior.config.MinioConfig;
 import com.vire.code.behavior.entity.dto.ComponentInfo;
 import com.vire.code.behavior.entity.dto.ParaModuleInfo;
-import com.vire.code.behavior.entity.form.BehaviorCategoryAddForm;
-import com.vire.code.behavior.entity.form.BehaviorCategoryEditForm;
-import com.vire.code.behavior.entity.form.BehaviorCategoryQueryForm;
-import com.vire.code.behavior.entity.form.BehaviorTreeScriptEditForm;
+import com.vire.code.behavior.entity.form.*;
 import com.vire.code.behavior.entity.model.BehaviorCategory;
 import com.vire.code.behavior.entity.model.model.MAtomicActionDo;
 import com.vire.code.behavior.entity.model.model.MAtomicActionSchemeDo;
@@ -33,7 +31,10 @@ import com.vire.code.behavior.service.master.MAtomicActionSchemeService;
 import com.vire.code.behavior.service.master.MAtomicActionService;
 import com.vire.code.behavior.utils.*;
 import com.vire.code.exception.ServiceException;
+import io.fabric8.kubernetes.client.Watch;
+import io.fabric8.kubernetes.client.Watcher;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.LocaleUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -46,6 +47,9 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.MalformedURLException;
+import java.net.URL;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -356,7 +360,79 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
         }
     }
 
+    @Transactional(rollbackFor = Exception.class)
+    public void editBehaviorTreeAndName(BehaviorTreeScriptEditNameForm form) {
+        URL url = null;
+        try {
+            url = new URL(form.getMinioPath());
+        } catch (MalformedURLException e) {
+            e.printStackTrace();
+        }
+        String content = FileUtil.readString(url, Charset.defaultCharset());
+        BehaviorTreeScriptEditName formBehavior = new BehaviorTreeScriptEditName();
+        formBehavior.setId(form.getId());
+        formBehavior.setScript(content);
+        formBehavior.setName(form.getName());
+        this.editBehaviorTreeName(formBehavior);
+    }
+
+
     public static final String uuidRegex = "[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}";
+
+    @Transactional(rollbackFor = Exception.class)
+    public void editBehaviorTreeName(BehaviorTreeScriptEditName form) {
+        double current = (double)DateUtil.current();
+        BehaviorCategory originCategory = getById(form.getId());
+        if (originCategory == null) {
+            throw new ServiceException("分类不存在");
+        }
+
+        MAtomicActionSchemeDo originScheme = mAtomicActionSchemeService.getById(form.getId());
+        if (originScheme == null) {
+            throw new ServiceException("行为树不存在");
+        }
+
+        String script = form.getScript();
+        script = script.replaceAll("_" + uuidRegex, "");
+        form.setScript(script);
+
+        String randomDir = LocalCacheUtil.obtainRandomActionLocalCachePath();
+
+        String jsonFilePath = null;
+        double current2 = 0.0;
+        try {
+            org.apache.commons.io.FileUtils.writeByteArrayToFile(new File(Paths.get(randomDir, "dir").toAbsolutePath().toString(), "setup.txt"), form.getScript().getBytes());
+            String processorDir = checkBehaviorDir(randomDir);
+
+
+            // 2、调用dll获取到多个行为树，及其树形结构
+            jsonFilePath = ModelLibraryImportUtil.getModelLibraryJsonFileName(processorDir);
+            current2 = (double)DateUtil.current();
+            List<BehaviorTree> behaviorTrees = getBehaviorTrees(processorDir, jsonFilePath);
+            //只能修改行为树的名称其他名称修改需要加字段，目前只提供一个名称
+
+            behaviorTrees.get(0).setBehaviorTreeName(form.getName());
+            // 3、处理多个行为树
+            if (CollectionUtil.isNotEmpty(behaviorTrees)) {
+                for (BehaviorTree behaviorTree : behaviorTrees) {
+                    dealBehavior(originCategory.getParentId(), processorDir, originCategory.getLabel(), behaviorTree, form.getId(), true);
+                }
+            }
+        } catch (IOException e) {
+            throw new ServiceException("未获取到上传的文件数据");
+        } finally {
+            try {
+                FileUtil.del(randomDir);
+                if (Objects.nonNull(jsonFilePath)) {
+                    FileUtil.del(jsonFilePath);
+                }
+            } catch (Exception ignore) {
+
+            }
+        }
+        double current3 = (double)DateUtil.current();
+        System.out.println("耗时="+(current2-current)/(current3-current));
+    }
 
     @Transactional(rollbackFor = Exception.class)
     public void editBehaviorTree(BehaviorTreeScriptEditForm form) {
