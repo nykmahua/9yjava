@@ -114,6 +114,11 @@ public interface IScenarioNative extends RemoteLibrary {
     String AddMultiPlatform(int scenarioId, String newPlatInfo);
 
     /**
+     * 复制平台
+     */
+    String CopyPlatform(int scenarioId, String aPlatName, String aPlatType);
+
+    /**
      * 获取平台组件信息
      */
     String GetPlatformWithComponent(int scenarioId, String platformName);

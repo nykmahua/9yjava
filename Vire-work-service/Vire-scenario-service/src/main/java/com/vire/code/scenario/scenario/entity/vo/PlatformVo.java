@@ -31,6 +31,12 @@ public class PlatformVo {
     private String altitude;
 
     /**
+     * 高度参照
+     * */
+    @ApiModelProperty("高度参照")
+    private String altitudeReference;
+
+    /**
      * 纬度
      */
     @ApiModelProperty("纬度")

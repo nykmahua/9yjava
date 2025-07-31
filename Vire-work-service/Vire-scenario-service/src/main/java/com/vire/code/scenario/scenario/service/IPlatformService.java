@@ -31,8 +31,12 @@ public interface IPlatformService {
 
     String getGenName(Set<String> platformNames, String prefix);
 
-    void deleteByPlatformName(PlatformDeletePara para);
+    /**
+     * 复制平台
+     */
+    void copyPlatform(PlatformCopyRequest request);
 
+    void deleteByPlatformName(PlatformDeletePara para);
 
     void deletePlatformBatch(PlatformDeleteBatchPara para);
 
