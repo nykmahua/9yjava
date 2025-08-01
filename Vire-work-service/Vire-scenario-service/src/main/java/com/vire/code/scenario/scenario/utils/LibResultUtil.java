@@ -1,5 +1,6 @@
 package com.vire.code.scenario.scenario.utils;
 
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.vire.code.base.utils.JacksonUtil;
 import com.vire.code.exception.ServiceException;
 import lombok.Data;
@@ -39,6 +40,11 @@ public class LibResultUtil {
     public static <T> T handleObject(String res, Class<T> tClass) {
         LibResult libResult = validate(res);
         return JacksonUtil.readValue(libResult.data, tClass);
+    }
+
+    public static <T> T handleObject(String res, TypeReference<T> reference) {
+        LibResult libResult = validate(res);
+        return JacksonUtil.readValue(libResult.data, reference);
     }
 
     public static String handleStr(String res) {

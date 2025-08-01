@@ -26,6 +26,7 @@ import com.vire.code.base.entity.vo.ResultPage;
 import com.vire.code.base.feign.InnerUserFeign;
 import com.vire.code.base.feign.MinioFeignClient;
 import com.vire.code.base.utils.CommonUtil;
+import com.vire.code.base.utils.JacksonUtil;
 import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.base.utils.ResultHandleUtil;
 import com.vire.code.enums.SystemErrorType;
@@ -52,7 +53,9 @@ import com.vire.code.scenario.module.mapper.ParaModuleJsonMapper;
 import com.vire.code.scenario.module.mapper.ParaModuleMapper;
 import com.vire.code.scenario.module.service.*;
 import com.vire.code.scenario.module.utils.*;
+import com.vire.code.scenario.scenario.utils.LibResultUtil;
 import com.vire.code.scenario.scenario.utils.LibraryEncryptor;
+import com.vire.code.scenario.scenario.utils.ScenarioNativeUtil;
 import com.vire.code.utils.StringUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.fileupload.FileItem;
@@ -2411,59 +2414,17 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
     }
 
     @Override
-    public List<ModelFileDefinitionLocationGetResponse> getDefinitions(ModelFileDefinitionLocationGetRequest request) throws IOException {
+    public JsonNode getDefinitions(ModelFileDefinitionLocationGetRequest request) {
         Long libraryId = request.getLibraryId();
-        ModelFileDefinitionLocationGetRequest.Position position = request.getPosition();
 
         String libraryLocalPath = modelLibraryService.getModuleLibraryLocalPath(libraryId);
-        String scriptFile = request.getTextDocument().getUri();
-        List<String> lines = IOUtils.readLines(new FileReader(Paths.get(libraryLocalPath, scriptFile).toFile()));
+        String entryFile = Paths.get(libraryLocalPath, "setup.txt").toAbsolutePath().toString();
 
-        StringBuilder nameBuilder = new StringBuilder();
-        String line = lines.get(position.getLine());
-        char[] chars = line.toCharArray();
+        ScenarioNativeUtil.getInstance().SetWorkPath(-99, "library", entryFile);
+        String jsonStr = JacksonUtil.toJsonStr(request);
+        String res = ScenarioNativeUtil.getInstance().GoToDefinitions(-99, jsonStr);
 
-        for (int i = position.getCharacter(); i < chars.length; i++) {
-            char c = chars[i];
-            if (c == ' ') {
-                break;
-            }
-            nameBuilder.append(c);
-        }
-        String moduleName = nameBuilder.toString();
-        if (org.apache.commons.lang3.StringUtils.startsWith(moduleName, "WSF_")) {
-            return Collections.emptyList();
-        }
-
-        List<ModelFileDefinitionLocationGetResponse> locations = new ArrayList<>();
-
-        File file = new File(libraryLocalPath);
-        FileUtils.listFiles(file, new String[]{"txt"}, true).parallelStream().forEach(f -> {
-            if (org.apache.commons.lang3.StringUtils.equals(f.getName(), ".git")) {
-                return;
-            }
-            try {
-                BufferedReader reader = new BufferedReader(new FileReader(f));
-                String xLine;
-                int lineNumber = 0;
-                while ((xLine = reader.readLine()) != null) {
-                    lineNumber++;
-                    int startC = xLine.indexOf(moduleName);
-                    int endC = startC + moduleName.length() - 1;
-                    if (!StringUtils.startsWith(xLine, "#") &&
-                            StringUtils.contains(xLine, " " + moduleName + " ")) {
-                        locations.add(ModelFileDefinitionLocationGetResponse.create(
-                                f.getName(), lineNumber - 1, startC, lineNumber - 1, endC
-                        ));
-                    }
-                }
-            } catch (IOException e) {
-                log.error("查找定义失败", e);
-                throw new ServiceException("查找定义失败");
-            }
-        });
-
-        return locations;
+        return LibResultUtil.handleObject(res, JsonNode.class);
     }
 
 }

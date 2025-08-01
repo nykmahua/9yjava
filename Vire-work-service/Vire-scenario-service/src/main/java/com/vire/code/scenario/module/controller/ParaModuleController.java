@@ -3,6 +3,7 @@ package com.vire.code.scenario.module.controller;
 
 import cn.hutool.core.collection.CollectionUtil;
 import com.baomidou.lock.annotation.Lock4j;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.vire.code.base.entity.vo.ResultPage;
 import com.vire.code.base.exception.ServiceWarnException;
@@ -308,8 +309,8 @@ public class ParaModuleController {
 
     @ApiOperation(value = "获取定义位置")
     @PostMapping("/definition-location")
-    public Result<List<ModelFileDefinitionLocationGetResponse>> getDefinitionLocation(@RequestBody ModelFileDefinitionLocationGetRequest request) throws IOException {
-        List<ModelFileDefinitionLocationGetResponse> definitions = paraModuleService.getDefinitions(request);
+    public Result<JsonNode> getDefinitionLocation(@RequestBody ModelFileDefinitionLocationGetRequest request) throws IOException {
+        JsonNode definitions = paraModuleService.getDefinitions(request);
         return Result.success(definitions);
     }
 
