@@ -33,7 +33,7 @@ public class ModelLibraryImportUtil {
     public static String getModelLibraryJsonFile(String path) {
         try {
             String jsonFileName = UUID.fastUUID().toString(true) + ".json";
-            String jsonFilePath = Paths.get(path, jsonFileName).toString();
+            String jsonFilePath = Paths.get(path, jsonFileName).toAbsolutePath().toString();
             String command = Paths.get(modelImportToolPath, "ModelImportTool") + " " + path + " " + jsonFilePath;
             log.info("解析模型库json,执行命令:{}", command);
             // 模型库解析程序10分钟超时
@@ -53,8 +53,8 @@ public class ModelLibraryImportUtil {
     public static String getModelLibraryJsonFileName(String path) {
         try {
             String jsonFileName = UUID.fastUUID().toString(true) + ".json";
-            String jsonFilePath = path + "/" + jsonFileName;
-            String command = modelImportToolPath + "/ModelImportTool " + path + " " + jsonFilePath;
+            String jsonFilePath = Paths.get(path, jsonFileName).toAbsolutePath().toString();
+            String command = Paths.get(modelImportToolPath, "ModelImportTool") + " " + path + " " + jsonFilePath;
             log.info("解析模型库json,执行命令:{}", command);
             // 模型库解析程序10分钟超时
             int code = com.vire.code.behavior.utils.ExecUtils.exec(command, null, null, 10 * 60, "模型库解析", null);
@@ -74,8 +74,8 @@ public class ModelLibraryImportUtil {
         File file = null;
         try {
             String jsonFileName = UUID.fastUUID().toString(true) + ".json";
-            String jsonFilePath = path + File.separator + jsonFileName;
-            String command = modelImportToolPath + File.separator + "ModelImportTool.exe " + path + " " + jsonFilePath;
+            String jsonFilePath = Paths.get(path, jsonFileName).toString();
+            String command = Paths.get(modelImportToolPath, "ModelImportTool") + " " + path + " " + jsonFilePath;
             log.info("导出模型库到json,执行命令:{}", command);
             // 模型库解析程序10分钟超时
             int code = ExecUtil.exec(command, null, null, 10 * 60, "模型库解析", null);
@@ -111,8 +111,8 @@ public class ModelLibraryImportUtil {
         File file = null;
         try {
             String jsonFileName = UUID.fastUUID().toString(true) + ".json";
-            String jsonFilePath = path + File.separator + jsonFileName;
-            String command = modelImportToolPath + File.separator + "ModelImportTool.exe " + path + " " + jsonFilePath;
+            String jsonFilePath = Paths.get(path, jsonFileName).toString();
+            String command = Paths.get(modelImportToolPath, "ModelImportTool") + " " + path + " " + jsonFilePath;
             log.info("导出模型库到json,执行命令:{}", command);
             // 模型库解析程序10分钟超时
             int code = ExecUtil.exec(command, null, null, 10 * 60, "模型库解析", null);
