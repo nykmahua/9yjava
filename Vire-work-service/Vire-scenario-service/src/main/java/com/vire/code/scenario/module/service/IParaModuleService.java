@@ -1,6 +1,7 @@
 package com.vire.code.scenario.module.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.vire.code.base.entity.vo.ResultPage;
 import com.vire.code.scenario.module.entity.dto.ComponentInfo;
 import com.vire.code.scenario.module.entity.excel.LibraryModelInfoImport;
@@ -93,6 +94,6 @@ public interface IParaModuleService extends IService<ParaModule> {
 
     String getEntryFile(Long id);
 
-    List<ModelFileDefinitionLocationGetResponse> getDefinitions(ModelFileDefinitionLocationGetRequest request) throws IOException;
+    JsonNode getDefinitions(ModelFileDefinitionLocationGetRequest request) throws IOException;
 
 }
