@@ -131,9 +131,9 @@ public class ParaModuleController {
     @ApiOperation(value = "新建模型", notes = "新建模型")
     @ApiResponses(@ApiResponse(code = 0, message = "处理成功", response = Result.class))
     @PostMapping("/addPara")
-    public Result<?> addPara(@RequestBody @Validated ParaModuleAddForm addForm) {
-        paraModuleService.addPara(addForm, LoginUtil.currentUserId());
-        return Result.success();
+    public Result<Long> addPara(@RequestBody @Validated ParaModuleAddForm addForm) {
+        Long moduleId = paraModuleService.addPara(addForm, LoginUtil.currentUserId());
+        return Result.success(moduleId);
     }
 
     @ApiOperation(value = "查询模型列表", notes = "查询模型列表")
@@ -314,5 +314,11 @@ public class ParaModuleController {
         return Result.success(definitions);
     }
 
+    @ApiOperation(value = "模型复制")
+    @PostMapping("/copy")
+    public Result<?> copy(@RequestBody ParaModuleAddForm addForm) {
+        paraModuleService.copy(addForm);
+        return Result.success();
+    }
 }
 

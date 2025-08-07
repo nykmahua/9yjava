@@ -2415,7 +2415,8 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     private void queryCountry(List<PlatformTypeVo> list, List<String> countryList) {
         for (PlatformTypeVo platformTypeVo : list) {
             if (CollectionUtils.isEmpty(platformTypeVo.getChildren())) {
-                if (StringUtils.isEmpty(platformTypeVo.getState())) {
+                if (StringUtils.isEmpty(platformTypeVo.getState()) || platformTypeVo.getState().equals("未定义")
+                        || platformTypeVo.getState().equals("其他") || platformTypeVo.getState().equals("其它")) {
                     platformTypeVo.setState("其他");
                 }
                 countryList.add(platformTypeVo.getState());
@@ -2497,6 +2498,51 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
         for (PlatformTypeVo child : node.getChildren()) {
             collectNodesAtDepth(child, currentDepth + 1, targetDepth, result);
+        }
+    }
+
+    @Override
+    public void setScenarioConfig(ScenarioConfigSetRequest request) {
+        String localPath = ScenarioCacheUtil.getScenarioLocalCache(request.getScenarioEditId());
+        if (log.isDebugEnabled()) {
+            log.debug("localPath: " + localPath);
+        }
+
+        File configFile = Paths.get(localPath, "scenario.vconfig").toFile();
+        if (!configFile.exists()) {
+            try {
+                configFile.createNewFile();
+            } catch (IOException e) {
+                log.error("创建配置文件失败", e);
+                throw new ServiceException("创建配置文件失败");
+            }
+        }
+
+        try {
+            JSON.writeJSONString(Files.newOutputStream(configFile.toPath()), request.getConfig());
+        } catch (IOException e) {
+            log.error("写入配置文件失败", e);
+            throw new ServiceException("写入配置文件失败");
+        }
+    }
+
+    @Override
+    public com.vire.code.scenario.scenario.entity.dto.ScenarioConfig getScenarioConfig(String scenarioEditId) {
+        String localPath = ScenarioCacheUtil.getScenarioLocalCache(scenarioEditId);
+        if (log.isDebugEnabled()) {
+            log.debug("localPath: " + localPath);
+        }
+
+        File configFile = Paths.get(localPath, "scenario.vconfig").toFile();
+        if (!configFile.exists()) {
+            return new com.vire.code.scenario.scenario.entity.dto.ScenarioConfig();
+        }
+
+        try (InputStream is = Files.newInputStream(configFile.toPath())) {
+            return JSON.parseObject(is, com.vire.code.scenario.scenario.entity.dto.ScenarioConfig.class);
+        } catch (Exception e) {
+            log.error("读取想定配置文件失败", e);
+            throw new ServiceException("读取想定配置文件失败");
         }
     }
 

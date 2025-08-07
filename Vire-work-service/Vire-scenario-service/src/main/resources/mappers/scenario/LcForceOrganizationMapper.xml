@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.vire.code.scenario.scenario.mapper.LcForceOrganizationMapper">
+
+    <select id="getForceOrgByFilter" resultType = "com.vire.code.scenario.scenario.entity.model.LcForceOrganization">
+        SELECT A.* FROM "EWX_CLOUD_SCENARIO"."LC_FORCE_ORGANIZATION" A
+        LEFT OUTER JOIN "EWX_CLOUD_SCENARIO"."LC_FORCE_REL" B ON A."FORCE_ID" = B."FORCE_ID"
+        LEFT OUTER JOIN "EWX_CLOUD_SCENARIO"."LC_FORCE_EQUIPMENT" C ON B."FORCE_ID" = C."FORCE_ID"
+        LEFT OUTER JOIN "EWX_CLOUD_SCENARIO"."LC_FORCE_MODULE_INFO" D ON C."MODULE_ID" = D."MODULE_ID"
+        <where>
+            <if test="flag == 'AND'">
+                <if test="forceArmsList != null and forceArmsList.size() > 0">
+                    A.FORCE_ARMS in
+                    <foreach collection="forceArmsList" item="forceArms" open="(" close=")" separator=",">
+                        #{forceArms}
+                    </foreach>
+                </if>
+                <if test="theaterList != null and theaterList.size() > 0">
+                    AND A.THEATER in
+                    <foreach collection="theaterList" item="theater" open="(" close=")" separator=",">
+                        #{theater}
+                    </foreach>
+                </if>
+                <if test="scoutTypeList != null and scoutTypeList.size() > 0">
+                    AND D.SCOUT_TYPE in
+                    <foreach collection="scoutTypeList" item="scoutType" open="(" close=")" separator=",">
+                        #{scoutType}
+                    </foreach>
+                </if>
+            </if>
+            <if test="flag == 'OR'">
+                <if test="forceArmsList != null and forceArmsList.size() > 0">
+                    A.FORCE_ARMS in
+                    <foreach collection="forceArmsList" item="forceArms" open="(" close=")" separator=",">
+                        #{forceArms}
+                    </foreach>
+                </if>
+                <if test="theaterList != null and theaterList.size() > 0">
+                    OR A.THEATER in
+                    <foreach collection="theaterList" item="theater" open="(" close=")" separator=",">
+                        #{theater}
+                    </foreach>
+                </if>
+                <if test="scoutTypeList != null and scoutTypeList.size() > 0">
+                    OR D.SCOUT_TYPE in
+                    <foreach collection="scoutTypeList" item="scoutType" open="(" close=")" separator=",">
+                        #{scoutType}
+                    </foreach>
+                </if>
+            </if>
+        </where>
+    </select>
+
+    <select id="getForceOrgByFilter2" resultType = "com.vire.code.scenario.scenario.entity.dto.LcForceOrgDTO">
+        SELECT
+        A.FORCE_ID AS forceId,
+        A.FORCE_NAME AS forceName,
+        A.FORCE_LEVEL AS forceLevel,
+        A.THEATER AS theater,
+        A.FORCE_ARMS AS forceArms,
+        A.PARENT_ID AS parentId,
+        A.TYPE AS type,
+        A.COUNTRY AS country,
+        E.LOCATION_TYPE AS locationType
+        FROM "EWX_CLOUD_SCENARIO"."LC_FORCE_ORGANIZATION" A
+        LEFT OUTER JOIN "EWX_CLOUD_SCENARIO"."LC_FORCE_REL" B ON A."FORCE_ID" = B."FORCE_ID"
+        LEFT OUTER JOIN "EWX_CLOUD_SCENARIO"."LC_FORCE_EQUIPMENT" C ON B."FORCE_ID" = C."FORCE_ID"
+        LEFT OUTER JOIN "EWX_CLOUD_SCENARIO"."LC_FORCE_MODULE_INFO" D ON C."MODULE_ID" = D."MODULE_ID"
+        LEFT OUTER JOIN "EWX_CLOUD_SCENARIO"."LC_FORCE_LOCATION" E ON E."ID" = B."LOCATION_ID"
+        <where>
+            <foreach collection="vo.searchList" item="search" index="index" separator=" " open="" close="">
+                <if test="search.field != null and search.field != ''">
+                    <if test="search.values != null and search.values.size() > 0">
+                        <choose>
+                            <when test="index == 0">
+                                ${search.startWith}.${search.field} IN
+                                <foreach collection="search.values" item="value" open="(" close=")" separator=",">
+                                    #{value}
+                                </foreach>
+                            </when>
+                            <otherwise>
+                                <choose>
+                                    <when test="search.operator == 'AND'">
+                                        AND
+                                    </when>
+                                    <when test="search.operator == 'OR'">
+                                        OR
+                                    </when>
+                                    <otherwise>
+                                        AND
+                                    </otherwise>
+                                </choose>
+                                ${search.startWith}.${search.field} IN
+                                <foreach collection="search.values" item="value" open="(" close=")" separator=",">
+                                    #{value}
+                                </foreach>
+                            </otherwise>
+                        </choose>
+                    </if>
+                </if>
+            </foreach>
+        </where>
+    </select>
+
+    <select id="getPersonnelCountByForceArms" resultType="com.vire.code.scenario.scenario.entity.dto.LcForceCountDTO">
+        SELECT A.FORCE_ID, A.PARENT_ID, A.FORCE_ARMS, C.PERSONNEL_COUNT as personnelCount, C.CURRENTLY_COUNT as currentlyCount, C.INTELLIGENCE_COUNT as intelligenceCount
+        FROM "EWX_CLOUD_SCENARIO"."LC_FORCE_ORGANIZATION" A
+        INNER JOIN "EWX_CLOUD_SCENARIO"."LC_FORCE_REL" B ON A."FORCE_ID" = B."FORCE_ID"
+        INNER JOIN "EWX_CLOUD_SCENARIO"."LC_FORCE_PERSONNEL" C ON B."PERSONNEL_ID" = C."ID" WHERE A.FORCE_ARMS = #{forceArms};
+    </select>
+
+    <select id="getPersonnelCountByTheater" resultType="com.vire.code.scenario.scenario.entity.dto.LcForceCountDTO">
+        SELECT A.FORCE_ID, A.PARENT_ID, A.THEATER, C.PERSONNEL_COUNT as personnelCount, C.CURRENTLY_COUNT as currentlyCount, C.INTELLIGENCE_COUNT as intelligenceCount
+        FROM "EWX_CLOUD_SCENARIO"."LC_FORCE_ORGANIZATION" A
+        INNER JOIN "EWX_CLOUD_SCENARIO"."LC_FORCE_REL" B ON A."FORCE_ID" = B."FORCE_ID"
+        INNER JOIN "EWX_CLOUD_SCENARIO"."LC_FORCE_PERSONNEL" C ON B."PERSONNEL_ID" = C."ID" WHERE A.THEATER = #{theater};
+    </select>
+
+    <select id="getPersonnelCountByForceLevel" resultType="com.vire.code.scenario.scenario.entity.dto.LcForceCountDTO">
+        SELECT A.FORCE_ID, A.PARENT_ID, A.FORCE_LEVEL, C.PERSONNEL_COUNT as personnelCount, C.CURRENTLY_COUNT as currentlyCount, C.INTELLIGENCE_COUNT as intelligenceCount
+        FROM "EWX_CLOUD_SCENARIO"."LC_FORCE_ORGANIZATION" A
+        INNER JOIN "EWX_CLOUD_SCENARIO"."LC_FORCE_REL" B ON A."FORCE_ID" = B."FORCE_ID"
+        INNER JOIN "EWX_CLOUD_SCENARIO"."LC_FORCE_PERSONNEL" C ON B."PERSONNEL_ID" = C."ID" WHERE A.FORCE_LEVEL = #{forceLevel};
+    </select>
+
+    <select id="getEquipmentCountByForceArms" resultType="com.vire.code.scenario.scenario.entity.dto.LcForceCountDTO">
+        SELECT A.FORCE_ID, A.PARENT_ID ,A.FORCE_ARMS, C.EQUIPMENT_COUNT as equipmentCount, C.CURRENTLY_COUNT as eqCurrentlyCount, C.USABLE_COUNT as usableCount
+        FROM "EWX_CLOUD_SCENARIO"."LC_FORCE_ORGANIZATION" A
+        INNER JOIN "EWX_CLOUD_SCENARIO"."LC_FORCE_REL" B ON A."FORCE_ID" = B."FORCE_ID"
+        INNER JOIN "EWX_CLOUD_SCENARIO"."LC_FORCE_EQUIPMENT" C ON B."FORCE_ID" = C."FORCE_ID" WHERE A.FORCE_ARMS = #{forceArms};
+    </select>
+
+    <select id="getEquipmentCountByTheater" resultType="com.vire.code.scenario.scenario.entity.dto.LcForceCountDTO">
+        SELECT A.FORCE_ID, A.PARENT_ID, A.THEATER, C.EQUIPMENT_COUNT as equipmentCount, C.CURRENTLY_COUNT as eqCurrentlyCount, C.USABLE_COUNT as usableCount
+        FROM "EWX_CLOUD_SCENARIO"."LC_FORCE_ORGANIZATION" A
+        INNER JOIN "EWX_CLOUD_SCENARIO"."LC_FORCE_REL" B ON A."FORCE_ID" = B."FORCE_ID"
+        INNER JOIN "EWX_CLOUD_SCENARIO"."LC_FORCE_EQUIPMENT" C ON B."FORCE_ID" = C."FORCE_ID" WHERE A.THEATER = #{theater};
+    </select>
+
+    <select id="getEquipmentCountByForceLevel" resultType="com.vire.code.scenario.scenario.entity.dto.LcForceCountDTO">
+        SELECT A.FORCE_ID, A.PARENT_ID, A.FORCE_LEVEL, C.EQUIPMENT_COUNT as equipmentCount, C.CURRENTLY_COUNT as eqCurrentlyCount, C.USABLE_COUNT as usableCount
+        FROM "EWX_CLOUD_SCENARIO"."LC_FORCE_ORGANIZATION" A
+        INNER JOIN "EWX_CLOUD_SCENARIO"."LC_FORCE_REL" B ON A."FORCE_ID" = B."FORCE_ID"
+        INNER JOIN "EWX_CLOUD_SCENARIO"."LC_FORCE_EQUIPMENT" C ON B."FORCE_ID" = C."FORCE_ID" WHERE A.FORCE_LEVEL = #{forceLevel};
+    </select>
+
+</mapper>

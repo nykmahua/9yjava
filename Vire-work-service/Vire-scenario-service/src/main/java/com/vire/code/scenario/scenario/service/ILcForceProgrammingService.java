@@ -181,4 +181,5 @@ public interface ILcForceProgrammingService {
      */
     void exportExcel(HttpServletResponse response, boolean flag, Long forceId);
 
+    void importExcel2(MultipartFile file);
 }

@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollectionUtil;
 import com.fasterxml.jackson.annotation.JsonAnyGetter;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
+import org.springframework.util.CollectionUtils;
 
 import java.util.*;
 import java.util.function.BiFunction;
@@ -148,5 +149,12 @@ public class TreeUtil {
         }
 
         private List<Node<T>> children = new ArrayList<>();
+
+        public void addChild(Node<T> cloneChild) {
+            if (CollectionUtils.isEmpty(children)) {
+                children = new ArrayList<>();
+            }
+            children.add(cloneChild);
+        }
     }
 }

@@ -1,9 +1,11 @@
 package com.vire.code.scenario.scenario.entity.model;
 
 import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
 @Data
+@TableName("LC_FORCE_PERSONNEL")
 public class LcForcePersonnel {
 
     /**
@@ -11,12 +13,6 @@ public class LcForcePersonnel {
      */
     @TableField(value = "ID")
     private Long id;
-
-    /**
-     * 部队编制ID
-     */
-    @TableField(value = "FORCE_ID")
-    private Long forceId;
 
     /**
      * 编制人数
@@ -39,9 +35,8 @@ public class LcForcePersonnel {
     public LcForcePersonnel() {
     }
 
-    public LcForcePersonnel(Long id, Long forceId, String personnelCount, String currentlyCount, String intelligenceCount) {
+    public LcForcePersonnel(Long id, String personnelCount, String currentlyCount, String intelligenceCount) {
         this.id = id;
-        this.forceId = forceId;
         this.personnelCount = personnelCount;
         this.currentlyCount = currentlyCount;
         this.intelligenceCount = intelligenceCount;

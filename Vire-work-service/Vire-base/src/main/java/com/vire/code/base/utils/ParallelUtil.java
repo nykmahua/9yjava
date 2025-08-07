@@ -19,6 +19,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 /**
  * @author limeijin@vire.cn
@@ -66,6 +68,35 @@ public class ParallelUtil {
 
     public static File unzip(File file, File destDir) {
         return unzip(file, destDir, Charset.defaultCharset());
+    }
+
+    public static File unzip(InputStream is, File destDir) {
+        StopWatch watch = new StopWatch();
+        watch.start();
+        try (ZipInputStream zIn = new ZipInputStream(is)) {
+            ZipEntry entry;
+            while ((entry = zIn.getNextEntry()) != null) {
+                String path = entry.getName();
+                if (FileUtil.isWindows()) {
+                    // win系统下
+                    path = StrUtil.replace(path, "*", "_");
+                }
+                final File outItemFile = FileUtil.file(destDir, path);
+                if (entry.isDirectory()) {
+                    // 目录
+                    //noinspection ResultOfMethodCallIgnored
+                    outItemFile.mkdirs();
+                } else {
+                    // 文件
+                    FileUtil.writeFromStream(zIn, outItemFile, false);
+                }
+            }
+        } catch (IOException e) {
+            log.error(e.getMessage(), e);
+        }
+        watch.stop();
+        log.info("unzip completer in {} seconds", watch.getTotalTimeSeconds());
+        return destDir;
     }
 
 

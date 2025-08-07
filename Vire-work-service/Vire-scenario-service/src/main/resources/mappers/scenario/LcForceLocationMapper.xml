@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.vire.code.scenario.scenario.mapper.LcForceLocationMapper">
+
+    <insert id="insertLocation" parameterType="com.vire.code.scenario.scenario.entity.dto.LcForceLocationDTO">
+        insert into "EWX_CLOUD_SCENARIO"."LC_FORCE_LOCATION"("ID","LOCATION_NAME", "STATION_LOCATION", "LOCATION_TYPE", "LOCATION_ADDRESS")
+        VALUES(#{dto.id}, #{dto.locationName}, dmgeo.ST_PointFromText(#{dto.stationLocation}, 4326), #{dto.locationType}, #{dto.locationAddress});
+    </insert>
+
+    <select id="getLocationByLocationId" resultType="com.vire.code.scenario.scenario.entity.dto.LcForceLocationDTO">
+        SELECT *,dmgeo.ST_X(STATION_LOCATION) AS lon, dmgeo.ST_Y(STATION_LOCATION) AS lat from "EWX_CLOUD_SCENARIO"."LC_FORCE_LOCATION" where ID = #{locationId};
+    </select>
+
+    <update id="updateLocation" parameterType="com.vire.code.scenario.scenario.entity.dto.LcForceLocationDTO">
+        update "EWX_CLOUD_SCENARIO"."LC_FORCE_LOCATION"
+        set "LOCATION_NAME" = #{dto.locationName}, "STATION_LOCATION" = dmgeo.ST_PointFromText(#{dto.stationLocation}, 4326), "LOCATION_TYPE" = #{dto.locationType}, "LOCATION_ADDRESS" =  #{dto.locationAddress} where ID = #{dto.id};
+    </update>
+
+    <select id="getLocationList" resultType="com.vire.code.scenario.scenario.entity.dto.LcForceLocationDTO">
+        SELECT *,dmgeo.ST_X(STATION_LOCATION) AS lon, dmgeo.ST_Y(STATION_LOCATION) AS lat from "EWX_CLOUD_SCENARIO"."LC_FORCE_LOCATION";
+    </select>
+
+</mapper>

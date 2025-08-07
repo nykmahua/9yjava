@@ -41,6 +41,13 @@ public class ParaModuleAddForm {
     @ApiModelProperty(value = "三级分类")
     private String modelTypeSec;
 
+    @ApiModelProperty(value = "国别")
+    private String state;
+
+
+    @ApiModelProperty(value = "模型id")
+    private Long targetId;
+
     /**
      * 组件模型参数
      */

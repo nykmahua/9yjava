@@ -5,6 +5,8 @@ import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.HexUtil;
 import com.alibaba.excel.EasyExcel;
 import com.alibaba.excel.ExcelWriter;
+import com.alibaba.excel.write.handler.CellWriteHandler;
+import com.alibaba.excel.write.handler.context.CellWriteHandlerContext;
 import com.alibaba.excel.write.metadata.WriteSheet;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
@@ -820,35 +822,98 @@ public class LcForceProgrammingServiceImpl implements ILcForceProgrammingService
 //        }
 
         // 监测导入数据的父类
-        for (LcForceProgrammingImportDTO lcForceProgrammingImportDTO : importForceList) {
-            String parentPath = lcForceProgrammingImportDTO.getTmpPath();
-            String newForceName = lcForceProgrammingImportDTO.getForceName() + "," + parentPath;
-            lcForceProgrammingImportDTO.setForceId(idMap.get(newForceName));
-            if (StringUtils.isNotBlank(parentPath)) {
-                Long parentId = idMap.get(parentPath);
-                if (Objects.isNull(parentId)) {
-                    // 检查数据库中是否存在，不存在则报错
-                    Long parentId1 = findParentId(parentPath, lcForceProgrammingImportDTO.getForceName());
-                    lcForceProgrammingImportDTO.setForceName(genName(parentId1, lcForceProgrammingImportDTO.getForceName(), "copy"));
-                    lcForceProgrammingImportDTO.setParentId(parentId1);
-                } else {
-                    lcForceProgrammingImportDTO.setParentId(parentId);
-                }
-            } else {
-                // 检查数据库中是否存在同名根目录，否则改名
-                lcForceProgrammingImportDTO.setForceName(genName(0L, lcForceProgrammingImportDTO.getForceName(), "copy"));
-                lcForceProgrammingImportDTO.setParentId(0L);
-            }
-        }
+//        for (LcForceProgrammingImportDTO lcForceProgrammingImportDTO : importForceList) {
+//            String parentPath = lcForceProgrammingImportDTO.getTmpPath();
+//            String newForceName = lcForceProgrammingImportDTO.getForceName() + "," + parentPath;
+//            lcForceProgrammingImportDTO.setForceId(idMap.get(newForceName));
+//            if (StringUtils.isNotBlank(parentPath)) {
+//                Long parentId = idMap.get(parentPath);
+//                if (Objects.isNull(parentId)) {
+//                    // 检查数据库中是否存在，不存在则报错
+//                    Long parentId1 = findParentId(parentPath, lcForceProgrammingImportDTO.getForceName());
+//                    lcForceProgrammingImportDTO.setForceName(genName(parentId1, lcForceProgrammingImportDTO.getForceName(), "copy"));
+//                    lcForceProgrammingImportDTO.setParentId(parentId1);
+//                } else {
+//                    lcForceProgrammingImportDTO.setParentId(parentId);
+//                }
+//            } else {
+//                // 检查数据库中是否存在同名根目录，否则改名
+//                lcForceProgrammingImportDTO.setForceName(genName(0L, lcForceProgrammingImportDTO.getForceName(), "copy"));
+//                lcForceProgrammingImportDTO.setParentId(0L);
+//            }
+//        }
+//        ModelLibrary library = modelLibraryMapper.selectOne(new LambdaQueryWrapper<ModelLibrary>().eq(ModelLibrary::getIsDelete, CommonConstants.FALSE)
+//                .eq(ModelLibrary::getName, "示例模型库"));
+//        if (Objects.isNull(library)) {
+//            throw new ServiceException("示例模型库不存在");
+//        }
+//
+//        List<LcForceProgrammingImportDTO> collect2 = importForceList.stream().collect(Collectors.collectingAndThen(Collectors.toCollection(() ->
+//                new TreeSet<>(Comparator.comparingLong(LcForceProgrammingImportDTO::getForceId))), LinkedList::new));
+//        for (LcForceProgrammingImportDTO lcForceProgrammingImportDTO : collect2) {
+//            LcForceProgramming lcForceProgramming = new LcForceProgramming();
+//            BeanUtils.copyProperties(lcForceProgrammingImportDTO, lcForceProgramming);
+//
+//            if (!StringUtils.isEmpty(lcForceProgrammingImportDTO.getInfrastructure())) {
+//                lcForceProgramming.setInfrastructure(lcForceProgrammingImportDTO.getInfrastructure().equals("是") ? "0" : "1");
+//            }
+//            lcForceProgramming.setType(LcForceTypeEnum.getForceTypeEnumByMsg(lcForceProgrammingImportDTO.getType()));
+//            lcForceProgramming.setFormation(FormationEnum.getFormationEnumByMsg(lcForceProgrammingImportDTO.getFormation()));
+//            //经纬度转度分秒（如有excel里手动添加的经纬度进行转换，页面默认度分秒）
+//            if (lcForceProgramming.getLon().contains(":")) {
+//                lcForceProgramming.setLon(EarthPositionCalculateUtil.dmsToDecimal(lcForceProgramming.getLon()));
+//            }
+//            if (lcForceProgramming.getLat().contains(":")) {
+//                lcForceProgramming.setLat(EarthPositionCalculateUtil.dmsToDecimal(lcForceProgramming.getLat()));
+//            }
+//            // 需要考虑是否存在，存在则复制
+//
+//            // 示例模型库
+//            ParaModule paraModule = paraModuleMapper.selectOne(new LambdaQueryWrapper<ParaModule>()
+//                    .eq(ParaModule::getIsDeleted, ParaModuleIsDeletedEnum.NO.getCode())
+//                    .eq(ParaModule::getModule, lcForceProgramming.getPlatformName())
+//                    .eq(ParaModule::getLibraryId, library.getId()));
+//            if (Objects.nonNull(paraModule)) {
+//                lcForceProgramming.setPlatformId(String.valueOf(paraModule.getId()));
+//                lcForceProgramming.setPlatformType(paraModule.getClassification());
+//            }
+//
+//            Resource resource = resourceMapper.selectOne(new LambdaQueryWrapper<Resource>()
+//                    .eq(Resource::getName, lcForceProgramming.getResource3dName()));
+//            if (Objects.nonNull(resource)) {
+//                lcForceProgramming.setResource3dId(String.valueOf(resource.getId()));
+//                lcForceProgramming.setResource3d(String.valueOf(resource.getFileId()));
+//            }
+//            lcForceProgramming.setUserId(LoginUtil.currentUserId());
+//            lcForceProgrammingMapper.insert(lcForceProgramming);
+//        }
+//        for (LcForceAttributeImportDTO lcForceAttributeImportDTO : importAttributeList) {
+//            LcForceAttribute lcForceAttribute = new LcForceAttribute();
+//            BeanUtils.copyProperties(lcForceAttributeImportDTO, lcForceAttribute);
+//            lcForceAttribute.setKeyType("文本");
+//            lcForceAttributeMapper.insert(lcForceAttribute);
+//        }
+
+    }
+
+    @SneakyThrows
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void importExcel2(MultipartFile file) {
+        List<LcForceProgrammingImportDTO> importForceList = ExcelUtil.importExcelToObject(file.getInputStream(), 0, 1, LcForceProgrammingImportDTO.class);
+
         ModelLibrary library = modelLibraryMapper.selectOne(new LambdaQueryWrapper<ModelLibrary>().eq(ModelLibrary::getIsDelete, CommonConstants.FALSE)
                 .eq(ModelLibrary::getName, "示例模型库"));
         if (Objects.isNull(library)) {
             throw new ServiceException("示例模型库不存在");
         }
 
-        List<LcForceProgrammingImportDTO> collect2 = importForceList.stream().collect(Collectors.collectingAndThen(Collectors.toCollection(() ->
-                new TreeSet<>(Comparator.comparingLong(LcForceProgrammingImportDTO::getForceId))), LinkedList::new));
-        for (LcForceProgrammingImportDTO lcForceProgrammingImportDTO : collect2) {
+        for (LcForceProgrammingImportDTO lcForceProgrammingImportDTO : importForceList) {
+
+            LcForceProgramming lcForceProgramming1 = lcForceProgrammingMapper.selectOne(new LambdaQueryWrapper<LcForceProgramming>()
+                    .eq(LcForceProgramming::getForceId, lcForceProgrammingImportDTO.getForceId())
+                    .eq(LcForceProgramming::getUserId, LoginUtil.currentUserId()));
+
             LcForceProgramming lcForceProgramming = new LcForceProgramming();
             BeanUtils.copyProperties(lcForceProgrammingImportDTO, lcForceProgramming);
 
@@ -864,7 +929,6 @@ public class LcForceProgrammingServiceImpl implements ILcForceProgrammingService
             if (lcForceProgramming.getLat().contains(":")) {
                 lcForceProgramming.setLat(EarthPositionCalculateUtil.dmsToDecimal(lcForceProgramming.getLat()));
             }
-            // 需要考虑是否存在，存在则复制
 
             // 示例模型库
             ParaModule paraModule = paraModuleMapper.selectOne(new LambdaQueryWrapper<ParaModule>()
@@ -883,14 +947,31 @@ public class LcForceProgrammingServiceImpl implements ILcForceProgrammingService
                 lcForceProgramming.setResource3d(String.valueOf(resource.getFileId()));
             }
             lcForceProgramming.setUserId(LoginUtil.currentUserId());
-            lcForceProgrammingMapper.insert(lcForceProgramming);
+            String forceId;
+            if (lcForceProgrammingImportDTO.getForceId().contains(".")) {
+                forceId = lcForceProgrammingImportDTO.getForceId().split("\\.")[0];
+            } else {
+                forceId = lcForceProgrammingImportDTO.getForceId();
+            }
+
+            String parentId;
+            if (lcForceProgrammingImportDTO.getParentId().contains(".")) {
+                parentId = lcForceProgrammingImportDTO.getParentId().split("\\.")[0];
+            } else {
+                parentId = lcForceProgrammingImportDTO.getParentId();
+            }
+            long forceIdLong = Long.parseLong(forceId);
+            long parentIdLong = Long.parseLong(parentId);
+            lcForceProgramming.setForceId(forceIdLong);
+            lcForceProgramming.setParentId(parentIdLong);
+
+            if (Objects.isNull(lcForceProgramming1)) {
+                lcForceProgrammingMapper.insert(lcForceProgramming);
+            } else {
+                lcForceProgrammingMapper.update(lcForceProgramming, new LambdaQueryWrapper<LcForceProgramming>()
+                        .eq(LcForceProgramming::getForceId, forceIdLong));
+            }
         }
-//        for (LcForceAttributeImportDTO lcForceAttributeImportDTO : importAttributeList) {
-//            LcForceAttribute lcForceAttribute = new LcForceAttribute();
-//            BeanUtils.copyProperties(lcForceAttributeImportDTO, lcForceAttribute);
-//            lcForceAttribute.setKeyType("文本");
-//            lcForceAttributeMapper.insert(lcForceAttribute);
-//        }
 
     }
 
@@ -1022,16 +1103,16 @@ public class LcForceProgrammingServiceImpl implements ILcForceProgrammingService
             return;
         }
 
-        for (LcForceProgramming forceScenarioList : tmpList) {
+        for (LcForceProgramming forceProgramming : tmpList) {
             LcForceProgrammingReportDTO lcForceProgrammingReportDTO = new LcForceProgrammingReportDTO();
-            BeanUtils.copyProperties(forceScenarioList, lcForceProgrammingReportDTO);
-            if (!StringUtils.isBlank(forceScenarioList.getInfrastructure())) {
-                lcForceProgrammingReportDTO.setInfrastructure(forceScenarioList.getInfrastructure().equals("0") ? "是" : "否");
+            BeanUtils.copyProperties(forceProgramming, lcForceProgrammingReportDTO);
+            if (!StringUtils.isBlank(forceProgramming.getInfrastructure())) {
+                lcForceProgrammingReportDTO.setInfrastructure(forceProgramming.getInfrastructure().equals("0") ? "是" : "否");
             }
-            lcForceProgrammingReportDTO.setType(LcForceTypeEnum.getForceTypeEnumByCode(forceScenarioList.getType()));
-            lcForceProgrammingReportDTO.setFormation(FormationEnum.getFormationEnumByCode(forceScenarioList.getFormation()));
-            if (forceScenarioList.getParentId() != 0L) {
-                lcForceProgrammingReportDTO.setParentName(idMap.get(forceScenarioList.getParentId()).getForceName());
+            lcForceProgrammingReportDTO.setType(LcForceTypeEnum.getForceTypeEnumByCode(forceProgramming.getType()));
+            lcForceProgrammingReportDTO.setFormation(FormationEnum.getFormationEnumByCode(forceProgramming.getFormation()));
+            if (forceProgramming.getParentId() != 0L) {
+                lcForceProgrammingReportDTO.setParentName(idMap.get(forceProgramming.getParentId()).getForceName());
             }
             //经纬度转度分秒
             if (lcForceProgrammingReportDTO.getLon().contains(".")) {
@@ -1042,9 +1123,11 @@ public class LcForceProgrammingServiceImpl implements ILcForceProgrammingService
                 double lat = Double.parseDouble(lcForceProgrammingReportDTO.getLat());
                 lcForceProgrammingReportDTO.setLat(EarthPositionCalculateUtil.decimalToDms(lat));
             }
+            lcForceProgrammingReportDTO.setForceId(String.valueOf(forceProgramming.getForceId()));
+            lcForceProgrammingReportDTO.setParentId(String.valueOf(forceProgramming.getParentId()));
             reportDTOList.add(lcForceProgrammingReportDTO);
 
-            traverse(childrenMap, idMap, childrenMap.get(forceScenarioList.getForceId()), reportDTOList);
+            traverse(childrenMap, idMap, childrenMap.get(forceProgramming.getForceId()), reportDTOList);
         }
     }
 
@@ -1227,7 +1310,7 @@ public class LcForceProgrammingServiceImpl implements ILcForceProgrammingService
             }
         }
         List<LcForceProgrammingListDTO> result = new ArrayList<>();
-        if (!CollectionUtils.isEmpty(topList)) {
+        if (!CollectionUtils.isEmpty(sortTopList)) {
             for (LcForceProgrammingListDTO lcForceProgrammingListDTO : sortTopList) {
                 LcForceProgrammingListDTO children = getChildren(lcForceProgrammingListDTO, all, scenarioId);
                 result.add(children);

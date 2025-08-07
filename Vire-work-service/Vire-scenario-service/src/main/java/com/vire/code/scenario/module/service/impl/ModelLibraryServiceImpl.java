@@ -242,12 +242,17 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
         try {
             LOGGER.info("将文件保存到临时目录：{}", diskFile.getAbsolutePath());
             //将文件存储在本地
-            file.transferTo(diskFile);
+//            file.transferTo(diskFile);
 
             //解压到磁盘的目录
             LOGGER.info("正在解压文件到临时目录dest:{}", outputDir);
             File outFile = FileUtil.file(outputDir);
-            ParallelUtil.unzip(diskFile, outFile);
+            InputStream is = file.getInputStream();
+            try {
+                ParallelUtil.unzip(is, outFile);
+            } finally {
+                IOUtils.closeQuietly(is);
+            }
 
             // 获取压缩包中的第一个文件夹
             String[] list = outFile.list();
