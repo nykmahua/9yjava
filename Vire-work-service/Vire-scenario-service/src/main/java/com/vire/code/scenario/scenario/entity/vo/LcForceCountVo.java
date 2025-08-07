@@ -18,6 +18,12 @@ public class LcForceCountVo {
     @ApiModelProperty("战区方向")
     private String theater;
 
+    /**
+     * 部队层级
+     */
+    @ApiModelProperty("部队层级")
+    private String forceLevel;
+
     //------------------人员信息-------------------
     @ApiModelProperty("编制人数")
     private Long personnelCount;

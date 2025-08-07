@@ -1106,8 +1106,12 @@ public class LcForceOrganizationServiceImpl implements ILcForceOrganizationServi
             if (Objects.isNull(capacity)) {
                 lcForcePayloadCapacityMapper.insert(lcForcePayloadCapacity);
             } else {
-                lcForcePayloadCapacityMapper.update(lcForcePayloadCapacity, new LambdaQueryWrapper<LcForcePayloadCapacity>()
-                        .eq(LcForcePayloadCapacity::getId, lcForcePayloadCapacity.getId()));
+                // 检查数据为空不走修改，id之外数据
+                boolean onlyIdNotNull = BeanMainUtil.isOnlyIdNotNull(lcForcePayloadCapacity);
+                if (!onlyIdNotNull) {
+                    lcForcePayloadCapacityMapper.update(lcForcePayloadCapacity, new LambdaQueryWrapper<LcForcePayloadCapacity>()
+                            .eq(LcForcePayloadCapacity::getId, lcForcePayloadCapacity.getId()));
+                }
             }
         }
 
@@ -1430,7 +1434,7 @@ public class LcForceOrganizationServiceImpl implements ILcForceOrganizationServi
                 }
                 return sum;
             }).sum();
-            lcForceCountVo.setForceArms(level);
+            lcForceCountVo.setForceLevel(level);
             lcForceCountVo.setPersonnelCount(count);
             lcForceCountVo.setCurrentlyCount(currSum);
             lcForceCountVo.setIntelligenceCount(count1);
@@ -1482,7 +1486,7 @@ public class LcForceOrganizationServiceImpl implements ILcForceOrganizationServi
                 }
                 return sum;
             }).sum();
-            lcForceCountVo.setForceArms(level);
+            lcForceCountVo.setForceLevel(level);
             lcForceCountVo.setEquipmentCount(count);
             lcForceCountVo.setEqCurrentlyCount(currSum);
             lcForceCountVo.setUsableCount(count1);

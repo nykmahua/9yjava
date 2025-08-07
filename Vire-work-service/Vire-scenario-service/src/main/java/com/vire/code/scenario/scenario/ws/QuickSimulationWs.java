@@ -395,17 +395,6 @@ public class QuickSimulationWs {
         }
     }
 
-    private String convertRunMode(int runMode) {
-        switch (runMode) {
-            case RUN_MODE_FRAME_STEP:
-                return "-fs";
-            case RUN_MODE_REALTIME_FRAME_STEP:
-                return "-rt";
-            default:
-                return "-es";
-        }
-    }
-
     private NodeHeartBeatForm.TaskHeartBeatInfo genTaskInfo(Session session) {
         NodeHeartBeatForm.TaskHeartBeatInfo info = new NodeHeartBeatForm.TaskHeartBeatInfo();
         info.setId(UUID.fastUUID().toString(true));

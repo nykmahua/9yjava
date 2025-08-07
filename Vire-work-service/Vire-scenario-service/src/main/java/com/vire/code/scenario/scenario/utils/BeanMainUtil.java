@@ -2,8 +2,10 @@ package com.vire.code.scenario.scenario.utils;
 
 import cn.hutool.core.bean.BeanUtil;
 import com.vire.code.exception.ServiceException;
+import lombok.SneakyThrows;
 import org.springframework.util.CollectionUtils;
 
+import java.lang.reflect.Field;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -51,6 +53,32 @@ public class BeanMainUtil {
             throw new ServiceException("校验当前名字为空");
         }
         return tarName;
+    }
+
+    /**
+     * 实体类排除ID其他字段为空判断
+     *
+     * @param entity
+     * @return
+     */
+    @SneakyThrows
+    public static boolean isOnlyIdNotNull(Object entity) {
+        Class<?> clazz = entity.getClass();
+        Field[] fields = clazz.getDeclaredFields();
+        boolean idExists = false;
+        for (Field field : fields) {
+            field.setAccessible(true);
+            String name = field.getName();
+            Object value = field.get(entity);
+            if ("id".equals(name)) {
+                idExists = value != null;
+            } else {
+                if (value != null) {
+                    return false;
+                }
+            }
+        }
+        return idExists;
     }
 
 }
