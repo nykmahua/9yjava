@@ -1172,29 +1172,29 @@ public class PlatformCacheService {
                         break;
                     }
                 }
-//                if (Objects.isNull(moduleParameterInfo)) {
-//                    throw new ServiceException("未找到参数信息");
-//                }
+                if (Objects.isNull(moduleParameterInfo)) {
+                    throw new ServiceException("未找到参数信息");
+                }
 
                 // 这里的tgtComponentVal是带了单位的
-//                String valueType = moduleParameterInfo.getValueType();
-//                boolean isRemove = StringUtils.isBlank(tgtParamVal);
-//                Integer hasEdit = isRemove ? CommonConstants.FALSE : CommonConstants.TRUE;
-//                boolean isInherited = isRemove;
+                String valueType = moduleParameterInfo.getValueType();
+                boolean isRemove = StringUtils.isBlank(tgtParamVal);
+                Integer hasEdit = isRemove ? CommonConstants.FALSE : CommonConstants.TRUE;
+                boolean isInherited = isRemove;
 
-//                tgtParamVal = StringUtils.isBlank(tgtParamVal) ? "" : tgtParamVal;
-//                tgtParamUnit = StringUtils.isBlank(tgtParamUnit) ? "" : tgtParamUnit;
-//                String targetValue;
-//                if (ParamValueType.SINGLE_VALUE_TYPE.contains(valueType)) {
-//                    targetValue = tgtParamVal;
-//                } else {
-//                    targetValue = tgtParamVal + " " + tgtParamUnit;
-//                }
-//                String label = moduleParameterInfo.getLabel();
-                PlatformComponentOperUtil.editComponentSelfParam("", dbRoot, tgtPlatPath, tgtCompType, tgtParamName, "slant_45", tgtParamLevel);
+                tgtParamVal = StringUtils.isBlank(tgtParamVal) ? "" : tgtParamVal;
+                tgtParamUnit = StringUtils.isBlank(tgtParamUnit) ? "" : tgtParamUnit;
+                String targetValue;
+                if (ParamValueType.SINGLE_VALUE_TYPE.contains(valueType)) {
+                    targetValue = tgtParamVal;
+                } else {
+                    targetValue = tgtParamVal + " " + tgtParamUnit;
+                }
+                String label = moduleParameterInfo.getLabel();
+                PlatformComponentOperUtil.editComponentSelfParam(label, dbRoot, tgtPlatPath, tgtCompType, tgtParamName, targetValue, tgtParamLevel);
 
                 // 进行修改
-                editPlatformComponentParamInCache(moduleParameterInfo, tgtParamVal, tgtParamUnit, tgtParamLevel, CommonConstants.FALSE, true);
+                editPlatformComponentParamInCache(moduleParameterInfo, tgtParamVal, tgtParamUnit, tgtParamLevel, hasEdit, isInherited);
             }
 
             // 拷贝回模型库
