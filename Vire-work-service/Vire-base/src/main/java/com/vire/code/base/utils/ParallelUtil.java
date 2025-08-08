@@ -16,6 +16,7 @@ import java.nio.file.attribute.BasicFileAttributes;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -65,12 +66,20 @@ public class ParallelUtil {
     }
 
     public static File unzip(File file, File destDir) {
-        return unzip(file, destDir, Charset.defaultCharset());
+        return unzip(file, destDir, Charset.defaultCharset(), null);
     }
 
+    public static File unzip(File file, File destDir, Function<InputStream, byte[]> decryptHandler) {
+        return unzip(file, destDir, Charset.defaultCharset(), decryptHandler);
+    }
 
     @SneakyThrows
     public static File unzip(File file, File destDir, Charset charset) {
+        return unzip(file, destDir, charset, null);
+    }
+
+    @SneakyThrows
+    public static File unzip(File file, File destDir, Charset charset, Function<InputStream, byte[]> decryptHandler) {
         StopWatch watch = new StopWatch();
         watch.start();
         try (ZipFile zipFile = new ZipFile(file, charset.name())) {
@@ -93,8 +102,13 @@ public class ParallelUtil {
                         outItemFile.mkdirs();
                     } else {
                         InputStream in = zipFile.getInputStream(zipEntry);
-                        // 文件
-                        FileUtil.writeFromStream(in, outItemFile, false);
+                        if (decryptHandler != null) {
+                            byte[] bytes = decryptHandler.apply(in);
+                            FileUtil.writeBytes(bytes, outItemFile);
+                        } else {
+                            // 文件
+                            FileUtil.writeFromStream(in, outItemFile, false);
+                        }
                     }
                     return null;
                 });

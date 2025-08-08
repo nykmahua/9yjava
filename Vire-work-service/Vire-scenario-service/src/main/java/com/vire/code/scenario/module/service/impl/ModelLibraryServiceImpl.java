@@ -247,7 +247,14 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
             //解压到磁盘的目录
             LOGGER.info("正在解压文件到临时目录dest:{}", outputDir);
             File outFile = FileUtil.file(outputDir);
-            ParallelUtil.unzip(diskFile, outFile);
+            ParallelUtil.unzip(diskFile, outFile, is -> {
+                try {
+                    return libraryEncryptor.decryptFile(is);
+                } catch (IOException e) {
+                    log.error("模型解密失败", e);
+                    throw new ServiceException(e);
+                }
+            });
 
             // 获取压缩包中的第一个文件夹
             String[] list = outFile.list();

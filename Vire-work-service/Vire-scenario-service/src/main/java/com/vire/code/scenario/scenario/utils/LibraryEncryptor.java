@@ -63,6 +63,11 @@ public class LibraryEncryptor {
         return decrypt(file, modelLibraryExportKey);
     }
 
+    public byte[] decryptFile(InputStream is) throws IOException {
+        byte[] data = IOUtils.toByteArray(is);
+        return decrypt(data, modelLibraryExportKey);
+    }
+
     public byte[] encryptFile(byte[] file) {
         return encrypt(file, modelLibraryExportKey);
     }
