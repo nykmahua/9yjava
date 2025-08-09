@@ -1179,8 +1179,7 @@ public class ModelCategoryFormServiceImpl extends ServiceImpl<ModelCategoryFormM
             modelCategoryFormTreeVo.setName(flag ? "其他" : state);
             resultList.add(modelCategoryFormTreeVo);
         }
-        resultList.sort(ModelCategoryConstant.comparator);
-        return resultList;
+        return resultList.stream().distinct().sorted(ModelCategoryConstant.comparator).collect(Collectors.toList());
     }
 
     private static boolean containFilterItemNew(String parentPath) {
@@ -1256,6 +1255,7 @@ public class ModelCategoryFormServiceImpl extends ServiceImpl<ModelCategoryFormM
                 nodeVo.setDescribed(paraModule.getDescribed());
                 nodeVo.setCreatedBy(paraModule.getCreatedBy());
                 nodeVo.setCreatedTime(paraModule.getCreatedTime());
+                nodeVo.setType(paraModule.getType());
                 paraNodeVos.add(nodeVo);
             } else if (state.equals("其他")){
                 if (paraModule.getState().equals("未定义") || paraModule.getState().isEmpty()) {
@@ -1275,6 +1275,7 @@ public class ModelCategoryFormServiceImpl extends ServiceImpl<ModelCategoryFormM
                     nodeVo.setDescribed(paraModule.getDescribed());
                     nodeVo.setCreatedBy(paraModule.getCreatedBy());
                     nodeVo.setCreatedTime(paraModule.getCreatedTime());
+                    nodeVo.setType(paraModule.getType());
                     paraNodeVos.add(nodeVo);
                 }
             }

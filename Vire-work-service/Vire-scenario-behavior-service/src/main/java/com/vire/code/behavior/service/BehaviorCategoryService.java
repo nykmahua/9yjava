@@ -359,9 +359,18 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             }
         }
     }
-
+    //没有路径修改一下名字，有路径上传文件
     @Transactional(rollbackFor = Exception.class)
     public void editBehaviorTreeAndName(BehaviorTreeScriptEditNameForm form) {
+        if(StringUtils.isBlank(form.getMinioPath())){
+            BehaviorCategoryEditForm categoryEditform = new BehaviorCategoryEditForm();
+            categoryEditform.setId(form.getId());
+            categoryEditform.setName(form.getName());
+            categoryEditform.setDesc(form.getName());
+            this.editCategory(categoryEditform);
+            return;
+        }
+
         URL url = null;
         try {
             url = new URL(form.getMinioPath());
@@ -381,7 +390,6 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
 
     @Transactional(rollbackFor = Exception.class)
     public void editBehaviorTreeName(BehaviorTreeScriptEditName form) {
-        double current = (double)DateUtil.current();
         BehaviorCategory originCategory = getById(form.getId());
         if (originCategory == null) {
             throw new ServiceException("分类不存在");
@@ -399,7 +407,6 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
         String randomDir = LocalCacheUtil.obtainRandomActionLocalCachePath();
 
         String jsonFilePath = null;
-        double current2 = 0.0;
         try {
             org.apache.commons.io.FileUtils.writeByteArrayToFile(new File(Paths.get(randomDir, "dir").toAbsolutePath().toString(), "setup.txt"), form.getScript().getBytes());
             String processorDir = checkBehaviorDir(randomDir);
@@ -407,7 +414,6 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
 
             // 2、调用dll获取到多个行为树，及其树形结构
             jsonFilePath = ModelLibraryImportUtil.getModelLibraryJsonFileName(processorDir);
-            current2 = (double)DateUtil.current();
             List<BehaviorTree> behaviorTrees = getBehaviorTrees(processorDir, jsonFilePath);
             //只能修改行为树的名称其他名称修改需要加字段，目前只提供一个名称
 
@@ -430,8 +436,6 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
 
             }
         }
-        double current3 = (double)DateUtil.current();
-        System.out.println("耗时="+(current2-current)/(current3-current));
     }
 
     @Transactional(rollbackFor = Exception.class)

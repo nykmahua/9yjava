@@ -221,4 +221,11 @@ public class LcForceProgrammingController {
         return Result.success(true);
     }
 
+    @ApiOperation(value = "导入Excel兵力编成")
+    @PostMapping(value = "/importExcel2")
+    private Result<Boolean> importExcel2(@RequestPart("file") MultipartFile file) {
+        lcForceProgrammingService.importExcel2(file);
+        return Result.success(true);
+    }
+
 }

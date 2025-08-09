@@ -95,7 +95,7 @@ public class BehaviorCategoryController {
 
     @ApiOperation(value = "编辑行为树和名称")
     @PostMapping("/edit-behavior-treeAndName")
-    public Result<?> editBehaviorTreeAndName(@Validated @RequestBody BehaviorTreeScriptEditNameForm form) {
+    public Result<?> editBehaviorTreeAndName(@RequestBody BehaviorTreeScriptEditNameForm form) {
         behaviorCategoryService.editBehaviorTreeAndName(form);
         return Result.success();
     }

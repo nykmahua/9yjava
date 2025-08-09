@@ -2415,7 +2415,8 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     private void queryCountry(List<PlatformTypeVo> list, List<String> countryList) {
         for (PlatformTypeVo platformTypeVo : list) {
             if (CollectionUtils.isEmpty(platformTypeVo.getChildren())) {
-                if (StringUtils.isEmpty(platformTypeVo.getState())) {
+                if (StringUtils.isEmpty(platformTypeVo.getState()) || platformTypeVo.getState().equals("未定义")
+                        || platformTypeVo.getState().equals("其他") || platformTypeVo.getState().equals("其它")) {
                     platformTypeVo.setState("其他");
                 }
                 countryList.add(platformTypeVo.getState());

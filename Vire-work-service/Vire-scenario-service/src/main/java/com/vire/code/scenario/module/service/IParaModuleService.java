@@ -39,7 +39,7 @@ public interface IParaModuleService extends IService<ParaModule> {
 
     boolean checkDuplicate(String moduleName, String type, Long libraryId, Long moduleId);
 
-    void addPara(ParaModuleAddForm addForm, Long userId);
+    Long addPara(ParaModuleAddForm addForm, Long userId);
 
     Long saveModelBaseInfo(ParaModuleInfoEditForm paraModuleEditForm, Long lastCommitId, Long commitId, Long userId);
 
@@ -96,4 +96,5 @@ public interface IParaModuleService extends IService<ParaModule> {
 
     JsonNode getDefinitions(ModelFileDefinitionLocationGetRequest request) throws IOException;
 
+    void copy(ParaModuleAddForm addForm);
 }

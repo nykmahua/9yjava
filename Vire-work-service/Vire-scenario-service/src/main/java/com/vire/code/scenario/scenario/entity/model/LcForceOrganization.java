@@ -1,9 +1,11 @@
 package com.vire.code.scenario.scenario.entity.model;
 
 import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
 @Data
+@TableName("LC_FORCE_ORGANIZATION")
 public class LcForceOrganization {
 
     /**
@@ -17,6 +19,12 @@ public class LcForceOrganization {
      */
     @TableField(value = "FORCE_NAME")
     private String forceName;
+
+    /**
+     * 部队编制层级
+     */
+    @TableField(value = "FORCE_LEVEL")
+    private String forceLevel;
 
     /**
      * 隶属上级单位
@@ -37,20 +45,27 @@ public class LcForceOrganization {
     private String theater;
 
     /**
-     * 战区方向
+     * 层级类型
      */
-    @TableField(value = "PARENT_NAME")
-    private String parentName;
+    @TableField(value = "TYPE")
+    private String type;
+
+    /**
+     * 国别
+     */
+    @TableField(value = "COUNTRY")
+    private String country;
 
     public LcForceOrganization() {
     }
 
-    public LcForceOrganization(Long forceId, String forceName, Long parentId, String forceArms, String theater, String parentName) {
+    public LcForceOrganization(Long forceId, String forceName, Long parentId, String forceArms, String theater, String type, String country) {
         this.forceId = forceId;
         this.forceName = forceName;
         this.parentId = parentId;
         this.forceArms = forceArms;
         this.theater = theater;
-        this.parentName = parentName;
+        this.type = type;
+        this.country = country;
     }
 }

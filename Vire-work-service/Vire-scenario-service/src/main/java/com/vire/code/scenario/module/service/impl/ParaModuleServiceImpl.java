@@ -56,6 +56,8 @@ import com.vire.code.scenario.module.utils.*;
 import com.vire.code.scenario.scenario.utils.LibResultUtil;
 import com.vire.code.scenario.scenario.utils.LibraryEncryptor;
 import com.vire.code.scenario.scenario.utils.ScenarioNativeUtil;
+import com.vire.code.scenario.scenario.utils.BeanMainUtil;
+import com.vire.code.scenario.scenario.utils.LibraryEncryptor;
 import com.vire.code.utils.StringUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.fileupload.FileItem;
@@ -581,11 +583,12 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public synchronized void addPara(ParaModuleAddForm addForm, Long userId) {
+    public synchronized Long addPara(ParaModuleAddForm addForm, Long userId) {
         Long libraryId = addForm.getLibraryId();
         List<Long> userIds = Arrays.asList(userId);
         Map<Long, String> userInfoMap = ResultHandleUtil.handle(() -> userFeign.userNameMap(userIds), "获取用户信息失败");
         String userName = userInfoMap.get(userId);
+        Long moduleId;
 
         // 必要时进行模型库插件的加载
         ModelJniInvokeManager.setCurrentUsedModelLibraryId(libraryId);
@@ -695,6 +698,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
             paraModule.setLibraryUniqueId(libraryUniqueId);
             paraModule.setStartCommitId(commitId);
             paraModule.setAuthor(userName);
+            paraModule.setState(addForm.getState());
 
             // 针对模型的重名规则，在同一模型库下不允许重名
             if (checkDuplicate(module, paraModule.getType(), libraryId, null)) {
@@ -706,6 +710,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
             }
 
             save(paraModule);
+            moduleId = paraModule.getId();
 
             String relativePath = "";
             // 集成模型统一放在 GlobalConst.INTEGRATION_DIR_PATH 目录下
@@ -755,6 +760,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                 log.error("删除临时文件夹失败", e);
             }
         }
+        return moduleId;
     }
 
     /**
@@ -2427,4 +2433,55 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
         return LibResultUtil.handleObject(res, JsonNode.class);
     }
 
+    @Override
+    public void copy(ParaModuleAddForm addForm) {
+        ParaModule paraModule = getById(addForm.getTargetId());
+        String module = paraModule.getModule();
+        List<ParaModule> modules = list(new LambdaQueryWrapper<ParaModule>().like(ParaModule::getModule, module));
+        List<String> nameList = modules.stream().map(ParaModule::getModule).collect(Collectors.toList());
+        String newName = BeanMainUtil.checkName(module, nameList);
+        addForm.setModule(newName);
+
+        // 新增模型
+        addPara(addForm, LoginUtil.currentUserId());
+        Long newId;
+        ParaModule newData = getOne(new LambdaQueryWrapper<ParaModule>().eq(ParaModule::getModule, newName));
+        newId = newData.getId();
+        BeanUtil.copyProperties(paraModule, newData);
+        newData.setId(newId);
+        newData.setModule(newName);
+
+        updateById(newData);
+        List<ParaModule> module1 = list(new LambdaQueryWrapper<ParaModule>().eq(ParaModule::getModule, addForm.getModule()));
+
+        // copy数据 更改detail字段信息
+        ParaModuleJson moduleJson = paraModuleJsonService.getByModuleId(addForm.getTargetId());
+
+        ParaModuleJson byModuleId = paraModuleJsonService.getByModuleId(module1.get(module1.size() - 1).getId());
+
+        ParaModuleJson newModuleJson = paraModuleJsonService.getByModuleId(newId);
+        String detail = newModuleJson.getDetail();
+        JSONObject jsonObject = JSON.parseObject(detail);
+        JSONObject paraModuleJSON = jsonObject.getJSONObject("paraModule");
+
+        JSONObject jsonObject1 = JSON.parseObject(moduleJson.getDetail());
+        JSONObject paraModule1 = jsonObject1.getJSONObject("paraModule");
+        paraModule1.put("sourceFile", paraModuleJSON.get("sourceFile"));
+        paraModule1.put("module", newName);
+
+        JSONObject componentJson = jsonObject1.getJSONObject("component");
+        for (String key : componentJson.keySet()) {
+            JSONArray array = (JSONArray) componentJson.get(key);
+            for (int i = 0; i < array.size(); i++) {
+                JSONObject jsonObject2 = (JSONObject) array.get(i);
+                if (Objects.nonNull(jsonObject2.getJSONObject("paraModule"))) {
+                    JSONObject paraModule2 = jsonObject2.getJSONObject("paraModule");
+                    paraModule2.put("sourceFile", paraModuleJSON.get("sourceFile"));
+                }
+            }
+        }
+
+        byModuleId.setDetail(jsonObject1.toJSONString());
+        paraModuleJsonService.updateById(byModuleId);
+    }
 }
