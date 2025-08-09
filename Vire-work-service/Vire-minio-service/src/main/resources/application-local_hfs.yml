@@ -60,12 +60,12 @@ mybatis-plus:
 
 #minio配置
 minio:
-  endpoint: http://192.168.20.5:39000
+  endpoint: http://192.168.20.182:39000
   accesskey: ewxminioadmin
   secretkey: ewxminioadmin
   url:
     realm: # 域名方位url地址
-      address: http://192.168.20.5:39000
+      address: http://192.168.20.182:39000
   proxy:
     #开启nginx代理
     enable: false
