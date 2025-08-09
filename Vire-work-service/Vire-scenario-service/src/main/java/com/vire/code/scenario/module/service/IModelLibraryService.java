@@ -3,6 +3,7 @@ package com.vire.code.scenario.module.service;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.vire.code.scenario.module.entity.excel.LibraryModelInfoImport;
 import com.vire.code.scenario.module.entity.form.CopyAddForm;
+import com.vire.code.scenario.module.entity.form.ModelRollbackRequest;
 import com.vire.code.scenario.module.entity.form.ReleaseVersionAddForm;
 import com.vire.code.scenario.module.entity.form.ResetVersionAddForm;
 import com.vire.code.scenario.module.entity.form.para.ParaSaveModelLibrary;
@@ -47,9 +48,13 @@ public interface IModelLibraryService extends IService<ModelLibrary> {
 
     ModelLibraryVersionAggVo versionHistory(Long libraryId);
 
+    ModelLibraryVersionAggVo versionHistoryOfModel(Long libraryId, Long modelId);
+
     void releaseVersion(ReleaseVersionAddForm addForm);
 
     void resetVersion(ResetVersionAddForm addForm);
+
+    void rollbackOfModel(ModelRollbackRequest request);
 
     void copy(CopyAddForm addForm);
 

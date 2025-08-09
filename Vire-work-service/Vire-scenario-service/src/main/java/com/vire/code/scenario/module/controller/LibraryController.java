@@ -6,6 +6,7 @@ import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ErrorType;
 import com.vire.code.scenario.config.CustomerLockExecutor;
 import com.vire.code.scenario.module.entity.form.CopyAddForm;
+import com.vire.code.scenario.module.entity.form.ModelRollbackRequest;
 import com.vire.code.scenario.module.entity.form.ReleaseVersionAddForm;
 import com.vire.code.scenario.module.entity.form.ResetVersionAddForm;
 import com.vire.code.scenario.module.entity.form.para.ParaSaveModelLibrary;
@@ -88,6 +89,14 @@ public class LibraryController {
         return Result.success(modelLibraryService.versionHistory(libraryId));
     }
 
+
+    @ApiOperation(value = "模型版本历史(包含该模型)")
+    @GetMapping("/versionHistoryOfModel")
+    public Result<ModelLibraryVersionAggVo> versionHistoryOfModel(@RequestParam(value = "libraryId") Long libraryId,
+                                                                  @RequestParam(value = "modelId") Long modelId) {
+        return Result.success(modelLibraryService.versionHistoryOfModel(libraryId, modelId));
+    }
+
     @ApiOperation(value = "发布版本")
     @PostMapping("/release")
     @Lock4j(name = CustomerLockExecutor.MODEL_LIBRARY_LOCK, keys = {"#addForm.libraryId"}, acquireTimeout = 2000L)
@@ -101,6 +110,14 @@ public class LibraryController {
     @Lock4j(name = CustomerLockExecutor.MODEL_LIBRARY_LOCK, keys = {"#addForm.libraryId"}, acquireTimeout = 2000L)
     public Result<?> resetVersion(@Validated @RequestBody ResetVersionAddForm addForm) {
         modelLibraryService.resetVersion(addForm);
+        return Result.success();
+    }
+
+    @ApiOperation(value = "单个模型版本回退")
+    @PostMapping("/rollbackOfModel")
+    @Lock4j(name = CustomerLockExecutor.MODEL_LIBRARY_LOCK, keys = {"#request.libraryId"}, acquireTimeout = 2000L)
+    public Result<?> rollbackOfModel(@Validated @RequestBody ModelRollbackRequest request) {
+        modelLibraryService.rollbackOfModel(request);
         return Result.success();
     }
 
