@@ -11,6 +11,9 @@ public class ScenarioConfig {
     @ApiModelProperty(value = "显示配置")
     private DisplayConfig display;
 
+    @ApiModelProperty(value = "网格配置")
+    private List<GridConfig> gridList;
+
     @Data
     public static class DisplayConfig {
 
@@ -46,5 +49,48 @@ public class ScenarioConfig {
         }
     }
 
+    @Data
+    public static class GridConfig {
+
+        @ApiModelProperty(value = "网格id")
+        private String id;
+
+        @ApiModelProperty(value = "网格名称")
+        private String name;
+
+        @ApiModelProperty(value = "网格类型")
+        private String shape_type;
+
+        @ApiModelProperty(value = "填充色")
+        private String fill_color;
+
+        @ApiModelProperty(value = "纬度")
+        private String position_lat;
+
+        @ApiModelProperty(value = "经度")
+        private String position_lon;
+
+        @ApiModelProperty(value = "网格长度")
+        private String cellLength;
+
+        @ApiModelProperty(value = "横轴网格数")
+        private Integer xaxisCount;
+
+        @ApiModelProperty(value = "纵轴网格数")
+        private Integer yaxisCount;
+
+        @ApiModelProperty(value = "最小高度")
+        private String minimum_altitude;
+
+        @ApiModelProperty(value = "最大高度")
+        private String maximum_altitude;
+
+        @ApiModelProperty(value = "方位角")
+        private String heading;
+
+        @ApiModelProperty(value = "边界色")
+        private String line_color;
+
+    }
 
 }
