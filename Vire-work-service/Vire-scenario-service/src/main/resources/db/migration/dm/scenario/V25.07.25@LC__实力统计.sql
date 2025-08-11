@@ -1,5 +1,3 @@
-SP_INIT_GEO_SYS(1);
-
 -- 装备组件表（暂）
 CREATE TABLE "LC_FORCE_COMPONENT"
 (
