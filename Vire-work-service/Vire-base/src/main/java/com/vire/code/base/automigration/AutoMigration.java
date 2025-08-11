@@ -16,10 +16,6 @@ import org.springframework.util.ClassUtils;
 
 import javax.annotation.PostConstruct;
 import java.net.URL;
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.ResultSet;
-import java.sql.Statement;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -57,7 +53,7 @@ public class AutoMigration {
         executor.createHistoryTableIfNotExist();
 
         // 监测SYSGEO模式是否存在
-        monitorSYSGEO();
+        executor.monitorSYSGEO();
 
         //查询所有schemaHistory信息
         List<SchemaHistory> schemaHistorySuccessList = historyManager.getAllSuccessByType(SchemaType.SQL);
@@ -192,21 +188,5 @@ public class AutoMigration {
         return map;
     }
 
-    /**
-     * 监测地理空间SYSGEO模式存不存在，进行执行操作
-     */
-    @SneakyThrows
-    private void monitorSYSGEO() {
-        Connection conn = DriverManager.getConnection(config.getUrl(), config.getDbaUser(), config.getDbaPassword());
-        Statement statement = conn.createStatement();
-        ResultSet rs = statement.executeQuery("SELECT DISTINCT OWNER FROM ALL_OBJECTS WHERE OWNER = 'SYSGEO'");
-        String sysgeoSql = "SP_INIT_GEO_SYS(1);";
-        if (rs.next()) {
-            log.info("SYSGEO模式已存在，不执行脚本：{}", sysgeoSql);
-        } else {
-            statement.executeUpdate(sysgeoSql);
-            log.info("SYSGEO模式不存在，执行脚本：{}", sysgeoSql);
-        }
-    }
 
 }
