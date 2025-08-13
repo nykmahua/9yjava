@@ -2,6 +2,7 @@ package com.vire.code.scenario.common.service.impl;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.google.common.collect.Lists;
 import com.vire.code.scenario.common.entity.model.DownloadsCounter;
 import com.vire.code.scenario.common.service.IDownloadsCounterService;
 import com.vire.code.scenario.common.mapper.DownloadsCounterMapper;
@@ -17,6 +18,12 @@ import java.util.stream.Collectors;
 @Service
 public class DownloadsCounterServiceImpl extends ServiceImpl<DownloadsCounterMapper, DownloadsCounter>
         implements IDownloadsCounterService {
+
+    @Override
+    public int getDownloads(int type, Long businessId) {
+        Map<Long, Integer> downloadsMap = getDownloads(type, Collections.singletonList(businessId));
+        return downloadsMap.getOrDefault(businessId, 0);
+    }
 
     @Override
     public Map<Long, Integer> getDownloads(int type, List<Long> businessIds) {

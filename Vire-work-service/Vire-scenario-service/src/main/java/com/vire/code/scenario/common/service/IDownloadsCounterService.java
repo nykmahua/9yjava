@@ -9,6 +9,8 @@ import java.util.Map;
 
 public interface IDownloadsCounterService extends IService<DownloadsCounter> {
 
+    int getDownloads(int type, Long businessId);
+
     Map<Long, Integer> getDownloads(int type, List<Long> businessIds);
 
     void increase(int type, long businessId);

@@ -12,6 +12,8 @@ public interface IRatingService extends IService<Rating> {
 
     void saveRating(RatingSaveRequest request);
 
+    AvgRatingsGetResp.Rating getAvgRatings(Integer type, long businessId);
+
     AvgRatingsGetResp getAvgRatings(Integer type, List<Long> businessIds);
 
 }

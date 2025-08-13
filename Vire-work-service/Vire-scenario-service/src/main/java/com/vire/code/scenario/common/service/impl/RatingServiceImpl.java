@@ -45,6 +45,30 @@ public class RatingServiceImpl extends ServiceImpl<RatingMapper, Rating>
     }
 
     @Override
+    public AvgRatingsGetResp.Rating getAvgRatings(Integer type, long businessId) {
+        AvgRatingsGetResp getRatingsResp = getAvgRatings(type, Collections.singletonList(businessId));
+        Map<Long, AvgRatingsGetResp.Rating> ratingMap = getRatingsResp.getAvgRatings();
+
+        int ratingNum = 0;
+        int ratingUserCount = 0;
+
+        if (ratingMap != null) {
+            AvgRatingsGetResp.Rating rating = ratingMap.get(businessId);
+            if (rating != null) {
+                ratingNum = rating.getRating();
+                ratingUserCount = rating.getRatingsUserCount();
+            }
+        }
+
+        AvgRatingsGetResp.Rating rating = new AvgRatingsGetResp.Rating();
+        rating.setBusinessId(businessId);
+        rating.setRating(ratingNum);
+        rating.setRatingsUserCount(ratingUserCount);
+
+        return rating;
+    }
+
+    @Override
     public AvgRatingsGetResp getAvgRatings(Integer type, List<Long> businessIds) {
         Map<Long, AvgRatingsGetResp.Rating> ratingMap = new HashMap<>();
 

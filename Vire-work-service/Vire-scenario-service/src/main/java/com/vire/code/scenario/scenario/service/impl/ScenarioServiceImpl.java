@@ -73,6 +73,7 @@ import com.vire.code.scenario.scenario.service.provider.ExperimentDesignProvider
 import com.vire.code.scenario.scenario.service.provider.ExperimentSimpleSetProvider;
 import com.vire.code.scenario.scenario.utils.*;
 import com.vire.code.scenario.version.constant.VersionConstant;
+import com.vire.code.scenario.version.entity.vo.ScenarioVersionGetResp;
 import com.vire.code.scenario.version.entity.vo.VersionVo;
 import com.vire.code.scenario.version.service.VersionService;
 import com.vire.code.utils.BaseUtils;
@@ -200,12 +201,13 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     @Autowired
     private IRatingService ratingService;
 
+    @Autowired
+    private VersionService versionService;
+
     /**
      * 监听器刷新间隔
      */
     public static final int LISTENER_PERIOD = 10;
-    @Autowired
-    private VersionService versionService;
 
     @PostConstruct
     private void init() {
@@ -1048,9 +1050,26 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             scenarioVo.setCoverUrl(proxyUrl + coverUrl);
         }
 
+        Map<Long, String> userNameMap = ResultHandleUtil.handle(() ->
+                userFeign.userNameMap(Collections.singletonList(scenario.getUserId())), "获取用户名失败");
+
         String startupFile = ScenarioCacheUtil.getStartupFile();
         if (Objects.nonNull(startupFile)) {
             scenarioVo.setUsedStartTxt(startupFile);
+        }
+
+        scenarioVo.setAuthorName(userNameMap.get(scenario.getUserId()));
+
+        List<ScenarioVersionGetResp> scenarioVersions = versionService.getScenarioVersions(scenarioId);
+        scenarioVo.setVersions(scenarioVersions);
+
+        int downloads = downloadsCounterService.getDownloads(DOWNLOADS_COUNTER_SCENARIO, scenarioId);
+        scenarioVo.setDownloads(downloads);
+
+        AvgRatingsGetResp.Rating rating = ratingService.getAvgRatings(RATING_TYPE_SCENARIO, scenarioId);
+        if (rating != null) {
+            scenarioVo.setRatings(rating.getRating());
+            scenarioVo.setRatingsUserCount(rating.getRatingsUserCount());
         }
 
         List<ScenarioLibraryLink> libraryLinks = scenarioLibraryLinkMapper.getByScenarioId(scenarioId);
