@@ -180,26 +180,20 @@ public class ScenarioCacheUtil {
      */
     public static void putInfoCache(String scenarioEditId, Long scenarioId, String scenarioName, String localPath, String startUpFile, List<String> libraryPaths, Long userId) {
         OpenScenarioInfo openScenarioInfo = getCacheInfo(scenarioEditId);
-        if (Objects.nonNull(openScenarioInfo)) {
-            openScenarioInfo.setScenarioId(scenarioId);
-            openScenarioInfo.setLocalPath(localPath);
-            openScenarioInfo.setStartUpFile(startUpFile);
-            openScenarioInfo.setScenarioName(scenarioName);
-            openScenarioInfo.setNativeId(counter.getAndAdd(1));
-            openScenarioInfo.setLibraryPaths(libraryPaths);
-            openScenarioInfo.setSavedFileMd5(genFilesMds(localPath));
-        } else {
+        if (openScenarioInfo == null) {
             openScenarioInfo = new OpenScenarioInfo();
-            openScenarioInfo.setScenarioId(scenarioId);
-            openScenarioInfo.setLocalPath(localPath);
-            openScenarioInfo.setStartUpFile(startUpFile);
             openScenarioInfo.addUser(userId);
-            openScenarioInfo.setScenarioName(scenarioName);
-            openScenarioInfo.setNativeId(counter.getAndAdd(1));
-            openScenarioInfo.setLibraryPaths(libraryPaths);
-            openScenarioInfo.setSavedFileMd5(genFilesMds(localPath));
-            scenarioInfoCache.put(scenarioEditId, openScenarioInfo);
         }
+
+        openScenarioInfo = new OpenScenarioInfo();
+        openScenarioInfo.setScenarioId(scenarioId);
+        openScenarioInfo.setLocalPath(localPath);
+        openScenarioInfo.setStartUpFile(startUpFile);
+        openScenarioInfo.setScenarioName(scenarioName);
+        openScenarioInfo.setNativeId(counter.getAndAdd(1));
+        openScenarioInfo.setLibraryPaths(libraryPaths);
+        openScenarioInfo.setSavedFileMd5(genFilesMds(localPath));
+        scenarioInfoCache.put(scenarioEditId, openScenarioInfo);
 
         // 将缓存记录至数据库, 存在即更新
         ScenarioEditCacheDbManager bean = SpringUtil.getBean(ScenarioEditCacheDbManager.class);
@@ -214,9 +208,9 @@ public class ScenarioCacheUtil {
     private static String genFilesMds(String localPath) {
         try (Stream<Path> pathStream = Files.walk(Paths.get(localPath))) {
             String collect = pathStream.map(p -> {
-                File file = p.toFile();
-                return file.getAbsolutePath() + "$" + file.lastModified() + "$" + file.length();
-            }).sorted()
+                        File file = p.toFile();
+                        return file.getAbsolutePath() + "$" + file.lastModified() + "$" + file.length();
+                    }).sorted()
                     .collect(Collectors.joining());
             return SecureUtil.md5(collect);
         }
@@ -297,7 +291,7 @@ public class ScenarioCacheUtil {
         }
         Long scenarioId = getScenarioId(scenarioEditId);
         List<String> libraryPaths = scenarioInfoCache.get(scenarioEditId).getLibraryPaths();
-        String localPathNew = getScenarioLocalPathNew(scenarioId, libraryPaths);
+        String localPathNew = copyScenarioToWorkingDir(scenarioId, libraryPaths);
         scenarioInfoCache.computeIfPresent(scenarioEditId, (k, v) -> {
             safeCleanCache(v.getLocalPath());
             v.setLocalPath(localPathNew);
@@ -336,9 +330,8 @@ public class ScenarioCacheUtil {
     }
 
 
-    public static String getScenarioLocalPathNew(Long scenarioId, List<String> libraryPaths) {
+    public static String copyScenarioToWorkingDir(Long scenarioId, List<String> libraryPaths) {
         IScenarioService scenarioService = ApplicationContext.getBean(IScenarioService.class);
-        ScenarioLibraryLinkMapper scenarioLibraryLinkMapper = ApplicationContext.getBean(ScenarioLibraryLinkMapper.class);
         Scenario scenario = scenarioService.getById(scenarioId);
         if (Objects.isNull(scenario)) {
             throw new ServiceException("想定不存在");
@@ -346,34 +339,32 @@ public class ScenarioCacheUtil {
         String targetPath;
         if (Objects.isNull(scenario.getFileId())) {
             throw new ServiceException("想定无对应的压缩文件");
-        } else {
-            // 从minio下载想定数据
-            boolean parallel = ApplicationContext.getBean(ScenarioModeConfig.class).isParallel();
-            File file = MinioUtil.downloadAndUnzipFile(scenario.getFileId(), getScenarioCacheUuidPath(), parallel);
-            String[] list = file.list();
-            assert list != null;
-            if (list.length != 1) {
-                throw new ServiceException("想定文件结构错误");
-            }
-            targetPath = file.getAbsolutePath() + "/" + list[0];
-
-            //如果关联了模型库，则添加模型库到想定
-            List<ScenarioLibraryLink> libraryLinkList = scenarioLibraryLinkMapper.getByScenarioId(scenarioId);
-            for (ScenarioLibraryLink libraryLink : libraryLinkList) {
-                Long libraryId = libraryLink.getLibraryId();
-                if (libraryId != null) {
-                    addLibraryToCacheDir(scenarioId, libraryId, libraryLink.getLibraryVersionId(),
-                            libraryLink.getLibraryPath(), new File(targetPath), libraryPaths);
-                }
-            }
         }
+
+        targetPath = unzipScenario(scenario.getFileId());
+        linkModelLibrary(scenarioId, targetPath, libraryPaths);
         return targetPath;
     }
 
-    public static String getScenarioLocalPath(Long scenarioId, List<String> libraryPaths, String targetPath) {
-        IScenarioService scenarioService = ApplicationContext.getBean(IScenarioService.class);
+    /**
+     * 解压想定
+     */
+    private static String unzipScenario(long fileId) {
+        boolean parallel = ApplicationContext.getBean(ScenarioModeConfig.class).isParallel();
+        File file = MinioUtil.downloadAndUnzipFile(fileId, getScenarioCacheUuidPath(), parallel);
+        String[] list = file.list();
+        assert list != null;
+        if (list.length != 1) {
+            throw new ServiceException("想定文件结构错误");
+        }
+        return file.getAbsolutePath() + "/" + list[0];
+    }
+
+    /**
+     * 关联模型库
+     */
+    private static void linkModelLibrary(long scenarioId, String targetPath, List<String> libraryPaths) {
         ScenarioLibraryLinkMapper scenarioLibraryLinkMapper = ApplicationContext.getBean(ScenarioLibraryLinkMapper.class);
-        Scenario scenario = scenarioService.getById(scenarioId);
         List<ScenarioLibraryLink> libraryLinkList = scenarioLibraryLinkMapper.getByScenarioId(scenarioId);
         for (ScenarioLibraryLink libraryLink : libraryLinkList) {
             Long libraryId = libraryLink.getLibraryId();
@@ -382,7 +373,6 @@ public class ScenarioCacheUtil {
                         libraryLink.getLibraryPath(), new File(targetPath), libraryPaths);
             }
         }
-        return targetPath;
     }
 
 
