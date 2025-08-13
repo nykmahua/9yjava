@@ -12,6 +12,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.vire.code.base.components.ApplicationContext;
 import com.vire.code.base.components.MinioFeignClientCallback;
 import com.vire.code.base.config.FeignInterceptor;
+import com.vire.code.base.feign.entity.form.MinioFileCopyRequest;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
 import com.vire.code.base.utils.JacksonUtil;
 import com.vire.code.entity.vo.Result;
@@ -66,6 +67,12 @@ public interface MinioFeignClient {
     Result<String> getProxyUrl(@RequestParam String path);
 
     /**
+     * 复制文件
+     */
+    @PostMapping(value = "/minio-file-common/copy", produces = MediaType.APPLICATION_JSON_VALUE)
+    Result<MinioFileCommonVo> copy(MinioFileCopyRequest request);
+
+    /**
      * 上传文件
      */
     @SneakyThrows
@@ -82,7 +89,8 @@ public interface MinioFeignClient {
         request.form("bucket", bucket);
         try (HttpResponse response = request.execute()) {
             String body = response.body();
-            return JacksonUtil.readValue(body, new TypeReference<Result<MinioFileCommonVo>>() {});
+            return JacksonUtil.readValue(body, new TypeReference<Result<MinioFileCommonVo>>() {
+            });
         }
     }
 
@@ -100,7 +108,8 @@ public interface MinioFeignClient {
         request.form("file", resource);
         try (HttpResponse response = request.execute()) {
             String body = response.body();
-            return JacksonUtil.readValue(body, new TypeReference<Result<MinioFileCommonVo>>() {});
+            return JacksonUtil.readValue(body, new TypeReference<Result<MinioFileCommonVo>>() {
+            });
         }
     }
 
@@ -152,7 +161,8 @@ public interface MinioFeignClient {
                 }
                 assert response.body() != null;
                 String body = response.body().string();
-                return JacksonUtil.readValue(body, new TypeReference<Result<MinioFileCommonVo>>() {});
+                return JacksonUtil.readValue(body, new TypeReference<Result<MinioFileCommonVo>>() {
+                });
             } catch (ServiceException se) {
                 throw se;
             } catch (Exception e) {
@@ -181,7 +191,8 @@ public interface MinioFeignClient {
         InputStream inputStream = response.body().asInputStream();
         if (isJson) {
             String s = IoUtil.readUtf8(inputStream);
-            Result<JsonNode> result = JacksonUtil.readValue(s, new TypeReference<Result<JsonNode>>() {});
+            Result<JsonNode> result = JacksonUtil.readValue(s, new TypeReference<Result<JsonNode>>() {
+            });
             if (result.isFail()) {
                 throw new ServiceException(result.getMsg());
             } else {

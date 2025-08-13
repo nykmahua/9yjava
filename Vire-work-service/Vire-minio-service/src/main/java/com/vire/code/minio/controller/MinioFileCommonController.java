@@ -4,6 +4,7 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.codec.Base64Decoder;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
+import com.vire.code.minio.entity.form.MinioFileCopyRequest;
 import com.vire.code.minio.entity.model.MinioFileCommon;
 import com.vire.code.minio.entity.vo.MinioFileCommonVo;
 import com.vire.code.minio.service.IMinioFileCommonService;
@@ -46,6 +47,13 @@ public class MinioFileCommonController {
                                          @RequestPart(name = "file") MultipartFile file) {
         MinioFileCommonVo fileCommonVo = fileCommonService.add(bucket, null, file);
         return Result.success(fileCommonVo);
+    }
+
+    @ApiOperation(value = "复制文件")
+    @PostMapping(value = "/copy", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public Result<MinioFileCommonVo> copy(@RequestBody MinioFileCopyRequest request) {
+        MinioFileCommonVo copiedFile = fileCommonService.copy(request.getFileId(), request.getBucket(), request.getFileName());
+        return Result.success(copiedFile);
     }
 
     @ApiOperation(value = "添加文件自定义名称")
