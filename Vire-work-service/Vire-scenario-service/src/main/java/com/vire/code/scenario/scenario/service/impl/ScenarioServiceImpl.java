@@ -1042,6 +1042,12 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
         ScenarioVo scenarioVo = scenarioConvert.sourceToTarget(scenario);
 
+        String proxyUrl = minioFeignClient.getProxyUrl("/").getData();
+        String coverUrl = scenarioVo.getCoverUrl();
+        if (com.vire.code.utils.StringUtils.isNotBlank(coverUrl)) {
+            scenarioVo.setCoverUrl(proxyUrl + coverUrl);
+        }
+
         String startupFile = ScenarioCacheUtil.getStartupFile();
         if (Objects.nonNull(startupFile)) {
             scenarioVo.setUsedStartTxt(startupFile);
