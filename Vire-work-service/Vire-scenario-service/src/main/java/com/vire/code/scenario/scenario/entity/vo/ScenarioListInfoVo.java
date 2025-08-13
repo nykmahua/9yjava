@@ -81,4 +81,13 @@ public class ScenarioListInfoVo {
 
     @ApiModelProperty(value = "是否是案例，0：否，1：是")
     private Integer isCase;
+
+    @ApiModelProperty(value = "下载量")
+    private int downloads;
+
+    @ApiModelProperty(value = "评分")
+    private int ratings;
+
+    @ApiModelProperty(value = "评分用户数")
+    private int ratingsUserCount;
 }
