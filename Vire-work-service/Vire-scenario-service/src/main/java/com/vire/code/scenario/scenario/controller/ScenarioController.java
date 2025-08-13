@@ -28,9 +28,11 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.annotation.security.PermitAll;
+import javax.servlet.ServletOutputStream;
 import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
-import java.io.IOException;
+import java.io.*;
 import java.util.*;
 
 /**
@@ -496,7 +498,26 @@ public class ScenarioController {
     @ApiOperation(value = "获取想定配置")
     @GetMapping("/config")
     public Result<ScenarioConfig> getReplayConfig(@ApiParam(name = "scenarioEditId", value = "想定编辑ID") @RequestParam String scenarioEditId) {
-       ScenarioConfig scenarioConfig = scenarioService.getScenarioConfig(scenarioEditId);
+        ScenarioConfig scenarioConfig = scenarioService.getScenarioConfig(scenarioEditId);
         return Result.success(scenarioConfig);
     }
+
+    @ApiOperation(value = "获取README")
+    @GetMapping("/{id}/readme")
+    public Result<ScenarioReadmeGetResp> getReadme(@PathVariable Long id) throws IOException {
+        ScenarioReadmeGetResp resp = scenarioService.getReadme(id);
+        return Result.success(resp);
+    }
+
+    @NoLogin
+    @PermitAll
+    @ApiOperation(value = "获取文件内容")
+    @GetMapping("/{id}/file-content")
+    public void getFileInScenario(@PathVariable Long id, @RequestParam String path, HttpServletResponse response) throws IOException {
+        ServletOutputStream os = response.getOutputStream();
+        response.setHeader("Content-Type", "image/png");
+        scenarioService.getFileInScenario(id, path, os);
+        os.flush();
+    }
+
 }
