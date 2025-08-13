@@ -136,4 +136,7 @@ public class Scenario implements Serializable {
 
     @TableField(value = "SYNC_TIME")
     private String syncTime;
+
+    @TableField(value = "VERSION_ID")
+    private Long versionId;
 }

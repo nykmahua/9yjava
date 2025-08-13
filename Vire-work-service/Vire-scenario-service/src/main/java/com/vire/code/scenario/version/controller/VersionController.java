@@ -26,8 +26,8 @@ public class VersionController {
     @ApiOperation(value = "想定版本列表")
     @GetMapping(value = "/scenario/{scenarioId}/versions")
     public Result<List<ScenarioVersionGetResp>> getScenarioVersions(@PathVariable long scenarioId) {
-        List<ScenarioVersionGetResp> releases = versionService.getScenarioVersions(scenarioId);
-        return Result.success(releases);
+        List<ScenarioVersionGetResp> versions = versionService.getScenarioVersions(scenarioId);
+        return Result.success(versions);
     }
 
     @ApiOperation(value = "想定版本创建")

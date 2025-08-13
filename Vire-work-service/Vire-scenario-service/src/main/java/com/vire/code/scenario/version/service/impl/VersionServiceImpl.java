@@ -15,17 +15,18 @@ import com.vire.code.scenario.version.entity.form.ScenarioVersionCreateRequest;
 import com.vire.code.scenario.version.entity.form.ScenarioVersionSwitchRequest;
 import com.vire.code.scenario.version.entity.model.Version;
 import com.vire.code.scenario.version.entity.vo.ScenarioVersionGetResp;
+import com.vire.code.scenario.version.entity.vo.VersionVo;
 import com.vire.code.scenario.version.service.VersionService;
 import com.vire.code.scenario.version.mapper.VersionMapper;
 import com.vire.code.scenario.scenario.entity.model.Scenario;
 import com.vire.code.scenario.scenario.mapper.ScenarioMapper;
 import com.vire.code.utils.StringUtils;
+import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import static com.vire.code.scenario.scenario.consts.Constants.SCENARIO_FILE_BUCKET;
@@ -45,13 +46,24 @@ public class VersionServiceImpl extends ServiceImpl<VersionMapper, Version> impl
     @Autowired
     private InnerUserFeign userFeign;
 
-
     @Override
     public List<ScenarioVersionGetResp> getScenarioVersions(long scenarioId) {
+        Scenario scenario = scenarioMapper.selectById(scenarioId);
+        if (scenario == null) {
+            throw new ServiceException("想定不存在");
+        }
+
+        Long scenarioVersionId = scenario.getVersionId();
+
         LambdaQueryWrapper<Version> query = Wrappers.<Version>lambdaQuery().
                 eq(Version::getType, VersionConstant.TYPE_SCENARIO).
-                eq(Version::getBusinessId, scenarioId);
+                eq(Version::getBusinessId, scenarioId).
+                orderByDesc(Version::getId);
         List<Version> versions = baseMapper.selectList(query);
+
+        if (CollectionUtils.isEmpty(versions)) {
+            return new ArrayList<>();
+        }
 
         List<Long> userIds = versions.stream().map(Version::getPublisherId).collect(Collectors.toList());
         Map<Long, String> userNameMap =
@@ -64,10 +76,41 @@ public class VersionServiceImpl extends ServiceImpl<VersionMapper, Version> impl
             vo.setChangeLog(r.getChangeLog());
             vo.setPublishTime(r.getPublishTime());
             vo.setPublisher(userNameMap.get(r.getPublisherId()));
-            vo.setCurrentVersion(true);
-            vo.setLatestVersion(true);
+            vo.setCurrentVersion(scenarioVersionId != null && scenarioVersionId == r.getId());
+            vo.setLatestVersion(versions.indexOf(r) == 0);
             return vo;
         }).collect(Collectors.toList());
+    }
+
+    @Override
+    public Map<Long, VersionVo> getVersions(List<Long> versionIds, int type) {
+        if (CollectionUtils.isEmpty(versionIds)) {
+            return new HashMap<>();
+        }
+
+        LambdaQueryWrapper<Version> query = Wrappers.<Version>lambdaQuery().
+                eq(Version::getType, type).
+                in(Version::getId, versionIds).
+                orderByDesc(Version::getId);
+        List<Version> versions = baseMapper.selectList(query);
+
+        List<Long> userIds = versions.stream().map(Version::getPublisherId)
+                .filter(Objects::nonNull).distinct().collect(Collectors.toList());
+        Map<Long, String> userNameMap =
+                ResultHandleUtil.handle(() -> userFeign.userNameMap(userIds), "获取用户信息失败");
+
+        Map<Long, VersionVo> versionMap = new HashMap<>();
+        versions.forEach(v -> {
+            VersionVo vo = new VersionVo();
+            vo.setId(v.getId());
+            vo.setVersionNumber(v.getVersionNumber());
+            vo.setChangeLog(v.getChangeLog());
+            vo.setPublishTime(v.getPublishTime());
+            vo.setPublisher(userNameMap.get(v.getPublisherId()));
+            versionMap.put(v.getId(), vo);
+        });
+
+        return versionMap;
     }
 
     @Override
@@ -123,6 +166,7 @@ public class VersionServiceImpl extends ServiceImpl<VersionMapper, Version> impl
         MinioFileCommonVo artifactFile = ResultHandleUtil.handle(() ->
                 minioFeignClient.copy(fileCopyRequest), "保存想定文件失败");
 
+        scenario.setVersionId(version.getId());
         scenario.setFileId(artifactFile.getId());
         scenarioMapper.updateById(scenario);
     }

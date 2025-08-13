@@ -72,6 +72,9 @@ import com.vire.code.scenario.scenario.service.*;
 import com.vire.code.scenario.scenario.service.provider.ExperimentDesignProvider;
 import com.vire.code.scenario.scenario.service.provider.ExperimentSimpleSetProvider;
 import com.vire.code.scenario.scenario.utils.*;
+import com.vire.code.scenario.version.constant.VersionConstant;
+import com.vire.code.scenario.version.entity.vo.VersionVo;
+import com.vire.code.scenario.version.service.VersionService;
 import com.vire.code.utils.BaseUtils;
 import com.vire.code.utils.SpringContextUtils;
 import lombok.SneakyThrows;
@@ -201,6 +204,8 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
      * 监听器刷新间隔
      */
     public static final int LISTENER_PERIOD = 10;
+    @Autowired
+    private VersionService versionService;
 
     @PostConstruct
     private void init() {
@@ -778,9 +783,14 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
                     .stream().collect(Collectors.toMap(Group::getId, Group::getName)));
         }
 
-        List<Long> scenarioIds = data.stream().map(ScenarioListInfoVo::getId).collect(Collectors.toList());
+        List<Long> versionIds = data.stream().map(ScenarioListInfoVo::getVersionId)
+                .filter(Objects::nonNull).distinct().collect(Collectors.toList());
+        List<Long> scenarioIds = data.stream().map(ScenarioListInfoVo::getId)
+                .filter(Objects::nonNull).distinct().collect(Collectors.toList());
+
         Map<Long, Integer> downloadsMap = getDownloads(scenarioIds);
         Map<Long, AvgRatingsGetResp.Rating> ratingsMap = getRatings(scenarioIds);
+        Map<Long, VersionVo> versionMap = getVersions(versionIds);
 
         String proxyUrl = minioFeignClient.getProxyUrl("/").getData();
 
@@ -798,6 +808,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             AvgRatingsGetResp.Rating rating = ratingsMap.get(inner.getId());
             inner.setRatings(rating == null ? 0 : rating.getRating());
             inner.setRatingsUserCount(rating == null ? 0 : rating.getRatingsUserCount());
+            inner.setVersion(inner.getVersionId() == null ? null : versionMap.get(inner.getVersionId()));
         });
 
         page.setRecords(data);
@@ -811,6 +822,11 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     private Map<Long, AvgRatingsGetResp.Rating> getRatings(List<Long> scenarioIds) {
         AvgRatingsGetResp ratings = ratingService.getAvgRatings(RATING_TYPE_SCENARIO, scenarioIds);
         return ratings == null ? new HashMap<>() : ratings.getAvgRatings();
+    }
+
+    private Map<Long, VersionVo> getVersions(List<Long> versionIds) {
+        Map<Long, VersionVo> versionMap = versionService.getVersions(versionIds, VersionConstant.TYPE_SCENARIO);
+        return versionMap == null ? new HashMap<>() : versionMap;
     }
 
     @Transactional(rollbackFor = Exception.class)
