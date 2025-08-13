@@ -14,6 +14,7 @@ import com.vire.code.scenario.scenario.consts.Constants;
 import com.vire.code.scenario.scenario.entity.dto.ScenarioConfig;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.Scenario;
+import com.vire.code.scenario.scenario.entity.model.ScenarioRatingSaveRequest;
 import com.vire.code.scenario.scenario.entity.vo.*;
 import com.vire.code.scenario.scenario.service.IScenarioService;
 import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
@@ -518,6 +519,13 @@ public class ScenarioController {
         response.setHeader("Content-Type", "image/png");
         scenarioService.getFileInScenario(id, path, os);
         os.flush();
+    }
+
+    @ApiOperation(value = "保存评分")
+    @PostMapping("/{id}/rating")
+    public Result<Integer> saveRating(@PathVariable Long id, @RequestBody ScenarioRatingSaveRequest request) {
+        int avgRating = scenarioService.saveRating(id, request);
+        return Result.success(avgRating);
     }
 
 }

@@ -41,6 +41,7 @@ import com.vire.code.scenario.common.aspect.DownloadsCounter;
 import com.vire.code.scenario.common.core.sync.SyncRemoteRepositoryManager;
 import com.vire.code.scenario.common.core.sync.SyncRemoteRepositoryStatusEnum;
 import com.vire.code.scenario.common.core.sync.SyncRemoteRepositoryTypeEnum;
+import com.vire.code.scenario.common.entity.form.RatingSaveRequest;
 import com.vire.code.scenario.common.entity.vo.AvgRatingsGetResp;
 import com.vire.code.scenario.common.service.IDownloadsCounterService;
 import com.vire.code.scenario.common.service.IRatingService;
@@ -2655,5 +2656,27 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
                 zis.closeEntry();
             }
         }
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public int saveRating(Long id, ScenarioRatingSaveRequest request) {
+        List<ScenarioRatingSaveRequest.Rating> ratings = request.getRatings();
+        if (CollectionUtils.isEmpty(ratings)) {
+            return 0;
+        }
+
+        for (ScenarioRatingSaveRequest.Rating rating : ratings) {
+            RatingSaveRequest ratingSaveRequest = new RatingSaveRequest();
+            ratingSaveRequest.setRating(rating.getRating());
+            ratingSaveRequest.setType(RATING_TYPE_SCENARIO);
+            ratingSaveRequest.setBusinessId(id);
+            ratingSaveRequest.setDim(rating.getDim());
+            ratingService.saveRating(ratingSaveRequest);
+        }
+
+        int ratingSum = ratings.stream().mapToInt(ScenarioRatingSaveRequest.Rating::getRating).sum();
+
+        return Math.round((float) ratingSum / ratings.size());
     }
 }
