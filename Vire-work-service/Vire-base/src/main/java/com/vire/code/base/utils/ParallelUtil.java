@@ -20,6 +20,8 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 /**
  * @author limeijin@vire.cn
@@ -76,6 +78,32 @@ public class ParallelUtil {
     @SneakyThrows
     public static File unzip(File file, File destDir, Charset charset) {
         return unzip(file, destDir, charset, null);
+    }
+
+    @SneakyThrows
+    public static File unzip(InputStream is, File destDir) {
+        StopWatch watch = new StopWatch();
+        watch.start();
+        try (ZipInputStream zis = new ZipInputStream(is)) {
+            ZipEntry entry;
+            while ((entry = zis.getNextEntry()) != null) {
+                String path = entry.getName();
+                if (FileUtil.isWindows()) {
+                    // Win系统下
+                    path = StrUtil.replace(path, "*", "_");
+                }
+                final File outItemFile = FileUtil.file(destDir, path);
+                if (entry.isDirectory()) {
+                    outItemFile.mkdirs();
+                } else {
+                    InputStream in = new BufferedInputStream(zis);
+                    FileUtil.writeFromStream(in, outItemFile, false);
+                }
+            }
+        }
+        watch.stop();
+        log.info("unzip completed in {} seconds", watch.getTotalTimeSeconds());
+        return destDir;
     }
 
     @SneakyThrows

@@ -499,4 +499,12 @@ public class ScenarioController {
        ScenarioConfig scenarioConfig = scenarioService.getScenarioConfig(scenarioEditId);
         return Result.success(scenarioConfig);
     }
+
+    @ApiOperation(value = "地形配置")
+    @PostMapping("/terrainUnZip")
+    public Result<?> terrainUnZip(@RequestParam MultipartFile file, @RequestParam String scenarioEditId, @RequestParam String pointList) {
+        scenarioService.terrainUnZip(file, scenarioEditId, pointList);
+        return Result.success();
+
+    }
 }

@@ -467,6 +467,11 @@ public interface IScenarioNative extends RemoteLibrary {
      */
     String SetEnvironmentParam(int scenarioId, String jsonStr);
 
+    /**
+     * 地形配置
+     */
+    String AddTerrain(int aScenarioId, String aJsonStr, int aTerrainLevel);
+
 
     /*-------------------------内外部链接通信编辑-----------------------------*/
 
@@ -563,4 +568,7 @@ public interface IScenarioNative extends RemoteLibrary {
      * 参数hasRcvr表示是否要采集接收器，interval表示间隔，比如2.0表示每隔两秒采集一次。
      */
     String GetScenarioXmtrPosWithTimelineList(int nativeId, boolean hasRcvr, double interval, String platformListJson);
+
+
+
 }

@@ -181,4 +181,5 @@ public interface IScenarioService extends IService<Scenario> {
 
     ScenarioConfig getScenarioConfig(String scenarioEditId);
 
+    void terrainUnZip(MultipartFile file, String scenarioEditId, String pointList);
 }
