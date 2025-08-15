@@ -29,7 +29,7 @@ public class MinioFeignClientCallback implements MinioFeignClient {
      * 查询模型文件表url
      */
     @Override
-    public Result<String> getFileUrl(String fileId) {
+    public Result<String> getFileUrl(Long fileId) {
         throw new ServiceException("远程调用失败");
     }
 
