@@ -24,6 +24,7 @@ import com.vire.code.scenario.scenario.service.PluginResourceService;
 import com.vire.code.scenario.scenario.service.provider.PluginResourceProvider;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -167,9 +168,6 @@ public class PluginResourceServiceImpl implements PluginResourceService {
 
     @Override
     public List<PluginResourceListVo> syncLocalPlugin(Path path, List<Long> enablePluginIds, List<Long> disablePluginIds) {
-        if (enablePluginIds == null || enablePluginIds.isEmpty()) {
-            throw new ServiceException("ids不能为空");
-        }
         //尝试删除之前的数据
         Path deletedPluginsPath = path.resolve("deleted_plugins");
         try {
@@ -208,6 +206,9 @@ public class PluginResourceServiceImpl implements PluginResourceService {
             }
             InputStream inputStream = minioFeignClient.downloadFile(resource.getFileId());
             FileUtil.writeFromStream(inputStream, pluginPath.toFile());
+        }
+        if (CollectionUtils.isEmpty(enablePluginIds)) {
+            return Collections.emptyList();
         }
         List<PluginResource> pluginResources = pluginResourceProvider.listByIds(enablePluginIds);
         return BeanUtil.copyToList(pluginResources, PluginResourceListVo.class);
