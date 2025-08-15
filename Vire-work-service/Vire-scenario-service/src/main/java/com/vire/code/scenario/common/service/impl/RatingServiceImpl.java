@@ -3,12 +3,14 @@ package com.vire.code.scenario.common.service.impl;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.utils.LoginUtil;
+import com.vire.code.scenario.common.entity.form.MultiDimRatingSaveRequest;
 import com.vire.code.scenario.common.entity.form.RatingSaveRequest;
 import com.vire.code.scenario.common.entity.model.Rating;
 import com.vire.code.scenario.common.entity.vo.AvgRatingsGetResp;
 import com.vire.code.scenario.common.service.IRatingService;
 import com.vire.code.scenario.common.mapper.RatingMapper;
 import org.springframework.stereotype.Service;
+import org.springframework.util.CollectionUtils;
 
 import java.util.*;
 
@@ -16,6 +18,27 @@ import java.util.*;
 @Service
 public class RatingServiceImpl extends ServiceImpl<RatingMapper, Rating>
         implements IRatingService {
+
+    @Override
+    public int saveRating(MultiDimRatingSaveRequest request) {
+        List<MultiDimRatingSaveRequest.Rating> ratings = request.getRatings();
+        if (CollectionUtils.isEmpty(ratings)) {
+            return 0;
+        }
+
+        for (MultiDimRatingSaveRequest.Rating rating : ratings) {
+            RatingSaveRequest ratingSaveRequest = new RatingSaveRequest();
+            ratingSaveRequest.setRating(rating.getRating());
+            ratingSaveRequest.setType(request.getType());
+            ratingSaveRequest.setBusinessId(request.getBusinessId());
+            ratingSaveRequest.setDim(rating.getDim());
+           saveRating(ratingSaveRequest);
+        }
+
+        int ratingSum = ratings.stream().mapToInt(MultiDimRatingSaveRequest.Rating::getRating).sum();
+
+        return Math.round((float) ratingSum / ratings.size());
+    }
 
     @Override
     public void saveRating(RatingSaveRequest request) {
