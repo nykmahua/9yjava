@@ -2735,6 +2735,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
         return Math.round((float) ratingSum / ratings.size());
     }
+
     @Override
     public void terrainUnZip(MultipartFile file, String scenarioEditId, String pointList) {
         try {
@@ -2746,7 +2747,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             }
             // 解压后的目录
             ParallelUtil.unzip(file.getInputStream(), targetDir);
-            String pathStr = targetDir.toString();
+            String pathStr = targetDir.getAbsolutePath().toString();
             TerrainDTO terrainDTO = new TerrainDTO();
             terrainDTO.setDirPath(pathStr);
 //            List<TerrainDTO.PointList> list = new ArrayList<>();
