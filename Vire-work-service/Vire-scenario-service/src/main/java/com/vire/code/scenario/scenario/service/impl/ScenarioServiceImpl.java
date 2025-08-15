@@ -74,6 +74,7 @@ import com.vire.code.scenario.scenario.service.provider.ExperimentDesignProvider
 import com.vire.code.scenario.scenario.service.provider.ExperimentSimpleSetProvider;
 import com.vire.code.scenario.scenario.utils.*;
 import com.vire.code.scenario.version.constant.VersionConstant;
+import com.vire.code.scenario.version.entity.form.ScenarioVersionCreateRequest;
 import com.vire.code.scenario.version.entity.vo.VersionVo;
 import com.vire.code.scenario.version.service.VersionService;
 import com.vire.code.utils.BaseUtils;
@@ -1038,6 +1039,8 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             Scenario scenario = getById(scenarioId);
             ScenarioVo scenarioVo = BeanUtil.copyProperties(scenario, ScenarioVo.class);
 
+            createVersion(scenarioId);
+
             Result<String> proxyUrl = minioFeignClient.getProxyUrl(fullPath);
             if (proxyUrl.isSuccess() && StringUtils.isNotBlank(scenarioVo.getCoverUrl())) {
                 scenarioVo.setCoverUrl(proxyUrl.getData());
@@ -1046,6 +1049,13 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         } finally {
             FileUtil.del(tmpPath);
         }
+    }
+
+    private void createVersion(long scenarioId) {
+        ScenarioVersionCreateRequest request = new ScenarioVersionCreateRequest();
+        request.setVersionNumber("1.0.0");
+        request.setChangelog("初始化版本");
+        versionService.createScenarioVersion(scenarioId, request);
     }
 
     @Transactional(rollbackFor = Exception.class)
