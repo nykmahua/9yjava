@@ -139,4 +139,7 @@ public class Scenario implements Serializable {
 
     @TableField(value = "VERSION_ID")
     private Long versionId;
+
+    @TableField(value = "AUTHOR")
+    private String author;
 }

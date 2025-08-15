@@ -8,6 +8,7 @@ import java.time.LocalDateTime;
 
 @Data
 public class VersionVo {
+
     @ApiModelProperty(value = "版本ID")
     private long id;
 
@@ -23,4 +24,11 @@ public class VersionVo {
     @ApiModelProperty(value = "发布时间")
     @JsonFormat(pattern = "yyyy/MM/dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime publishTime;
+
+    @ApiModelProperty(value = "当前版本")
+    private boolean currentVersion;
+
+    @ApiModelProperty(value = "最新版本")
+    private boolean latestVersion;
+
 }

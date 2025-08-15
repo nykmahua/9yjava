@@ -18,6 +18,7 @@ public interface IScenarioCustomConvert {
     @Mappings(value = {
             @Mapping(target = "remark", source = "described"),
             @Mapping(target = "authorId", source = "userId"),
+            @Mapping(target = "authorName", source = "author")
     })
     ScenarioListInfoVo toEntity(Scenario scenario);
 

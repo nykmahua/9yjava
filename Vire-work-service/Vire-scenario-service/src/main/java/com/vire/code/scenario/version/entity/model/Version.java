@@ -60,6 +60,12 @@ public class Version {
     @TableField(value = "PUBLISHER_ID")
     private Long publisherId;
 
+
+    /**
+     * 发布者名称(优先于发布者ID)
+     */
+    private String publisher;
+
     /**
      * 发布时间
      */

@@ -46,18 +46,10 @@ public class VersionServiceImpl extends ServiceImpl<VersionMapper, Version> impl
     @Autowired
     private InnerUserFeign userFeign;
 
-    @Override
-    public List<ScenarioVersionGetResp> getScenarioVersions(long scenarioId) {
-        Scenario scenario = scenarioMapper.selectById(scenarioId);
-        if (scenario == null) {
-            throw new ServiceException("想定不存在");
-        }
-
-        Long scenarioVersionId = scenario.getVersionId();
-
+    public List<VersionVo> getVersions(long businessId, int type, Long currentVersionId) {
         LambdaQueryWrapper<Version> query = Wrappers.<Version>lambdaQuery().
-                eq(Version::getType, VersionConstant.TYPE_SCENARIO).
-                eq(Version::getBusinessId, scenarioId).
+                eq(Version::getType, type).
+                eq(Version::getBusinessId, businessId).
                 orderByDesc(Version::getId);
         List<Version> versions = baseMapper.selectList(query);
 
@@ -70,13 +62,18 @@ public class VersionServiceImpl extends ServiceImpl<VersionMapper, Version> impl
                 ResultHandleUtil.handle(() -> userFeign.userNameMap(userIds), "获取用户信息失败");
 
         return versions.stream().map(r -> {
-            ScenarioVersionGetResp vo = new ScenarioVersionGetResp();
+            VersionVo vo = new VersionVo();
             vo.setId(r.getId());
             vo.setVersionNumber(r.getVersionNumber());
             vo.setChangeLog(r.getChangeLog());
             vo.setPublishTime(r.getPublishTime());
-            vo.setPublisher(userNameMap.get(r.getPublisherId()));
-            vo.setCurrentVersion(scenarioVersionId != null && scenarioVersionId == r.getId());
+            String publisher = r.getPublisher();
+            if (StringUtils.isBlank(publisher)) {
+                vo.setPublisher(userNameMap.get(r.getPublisherId()));
+            } else {
+                vo.setPublisher(publisher);
+            }
+            vo.setCurrentVersion(currentVersionId != null && currentVersionId == r.getId());
             vo.setLatestVersion(versions.indexOf(r) == 0);
             return vo;
         }).collect(Collectors.toList());
@@ -106,11 +103,23 @@ public class VersionServiceImpl extends ServiceImpl<VersionMapper, Version> impl
             vo.setVersionNumber(v.getVersionNumber());
             vo.setChangeLog(v.getChangeLog());
             vo.setPublishTime(v.getPublishTime());
-            vo.setPublisher(userNameMap.get(v.getPublisherId()));
+            vo.setPublisher(v.getPublisher());
+            if (StringUtils.isEmpty(v.getPublisher())) {
+                vo.setPublisher(userNameMap.get(v.getPublisherId()));
+            }
             versionMap.put(v.getId(), vo);
         });
 
         return versionMap;
+    }
+
+    @Override
+    public Version getVersion(Integer type, Long businessId, String versionNumber) {
+        return baseMapper.selectOne(Wrappers.<Version>lambdaQuery()
+                .eq(Version::getType, type)
+                .eq(Version::getBusinessId, businessId)
+                .eq(Version::getVersionNumber, versionNumber)
+        );
     }
 
     @Override
@@ -179,6 +188,13 @@ public class VersionServiceImpl extends ServiceImpl<VersionMapper, Version> impl
     @Override
     public void removeScenarioVersion(long id) {
         baseMapper.deleteById(id);
+    }
+
+    @Override
+    public void removeAllVersions(long businessId, int type) {
+        baseMapper.delete(Wrappers.<Version>lambdaQuery()
+                .eq(Version::getType, type).eq(Version::getBusinessId, businessId)
+        );
     }
 }
 

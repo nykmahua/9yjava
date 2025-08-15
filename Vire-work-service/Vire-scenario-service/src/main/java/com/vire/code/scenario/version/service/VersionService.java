@@ -4,7 +4,6 @@ import com.vire.code.scenario.version.entity.form.ScenarioVersionCreateRequest;
 import com.vire.code.scenario.version.entity.form.ScenarioVersionSwitchRequest;
 import com.vire.code.scenario.version.entity.model.Version;
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.vire.code.scenario.version.entity.vo.ScenarioVersionGetResp;
 import com.vire.code.scenario.version.entity.vo.VersionVo;
 
 import java.util.List;
@@ -13,9 +12,11 @@ import java.util.Map;
 
 public interface VersionService extends IService<Version> {
 
-    List<ScenarioVersionGetResp> getScenarioVersions(long scenarioId);
+    List<VersionVo> getVersions(long businessId, int type, Long currentVersionId);
 
     Map<Long, VersionVo> getVersions(List<Long> versionIds, int type);
+
+    Version getVersion(Integer type, Long businessId, String versionNumber);
 
     void createScenarioVersion(long scenarioId, ScenarioVersionCreateRequest request);
 
@@ -24,5 +25,7 @@ public interface VersionService extends IService<Version> {
     void createVersion(Version version);
 
     void removeScenarioVersion(long id);
+
+    void removeAllVersions(long businessId, int type);
 
 }

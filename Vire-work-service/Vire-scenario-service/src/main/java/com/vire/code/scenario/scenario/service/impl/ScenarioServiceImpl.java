@@ -73,7 +73,6 @@ import com.vire.code.scenario.scenario.service.provider.ExperimentDesignProvider
 import com.vire.code.scenario.scenario.service.provider.ExperimentSimpleSetProvider;
 import com.vire.code.scenario.scenario.utils.*;
 import com.vire.code.scenario.version.constant.VersionConstant;
-import com.vire.code.scenario.version.entity.vo.ScenarioVersionGetResp;
 import com.vire.code.scenario.version.entity.vo.VersionVo;
 import com.vire.code.scenario.version.service.VersionService;
 import com.vire.code.utils.BaseUtils;
@@ -558,8 +557,12 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
         Scenario scenario = new Scenario();
         scenario.setId(editForm.getId());
+        String authorName = editForm.getAuthorName();
         if (Objects.isNull(scenario.getUserId())) {
             scenario.setUserId(userId);
+        }
+        if (StringUtils.isNotBlank(authorName)) {
+            scenario.setAuthor(authorName);
         }
         scenario.setUpdatedBy(userId.toString());
         //想定封面
@@ -798,8 +801,12 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
         data.forEach(inner -> {
             Long authorId = inner.getAuthorId();
+            String authorName = inner.getAuthorName();
+
             inner.setGroupName(groupInfoMap.get(groupId));
-            inner.setAuthorName(userInfoMap.get(authorId));
+            if (StringUtils.isBlank(authorName)) {
+                inner.setAuthorName(userInfoMap.get(authorId));
+            }
             if (StringUtils.isNotBlank(inner.getCoverUrl())) {
                 inner.setCoverUrl(proxyUrl + inner.getCoverUrl());
             }
@@ -1050,17 +1057,21 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             scenarioVo.setCoverUrl(proxyUrl + coverUrl);
         }
 
-        Map<Long, String> userNameMap = ResultHandleUtil.handle(() ->
-                userFeign.userNameMap(Collections.singletonList(scenario.getUserId())), "获取用户名失败");
-
         String startupFile = ScenarioCacheUtil.getStartupFile();
         if (Objects.nonNull(startupFile)) {
             scenarioVo.setUsedStartTxt(startupFile);
         }
 
-        scenarioVo.setAuthorName(userNameMap.get(scenario.getUserId()));
+        String author = scenario.getAuthor();
+        if (StringUtils.isBlank(author)) {
+            Map<Long, String> userNameMap = ResultHandleUtil.handle(() ->
+                    userFeign.userNameMap(Collections.singletonList(scenario.getUserId())), "获取用户名失败");
+            scenarioVo.setAuthorName(userNameMap.get(scenario.getUserId()));
+        } else {
+            scenarioVo.setAuthorName(author);
+        }
 
-        List<ScenarioVersionGetResp> scenarioVersions = versionService.getScenarioVersions(scenarioId);
+        List<VersionVo> scenarioVersions = versionService.getVersions(scenarioId, DOWNLOADS_COUNTER_SCENARIO, scenario.getVersionId());
         scenarioVo.setVersions(scenarioVersions);
 
         int downloads = downloadsCounterService.getDownloads(DOWNLOADS_COUNTER_SCENARIO, scenarioId);
