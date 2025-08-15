@@ -50,13 +50,13 @@ public interface MinioFeignClient {
     /**
      * 查询模型文件表url
      */
-    @GetMapping("/file/url/{fileId}")
-    Result<String> getFileUrl(@PathVariable String fileId);
+    @GetMapping("/minio-file-common/url/{fileId}")
+    Result<String> getFileUrl(@PathVariable Long fileId);
 
     /**
      * 查询模型文件表url
      */
-    @GetMapping("/file/urlBatch")
+    @GetMapping("/minio-file-common/urls")
     Result<Map<String, String>> getFileUrlBatch(@RequestParam String ids);
 
 
