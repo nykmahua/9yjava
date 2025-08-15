@@ -82,6 +82,7 @@ import lombok.SneakyThrows;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -101,6 +102,7 @@ import java.net.URLEncoder;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
@@ -2739,34 +2741,45 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     @Override
     public void terrainUnZip(MultipartFile file, String scenarioEditId, String pointList) {
         try {
-            String scEditId = scenarioEditId.split(",")[0];
-            String localPath = terrain;
-            File targetDir = Paths.get(localPath, file.getOriginalFilename().split("\\.")[0]).toFile();
+            File targetDir = Paths.get(terrain, file.getOriginalFilename().split("\\.")[0])
+                    .toAbsolutePath().normalize().toFile();
             if (!targetDir.exists()) {
                 Files.createDirectories(targetDir.toPath().getParent());
             }
-            // 解压后的目录
+
             ParallelUtil.unzip(file.getInputStream(), targetDir);
-            String pathStr = targetDir.getAbsolutePath().toString();
+
+            final Integer[] dtType = {0};
+            Files.walkFileTree(targetDir.toPath(), new SimpleFileVisitor<Path>() {
+                @Override
+                public @NotNull FileVisitResult visitFile(@NotNull Path file, @NotNull BasicFileAttributes attrs) {
+                    String name = file.getFileName().toString();
+                    if (StringUtils.endsWithIgnoreCase(name, "dt0")) {
+                        dtType[0] = 0;
+                        return FileVisitResult.TERMINATE;
+                    } else if (StringUtils.endsWithIgnoreCase(name, "dt1")) {
+                        dtType[0] = 1;
+                        return FileVisitResult.TERMINATE;
+                    } else if (StringUtils.endsWithIgnoreCase(name, "dt2")) {
+                        dtType[0] = 2;
+                        return FileVisitResult.TERMINATE;
+                    }
+                    return FileVisitResult.CONTINUE;
+                }
+            });
+
             TerrainDTO terrainDTO = new TerrainDTO();
-            terrainDTO.setDirPath(pathStr);
-//            List<TerrainDTO.PointList> list = new ArrayList<>();
-//
-//            TerrainDTO.PointList i = new TerrainDTO.PointList();
-//            i.setNe_lat("0");
-//            i.setNe_lon("0");
-//            i.setSw_lat("0");
-//            i.setSw_lon("0");
-//            list.add(i);
+            terrainDTO.setDirPath(targetDir.toString());
 
             List<TerrainDTO.PointList> pointLists = JacksonUtil.readListValue(pointList, TerrainDTO.PointList.class);
             terrainDTO.setPointList(pointLists);
 
             String jsonStr = JacksonUtil.toJsonStr(terrainDTO);
-            String res = ScenarioNativeUtil.getInstance().AddTerrain(ScenarioCacheUtil.getNativeId(scEditId), jsonStr, 1);
+            String res = ScenarioNativeUtil.getInstance().AddTerrain(ScenarioCacheUtil.getNativeId(scenarioEditId), jsonStr, dtType[0]);
             LibResultUtil.validate(res);
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("地形配置错误", e);
+            throw new ServiceException("地形配置错误");
         }
     }
 

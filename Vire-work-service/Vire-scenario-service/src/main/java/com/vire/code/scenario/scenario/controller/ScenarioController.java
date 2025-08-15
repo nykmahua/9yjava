@@ -531,7 +531,9 @@ public class ScenarioController {
 
     @ApiOperation(value = "地形配置")
     @PostMapping("/terrainUnZip")
-    public Result<?> terrainUnZip(@RequestParam MultipartFile file, @RequestParam String scenarioEditId, @RequestParam String pointList) {
+    public Result<?> terrainUnZip(MultipartFile file,
+                                  @RequestPart("scenarioEditId") String scenarioEditId,
+                                  @RequestPart("pointList") String pointList) {
         scenarioService.terrainUnZip(file, scenarioEditId, pointList);
         return Result.success();
 
