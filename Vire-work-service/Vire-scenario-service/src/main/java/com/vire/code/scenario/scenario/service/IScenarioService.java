@@ -188,4 +188,6 @@ public interface IScenarioService extends IService<Scenario> {
     void getFileInScenario(Long id, String path, OutputStream os) throws IOException;
 
     int saveRating(Long id, ScenarioRatingSaveRequest request);
+
+    void terrainUnZip(MultipartFile file, String scenarioEditId, String pointList);
 }

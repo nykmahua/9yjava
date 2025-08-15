@@ -62,6 +62,7 @@ import com.vire.code.scenario.scenario.consts.Constants;
 import com.vire.code.scenario.scenario.entity.convert.IScenarioConvert;
 import com.vire.code.scenario.scenario.entity.convert.IScenarioCustomConvert;
 import com.vire.code.scenario.scenario.entity.dto.SetMulitSampleParamDto;
+import com.vire.code.scenario.scenario.entity.dto.TerrainDTO;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.*;
 import com.vire.code.scenario.scenario.entity.vo.*;
@@ -202,6 +203,9 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
     @Autowired
     private VersionService versionService;
+
+    @Value("${scenario.terrain}")
+    private String terrain;
 
     /**
      * 监听器刷新间隔
@@ -2731,4 +2735,38 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
         return Math.round((float) ratingSum / ratings.size());
     }
+    @Override
+    public void terrainUnZip(MultipartFile file, String scenarioEditId, String pointList) {
+        try {
+            String scEditId = scenarioEditId.split(",")[0];
+            String localPath = terrain;
+            File targetDir = Paths.get(localPath, file.getOriginalFilename().split("\\.")[0]).toFile();
+            if (!targetDir.exists()) {
+                Files.createDirectories(targetDir.toPath().getParent());
+            }
+            // 解压后的目录
+            ParallelUtil.unzip(file.getInputStream(), targetDir);
+            String pathStr = targetDir.toString();
+            TerrainDTO terrainDTO = new TerrainDTO();
+            terrainDTO.setDirPath(pathStr);
+//            List<TerrainDTO.PointList> list = new ArrayList<>();
+//
+//            TerrainDTO.PointList i = new TerrainDTO.PointList();
+//            i.setNe_lat("0");
+//            i.setNe_lon("0");
+//            i.setSw_lat("0");
+//            i.setSw_lon("0");
+//            list.add(i);
+
+            List<TerrainDTO.PointList> pointLists = JacksonUtil.readListValue(pointList, TerrainDTO.PointList.class);
+            terrainDTO.setPointList(pointLists);
+
+            String jsonStr = JacksonUtil.toJsonStr(terrainDTO);
+            String res = ScenarioNativeUtil.getInstance().AddTerrain(ScenarioCacheUtil.getNativeId(scEditId), jsonStr, 1);
+            LibResultUtil.validate(res);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
 }

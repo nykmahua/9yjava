@@ -528,4 +528,13 @@ public class ScenarioController {
         return Result.success(avgRating);
     }
 
+
+    @ApiOperation(value = "地形配置")
+    @PostMapping("/terrainUnZip")
+    public Result<?> terrainUnZip(@RequestParam MultipartFile file, @RequestParam String scenarioEditId, @RequestParam String pointList) {
+        scenarioService.terrainUnZip(file, scenarioEditId, pointList);
+        return Result.success();
+
+    }
+
 }
