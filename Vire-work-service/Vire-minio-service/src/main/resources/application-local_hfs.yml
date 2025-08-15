@@ -71,4 +71,4 @@ minio:
     enable: false
     #nginx代理地址
     address: /minioFile
-  directReadBuckets: model-resource,scenario-image,vire-model
+  directReadBuckets: model-resource,scenario-image,vire-model,plugin-artifact

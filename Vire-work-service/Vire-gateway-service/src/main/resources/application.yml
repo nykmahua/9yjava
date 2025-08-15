@@ -265,3 +265,7 @@ swagger:
       url: '/scenario-service/v3/api-docs?group=版本管理服务'
       location: '/scenario-service/v3/api-docs?group=版本管理服务'
       swaggerVersion: '3.0.3'
+    - name: '插件服务'
+      url: '/scenario-service/v3/api-docs?group=插件服务'
+      location: '/scenario-service/v3/api-docs?group=插件服务'
+      swaggerVersion: '3.0.3'
