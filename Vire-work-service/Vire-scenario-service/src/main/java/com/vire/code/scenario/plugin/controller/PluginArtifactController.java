@@ -12,12 +12,14 @@ import com.vire.code.scenario.plugin.service.IPluginArtifactService;
 import com.vire.code.user_auth_starter.annotation.NoLogin;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import org.apache.commons.compress.utils.IOUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.security.PermitAll;
 import javax.servlet.ServletOutputStream;
 import javax.servlet.http.HttpServletResponse;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.URLEncoder;
 
@@ -86,9 +88,11 @@ public class PluginArtifactController {
     @ApiOperation(value = "下载插件")
     @GetMapping("/{id}/download")
     public void download(@PathVariable Long id, @RequestParam(required = false) Long versionId, HttpServletResponse response) throws IOException {
-        ServletOutputStream os = response.getOutputStream();
-        String fileName = pluginArtifactService.download(id, versionId, os);
+        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        String fileName = pluginArtifactService.download(id, versionId, bos);
         response.setHeader("Content-Disposition", "attachment;filename=" + URLEncoder.encode(fileName, "UTF-8"));
+        ServletOutputStream out = response.getOutputStream();
+        out.write(bos.toByteArray());
     }
 
     @ApiOperation(value = "保存评分")
