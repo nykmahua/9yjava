@@ -31,6 +31,7 @@ import org.springframework.cloud.commons.util.InetUtils;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -237,6 +238,9 @@ public class ServiceManageImpl implements IServiceManage {
             File file = Paths.get(missionService.getWorkDir()).toAbsolutePath().normalize().toFile();
             Runtime.getRuntime().exec(missionService.getStopCmd(), null, file);
 
+            ServiceManageConfig.Info reviewService = serviceManageConfig.getReviewService();
+            File reviewFile = Paths.get(reviewService.getWorkDir()).toAbsolutePath().normalize().toFile();
+            Runtime.getRuntime().exec(reviewService.getStopCmd(), null, reviewFile);
 
             Result<String> stopRes = scenarioFeignClient.stopDefaultEditorProcess();
             if (stopRes.isFail()) {
@@ -258,6 +262,9 @@ public class ServiceManageImpl implements IServiceManage {
                 File file = Paths.get(missionService.getWorkDir()).toAbsolutePath().normalize().toFile();
                 Runtime.getRuntime().exec(missionService.getStartCmd(), null, file);
 
+                ServiceManageConfig.Info reviewService = serviceManageConfig.getReviewService();
+                File reviewFile = Paths.get(reviewService.getWorkDir()).toAbsolutePath().normalize().toFile();
+                Runtime.getRuntime().exec(reviewService.getStartCmd(), null, reviewFile);
 
                 Result<String> stopRes = scenarioFeignClient.restartDefaultEditorProcess();
                 if (stopRes.isFail()) {
@@ -333,6 +340,54 @@ public class ServiceManageImpl implements IServiceManage {
                 }
                 startServiceInstance(req);
                 break;
+        }
+    }
+
+    @Override
+    public void startAll() {
+        ServiceManageConfig.Info missionService = serviceManageConfig.getRunnerService();
+        File file = Paths.get(missionService.getWorkDir()).toAbsolutePath().normalize().toFile();
+        try {
+            Runtime.getRuntime().exec(missionService.getStartCmd(), null, file);
+        } catch (IOException e) {
+            log.error("启动仿真运行服务失败", e);
+        }
+
+        ServiceManageConfig.Info reviewService = serviceManageConfig.getReviewService();
+        File reviewFile = Paths.get(reviewService.getWorkDir()).toAbsolutePath().normalize().toFile();
+        try {
+            Runtime.getRuntime().exec(reviewService.getStartCmd(), null, reviewFile);
+        } catch (IOException e) {
+            log.error("启动仿真回放服务失败", e);
+        }
+
+        Result<String> stopRes = scenarioFeignClient.restartDefaultEditorProcess();
+        if (stopRes.isFail()) {
+            log.error("启动想定编辑服务失败:{}", stopRes.getMsg());
+        }
+    }
+
+    @Override
+    public void stopAll() {
+        ServiceManageConfig.Info missionService = serviceManageConfig.getRunnerService();
+        File file = Paths.get(missionService.getWorkDir()).toAbsolutePath().normalize().toFile();
+        try {
+            Runtime.getRuntime().exec(missionService.getStopCmd(), null, file);
+        } catch (IOException e) {
+            log.error("停止仿真运行服务失败", e);
+        }
+
+        ServiceManageConfig.Info reviewService = serviceManageConfig.getReviewService();
+        File reviewFile = Paths.get(reviewService.getWorkDir()).toAbsolutePath().normalize().toFile();
+        try {
+            Runtime.getRuntime().exec(reviewService.getStopCmd(), null, reviewFile);
+        } catch (IOException e) {
+            log.error("停止仿真回放服务失败", e);
+        }
+
+        Result<String> stopRes = scenarioFeignClient.stopDefaultEditorProcess();
+        if (stopRes.isFail()) {
+            log.error("停止想定编辑服务失败:{}", stopRes.getMsg());
         }
     }
 
