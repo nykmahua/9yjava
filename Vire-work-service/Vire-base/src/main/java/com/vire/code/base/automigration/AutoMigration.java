@@ -52,9 +52,6 @@ public class AutoMigration {
         executor.createSchemaIfNotExist();
         executor.createHistoryTableIfNotExist();
 
-        // 监测SYSGEO模式是否存在
-        executor.monitorSYSGEO();
-
         //查询所有schemaHistory信息
         List<SchemaHistory> schemaHistorySuccessList = historyManager.getAllSuccessByType(SchemaType.SQL);
         schemaHistorySuccessList.sort((a, b) -> versionCompare(a.getVersion(), b.getVersion()));
