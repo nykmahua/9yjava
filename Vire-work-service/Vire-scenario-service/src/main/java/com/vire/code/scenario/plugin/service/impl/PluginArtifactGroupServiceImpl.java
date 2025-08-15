@@ -5,10 +5,13 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.plugin.entity.form.PluginArtifactGroupCreateRequest;
 import com.vire.code.scenario.plugin.entity.form.PluginArtifactGroupModifyRequest;
+import com.vire.code.scenario.plugin.entity.model.PluginArtifact;
 import com.vire.code.scenario.plugin.entity.model.PluginArtifactGroup;
 import com.vire.code.scenario.plugin.entity.vo.PluginArtifactGroupVo;
+import com.vire.code.scenario.plugin.mapper.PluginArtifactMapper;
 import com.vire.code.scenario.plugin.service.IPluginArtifactGroupService;
 import com.vire.code.scenario.plugin.mapper.PluginArtifactGroupMapper;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -18,6 +21,9 @@ import java.util.List;
 @Service
 public class PluginArtifactGroupServiceImpl extends ServiceImpl<PluginArtifactGroupMapper, PluginArtifactGroup>
         implements IPluginArtifactGroupService {
+
+    @Autowired
+    private PluginArtifactMapper pluginArtifactMapper;
 
     @Override
     public List<PluginArtifactGroupVo> getAllGroups() {
@@ -52,6 +58,11 @@ public class PluginArtifactGroupServiceImpl extends ServiceImpl<PluginArtifactGr
 
     @Override
     public void remove(long id) {
+        Integer pluginCount = pluginArtifactMapper.selectCount(Wrappers.<PluginArtifact>lambdaQuery()
+                .eq(PluginArtifact::getGroupId, id));
+        if (pluginCount > 0) {
+            throw new ServiceException("分组下存在插件，无法删除该分组");
+        }
         baseMapper.deleteById(id);
     }
 
