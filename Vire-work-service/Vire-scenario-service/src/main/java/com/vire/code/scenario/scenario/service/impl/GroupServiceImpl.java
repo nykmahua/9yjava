@@ -38,8 +38,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /**
  * @author liaojc
@@ -69,13 +69,16 @@ public class GroupServiceImpl extends ServiceImpl<GroupMapper, Group> implements
     private InnerUserFeign innerUserFeign;
 
     @Override
-    public void saveGroup(Long userId, GroupAddForm req) {
+    public Long saveGroup(Long userId, GroupAddForm req) {
         String lockKey = LOCK_KEY_PREFIX + req.getName();
+        AtomicReference<Long> groupId = new AtomicReference<>();
         LockUtils.sync(lockKey, () -> {
             Group group = groupConvert.addToEntity(req, userId);
             checkDuplicate(userId, req.getName(), null);
             save(group);
+            groupId.set(group.getId());
         });
+        return groupId.get();
     }
 
     /**

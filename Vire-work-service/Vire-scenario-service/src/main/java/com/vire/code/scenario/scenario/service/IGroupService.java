@@ -23,7 +23,7 @@ public interface IGroupService extends IService<Group> {
      * @param userId
      * @param req
      */
-    void saveGroup(Long userId, GroupAddForm req);
+    Long saveGroup(Long userId, GroupAddForm req);
 
     /**
      * 想定组列表
