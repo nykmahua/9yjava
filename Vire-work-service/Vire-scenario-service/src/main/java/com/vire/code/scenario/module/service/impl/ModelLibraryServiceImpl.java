@@ -14,11 +14,13 @@ import com.alibaba.fastjson.JSONObject;
 import com.baomidou.lock.annotation.Lock4j;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.feign.InnerUserFeign;
@@ -34,10 +36,7 @@ import com.vire.code.scenario.module.entity.convert.para.IParaModuleConvert;
 import com.vire.code.scenario.module.entity.dto.ComponentInfo;
 import com.vire.code.scenario.module.entity.dto.IntegrationModelCategoryDto;
 import com.vire.code.scenario.module.entity.excel.LibraryModelInfoImport;
-import com.vire.code.scenario.module.entity.form.CopyAddForm;
-import com.vire.code.scenario.module.entity.form.ModelTreeForm;
-import com.vire.code.scenario.module.entity.form.ReleaseVersionAddForm;
-import com.vire.code.scenario.module.entity.form.ResetVersionAddForm;
+import com.vire.code.scenario.module.entity.form.*;
 import com.vire.code.scenario.module.entity.form.para.ParaSaveModelLibrary;
 import com.vire.code.scenario.module.entity.model.*;
 import com.vire.code.scenario.module.entity.vo.*;
@@ -48,9 +47,7 @@ import com.vire.code.scenario.module.enums.StateEnum;
 import com.vire.code.scenario.module.feign.IntegrateFeignClient;
 import com.vire.code.scenario.module.feign.IntegrateModelCategoryFeign;
 import com.vire.code.scenario.module.feign.IntegrationModelExportReq;
-import com.vire.code.scenario.module.mapper.ModelLibraryCommitMapper;
-import com.vire.code.scenario.module.mapper.ModelLibraryMapper;
-import com.vire.code.scenario.module.mapper.ModelLibraryVersionMapper;
+import com.vire.code.scenario.module.mapper.*;
 import com.vire.code.scenario.module.service.*;
 import com.vire.code.scenario.module.utils.*;
 import com.vire.code.scenario.scenario.entity.model.ScenarioLibraryLink;
@@ -65,6 +62,7 @@ import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.DependsOn;
 import org.springframework.core.io.ClassPathResource;
@@ -147,6 +145,9 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
 
     @Autowired
     private LibraryEncryptor libraryEncryptor;
+
+    @Autowired
+    private ModelLibraryMapper modelLibraryMapper;
 
     @Override
     @Lock4j(name = CustomerLockExecutor.MODEL_LIBRARY_LOCK, keys = {"#libraryId"}, acquireTimeout = 2000L)
@@ -1006,6 +1007,68 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
         return modelLibraryVersionAggVo;
     }
 
+    @Override
+    public ModelLibraryVersionAggVo versionHistoryOfModel(Long libraryId, Long modelId) {
+        ModelLibrary library = modelLibraryMapper.selectById(libraryId);
+        if (library == null) {
+            throw new ServiceException("模型库不存在");
+        }
+
+        ParaModuleJson moduleJson = paraModuleJsonService.getByModuleId(modelId);
+        if (moduleJson == null) {
+            throw new ServiceException("模型配置不存在");
+        }
+
+        String sourceFile = getModelSourceFile(moduleJson);
+        String libraryUniqueId = library.getUniqueId();
+        String localPath = library.getLocalPath();
+
+        List<ModelLibraryVersionVo> versions = getLibraryVersions(libraryUniqueId);
+        List<ModelLibraryVersionVo> filteredVersions = versions.stream().filter(v ->
+                vcsService.existInCommit(localPath, v.getCommitHash(), sourceFile)
+        ).collect(Collectors.toList());
+
+        ModelLibraryVersionAggVo modelLibraryVersionAggVo = new ModelLibraryVersionAggVo();
+        modelLibraryVersionAggVo.setData(filteredVersions);
+        return modelLibraryVersionAggVo;
+    }
+
+    private List<ModelLibraryVersionVo> getLibraryVersions(String libraryUniqueId) {
+        List<ModelLibraryVersionVo> versions = modelLibraryVersionMapper.selectList(new LambdaQueryWrapper<ModelLibraryVersion>()
+                        .eq(ModelLibraryVersion::getLibraryUniqueId, libraryUniqueId)
+                        .orderByDesc(ModelLibraryVersion::getId)).stream()
+                .map(a -> BeanUtil.copyProperties(a, ModelLibraryVersionVo.class)).collect(Collectors.toList());
+        List<Long> userIds = versions.stream().map(ModelLibraryVersionVo::getCreatedBy).distinct().collect(Collectors.toList());
+        Map<Long, String> userMap = ResultHandleUtil.handle(() -> userFeign.userNameMap(userIds), "获取用户信息失败");
+        versions.forEach(a -> {
+            Long createdId = a.getCreatedBy();
+            String userName = userMap.get(createdId);
+            if (StringUtils.isNotBlank(userName)) {
+                a.setCreatedName(userName);
+            }
+        });
+        return versions;
+    }
+
+    private String getModelSourceFile(ParaModuleJson moduleJson) {
+        String sourceFile = null;
+        String detail = moduleJson.getDetail();
+        if (!StringUtils.isBlank(detail)) {
+            JsonNode rootNode = JsonObjectUtil.readTree(moduleJson.getDetail());
+            JsonNode paraModuleNode = rootNode.get("paraModule");
+            if (paraModuleNode != null) {
+                JsonNode sourceFileNode = paraModuleNode.get("sourceFile");
+                if (sourceFileNode != null) {
+                    sourceFile = sourceFileNode.asText();
+                }
+            }
+        }
+        if (sourceFile == null) {
+            throw new ServiceException("源文件为空");
+        }
+        return sourceFile;
+    }
+
     @Transactional(rollbackFor = Exception.class)
     @Override
     public void releaseVersion(ReleaseVersionAddForm addForm) {
@@ -1116,6 +1179,79 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
 
         // 更新想定的数据
         updateScenarioLibraryLink(libraryId, Objects.nonNull(lastVersion) ? lastVersion.getId() : null, targetVersionId);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public void rollbackOfModel(ModelRollbackRequest request) {
+        Long modelId = request.getModelId();
+
+        ParaModule module = paraModuleService.getById(modelId);
+        if (module == null) {
+            throw new ServiceException("模型不存在");
+        }
+
+        ParaModuleJson moduleJson = paraModuleJsonService.getByModuleId(modelId);
+        if (moduleJson == null) {
+            throw new ServiceException("模型配置不存在");
+        }
+
+        ModelLibraryCommit targetCommit = modelLibraryCommitMapper.selectOne(new LambdaQueryWrapper<ModelLibraryCommit>()
+                .eq(ModelLibraryCommit::getCommitHash, request.getCommitHash())
+        );
+
+        ParaModule targetModule = paraModuleService.getOne(
+                Wrappers.<ParaModule>lambdaQuery()
+                        .eq(ParaModule::getUniqueId, module.getUniqueId())
+                        .le(ParaModule::getStartCommitId, targetCommit.getId()).
+                        orderByAsc(ParaModule::getStartCommitId).last("limit 1")
+        );
+
+        ParaModuleJson targetModuleJson = paraModuleJsonService.getOne(
+                Wrappers.<ParaModuleJson>lambdaQuery()
+                        .eq(ParaModuleJson::getModelUniqueId, module.getUniqueId())
+                        .le(ParaModuleJson::getStartCommitId, targetCommit.getId()).
+                        orderByAsc(ParaModuleJson::getStartCommitId).last("limit 1")
+        );
+
+        Long lastCommitId = lastCommitId(module.getLibraryUniqueId());
+        ModelLibrary library = baseMapper.selectById(module.getLibraryId());
+
+        String commitMsg = "回退模型【" + module.getModule() + "】";
+        ModelLibraryCommit commit = addCommit(library.getUniqueId(), commitMsg);
+        Long commitId = commit.getId();
+
+        // 更新 module
+        module.setId(null);
+        module.setEndCommitId(lastCommitId);
+        module.setIsDeleted(ParaModuleIsDeletedEnum.YES.getCode());
+        paraModuleService.save(module);
+
+        ParaModule newModule = new ParaModule();
+        BeanUtils.copyProperties(targetModule, newModule);
+        newModule.setIsDeleted(ParaModuleIsDeletedEnum.NO.getCode());
+        newModule.setStartCommitId(commitId);
+        newModule.setEndCommitId(null);
+        paraModuleService.updateById(module);
+
+        // 更新 moduleJson
+        moduleJson.setId(null);
+        moduleJson.setModuleId(module.getId());
+        moduleJson.setEndCommitId(lastCommitId);
+        moduleJson.setIsDeleted(CommonConstants.TRUE);
+        paraModuleJsonService.save(moduleJson);
+
+        ParaModuleJson newModuleJson = new ParaModuleJson();
+        BeanUtils.copyProperties(targetModuleJson, newModuleJson);
+        newModuleJson.setIsDeleted(CommonConstants.FALSE);
+        newModuleJson.setStartCommitId(commitId);
+        newModuleJson.setEndCommitId(null);
+        paraModuleJsonService.updateById(newModuleJson);
+
+        String sourceFile = getModelSourceFile(moduleJson);
+        vcsService.rollbackSingleFile(library.getLocalPath(), request.getCommitHash(), sourceFile);
+
+        syncLocalToVcsServer(library.getId(), commitId, commitMsg);
     }
 
     private void deleteAfterTargetCommit(String libraryUniqueId, Long targetCommitId) {

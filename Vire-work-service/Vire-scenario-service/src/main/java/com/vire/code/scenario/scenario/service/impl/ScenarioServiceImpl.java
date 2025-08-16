@@ -37,9 +37,14 @@ import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
 import com.vire.code.base.utils.*;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
+import com.vire.code.scenario.common.aspect.DownloadsCounter;
 import com.vire.code.scenario.common.core.sync.SyncRemoteRepositoryManager;
 import com.vire.code.scenario.common.core.sync.SyncRemoteRepositoryStatusEnum;
 import com.vire.code.scenario.common.core.sync.SyncRemoteRepositoryTypeEnum;
+import com.vire.code.scenario.common.entity.form.RatingSaveRequest;
+import com.vire.code.scenario.common.entity.vo.AvgRatingsGetResp;
+import com.vire.code.scenario.common.service.IDownloadsCounterService;
+import com.vire.code.scenario.common.service.IRatingService;
 import com.vire.code.scenario.common.service.IRecycleService;
 import com.vire.code.scenario.config.CustomerLockExecutor;
 import com.vire.code.scenario.config.ScenarioConfig;
@@ -68,9 +73,13 @@ import com.vire.code.scenario.scenario.service.*;
 import com.vire.code.scenario.scenario.service.provider.ExperimentDesignProvider;
 import com.vire.code.scenario.scenario.service.provider.ExperimentSimpleSetProvider;
 import com.vire.code.scenario.scenario.utils.*;
+import com.vire.code.scenario.version.constant.VersionConstant;
+import com.vire.code.scenario.version.entity.vo.VersionVo;
+import com.vire.code.scenario.version.service.VersionService;
 import com.vire.code.utils.BaseUtils;
 import com.vire.code.utils.SpringContextUtils;
 import lombok.SneakyThrows;
+import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
@@ -86,18 +95,23 @@ import org.springframework.web.multipart.MultipartFile;
 import javax.annotation.PostConstruct;
 import javax.servlet.ServletOutputStream;
 import javax.servlet.http.HttpServletResponse;
-import java.io.ByteArrayInputStream;
-import java.io.File;
-import java.io.IOException;
-import java.io.InputStream;
+import java.io.*;
 import java.math.BigDecimal;
+import java.net.URLEncoder;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+
+import static com.vire.code.scenario.common.constant.Constant.DOWNLOADS_COUNTER_SCENARIO;
+import static com.vire.code.scenario.common.constant.Constant.RATING_TYPE_SCENARIO;
 import java.util.stream.Stream;
 
 /**
@@ -182,6 +196,15 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
     @Value("${scenario.file.extra-exts}")
     private String[] extraExts;
+
+    @Autowired
+    private IDownloadsCounterService downloadsCounterService;
+
+    @Autowired
+    private IRatingService ratingService;
+
+    @Autowired
+    private VersionService versionService;
 
     @Value("${scenario.terrain}")
     private String terrain;
@@ -540,8 +563,12 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
         Scenario scenario = new Scenario();
         scenario.setId(editForm.getId());
+        String authorName = editForm.getAuthorName();
         if (Objects.isNull(scenario.getUserId())) {
             scenario.setUserId(userId);
+        }
+        if (StringUtils.isNotBlank(authorName)) {
+            scenario.setAuthor(authorName);
         }
         scenario.setUpdatedBy(userId.toString());
         //想定封面
@@ -767,19 +794,54 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
                     .stream().collect(Collectors.toMap(Group::getId, Group::getName)));
         }
 
+        List<Long> versionIds = data.stream().map(ScenarioListInfoVo::getVersionId)
+                .filter(Objects::nonNull).distinct().collect(Collectors.toList());
+        List<Long> scenarioIds = data.stream().map(ScenarioListInfoVo::getId)
+                .filter(Objects::nonNull).distinct().collect(Collectors.toList());
+
+        Map<Long, Integer> downloadsMap = getDownloads(scenarioIds);
+        Map<Long, AvgRatingsGetResp.Rating> ratingsMap = getRatings(scenarioIds);
+        Map<Long, VersionVo> versionMap = getVersions(versionIds);
+
         String proxyUrl = minioFeignClient.getProxyUrl("/").getData();
 
         data.forEach(inner -> {
             Long authorId = inner.getAuthorId();
+            String authorName = inner.getAuthorName();
+
             inner.setGroupName(groupInfoMap.get(groupId));
-            inner.setAuthorName(userInfoMap.get(authorId));
+            if (StringUtils.isBlank(authorName)) {
+                inner.setAuthorName(userInfoMap.get(authorId));
+            }
             if (StringUtils.isNotBlank(inner.getCoverUrl())) {
                 inner.setCoverUrl(proxyUrl + inner.getCoverUrl());
             }
+
+            Integer downloads = downloadsMap.get(inner.getId());
+            inner.setDownloads(downloads == null ? 0 : downloads);
+
+            AvgRatingsGetResp.Rating rating = ratingsMap.get(inner.getId());
+            inner.setRatings(rating == null ? 0 : rating.getRating());
+            inner.setRatingsUserCount(rating == null ? 0 : rating.getRatingsUserCount());
+            inner.setVersion(inner.getVersionId() == null ? null : versionMap.get(inner.getVersionId()));
         });
 
         page.setRecords(data);
         return page;
+    }
+
+    private Map<Long, Integer> getDownloads(List<Long> scenarioIds) {
+        return downloadsCounterService.getDownloads(DOWNLOADS_COUNTER_SCENARIO, scenarioIds);
+    }
+
+    private Map<Long, AvgRatingsGetResp.Rating> getRatings(List<Long> scenarioIds) {
+        AvgRatingsGetResp ratings = ratingService.getAvgRatings(RATING_TYPE_SCENARIO, scenarioIds);
+        return ratings == null ? new HashMap<>() : ratings.getAvgRatings();
+    }
+
+    private Map<Long, VersionVo> getVersions(List<Long> versionIds) {
+        Map<Long, VersionVo> versionMap = versionService.getVersions(versionIds, VersionConstant.TYPE_SCENARIO);
+        return versionMap == null ? new HashMap<>() : versionMap;
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -995,9 +1057,36 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
         ScenarioVo scenarioVo = scenarioConvert.sourceToTarget(scenario);
 
+        String proxyUrl = minioFeignClient.getProxyUrl("/").getData();
+        String coverUrl = scenarioVo.getCoverUrl();
+        if (com.vire.code.utils.StringUtils.isNotBlank(coverUrl)) {
+            scenarioVo.setCoverUrl(proxyUrl + coverUrl);
+        }
+
         String startupFile = ScenarioCacheUtil.getStartupFile();
         if (Objects.nonNull(startupFile)) {
             scenarioVo.setUsedStartTxt(startupFile);
+        }
+
+        String author = scenario.getAuthor();
+        if (StringUtils.isBlank(author)) {
+            Map<Long, String> userNameMap = ResultHandleUtil.handle(() ->
+                    userFeign.userNameMap(Collections.singletonList(scenario.getUserId())), "获取用户名失败");
+            scenarioVo.setAuthorName(userNameMap.get(scenario.getUserId()));
+        } else {
+            scenarioVo.setAuthorName(author);
+        }
+
+        List<VersionVo> scenarioVersions = versionService.getVersions(scenarioId, DOWNLOADS_COUNTER_SCENARIO, scenario.getVersionId());
+        scenarioVo.setVersions(scenarioVersions);
+
+        int downloads = downloadsCounterService.getDownloads(DOWNLOADS_COUNTER_SCENARIO, scenarioId);
+        scenarioVo.setDownloads(downloads);
+
+        AvgRatingsGetResp.Rating rating = ratingService.getAvgRatings(RATING_TYPE_SCENARIO, scenarioId);
+        if (rating != null) {
+            scenarioVo.setRatings(rating.getRating());
+            scenarioVo.setRatingsUserCount(rating.getRatingsUserCount());
         }
 
         List<ScenarioLibraryLink> libraryLinks = scenarioLibraryLinkMapper.getByScenarioId(scenarioId);
@@ -1238,7 +1327,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             stopWatch.start();
             ArrayList<String> libraryPaths = new ArrayList<>();
             // 下载想定文件至本地目录
-            String localPath = ScenarioCacheUtil.getScenarioLocalPathNew(scenarioId, libraryPaths);
+            String localPath = ScenarioCacheUtil.copyScenarioToWorkingDir(scenarioId, libraryPaths);
             stopWatch.stop();
             LOGGER.info("打开想定,准备本地文件耗时：{} s", stopWatch.getTotalTimeSeconds());
             openLocalScenario(scenarioEditId, scenarioId, startUpFile, localPath, libraryPaths);
@@ -1522,6 +1611,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         scenarioRecycleService.recover(id, LoginUtil.currentUserId());
     }
 
+    @DownloadsCounter(bisFieldName = "scenarioId", type = DOWNLOADS_COUNTER_SCENARIO)
     @Override
     public void download(Long scenarioId, HttpServletResponse response, String scenarioEditId, String type) throws IOException {
         Scenario scenario = getById(scenarioId);
@@ -1548,7 +1638,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
                 srcDir = file.getAbsolutePath() + "/" + list[0];
             } else {
                 CommonUtil.setHeaderFileName(response, scenario.getScenarioName() + ".zip");
-                srcDir = ScenarioCacheUtil.getScenarioLocalPathNew(scenarioId, new ArrayList<>());
+                srcDir = ScenarioCacheUtil.copyScenarioToWorkingDir(scenarioId, new ArrayList<>());
             }
         } else {
             // 拷贝一份当前最新的想定目录
@@ -1574,6 +1664,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         outputStream.close();
     }
 
+    @DownloadsCounter(bisFieldName = "scenarioId", type = DOWNLOADS_COUNTER_SCENARIO)
     @SneakyThrows
     @Override
     public void downloadWithSimpleSet(Long scenarioId, Long simpleSetId, int[] simpleIndexArray, HttpServletResponse response) {
@@ -1591,7 +1682,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
 
         //获取本地缓存
-        String localPath = ScenarioCacheUtil.getScenarioLocalPathNew(scenarioId, new ArrayList<>());
+        String localPath = ScenarioCacheUtil.copyScenarioToWorkingDir(scenarioId, new ArrayList<>());
         try {
 
             //项目文件夹
@@ -2552,6 +2643,100 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
     }
 
+
+    Pattern markdownImgPicRegexp =
+            Pattern.compile("!\\[[^]]*]\\((?<filename>.*?)(?=[\")])(?<optionalpart>\".*\")?\\)");
+
+    @Override
+    public ScenarioReadmeGetResp getReadme(Long id) throws IOException {
+        Scenario scenario = baseMapper.selectById(id);
+        if (scenario == null) {
+            throw new ServiceException("想定不存在");
+        }
+
+        ScenarioReadmeGetResp resp = new ScenarioReadmeGetResp();
+        Long scenarioFileId = scenario.getFileId();
+        InputStream is = minioFeignClient.downloadFile(scenarioFileId);
+
+        try (ZipInputStream zis = new ZipInputStream(is)) {
+            ZipEntry zipEntry;
+            while ((zipEntry = zis.getNextEntry()) != null) {
+                String name = zipEntry.getName();
+                if (StringUtils.containsIgnoreCase(name, "readme.md")) {
+                    String text = IOUtils.toString(zis, StandardCharsets.UTF_8);
+                    resp.setText(handleMarkdownImg(id, text));
+                    zis.closeEntry();
+                    break;
+                }
+                zis.closeEntry();
+            }
+        }
+
+        return resp;
+    }
+
+    private String handleMarkdownImg(Long id, String text) throws UnsupportedEncodingException {
+        StringBuffer sb = new StringBuffer();
+        Matcher matcher = markdownImgPicRegexp.matcher(text);
+        while (matcher.find()) {
+            String filename = matcher.group("filename");
+            if (filename == null || StringUtils.startsWithAny(filename, "http", "https", "/")) {
+                matcher.appendReplacement(sb, Matcher.quoteReplacement(matcher.group(0)));
+                continue;
+            }
+            String newUrl = "/scenario-service/scenario/" + id + "/file-content?path=" + URLEncoder.encode(filename, "utf-8");
+            String newTag = matcher.group(0).replace(filename, newUrl);
+            matcher.appendReplacement(sb, Matcher.quoteReplacement(newTag));
+        }
+        matcher.appendTail(sb);
+        return sb.toString();
+    }
+
+    @Override
+    public void getFileInScenario(Long id, String path, OutputStream os) throws IOException {
+        Scenario scenario = baseMapper.selectById(id);
+        if (scenario == null) {
+            throw new ServiceException("想定不存在");
+        }
+
+        Long scenarioFileId = scenario.getFileId();
+        InputStream is = minioFeignClient.downloadFile(scenarioFileId);
+
+        try (ZipInputStream zis = new ZipInputStream(is)) {
+            ZipEntry zipEntry;
+            while ((zipEntry = zis.getNextEntry()) != null) {
+                String name = zipEntry.getName();
+                if (StringUtils.containsIgnoreCase(name, path)) {
+                    IOUtils.copy(zis, os);
+                    zis.closeEntry();
+                    break;
+                }
+                zis.closeEntry();
+            }
+        }
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public int saveRating(Long id, ScenarioRatingSaveRequest request) {
+        List<ScenarioRatingSaveRequest.Rating> ratings = request.getRatings();
+        if (CollectionUtils.isEmpty(ratings)) {
+            return 0;
+        }
+
+        for (ScenarioRatingSaveRequest.Rating rating : ratings) {
+            RatingSaveRequest ratingSaveRequest = new RatingSaveRequest();
+            ratingSaveRequest.setRating(rating.getRating());
+            ratingSaveRequest.setType(RATING_TYPE_SCENARIO);
+            ratingSaveRequest.setBusinessId(id);
+            ratingSaveRequest.setDim(rating.getDim());
+            ratingService.saveRating(ratingSaveRequest);
+        }
+
+        int ratingSum = ratings.stream().mapToInt(ScenarioRatingSaveRequest.Rating::getRating).sum();
+
+        return Math.round((float) ratingSum / ratings.size());
+    }
     @Override
     public void terrainUnZip(MultipartFile file, String scenarioEditId, String pointList) {
         try {

@@ -2,6 +2,7 @@ package com.vire.code.scenario.module.utils;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vire.code.exception.ServiceException;
 import lombok.extern.slf4j.Slf4j;
@@ -17,6 +18,15 @@ public class JsonObjectUtil {
 
     static {
         objectMapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+    }
+
+    public static JsonNode readTree(String content) {
+        try {
+            return objectMapper.readTree(content);
+        } catch (JsonProcessingException e) {
+            log.error("反序列化异常", e);
+            throw new ServiceException("反序列化异常");
+        }
     }
 
     public static <T> T readValue(String content, Class<T> tClass) {

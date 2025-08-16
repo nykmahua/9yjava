@@ -26,6 +26,8 @@ public interface IMinioFileCommonService extends IService<MinioFileCommon> {
      */
     MinioFileCommonVo add(String bucket, String customerFileName, MultipartFile file);
 
+    MinioFileCommonVo copy(long id, String bucket, String fileName);
+
     MinioFileCommonVo addWithInputStream(String bucket,
                                          String customerFileName, long fileSize, String contentType,
                                          InputStream inputStream);

@@ -86,6 +86,34 @@ public class SwaggerConfig {
                 .globalRequestParameters(requestParameterList());
     }
 
+    @Bean
+    public Docket docket5() {
+        return new Docket(DocumentationType.OAS_30)
+                .apiInfo(versionApiInfo())
+                .groupName("版本管理服务")
+                .enable(Boolean.TRUE)
+                .select()
+                .apis(RequestHandlerSelectors.basePackage("com.vire.code.scenario.version.controller"))
+                .paths(PathSelectors.any())
+                .build()
+                .pathMapping("/scenario-service")
+                .globalRequestParameters(requestParameterList());
+    }
+
+    @Bean
+    public Docket docket6() {
+        return new Docket(DocumentationType.OAS_30)
+                .apiInfo(pluginApiInfo())
+                .groupName("插件服务")
+                .enable(Boolean.TRUE)
+                .select()
+                .apis(RequestHandlerSelectors.basePackage("com.vire.code.scenario.plugin.controller"))
+                .paths(PathSelectors.any())
+                .build()
+                .pathMapping("/scenario-service")
+                .globalRequestParameters(requestParameterList());
+    }
+
 
     private ApiInfo scenarioApiInfo() {
         return new ApiInfoBuilder().title("想定编辑接口文档").description("想定编辑接口文档")
@@ -110,6 +138,20 @@ public class SwaggerConfig {
 
     private ApiInfo reviewerApiInfo() {
         return new ApiInfoBuilder().title("回放功能接口文档").description("回放功能接口文档")
+                .contact(new Contact("作者", "www.vire.cn", ""))
+                .version("1.0")
+                .build();
+    }
+
+    private ApiInfo versionApiInfo() {
+        return new ApiInfoBuilder().title("版本管理服务接口文档").description("版本管理服务接口文档")
+                .contact(new Contact("作者", "www.vire.cn", ""))
+                .version("1.0")
+                .build();
+    }
+
+    private ApiInfo pluginApiInfo() {
+        return new ApiInfoBuilder().title("插件服务接口文档").description("插件服务接口文档")
                 .contact(new Contact("作者", "www.vire.cn", ""))
                 .version("1.0")
                 .build();

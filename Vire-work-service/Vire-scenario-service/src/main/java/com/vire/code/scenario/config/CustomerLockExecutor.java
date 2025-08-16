@@ -20,6 +20,7 @@ public class CustomerLockExecutor implements LockExecutor<Thread>, InitializingB
     public static final String MODEL_LIBRARY_LOCK = "ModelLibraryLock";
     public static final String SCENARIO_LOCK = "ScenarioLock";
     public static final String SCENARIO_EDIT_LOCK = "ScenarioEditLock";
+    public static final String PLUGIN_LOCK = "PluginLock";
 
     private static final Map<String, Object> lock = new ConcurrentHashMap<>();
 

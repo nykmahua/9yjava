@@ -901,6 +901,50 @@ public class VcsService {
         return branches;
     }
 
+    public boolean existInCommit(String localDirPath, String commitHash, String filePath) {
+        if (existGitInEnv) {
+            return existInCommitGIT(localDirPath, commitHash, filePath);
+        }
+        return existInCommitJGIT(localDirPath, commitHash, filePath);
+    }
+
+    private boolean existInCommitGIT(String localDirPath, String commitHash, String filePath) {
+        String cmd = String.format("git cat-file -e %s:%s", commitHash, filePath);
+        int exitCode;
+        try {
+            exitCode = ExecUtil.exec(cmd, null, new File(localDirPath), 50, "existInCommit", null);
+        } catch (IOException e) {
+            log.error("Git 命令执行失败", e);
+            throw new ServiceException("Git 命令执行失败");
+        }
+        return exitCode == 0;
+    }
+
+    private boolean existInCommitJGIT(String localDirPath, String commitHash, String filePath) {
+        return false;
+    }
+
+    public void rollbackSingleFile(String localDirPath, String commitHash, String filePath) {
+        if (existGitInEnv) {
+            rollbackSingleFileGIT(localDirPath, commitHash, filePath);
+        }
+        rollbackSingleFileJGIT(localDirPath, commitHash, filePath);
+    }
+
+    private void rollbackSingleFileGIT(String localDirPath, String commitHash, String filePath) {
+        String cmd = String.format("git checkout %s -- %s", commitHash, filePath);
+        try {
+            ExecUtil.exec(cmd, null, new File(localDirPath), 50, "rollbackSingleFile", null);
+        } catch (IOException e) {
+            log.error("Git 命令执行失败", e);
+            throw new ServiceException("Git 命令执行失败");
+        }
+    }
+
+    private void rollbackSingleFileJGIT(String localDirPath, String commitHash, String filePath) {
+
+    }
+
     @Data
     public static class RepositoryInfo {
         private String commitHash;

@@ -2,6 +2,7 @@ package com.vire.code.base.components;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.vire.code.base.feign.MinioFeignClient;
+import com.vire.code.base.feign.entity.form.MinioFileCopyRequest;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
@@ -28,7 +29,7 @@ public class MinioFeignClientCallback implements MinioFeignClient {
      * 查询模型文件表url
      */
     @Override
-    public Result<String> getFileUrl(String fileId) {
+    public Result<String> getFileUrl(Long fileId) {
         throw new ServiceException("远程调用失败");
     }
 
@@ -46,6 +47,11 @@ public class MinioFeignClientCallback implements MinioFeignClient {
     @Override
     public Result<String> getProxyUrl(String path) {
         return Result.success("");
+    }
+
+    @Override
+    public Result<MinioFileCommonVo> copy(MinioFileCopyRequest request) {
+        throw  new ServiceException("远程调用失败");
     }
 
     /**
