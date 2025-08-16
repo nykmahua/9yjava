@@ -112,6 +112,7 @@ import java.util.zip.ZipInputStream;
 
 import static com.vire.code.scenario.common.constant.Constant.DOWNLOADS_COUNTER_SCENARIO;
 import static com.vire.code.scenario.common.constant.Constant.RATING_TYPE_SCENARIO;
+
 import java.util.stream.Stream;
 
 /**
@@ -2737,11 +2738,13 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
         return Math.round((float) ratingSum / ratings.size());
     }
+
     @Override
     public void terrainUnZip(MultipartFile file, String scenarioEditId, String pointList) {
         try {
             String scEditId = scenarioEditId.split(",")[0];
-            String localPath = terrain;
+            Path path = Paths.get(terrain);
+            String localPath = path.toFile().getCanonicalPath();
             File targetDir = Paths.get(localPath, file.getOriginalFilename().split("\\.")[0]).toFile();
             if (!targetDir.exists()) {
                 Files.createDirectories(targetDir.toPath().getParent());
