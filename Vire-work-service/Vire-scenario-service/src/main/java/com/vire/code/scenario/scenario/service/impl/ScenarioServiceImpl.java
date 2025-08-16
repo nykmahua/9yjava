@@ -96,7 +96,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * <p>
@@ -2564,23 +2566,42 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             String pathStr = targetDir.toString();
             TerrainDTO terrainDTO = new TerrainDTO();
             terrainDTO.setDirPath(pathStr);
-//            List<TerrainDTO.PointList> list = new ArrayList<>();
-//
-//            TerrainDTO.PointList i = new TerrainDTO.PointList();
-//            i.setNe_lat("0");
-//            i.setNe_lon("0");
-//            i.setSw_lat("0");
-//            i.setSw_lon("0");
-//            list.add(i);
 
             List<TerrainDTO.PointList> pointLists = JacksonUtil.readListValue(pointList, TerrainDTO.PointList.class);
             terrainDTO.setPointList(pointLists);
 
+            // 遍历文件取等级值
+            AtomicInteger terrainLevel = new AtomicInteger();
+            Files.walk(Paths.get(pathStr))
+                    .map(Path::toFile)
+                    .filter(f -> f.isFile() && (getSuffix(f.getName()) != null && getSuffix(f.getName()).matches("\\.DT\\d+")))
+                    .findFirst()
+                    .ifPresent(f -> {
+                        String name = f.getName().split("\\.")[1];
+                        char lastChar = name.charAt(name.length() - 1);
+                        terrainLevel.set(Integer.parseInt(String.valueOf(lastChar)));
+                    });
+            // 转换json
             String jsonStr = JacksonUtil.toJsonStr(terrainDTO);
-            String res = ScenarioNativeUtil.getInstance().AddTerrain(ScenarioCacheUtil.getNativeId(scEditId), jsonStr, 1);
+            String res = ScenarioNativeUtil.getInstance().AddTerrain(ScenarioCacheUtil.getNativeId(scEditId), jsonStr, terrainLevel.get());
             LibResultUtil.validate(res);
         } catch (Exception e) {
             e.printStackTrace();
+        }
+    }
+
+    /**
+     * 获取文件后缀
+     *
+     * @param fileName
+     * @return
+     */
+    private static String getSuffix(String fileName) {
+        int lastDotIndex = fileName.lastIndexOf(".");
+        if (lastDotIndex != -1 && lastDotIndex < fileName.length() - 1) {
+            return fileName.substring(lastDotIndex);
+        } else {
+            return null;
         }
     }
 
