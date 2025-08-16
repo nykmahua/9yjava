@@ -113,8 +113,6 @@ import java.util.zip.ZipInputStream;
 import static com.vire.code.scenario.common.constant.Constant.DOWNLOADS_COUNTER_SCENARIO;
 import static com.vire.code.scenario.common.constant.Constant.RATING_TYPE_SCENARIO;
 
-import java.util.stream.Stream;
-
 /**
  * <p>
  * 仿真想定表 服务实现类
@@ -2741,6 +2739,9 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
     @Override
     public void terrainUnZip(MultipartFile file, String scenarioEditId, String pointList) {
+        if (!file.getOriginalFilename().toLowerCase().endsWith(".zip")) {
+            throw new ServiceException("仅支持zip文件");
+        }
         try {
             String scEditId = scenarioEditId.split(",")[0];
             Path path = Paths.get(terrain);
