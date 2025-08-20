@@ -1,6 +1,7 @@
 package com.vire.code.scenario.module.controller;
 
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import com.baomidou.lock.annotation.Lock4j;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -17,11 +18,13 @@ import com.vire.code.scenario.module.entity.form.para.ParaModuleAddForm;
 import com.vire.code.scenario.module.entity.form.para.ParaModuleForm;
 import com.vire.code.scenario.module.entity.form.para.ParaModuleInfoEditForm;
 import com.vire.code.scenario.module.entity.model.ParaModule;
+import com.vire.code.scenario.module.entity.model.ParaModuleJson;
 import com.vire.code.scenario.module.entity.vo.*;
 import com.vire.code.scenario.module.entity.vo.para.ParaModuleInfoAggregationVo;
 import com.vire.code.scenario.module.entity.vo.para.ParaModuleVo;
 import com.vire.code.scenario.module.enums.SubmodulesEnum;
 import com.vire.code.scenario.module.service.IModelLibraryService;
+import com.vire.code.scenario.module.service.IParaModuleJsonService;
 import com.vire.code.scenario.module.service.IParaModuleService;
 import com.vire.code.scenario.module.service.PlatformCacheService;
 import com.vire.code.scenario.module.utils.EnumUtils;
@@ -36,6 +39,7 @@ import org.springframework.web.multipart.MultipartFile;
 import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -51,6 +55,9 @@ public class ParaModuleController {
 
     @Autowired
     private IParaModuleService paraModuleService;
+
+    @Autowired
+    private IParaModuleJsonService paraModuleJsonService;
 
     @Autowired
     private PlatformCacheService platformCacheService;
@@ -153,9 +160,27 @@ public class ParaModuleController {
     @ApiOperation(value = "平台添加组件")
     @PostMapping("/addComponent")
     @Lock4j(name = CustomerLockExecutor.MODEL_LIBRARY_LOCK, keys = {"#req.libraryId"}, acquireTimeout = 2000L)
-    public Result<?> addComponent(@RequestBody @Validated PlatformAddComponentReq req) {
+    public Result<ParaModuleJsonVo> addComponent(@RequestBody @Validated PlatformAddComponentReq req) {
         platformCacheService.addComponent(req.getPlatformModelId(), req);
-        return Result.success("添加组件成功");
+
+        ParaModule paraModule = paraModuleService.checkParaModule(req.getPlatformModelId());
+        if (Objects.isNull(paraModule)) {
+            throw new ServiceException("模型已删除, 请刷新页面后尝试");
+        }
+
+        // 实时数据查询
+        ParaModuleJson moduleJson = paraModuleJsonService.getByModuleId(req.getPlatformModelId());
+        ParaModuleJsonVo vo = BeanUtil.copyProperties(moduleJson, ParaModuleJsonVo.class);
+
+        // 填充基本信息
+        List<ParaModule> paraModuleList = new ArrayList<>();
+        paraModuleList.add(paraModule);
+        List<ParaModuleVo> paraModuleVos = paraModuleService.fillInfo(paraModuleList);
+        vo.setBaseInfo(paraModuleVos.get(0));
+
+        paraModuleService.dealDisplay(vo, paraModule.getLibraryId());
+
+        return Result.success(vo);
     }
 
     @ApiOperation(value = "平台删除组件")
