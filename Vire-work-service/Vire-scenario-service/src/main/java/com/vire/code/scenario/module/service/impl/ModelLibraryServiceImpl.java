@@ -50,6 +50,7 @@ import com.vire.code.scenario.module.feign.IntegrationModelExportReq;
 import com.vire.code.scenario.module.mapper.*;
 import com.vire.code.scenario.module.service.*;
 import com.vire.code.scenario.module.utils.*;
+import com.vire.code.scenario.scenario.entity.dto.ModelLibraryConfig;
 import com.vire.code.scenario.scenario.entity.model.ScenarioLibraryLink;
 import com.vire.code.scenario.scenario.mapper.ScenarioLibraryLinkMapper;
 import com.vire.code.scenario.scenario.utils.LibraryEncryptor;
@@ -2324,4 +2325,46 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
                 .collect(Collectors.toList());
         return libraryVoList;
     }
+
+    @Override
+    public ModelLibraryConfig getConfig(Long libraryId) {
+        String localPath = getModuleLibraryLocalPath(libraryId);
+
+        Path path = Paths.get(localPath, "model.vconfig");
+        if (!Files.exists(path)) {
+            return null;
+        }
+
+        ObjectMapper mapper = JsonObjectUtil.getObjectMapper();
+        try {
+            return mapper.readValue(path.toFile(), ModelLibraryConfig.class);
+        } catch (IOException e) {
+            log.error("模型库配置读取失败", e);
+            throw new ServiceException("模型库配置读取失败");
+        }
+    }
+
+    @Override
+    public void setConfig(Long libraryId, ModelLibraryConfig config) {
+        String localPath = getModuleLibraryLocalPath(libraryId);
+
+        Path path = Paths.get(localPath, "model.vconfig");
+        if (!Files.exists(path)) {
+            try {
+                Files.createFile(path);
+            } catch (IOException e) {
+                log.error("模型库配置文件创建失败", e);
+                throw new ServiceException("模型库配置保存失败");
+            }
+        }
+
+        ObjectMapper mapper = JsonObjectUtil.getObjectMapper();
+        try {
+            mapper.writeValue(path.toFile(), config);
+        } catch (IOException e) {
+            log.error("模型库配置保存失败", e);
+            throw new ServiceException("模型库配置保存失败");
+        }
+    }
+
 }

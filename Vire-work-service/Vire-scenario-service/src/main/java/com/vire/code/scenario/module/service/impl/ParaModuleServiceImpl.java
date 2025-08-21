@@ -53,11 +53,11 @@ import com.vire.code.scenario.module.mapper.ParaModuleJsonMapper;
 import com.vire.code.scenario.module.mapper.ParaModuleMapper;
 import com.vire.code.scenario.module.service.*;
 import com.vire.code.scenario.module.utils.*;
+import com.vire.code.scenario.scenario.entity.dto.ModelLibraryConfig;
 import com.vire.code.scenario.scenario.utils.LibResultUtil;
 import com.vire.code.scenario.scenario.utils.LibraryEncryptor;
 import com.vire.code.scenario.scenario.utils.ScenarioNativeUtil;
 import com.vire.code.scenario.scenario.utils.BeanMainUtil;
-import com.vire.code.scenario.scenario.utils.LibraryEncryptor;
 import com.vire.code.utils.StringUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.fileupload.FileItem;
@@ -2484,4 +2484,64 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
         byModuleId.setDetail(jsonObject1.toJSONString());
         paraModuleJsonService.updateById(byModuleId);
     }
+
+    @Override
+    public void setParamConfig(Long libraryId, ModelLibraryConfig.ParamConfig.Param param) {
+        ModelLibraryConfig config = modelLibraryService.getConfig(libraryId);
+        if (config == null) {
+            config = new ModelLibraryConfig();
+        }
+
+        ModelLibraryConfig.ParamConfig paramConfig = config.getParamConfig();
+        if (paramConfig == null) {
+            paramConfig = new ModelLibraryConfig.ParamConfig();
+        }
+
+        Map<String, List<ModelLibraryConfig.ParamConfig.Param>> paramMap = paramConfig.getParamMap();
+        if (paramMap == null) {
+            paramMap = new HashMap<>();
+        }
+
+        List<ModelLibraryConfig.ParamConfig.Param> params = paramMap.computeIfAbsent(param.getType(), k -> new ArrayList<>());
+
+        params.removeIf(p -> StringUtils.equals(p.getLevel(), param.getLevel()));
+        params.add(param);
+
+        paramConfig.setParamMap(paramMap);
+        config.setParamConfig(paramConfig);
+
+        modelLibraryService.setConfig(libraryId, config);
+    }
+
+    @Override
+    public List<ModelLibraryConfig.ParamConfig.Param> getParamConfigByType(Long libraryId, String type) {
+        ModelLibraryConfig config = modelLibraryService.getConfig(libraryId);
+        if (config == null) {
+            return null;
+        }
+
+        ModelLibraryConfig.ParamConfig paramConfig = config.getParamConfig();
+        if (paramConfig == null) {
+            return null;
+        }
+
+        Map<String, List<ModelLibraryConfig.ParamConfig.Param>> paramMap = paramConfig.getParamMap();
+        if (paramMap == null) {
+            return null;
+        }
+
+        if (StringUtils.isEmpty(type)) {
+            List<ModelLibraryConfig.ParamConfig.Param> params = new ArrayList<>();
+            paramMap.forEach((k, v) -> {
+                for (ModelLibraryConfig.ParamConfig.Param param : v) {
+                    param.setType(k);
+                    params.add(param);
+                }
+            });
+            return params;
+        }
+
+        return paramMap.get(type);
+    }
+
 }

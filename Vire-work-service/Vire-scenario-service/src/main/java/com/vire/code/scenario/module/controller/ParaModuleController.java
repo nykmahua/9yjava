@@ -28,6 +28,7 @@ import com.vire.code.scenario.module.service.IParaModuleJsonService;
 import com.vire.code.scenario.module.service.IParaModuleService;
 import com.vire.code.scenario.module.service.PlatformCacheService;
 import com.vire.code.scenario.module.utils.EnumUtils;
+import com.vire.code.scenario.scenario.entity.dto.ModelLibraryConfig;
 import com.vire.code.user_auth_starter.annotation.NoLogin;
 import com.vire.code.utils.StringUtils;
 import io.swagger.annotations.*;
@@ -38,6 +39,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
+import javax.validation.constraints.NotBlank;
+import javax.validation.constraints.NotNull;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -345,5 +348,24 @@ public class ParaModuleController {
         paraModuleService.copy(addForm);
         return Result.success();
     }
+
+    @ApiOperation(value = "获取模型参数配置(根据模型类型)")
+    @GetMapping("/param-config")
+    public Result<List<ModelLibraryConfig.ParamConfig.Param>> getParamConfig(
+            @ApiParam(name = "libraryId", value = "模型库ID", required = true) @NotNull(message = "模型库ID不可为空")
+            @RequestParam("libraryId") Long libraryId,
+            @ApiParam(name = "type", value = "模型类型")
+            @RequestParam(value = "type", required = false) String type) {
+        List<ModelLibraryConfig.ParamConfig.Param> params = paraModuleService.getParamConfigByType(libraryId, type);
+        return Result.success(params);
+    }
+
+    @ApiOperation(value = "设置模型参数配置(根据模型类型)")
+    @PostMapping("/param-config")
+    public Result<?> setParamConfig(@RequestBody @Validated ModelConfigSetRequest request) {
+        paraModuleService.setParamConfig(request.getLibraryId(), request.getParam());
+        return Result.success();
+    }
+
 }
 

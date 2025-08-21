@@ -11,6 +11,7 @@ import com.vire.code.scenario.module.entity.model.ModelLibrary;
 import com.vire.code.scenario.module.entity.model.ModelLibraryCommit;
 import com.vire.code.scenario.module.entity.vo.ModelLibraryVersionAggVo;
 import com.vire.code.scenario.module.entity.vo.ModelLibraryVo;
+import com.vire.code.scenario.scenario.entity.dto.ModelLibraryConfig;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
@@ -106,4 +107,8 @@ public interface IModelLibraryService extends IService<ModelLibrary> {
     List<ModelLibraryVo> listAll();
 
     List<ModelLibraryVo> listWithVersion();
+
+    ModelLibraryConfig getConfig(Long libraryId);
+
+    void setConfig(Long libraryId, ModelLibraryConfig config);
 }
