@@ -1,8 +1,10 @@
 package com.vire.code.scenario.plugin.util.plugin;
 
 import com.vire.code.base.feign.TaskFeignClient;
+import org.apache.commons.lang.StringUtils;
 
 import javax.validation.constraints.NotNull;
+import java.nio.file.Paths;
 
 public class DefaultEngineManager implements EngineManager {
 
@@ -11,6 +13,9 @@ public class DefaultEngineManager implements EngineManager {
     private final TaskFeignClient client;
 
     public DefaultEngineManager(String root, @NotNull TaskFeignClient client) {
+        if (StringUtils.isBlank(root)) {
+            root = Paths.get("").toAbsolutePath().normalize().toString();
+        }
         this.root = root;
         this.client = client;
     }
