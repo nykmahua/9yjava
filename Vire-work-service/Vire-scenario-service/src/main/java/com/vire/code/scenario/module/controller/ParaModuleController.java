@@ -15,6 +15,7 @@ import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.config.CustomerLockExecutor;
 import com.vire.code.scenario.module.entity.form.*;
 import com.vire.code.scenario.module.entity.form.para.ParaModuleAddForm;
+import com.vire.code.scenario.module.entity.form.para.ParaModuleCopyForm;
 import com.vire.code.scenario.module.entity.form.para.ParaModuleForm;
 import com.vire.code.scenario.module.entity.form.para.ParaModuleInfoEditForm;
 import com.vire.code.scenario.module.entity.model.ParaModule;
@@ -39,7 +40,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
-import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -136,6 +136,20 @@ public class ParaModuleController {
     @GetMapping("/delete/{id}")
     public Result<Boolean> delete(@PathVariable Long id) {
         return Result.success(paraModuleService.delete(id, LoginUtil.currentUserId()));
+    }
+
+    /**
+     * 复制模型(平台/组件)
+     *
+     * @param id
+     * @return
+     */
+    @ApiOperation(value = "复制模型", notes = "复制模型")
+    @ApiImplicitParam(required = true, name = "id", value = "模型ID", dataType = "Long")
+    @ApiResponses(@ApiResponse(code = 0, message = "处理成功", response = Result.class))
+    @PostMapping("/{id}/copy")
+    public Result<Long> copy(@PathVariable Long id, @RequestBody @Validated ParaModuleCopyForm form) {
+        return Result.success(paraModuleService.copy(id, LoginUtil.currentUserId(), form.getNewName()));
     }
 
     @ApiOperation(value = "新建模型", notes = "新建模型")
@@ -340,13 +354,6 @@ public class ParaModuleController {
     public Result<JsonNode> getDefinitionLocation(@RequestBody ModelFileDefinitionLocationGetRequest request) throws IOException {
         JsonNode definitions = paraModuleService.getDefinitions(request);
         return Result.success(definitions);
-    }
-
-    @ApiOperation(value = "模型复制")
-    @PostMapping("/copy")
-    public Result<?> copy(@RequestBody ParaModuleAddForm addForm) {
-        paraModuleService.copy(addForm);
-        return Result.success();
     }
 
     @ApiOperation(value = "获取模型参数配置(根据模型类型)")

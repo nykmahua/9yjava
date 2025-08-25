@@ -46,6 +46,8 @@ public interface IParaModuleService extends IService<ParaModule> {
 
     Boolean delete(Long id, Long userId);
 
+    Long copy(Long id, Long userId, String newName);
+
     List<UsedPlatformVo> getUsedPlatforms(Long modelId);
 
     void exportModels(HttpServletResponse response, ExportModelReq req);
@@ -96,8 +98,6 @@ public interface IParaModuleService extends IService<ParaModule> {
     String getEntryFile(Long id);
 
     JsonNode getDefinitions(ModelFileDefinitionLocationGetRequest request) throws IOException;
-
-    void copy(ParaModuleAddForm addForm);
 
     void setParamConfig(Long libraryId, ModelLibraryConfig.ParamConfig.Param param);
 

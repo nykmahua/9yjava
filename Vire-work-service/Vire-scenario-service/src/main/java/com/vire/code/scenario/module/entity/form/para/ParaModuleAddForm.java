@@ -1,7 +1,7 @@
 package com.vire.code.scenario.module.entity.form.para;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.vire.code.scenario.module.entity.form.ModelMetaInfoAddForm;
-import com.vire.code.scenario.module.enums.ModelCategoryEnum;
 import com.vire.code.utils.StringUtils;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
@@ -43,11 +43,6 @@ public class ParaModuleAddForm {
 
     @ApiModelProperty(value = "国别")
     private String state;
-
-
-    @ApiModelProperty(value = "模型id")
-    private Long targetId;
-
     /**
      * 组件模型参数
      */
@@ -55,6 +50,14 @@ public class ParaModuleAddForm {
 
     private Long classificationId;
 
+    /**
+     * 模型文件路径
+     */
+    @JsonIgnore
+    private String moduleFilePath;
+
+    @JsonIgnore
+    private String showClassification;
 
     public ModelMetaInfoAddForm toModelMetaInfo(String baseShowClassification) {
         ModelMetaInfoAddForm modelMetaInfoAddForm = new ModelMetaInfoAddForm();
