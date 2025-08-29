@@ -114,6 +114,19 @@ public class SwaggerConfig {
                 .globalRequestParameters(requestParameterList());
     }
 
+    @Bean
+    public Docket docket7() {
+        return new Docket(DocumentationType.OAS_30)
+                .apiInfo(experimentApiInfo())
+                .groupName("实验服务")
+                .enable(Boolean.TRUE)
+                .select()
+                .apis(RequestHandlerSelectors.basePackage("com.vire.code.scenario.experiment.controller"))
+                .paths(PathSelectors.any())
+                .build()
+                .pathMapping("/scenario-service")
+                .globalRequestParameters(requestParameterList());
+    }
 
     private ApiInfo scenarioApiInfo() {
         return new ApiInfoBuilder().title("想定编辑接口文档").description("想定编辑接口文档")
@@ -152,6 +165,13 @@ public class SwaggerConfig {
 
     private ApiInfo pluginApiInfo() {
         return new ApiInfoBuilder().title("插件服务接口文档").description("插件服务接口文档")
+                .contact(new Contact("作者", "www.vire.cn", ""))
+                .version("1.0")
+                .build();
+    }
+
+    private ApiInfo experimentApiInfo() {
+        return new ApiInfoBuilder().title("实验服务接口文档").description("实验服务接口文档")
                 .contact(new Contact("作者", "www.vire.cn", ""))
                 .version("1.0")
                 .build();

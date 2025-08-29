@@ -269,3 +269,7 @@ swagger:
       url: '/scenario-service/v3/api-docs?group=插件服务'
       location: '/scenario-service/v3/api-docs?group=插件服务'
       swaggerVersion: '3.0.3'
+    - name: '实验服务'
+      url: '/scenario-service/v3/api-docs?group=实验服务'
+      location: '/scenario-service/v3/api-docs?group=实验服务'
+      swaggerVersion: '3.0.3'
