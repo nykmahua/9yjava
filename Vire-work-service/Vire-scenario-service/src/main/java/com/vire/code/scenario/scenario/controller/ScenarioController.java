@@ -510,6 +510,20 @@ public class ScenarioController {
         return Result.success(resp);
     }
 
+    @ApiOperation(value = "更新markdown")
+    @PutMapping("/{id}/markdown")
+    public Result<Void> modifyMarkdown(@PathVariable Long id, @RequestBody ScenarioMarkdownModifyRequest request) throws IOException {
+        scenarioService.modifyMarkdown(id, request.getMarkdown());
+        return Result.success();
+    }
+
+    @ApiOperation(value = "新增markdown图片")
+    @PostMapping("/{id}/markdown-image")
+    public Result<String> createMarkdownImage(@PathVariable Long id, @RequestPart("file") MultipartFile file) throws IOException {
+        String url = scenarioService.createMarkdownImage(id, file.getOriginalFilename(), file.getInputStream());
+        return Result.success(url);
+    }
+
     @NoLogin
     @PermitAll
     @ApiOperation(value = "获取文件内容")

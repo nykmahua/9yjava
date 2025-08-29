@@ -80,6 +80,7 @@ import com.vire.code.scenario.version.service.VersionService;
 import com.vire.code.utils.BaseUtils;
 import com.vire.code.utils.SpringContextUtils;
 import lombok.SneakyThrows;
+import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -111,6 +112,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
+import java.util.zip.ZipOutputStream;
 
 import static com.vire.code.scenario.common.constant.Constant.DOWNLOADS_COUNTER_SCENARIO;
 import static com.vire.code.scenario.common.constant.Constant.RATING_TYPE_SCENARIO;
@@ -2653,9 +2655,113 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
     }
 
+    @Override
+    public void modifyMarkdown(long id, String markdown) {
+        Scenario scenario = baseMapper.selectById(id);
+        if (scenario == null) {
+            throw new ServiceException("想定不存在");
+        }
+
+        Long scenarioFileId = scenario.getFileId();
+        InputStream originalZipFileIStream = minioFeignClient.downloadFile(scenarioFileId);
+        if (originalZipFileIStream == null) {
+            throw new ServiceException("想定文件不存在");
+        }
+
+        ByteArrayOutputStream newZipFileOStream = new ByteArrayOutputStream();
+
+        String fullFilePath = "";
+        try (ZipInputStream zis = new ZipInputStream(originalZipFileIStream);
+             ZipOutputStream zou = new ZipOutputStream(newZipFileOStream)) {
+            ZipEntry entry;
+            while ((entry = zis.getNextEntry()) != null) {
+                String entryName = entry.getName();
+
+                if (StringUtils.isBlank(fullFilePath)) {
+                    String[] pathSplits = StringUtils.split(entryName, "/");
+                    fullFilePath = pathSplits[0] + "/doc/readme.md";
+                }
+
+                if (StringUtils.equals(entryName, fullFilePath)) {
+                    continue;
+                }
+
+                zou.putNextEntry(new ZipEntry(entryName));
+                IOUtils.copy(zis, zou);
+                zis.closeEntry();
+                zou.closeEntry();
+            }
+
+            zou.putNextEntry(new ZipEntry(fullFilePath));
+            IOUtils.write(markdown, zou, "UTF-8");
+            zis.closeEntry();
+            zou.closeEntry();
+        } catch (IOException e) {
+            log.error("markdown修改失败", e);
+            throw new ServiceException("markdown修改失败");
+        }
+
+        InputStream input = new ByteArrayInputStream(newZipFileOStream.toByteArray());
+        MultipartFile multipartFile = new InputStreamMultipartFile("file", input, "", newZipFileOStream.size());
+        minioFeignClient.updateFile(scenarioFileId, multipartFile);
+    }
 
     Pattern markdownImgPicRegexp =
             Pattern.compile("!\\[[^]]*]\\((?<filename>.*?)(?=[\")])(?<optionalpart>\".*\")?\\)");
+
+    @Override
+    public String createMarkdownImage(long id, String filename, InputStream newFileIs) throws UnsupportedEncodingException {
+        Scenario scenario = baseMapper.selectById(id);
+        if (scenario == null) {
+            throw new ServiceException("想定不存在");
+        }
+
+        filename = FilenameUtils.getName(filename);
+
+        Long scenarioFileId = scenario.getFileId();
+        InputStream originalZipFileIStream = minioFeignClient.downloadFile(scenarioFileId);
+        if (originalZipFileIStream == null) {
+            throw new ServiceException("想定文件不存在");
+        }
+        ByteArrayOutputStream newZipFileOStream = new ByteArrayOutputStream();
+
+        String fullFilePath = "";
+        try (ZipInputStream zis = new ZipInputStream(originalZipFileIStream);
+             ZipOutputStream zou = new ZipOutputStream(newZipFileOStream)) {
+            ZipEntry entry;
+            while ((entry = zis.getNextEntry()) != null) {
+                String entryName = entry.getName();
+
+                if (StringUtils.isBlank(fullFilePath)) {
+                    String[] pathSplits = StringUtils.split(entryName, "/");
+                    fullFilePath = pathSplits[0] + "/doc/images/" + filename;
+                }
+
+                if (StringUtils.equals(entryName, fullFilePath)) {
+                    continue;
+                }
+
+                zou.putNextEntry(new ZipEntry(entryName));
+                IOUtils.copy(zis, zou);
+                zis.closeEntry();
+                zou.closeEntry();
+            }
+
+            zou.putNextEntry(new ZipEntry(fullFilePath));
+            IOUtils.copy(newFileIs, zou);
+            zis.closeEntry();
+            zou.closeEntry();
+        } catch (IOException e) {
+            log.error("图片新增失败", e);
+            throw new ServiceException("图片新增失败");
+        }
+
+        InputStream input = new ByteArrayInputStream(newZipFileOStream.toByteArray());
+        MultipartFile multipartFile = new InputStreamMultipartFile("file", input, "", newZipFileOStream.size());
+        minioFeignClient.updateFile(scenarioFileId, multipartFile);
+
+        return "/scenario-service/scenario/" + id + "/file-content?path=" + URLEncoder.encode("images/" + filename, "utf-8");
+    }
 
     @Override
     public ScenarioReadmeGetResp getReadme(Long id) throws IOException {
