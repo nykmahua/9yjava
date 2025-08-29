@@ -144,12 +144,6 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
             if (dataSetInfo == null) {
                 throw new EeServiceException("数据源不存在");
             }
-            DataSetInfo saveDataSetInfo = new DataSetInfo();
-            BeanUtil.copyProperties(dataSetInfo, saveDataSetInfo);
-            saveDataSetInfo.setId(null);
-            saveDataSetInfo.setTaskName(form.getTaskName());
-            dataSetInfoService.save(saveDataSetInfo);
-            dataSetInfo = saveDataSetInfo;
         }
 
         IndicatorSystemDataSetConfig config = new IndicatorSystemDataSetConfig();
