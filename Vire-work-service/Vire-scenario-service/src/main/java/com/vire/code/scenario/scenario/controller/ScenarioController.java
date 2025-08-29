@@ -14,7 +14,7 @@ import com.vire.code.scenario.scenario.consts.Constants;
 import com.vire.code.scenario.scenario.entity.dto.ScenarioConfig;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.Scenario;
-import com.vire.code.scenario.scenario.entity.model.ScenarioRatingSaveRequest;
+import com.vire.code.scenario.scenario.entity.form.ScenarioRatingSaveRequest;
 import com.vire.code.scenario.scenario.entity.vo.*;
 import com.vire.code.scenario.scenario.service.IScenarioService;
 import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;

@@ -6,7 +6,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.vire.code.scenario.scenario.entity.dto.ScenarioConfig;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.Scenario;
-import com.vire.code.scenario.scenario.entity.model.ScenarioRatingSaveRequest;
+import com.vire.code.scenario.scenario.entity.form.ScenarioRatingSaveRequest;
 import com.vire.code.scenario.scenario.entity.vo.*;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
