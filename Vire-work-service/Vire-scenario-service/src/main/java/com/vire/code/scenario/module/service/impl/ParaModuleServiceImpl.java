@@ -53,16 +53,16 @@ import com.vire.code.scenario.module.mapper.ParaModuleJsonMapper;
 import com.vire.code.scenario.module.mapper.ParaModuleMapper;
 import com.vire.code.scenario.module.service.*;
 import com.vire.code.scenario.module.utils.*;
+import com.vire.code.scenario.scenario.entity.dto.ModelLibraryConfig;
 import com.vire.code.scenario.scenario.utils.LibResultUtil;
 import com.vire.code.scenario.scenario.utils.LibraryEncryptor;
 import com.vire.code.scenario.scenario.utils.ScenarioNativeUtil;
-import com.vire.code.scenario.scenario.utils.BeanMainUtil;
-import com.vire.code.scenario.scenario.utils.LibraryEncryptor;
 import com.vire.code.utils.StringUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.fileupload.FileItem;
 import org.apache.commons.fileupload.disk.DiskFileItem;
 import org.apache.commons.io.FileUtils;
+import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.io.IOUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
@@ -604,17 +604,20 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
         boolean isPlat = GlobalConst.MODEL_TYPE_PLATFORM.equals(type);
 
         // 模型分类
-        String showClassification;
-        if (isPlat) {
-            String baseEnginePath = ModelCategoryEnum.ENTITY.getMsg() + "." + ModelCategoryEnum.MODEL.getMsg();
-            String baseShowClassification = modelCategoryFormService.getShowClassification(baseEnginePath, libraryId);
-            showClassification = addForm.toModelMetaInfo(baseShowClassification).getClassification();
-        } else {
-            // 当是组件类型时, addForm.getClassification()传值示例: 平台部件模型.推进器.刚体六自由度运动组件
-            String baseEnginePath = ModelCategoryEnum.ENTITY.getMsg();
-            String baseShowClassification = modelCategoryFormService.getShowClassification(baseEnginePath, libraryId);
-            showClassification = baseShowClassification + "." + addForm.getClassification();
+        String showClassification = addForm.getShowClassification();
+        if (StringUtils.isBlank(showClassification)) {
+            if (isPlat) {
+                String baseEnginePath = ModelCategoryEnum.ENTITY.getMsg() + "." + ModelCategoryEnum.MODEL.getMsg();
+                String baseShowClassification = modelCategoryFormService.getShowClassification(baseEnginePath, libraryId);
+                showClassification = addForm.toModelMetaInfo(baseShowClassification).getClassification();
+            } else {
+                // 当是组件类型时, addForm.getClassification()传值示例: 平台部件模型.推进器.刚体六自由度运动组件
+                String baseEnginePath = ModelCategoryEnum.ENTITY.getMsg();
+                String baseShowClassification = modelCategoryFormService.getShowClassification(baseEnginePath, libraryId);
+                showClassification = baseShowClassification + "." + addForm.getClassification();
+            }
         }
+
         // 获取实际的引擎用分类
         String engineClassification = modelCategoryFormService.getEngineClassification(showClassification, libraryId);
 
@@ -642,20 +645,28 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
         try {
             // 生成临时的模型文件 moduleFilePath
             // 避免模型XXX1重命名XXX2后，再次添加模型XXX1，会存在文件冲突，直接不适用模型名称生成文件名称，使用是随机名称
-            String fileName = UUID.fastUUID().toString(true) + ".txt";
-
+            String moduleFilePath = addForm.getModuleFilePath();
+            String fileName;
+            if (StringUtils.isBlank(moduleFilePath)) {
+                fileName = UUID.fastUUID().toString(true) + ".txt";
+                moduleFilePath = Paths.get(output, fileName).toAbsolutePath().toString();
+            } else {
+                fileName = FilenameUtils.getName(moduleFilePath);
+            }
 //            if (Pattern.compile("[A-Z_\\-0-9]+").matcher(module).matches()) {
 //                fileName = module + ".txt";
 //            } else {
 //                // 非常规模型名称（中文、特殊字符等）, 文件名随机生成
 //                fileName = UUID.fastUUID().toString(true) + ".txt";
 //            }
-            String moduleFilePath = Paths.get(output, fileName).toAbsolutePath().toString();
-            if (isIntegration) {
-                String[] split = engineClassification.split("\\.");
-                PlatformComponentOperUtil.addIntegrationModel(module, split[split.length - 1], split[split.length - 2], moduleFilePath);
-            } else {
-                PlatformComponentOperUtil.addModel(module, engineClassification, moduleFilePath);
+
+            if (StringUtils.isBlank(addForm.getModuleFilePath())) {
+                if (isIntegration) {
+                    String[] split = engineClassification.split("\\.");
+                    PlatformComponentOperUtil.addIntegrationModel(module, split[split.length - 1], split[split.length - 2], moduleFilePath);
+                } else {
+                    PlatformComponentOperUtil.addModel(module, engineClassification, moduleFilePath);
+                }
             }
 
             // 解析模型文件获取挂载关系信息 jsonFile
@@ -740,7 +751,9 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
             // 同步模型库本地文件夹至远程文件服务
             String rootPath = modelLibraryService.getModuleLibraryLocalPath(libraryId);
             // 拷贝临时平台文件至模型库
-            FileUtil.copy(new File(moduleFilePath), Paths.get(rootPath, relativePath).toFile(), true);
+            if (StringUtils.isBlank(addForm.getModuleFilePath())) {
+                FileUtil.copy(new File(moduleFilePath), Paths.get(rootPath, relativePath).toFile(), true);
+            }
             if (isPlat) {
                 // 平台模型在setup.txt增加include_once
                 ModelLibraryUtil.addPlatToSetUpFile(rootPath, relativePath);
@@ -851,6 +864,101 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
 
         modelLibraryService.syncLocalToVcsServer(paraModule.getLibraryId(), commitId, commitMsg);
         return true;
+    }
+
+    /**
+     * 复制一个模型
+     *
+     * @param id     模型ID
+     * @param userId
+     * @return
+     */
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public Long copy(Long id, Long userId, String newName) {
+        ParaModule paraModule = getById(id);
+        if (Objects.isNull(paraModule) || paraModule.getIsDeleted().equals(ParaModuleIsDeletedEnum.YES.getCode())) {
+            throw new ServiceException("未找到对应模型");
+        }
+
+        ParaModuleJson paraModuleJson = paraModuleJsonService.getByModuleId(id);
+        if (paraModuleJson == null) {
+            throw new ServiceException("未找到对应模型");
+        }
+
+        String detail = paraModuleJson.getDetail();
+        if (detail == null) {
+            throw new ServiceException("未找到对应模型");
+        }
+
+        String oldName = paraModule.getModule();
+
+        String newModuleName = newName;
+        if (StringUtils.isBlank(newName)) {
+            newModuleName = oldName + "_1";
+        }
+
+        String moduleParentType = "";
+        String moduleSourceFile = "";
+        ObjectMapper mapper = JsonObjectUtil.getObjectMapper();
+        try {
+            JsonNode detailJson = mapper.readValue(detail, JsonNode.class);
+            JsonNode module = detailJson.get("paraModule");
+            if (module == null) {
+                throw new ServiceException("未找到模型配置");
+            }
+            moduleParentType = module.get("parentType").asText();
+            moduleSourceFile = module.get("sourceFile").asText();
+        } catch (JsonProcessingException e) {
+            log.error("模型配置解析失败", e);
+            throw new ServiceException("模型配置解析失败");
+        }
+
+        String oldSourceFileBasePath = FilenameUtils.getPath(moduleSourceFile);
+        String oldSourceFileName = FilenameUtils.getBaseName(moduleSourceFile);
+        String newFileName = oldSourceFileName + "_1" + ".txt";
+
+        Long libraryId = paraModule.getLibraryId();
+        ModelJniInvokeManager.setCurrentUsedModelLibraryId(libraryId);
+        String modelLibraryDir = modelLibraryService.getModuleLibraryLocalPath(libraryId);
+
+        String setupFilePath = Paths.get(modelLibraryDir, "setup.txt").toAbsolutePath().toString();
+        String moduleFilePath = Paths.get(modelLibraryDir, oldSourceFileBasePath, newFileName).toAbsolutePath().toString();
+
+        PlatformComponentOperUtil.copyModel(modelLibraryDir, setupFilePath, paraModule.getModule(),
+                newModuleName, newFileName, moduleParentType, moduleSourceFile);
+
+        ParaModuleAddForm form = new ParaModuleAddForm();
+        form.setLibraryId(libraryId);
+        form.setModule(newModuleName);
+        form.setModuleFilePath(moduleFilePath);
+        String classification = paraModule.getClassification();
+        form.setShowClassification(classification);
+        if (StringUtils.contains(classification, ModelCategoryEnum.MODEL.getMsg())) {
+            form.setType(GlobalConst.MODEL_TYPE_PLATFORM);
+        } else {
+            form.setType(GlobalConst.MODEL_TYPE_COMPONENT);
+        }
+
+        Long newModuleId = addPara(form, userId);
+
+        ParaModule newModule = new ParaModule();
+        newModule.setId(newModuleId);
+        newModule.setSide(paraModule.getSide());
+        newModule.setIcon(paraModule.getIcon());
+        newModule.setState(paraModule.getState());
+        newModule.setDescribed(paraModule.getDescribed());
+        newModule.setResources2d(paraModule.getResources2d());
+        newModule.setResources3d(paraModule.getResources3d());
+        newModule.setSymbol(paraModule.getSymbol());
+        newModule.setSimilarityComp(paraModule.getSimilarityComp());
+        newModule.setSimilarityPerform(paraModule.getSimilarityPerform());
+        newModule.setSimilarityProc(paraModule.getSimilarityProc());
+        newModule.setSimilarityWar(paraModule.getSimilarityWar());
+        newModule.setSimilarityTotal(paraModule.getSimilarityTotal());
+        baseMapper.updateById(newModule);
+
+        return newModuleId;
     }
 
     /**
@@ -2434,54 +2542,62 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
     }
 
     @Override
-    public void copy(ParaModuleAddForm addForm) {
-        ParaModule paraModule = getById(addForm.getTargetId());
-        String module = paraModule.getModule();
-        List<ParaModule> modules = list(new LambdaQueryWrapper<ParaModule>().like(ParaModule::getModule, module));
-        List<String> nameList = modules.stream().map(ParaModule::getModule).collect(Collectors.toList());
-        String newName = BeanMainUtil.checkName(module, nameList);
-        addForm.setModule(newName);
-
-        // 新增模型
-        addPara(addForm, LoginUtil.currentUserId());
-        Long newId;
-        ParaModule newData = getOne(new LambdaQueryWrapper<ParaModule>().eq(ParaModule::getModule, newName));
-        newId = newData.getId();
-        BeanUtil.copyProperties(paraModule, newData);
-        newData.setId(newId);
-        newData.setModule(newName);
-
-        updateById(newData);
-        List<ParaModule> module1 = list(new LambdaQueryWrapper<ParaModule>().eq(ParaModule::getModule, addForm.getModule()));
-
-        // copy数据 更改detail字段信息
-        ParaModuleJson moduleJson = paraModuleJsonService.getByModuleId(addForm.getTargetId());
-
-        ParaModuleJson byModuleId = paraModuleJsonService.getByModuleId(module1.get(module1.size() - 1).getId());
-
-        ParaModuleJson newModuleJson = paraModuleJsonService.getByModuleId(newId);
-        String detail = newModuleJson.getDetail();
-        JSONObject jsonObject = JSON.parseObject(detail);
-        JSONObject paraModuleJSON = jsonObject.getJSONObject("paraModule");
-
-        JSONObject jsonObject1 = JSON.parseObject(moduleJson.getDetail());
-        JSONObject paraModule1 = jsonObject1.getJSONObject("paraModule");
-        paraModule1.put("sourceFile", paraModuleJSON.get("sourceFile"));
-        paraModule1.put("module", newName);
-
-        JSONObject componentJson = jsonObject1.getJSONObject("component");
-        for (String key : componentJson.keySet()) {
-            JSONArray array = (JSONArray) componentJson.get(key);
-            for (int i = 0; i < array.size(); i++) {
-                JSONObject jsonObject2 = (JSONObject) array.get(i);
-                if (Objects.nonNull(jsonObject2.getJSONObject("paraModule"))) {
-                    JSONObject paraModule2 = jsonObject2.getJSONObject("paraModule");
-                    paraModule2.put("sourceFile", paraModuleJSON.get("sourceFile"));
-                }
-            }
+    public void setParamConfig(Long libraryId, ModelLibraryConfig.ParamConfig.Param param) {
+        ModelLibraryConfig config = modelLibraryService.getConfig(libraryId);
+        if (config == null) {
+            config = new ModelLibraryConfig();
         }
 
-        byModuleId.setDetail(jsonObject1.toJSONString());
-        paraModuleJsonService.updateById(byModuleId);
+        ModelLibraryConfig.ParamConfig paramConfig = config.getParamConfig();
+        if (paramConfig == null) {
+            paramConfig = new ModelLibraryConfig.ParamConfig();
+        }
+
+        Map<String, List<ModelLibraryConfig.ParamConfig.Param>> paramMap = paramConfig.getParamMap();
+        if (paramMap == null) {
+            paramMap = new HashMap<>();
+        }
+
+        List<ModelLibraryConfig.ParamConfig.Param> params = paramMap.computeIfAbsent(param.getType(), k -> new ArrayList<>());
+
+        params.removeIf(p -> StringUtils.equals(p.getLevel(), param.getLevel()));
+        params.add(param);
+
+        paramConfig.setParamMap(paramMap);
+        config.setParamConfig(paramConfig);
+
+        modelLibraryService.setConfig(libraryId, config);
     }
+
+    @Override
+    public List<ModelLibraryConfig.ParamConfig.Param> getParamConfigByType(Long libraryId, String type) {
+        ModelLibraryConfig config = modelLibraryService.getConfig(libraryId);
+        if (config == null) {
+            return null;
+        }
+
+        ModelLibraryConfig.ParamConfig paramConfig = config.getParamConfig();
+        if (paramConfig == null) {
+            return null;
+        }
+
+        Map<String, List<ModelLibraryConfig.ParamConfig.Param>> paramMap = paramConfig.getParamMap();
+        if (paramMap == null) {
+            return null;
+        }
+
+        if (StringUtils.isEmpty(type)) {
+            List<ModelLibraryConfig.ParamConfig.Param> params = new ArrayList<>();
+            paramMap.forEach((k, v) -> {
+                for (ModelLibraryConfig.ParamConfig.Param param : v) {
+                    param.setType(k);
+                    params.add(param);
+                }
+            });
+            return params;
+        }
+
+        return paramMap.get(type);
+    }
+
 }

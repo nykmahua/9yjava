@@ -21,4 +21,10 @@ public interface TaskFeignClient {
     @PostMapping("/task/notify")
     Result<?> notify(@RequestBody TaskResultNotifyForm taskResultNotifyForm);
 
+    @PostMapping("/service/startAll")
+    Result<String> startAll();
+
+    @PostMapping("/service/stopAll")
+    Result<String> stopAll();
+
 }

@@ -23,4 +23,9 @@ public interface IServiceManage {
     void startNewServiceWithPlugin(StartNewServiceWithPluginReq req);
 
     void restartServiceInstance(ServiceInstanceControlReq req);
+
+    void startAll();
+
+    void stopAll();
+
 }

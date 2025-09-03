@@ -12,14 +12,14 @@ public class LcForceMobilityReport {
      */
     @ExcelProperty(value = "机动能力ID", index = 0)
     @ColumnWidth(value = 20)
-    private Long id;
+    private String id;
 
     /**
      * 装备ID
      */
     @ExcelProperty(value = "装备ID", index = 1)
     @ColumnWidth(value = 20)
-    private Long moduleId;
+    private String moduleId;
 
     /**
      * 作战半径

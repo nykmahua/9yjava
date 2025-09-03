@@ -13,6 +13,7 @@ import com.vire.code.scenario.module.entity.model.ParaModule;
 import com.vire.code.scenario.module.entity.vo.*;
 import com.vire.code.scenario.module.entity.vo.para.ParaModuleInfoAggregationVo;
 import com.vire.code.scenario.module.entity.vo.para.ParaModuleVo;
+import com.vire.code.scenario.scenario.entity.dto.ModelLibraryConfig;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
@@ -44,6 +45,8 @@ public interface IParaModuleService extends IService<ParaModule> {
     Long saveModelBaseInfo(ParaModuleInfoEditForm paraModuleEditForm, Long lastCommitId, Long commitId, Long userId);
 
     Boolean delete(Long id, Long userId);
+
+    Long copy(Long id, Long userId, String newName);
 
     List<UsedPlatformVo> getUsedPlatforms(Long modelId);
 
@@ -96,5 +99,7 @@ public interface IParaModuleService extends IService<ParaModule> {
 
     JsonNode getDefinitions(ModelFileDefinitionLocationGetRequest request) throws IOException;
 
-    void copy(ParaModuleAddForm addForm);
+    void setParamConfig(Long libraryId, ModelLibraryConfig.ParamConfig.Param param);
+
+    List<ModelLibraryConfig.ParamConfig.Param> getParamConfigByType(Long libraryId, String type);
 }

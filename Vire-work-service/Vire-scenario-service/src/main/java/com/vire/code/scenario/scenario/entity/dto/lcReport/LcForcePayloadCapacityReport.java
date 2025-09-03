@@ -12,7 +12,7 @@ public class LcForcePayloadCapacityReport {
      */
     @ExcelProperty(value = "载荷能力ID", index = 0)
     @ColumnWidth(value = 20)
-    private Long id;
+    private String id;
 
     /**
      * 侦察半径 发现距离

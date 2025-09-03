@@ -245,21 +245,5 @@ public class JdbcSqlExecutor {
 
     }
 
-    /**
-     * 监测地理空间SYSGEO模式存不存在，进行执行操作
-     */
-    @SneakyThrows
-    public void monitorSYSGEO() {
-        Connection conn = getConnection();
-        Statement statement = conn.createStatement();
-        ResultSet rs = statement.executeQuery("SELECT DISTINCT OWNER FROM ALL_OBJECTS WHERE OWNER = 'SYSGEO'");
-        String sysgeoSql = "SP_INIT_GEO_SYS(1);";
-        if (rs.next()) {
-            log.info("SYSGEO模式已存在，不执行脚本：{}", sysgeoSql);
-        } else {
-            statement.executeUpdate(sysgeoSql);
-            log.info("SYSGEO模式不存在，执行脚本：{}", sysgeoSql);
-        }
-    }
 
 }

@@ -20,11 +20,9 @@ import com.vire.code.utils.BaseUtils;
 import com.vire.code.utils.MinioUtils;
 import com.vire.code.utils.RegexUtils;
 import com.vire.code.utils.StringUtils;
-import io.minio.GetObjectArgs;
-import io.minio.GetObjectResponse;
-import io.minio.MinioClient;
-import io.minio.PutObjectArgs;
-import io.minio.errors.InvalidResponseException;
+import io.minio.*;
+import io.minio.errors.*;
+import lombok.extern.slf4j.Slf4j;
 import okhttp3.Headers;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,6 +43,7 @@ import java.util.*;
  * @author limeijin@vire.cn
  * @since 2024/8/28 15:05
  */
+@Slf4j
 @Service
 @Transactional(rollbackFor = Exception.class)
 public class MinioFileCommonServiceImpl extends ServiceImpl<MinioFileCommonMapper, MinioFileCommon> implements IMinioFileCommonService {
@@ -98,6 +97,51 @@ public class MinioFileCommonServiceImpl extends ServiceImpl<MinioFileCommonMappe
         save(fileCommon);
 
         return BeanUtil.copyProperties(fileCommon, MinioFileCommonVo.class);
+    }
+
+    @Override
+    public MinioFileCommonVo copy(long id, String bucket, String fileName) {
+        MinioFileCommon originalFile = baseMapper.selectById(id);
+        if (Objects.isNull(originalFile)) {
+            throw new ServiceException("拷贝文件失败，源文件不存在");
+        }
+
+        ensureBucketExists(bucket);
+
+        String suffix = originalFile.getExtension();
+        String realFileName = StringUtils.getUUID() + "." + suffix;
+
+        CopyObjectArgs args = CopyObjectArgs.builder().
+                source(CopySource.builder().bucket(originalFile.getBucketName()).object(originalFile.getMinioPath()).build()).
+                bucket(bucket).object(realFileName).build();
+        try {
+            minioClient.copyObject(args);
+        } catch (Exception e) {
+            log.error("拷贝文件失败", e);
+            throw new ServiceException("拷贝文件失败，minio调用失败");
+        }
+
+        MinioFileCommon fileCommon = new MinioFileCommon();
+        fileCommon.setExtension(originalFile.getExtension());
+        fileCommon.setSize(originalFile.getSize());
+        fileCommon.setBucketName(bucket);
+        fileCommon.setMinioPath(realFileName);
+        fileCommon.setOriginalName(fileName);
+        String fullPath = bucket + "/" + realFileName;
+        fileCommon.setFullPath(fullPath);
+        save(fileCommon);
+
+        return BeanUtil.copyProperties(fileCommon, MinioFileCommonVo.class);
+    }
+
+    private void ensureBucketExists(String bucket) {
+        RegexUtils.checkMinioBucketName(bucket);
+        boolean exists = MinioUtils.bucketExists(bucket);
+        if (!exists) {
+            synchronized (this) {
+                MinioUtils.createBucket(bucket);
+            }
+        }
     }
 
     @Override

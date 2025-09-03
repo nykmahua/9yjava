@@ -12,7 +12,7 @@ public class LcForcePersonnelReport {
      */
     @ExcelProperty(value = "人员编制ID", index = 0)
     @ColumnWidth(value = 20)
-    private Long id;
+    private String id;
 
     /**
      * 编制人数

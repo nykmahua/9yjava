@@ -3,6 +3,7 @@ package com.vire.code.scenario.module.service;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.vire.code.scenario.module.entity.excel.LibraryModelInfoImport;
 import com.vire.code.scenario.module.entity.form.CopyAddForm;
+import com.vire.code.scenario.module.entity.form.ModelRollbackRequest;
 import com.vire.code.scenario.module.entity.form.ReleaseVersionAddForm;
 import com.vire.code.scenario.module.entity.form.ResetVersionAddForm;
 import com.vire.code.scenario.module.entity.form.para.ParaSaveModelLibrary;
@@ -10,6 +11,7 @@ import com.vire.code.scenario.module.entity.model.ModelLibrary;
 import com.vire.code.scenario.module.entity.model.ModelLibraryCommit;
 import com.vire.code.scenario.module.entity.vo.ModelLibraryVersionAggVo;
 import com.vire.code.scenario.module.entity.vo.ModelLibraryVo;
+import com.vire.code.scenario.scenario.entity.dto.ModelLibraryConfig;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
@@ -47,9 +49,13 @@ public interface IModelLibraryService extends IService<ModelLibrary> {
 
     ModelLibraryVersionAggVo versionHistory(Long libraryId);
 
+    ModelLibraryVersionAggVo versionHistoryOfModel(Long libraryId, Long modelId);
+
     void releaseVersion(ReleaseVersionAddForm addForm);
 
     void resetVersion(ResetVersionAddForm addForm);
+
+    void rollbackOfModel(ModelRollbackRequest request);
 
     void copy(CopyAddForm addForm);
 
@@ -101,4 +107,8 @@ public interface IModelLibraryService extends IService<ModelLibrary> {
     List<ModelLibraryVo> listAll();
 
     List<ModelLibraryVo> listWithVersion();
+
+    ModelLibraryConfig getConfig(Long libraryId);
+
+    void setConfig(Long libraryId, ModelLibraryConfig config);
 }

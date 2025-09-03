@@ -12,21 +12,21 @@ public class LcForceConditionReport {
      */
     @ExcelProperty(value = "应用条件ID", index = 0)
     @ColumnWidth(value = 20)
-    private Long id;
+    private String id;
 
     /**
      * 载荷挂载ID
      */
     @ExcelProperty(value = "载荷挂载ID", index = 1)
     @ColumnWidth(value = 20)
-    private Long PayloadMountedId;
+    private String PayloadMountedId;
 
     /**
      * 载荷能力ID
      */
     @ExcelProperty(value = "载荷能力ID", index = 2)
     @ColumnWidth(value = 20)
-    private Long PayloadCapacityId;
+    private String PayloadCapacityId;
 
     /**
      * 侦察目标高度

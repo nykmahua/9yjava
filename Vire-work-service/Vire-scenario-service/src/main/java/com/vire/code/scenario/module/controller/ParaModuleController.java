@@ -1,6 +1,7 @@
 package com.vire.code.scenario.module.controller;
 
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import com.baomidou.lock.annotation.Lock4j;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -14,17 +15,21 @@ import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.config.CustomerLockExecutor;
 import com.vire.code.scenario.module.entity.form.*;
 import com.vire.code.scenario.module.entity.form.para.ParaModuleAddForm;
+import com.vire.code.scenario.module.entity.form.para.ParaModuleCopyForm;
 import com.vire.code.scenario.module.entity.form.para.ParaModuleForm;
 import com.vire.code.scenario.module.entity.form.para.ParaModuleInfoEditForm;
 import com.vire.code.scenario.module.entity.model.ParaModule;
+import com.vire.code.scenario.module.entity.model.ParaModuleJson;
 import com.vire.code.scenario.module.entity.vo.*;
 import com.vire.code.scenario.module.entity.vo.para.ParaModuleInfoAggregationVo;
 import com.vire.code.scenario.module.entity.vo.para.ParaModuleVo;
 import com.vire.code.scenario.module.enums.SubmodulesEnum;
 import com.vire.code.scenario.module.service.IModelLibraryService;
+import com.vire.code.scenario.module.service.IParaModuleJsonService;
 import com.vire.code.scenario.module.service.IParaModuleService;
 import com.vire.code.scenario.module.service.PlatformCacheService;
 import com.vire.code.scenario.module.utils.EnumUtils;
+import com.vire.code.scenario.scenario.entity.dto.ModelLibraryConfig;
 import com.vire.code.user_auth_starter.annotation.NoLogin;
 import com.vire.code.utils.StringUtils;
 import io.swagger.annotations.*;
@@ -35,7 +40,9 @@ import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
+import javax.validation.constraints.NotNull;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -51,6 +58,9 @@ public class ParaModuleController {
 
     @Autowired
     private IParaModuleService paraModuleService;
+
+    @Autowired
+    private IParaModuleJsonService paraModuleJsonService;
 
     @Autowired
     private PlatformCacheService platformCacheService;
@@ -128,6 +138,20 @@ public class ParaModuleController {
         return Result.success(paraModuleService.delete(id, LoginUtil.currentUserId()));
     }
 
+    /**
+     * 复制模型(平台/组件)
+     *
+     * @param id
+     * @return
+     */
+    @ApiOperation(value = "复制模型", notes = "复制模型")
+    @ApiImplicitParam(required = true, name = "id", value = "模型ID", dataType = "Long")
+    @ApiResponses(@ApiResponse(code = 0, message = "处理成功", response = Result.class))
+    @PostMapping("/{id}/copy")
+    public Result<Long> copy(@PathVariable Long id, @RequestBody @Validated ParaModuleCopyForm form) {
+        return Result.success(paraModuleService.copy(id, LoginUtil.currentUserId(), form.getNewName()));
+    }
+
     @ApiOperation(value = "新建模型", notes = "新建模型")
     @ApiResponses(@ApiResponse(code = 0, message = "处理成功", response = Result.class))
     @PostMapping("/addPara")
@@ -153,9 +177,27 @@ public class ParaModuleController {
     @ApiOperation(value = "平台添加组件")
     @PostMapping("/addComponent")
     @Lock4j(name = CustomerLockExecutor.MODEL_LIBRARY_LOCK, keys = {"#req.libraryId"}, acquireTimeout = 2000L)
-    public Result<?> addComponent(@RequestBody @Validated PlatformAddComponentReq req) {
+    public Result<ParaModuleJsonVo> addComponent(@RequestBody @Validated PlatformAddComponentReq req) {
         platformCacheService.addComponent(req.getPlatformModelId(), req);
-        return Result.success("添加组件成功");
+
+        ParaModule paraModule = paraModuleService.checkParaModule(req.getPlatformModelId());
+        if (Objects.isNull(paraModule)) {
+            throw new ServiceException("模型已删除, 请刷新页面后尝试");
+        }
+
+        // 实时数据查询
+        ParaModuleJson moduleJson = paraModuleJsonService.getByModuleId(req.getPlatformModelId());
+        ParaModuleJsonVo vo = BeanUtil.copyProperties(moduleJson, ParaModuleJsonVo.class);
+
+        // 填充基本信息
+        List<ParaModule> paraModuleList = new ArrayList<>();
+        paraModuleList.add(paraModule);
+        List<ParaModuleVo> paraModuleVos = paraModuleService.fillInfo(paraModuleList);
+        vo.setBaseInfo(paraModuleVos.get(0));
+
+        paraModuleService.dealDisplay(vo, paraModule.getLibraryId());
+
+        return Result.success(vo);
     }
 
     @ApiOperation(value = "平台删除组件")
@@ -314,11 +356,23 @@ public class ParaModuleController {
         return Result.success(definitions);
     }
 
-    @ApiOperation(value = "模型复制")
-    @PostMapping("/copy")
-    public Result<?> copy(@RequestBody ParaModuleAddForm addForm) {
-        paraModuleService.copy(addForm);
+    @ApiOperation(value = "获取模型参数配置(根据模型类型)")
+    @GetMapping("/param-config")
+    public Result<List<ModelLibraryConfig.ParamConfig.Param>> getParamConfig(
+            @ApiParam(name = "libraryId", value = "模型库ID", required = true) @NotNull(message = "模型库ID不可为空")
+            @RequestParam("libraryId") Long libraryId,
+            @ApiParam(name = "type", value = "模型类型")
+            @RequestParam(value = "type", required = false) String type) {
+        List<ModelLibraryConfig.ParamConfig.Param> params = paraModuleService.getParamConfigByType(libraryId, type);
+        return Result.success(params);
+    }
+
+    @ApiOperation(value = "设置模型参数配置(根据模型类型)")
+    @PostMapping("/param-config")
+    public Result<?> setParamConfig(@RequestBody @Validated ModelConfigSetRequest request) {
+        paraModuleService.setParamConfig(request.getLibraryId(), request.getParam());
         return Result.success();
     }
+
 }
 

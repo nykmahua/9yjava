@@ -144,4 +144,36 @@
         INNER JOIN "EWX_CLOUD_SCENARIO"."LC_FORCE_EQUIPMENT" C ON B."FORCE_ID" = C."FORCE_ID" WHERE A.FORCE_LEVEL = #{forceLevel};
     </select>
 
+    <select id="getForceOrgByLonAndLat" resultType = "com.vire.code.scenario.scenario.entity.dto.LcForceOrgDTO">
+        SELECT I.FORCE_ID AS forceId,
+        I.FORCE_NAME AS forceName,
+        I.FORCE_LEVEL AS forceLevel,
+        I.THEATER AS theater,
+        I.FORCE_ARMS AS forceArms,
+        I.PARENT_ID AS parentId,
+        I.TYPE AS type,
+        I.COUNTRY AS country,
+        D.LOCATION_TYPE AS locationType
+        FROM "EWX_CLOUD_SCENARIO"."LC_FORCE_MODULE_INFO" A
+        LEFT OUTER JOIN "EWX_CLOUD_SCENARIO"."LC_FORCE_EQUIPMENT" B ON A."MODULE_ID" = B."MODULE_ID"
+        LEFT OUTER JOIN "EWX_CLOUD_SCENARIO"."LC_FORCE_REL" C ON B."FORCE_ID" = C."FORCE_ID"
+        LEFT OUTER JOIN "EWX_CLOUD_SCENARIO"."LC_FORCE_LOCATION" D ON D."ID" = C."LOCATION_ID"
+        LEFT OUTER JOIN "EWX_CLOUD_SCENARIO"."LC_FORCE_PAYLOAD_MOUNTING" E ON E."MODULE_ID" = A."MODULE_ID"
+        LEFT OUTER JOIN "EWX_CLOUD_SCENARIO"."LC_FORCE_CONDITION" F ON F."PAYLOAD_MOUNTED_ID" = E."ID"
+        LEFT OUTER JOIN "EWX_CLOUD_SCENARIO"."LC_FORCE_PAYLOAD_CAPACITY" G ON G."ID" = F."PAYLOAD_CAPACITY_ID"
+        LEFT OUTER JOIN "EWX_CLOUD_SCENARIO"."LC_FORCE_MOBILITY" H ON H."MODULE_ID" = A."MODULE_ID"
+        LEFT OUTER JOIN "EWX_CLOUD_SCENARIO"."LC_FORCE_ORGANIZATION" I ON I."FORCE_ID" = C."FORCE_ID"
+        <where>
+            <foreach collection="lonAndLatList" item="lonAndLat" index="index" separator=" " open="" close="">
+                <choose>
+                    <when test="index == 0">
+                        DMGEO.ST_DISTANCE(DMGEO.ST_TRANSFORM(DMGEO.ST_PointFromText(#{lonAndLat}, 4326), 32650), DMGEO.ST_TRANSFORM(D.STATION_LOCATION, 32650)) &lt;= H."COMBAT_RADIUS" + G."SCOUT_RADIUS"
+                    </when>
+                    <otherwise>
+                        AND DMGEO.ST_DISTANCE(DMGEO.ST_TRANSFORM(DMGEO.ST_PointFromText(#{lonAndLat}, 4326), 32650), DMGEO.ST_TRANSFORM(D.STATION_LOCATION, 32650)) &lt;= H."COMBAT_RADIUS" + G."SCOUT_RADIUS"
+                    </otherwise>
+                </choose>
+            </foreach>
+        </where>
+    </select>
 </mapper>

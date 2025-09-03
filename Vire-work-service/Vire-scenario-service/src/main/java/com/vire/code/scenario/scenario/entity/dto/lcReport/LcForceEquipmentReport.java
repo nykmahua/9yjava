@@ -12,21 +12,21 @@ public class LcForceEquipmentReport {
      */
     @ExcelProperty(value = "部队装备ID", index = 0)
     @ColumnWidth(value = 20)
-    private Long id;
+    private String id;
 
     /**
      * 部队编制ID
      */
     @ExcelProperty(value = "部队编制ID", index = 1)
     @ColumnWidth(value = 20)
-    private Long forceId;
+    private String forceId;
 
     /**
      * 装备ID
      */
     @ExcelProperty(value = "装备ID", index = 2)
     @ColumnWidth(value = 20)
-    private Long moduleId;
+    private String moduleId;
 
     /**
      * 部队装备编制数量
@@ -41,4 +41,11 @@ public class LcForceEquipmentReport {
     @ExcelProperty(value = "部队装备实有数量", index = 4)
     @ColumnWidth(value = 20)
     private String currentlyCount;
+
+    /**
+     * 部队装备堪用数量
+     */
+    @ExcelProperty(value = "部队装备堪用数量", index = 5)
+    @ColumnWidth(value = 20)
+    private String usableCount;
 }

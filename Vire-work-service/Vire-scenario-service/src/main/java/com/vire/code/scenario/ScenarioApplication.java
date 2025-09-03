@@ -27,7 +27,10 @@ import java.util.Objects;
         "com.vire.code.scenario.module.mapper",
         "com.vire.code.scenario.scenario.mapper",
         "com.vire.code.scenario.common.mapper",
-        "com.vire.code.scenario.reviewer.mapper"
+        "com.vire.code.scenario.reviewer.mapper",
+        "com.vire.code.scenario.version.mapper",
+        "com.vire.code.scenario.plugin.mapper",
+        "com.vire.code.scenario.experiment.mapper"
 })
 @SpringBootApplication
 @EnableScheduling

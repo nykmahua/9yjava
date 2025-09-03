@@ -58,5 +58,19 @@ public class ServiceController {
         return Result.success("成功");
     }
 
+    @ApiOperation(value = "启动所有服务", notes = "启动所有服务")
+    @PostMapping("/startAll")
+    public Result<String> startAll() {
+        serviceManage.startAll();
+        return Result.success("成功");
+    }
+
+    @ApiOperation(value = "关闭所有服务", notes = "关闭所有服务")
+    @PostMapping("/stopAll")
+    public Result<String> stopAll() {
+        serviceManage.stopAll();
+        return Result.success("成功");
+    }
+
 
 }

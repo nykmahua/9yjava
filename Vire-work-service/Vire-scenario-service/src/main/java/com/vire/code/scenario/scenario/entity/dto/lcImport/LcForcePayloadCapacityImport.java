@@ -1,7 +1,5 @@
 package com.vire.code.scenario.scenario.entity.dto.lcImport;
 
-import com.alibaba.excel.annotation.ExcelProperty;
-import com.alibaba.excel.annotation.write.style.ColumnWidth;
 import com.vire.code.base.annotation.ExcelTitle;
 import lombok.Data;
 
@@ -12,7 +10,7 @@ public class LcForcePayloadCapacityImport {
      * 载荷能力ID
      */
     @ExcelTitle(column = 0, name = "载荷能力ID")
-    private Long id;
+    private String id;
 
     /**
      * 侦察半径 发现距离

@@ -339,7 +339,7 @@ public class LcForceModelInfoVo {
      * 三维模型ID
      */
     @ApiModelProperty("三维模型ID")
-    private String swjmId;
+    private String swmxId;
 
     /**
      * 三维模型名称

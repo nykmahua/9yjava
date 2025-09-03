@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonRawValue;
 import com.vire.code.entity.vo.BaseQueryVo;
+import com.vire.code.scenario.version.entity.vo.VersionVo;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
@@ -95,6 +96,24 @@ public class ScenarioVo extends BaseQueryVo {
     private String subDir;
     @ApiModelProperty(value = "模型库当前状态, 同步中 SYNCING / INIT 未同步中")
     private String status;
+
+    @ApiModelProperty(value = "当前版本ID")
+    private Long versionId;
+
+    @ApiModelProperty(value = "版本")
+    private List<VersionVo> versions;
+
+    @ApiModelProperty(value = "下载量")
+    private int downloads;
+
+    @ApiModelProperty(value = "评分")
+    private int ratings;
+
+    @ApiModelProperty(value = "评分用户数")
+    private int ratingsUserCount;
+
+    @ApiModelProperty(value = "作者名称")
+    private String authorName;
 
     public String getTags() {
         return JSONUtil.isTypeJSON(tags) ? tags : "[]";

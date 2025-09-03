@@ -13,6 +13,11 @@ public class LcForceSearchVo {
     private List<LcForceSearch> searchList;
 
     /**
+     * 经纬度点位框选区域坐标
+     */
+    private List<LcForceLonAndLat> lonAndLats;
+
+    /**
      *
      * 关键字
      */
@@ -41,5 +46,13 @@ public class LcForceSearchVo {
          */
         private String startWith;
 
+    }
+
+    @Data
+    public static class LcForceLonAndLat {
+
+        private String lon;
+
+        private String lat;
     }
 }

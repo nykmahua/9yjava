@@ -14,6 +14,7 @@ import com.vire.code.scenario.scenario.consts.Constants;
 import com.vire.code.scenario.scenario.entity.dto.ScenarioConfig;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.Scenario;
+import com.vire.code.scenario.scenario.entity.form.ScenarioRatingSaveRequest;
 import com.vire.code.scenario.scenario.entity.vo.*;
 import com.vire.code.scenario.scenario.service.IScenarioService;
 import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
@@ -28,9 +29,11 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.annotation.security.PermitAll;
+import javax.servlet.ServletOutputStream;
 import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
-import java.io.IOException;
+import java.io.*;
 import java.util.*;
 
 /**
@@ -496,7 +499,58 @@ public class ScenarioController {
     @ApiOperation(value = "获取想定配置")
     @GetMapping("/config")
     public Result<ScenarioConfig> getReplayConfig(@ApiParam(name = "scenarioEditId", value = "想定编辑ID") @RequestParam String scenarioEditId) {
-       ScenarioConfig scenarioConfig = scenarioService.getScenarioConfig(scenarioEditId);
+        ScenarioConfig scenarioConfig = scenarioService.getScenarioConfig(scenarioEditId);
         return Result.success(scenarioConfig);
     }
+
+    @ApiOperation(value = "获取README")
+    @GetMapping("/{id}/readme")
+    public Result<ScenarioReadmeGetResp> getReadme(@PathVariable Long id) throws IOException {
+        ScenarioReadmeGetResp resp = scenarioService.getReadme(id);
+        return Result.success(resp);
+    }
+
+    @ApiOperation(value = "更新markdown")
+    @PutMapping("/{id}/markdown")
+    public Result<Void> modifyMarkdown(@PathVariable Long id, @RequestBody ScenarioMarkdownModifyRequest request) throws IOException {
+        scenarioService.modifyMarkdown(id, request.getMarkdown());
+        return Result.success();
+    }
+
+    @ApiOperation(value = "新增markdown图片")
+    @PostMapping("/{id}/markdown-image")
+    public Result<String> createMarkdownImage(@PathVariable Long id, @RequestPart("file") MultipartFile file) throws IOException {
+        String url = scenarioService.createMarkdownImage(id, file.getOriginalFilename(), file.getInputStream());
+        return Result.success(url);
+    }
+
+    @NoLogin
+    @PermitAll
+    @ApiOperation(value = "获取文件内容")
+    @GetMapping("/{id}/file-content")
+    public void getFileInScenario(@PathVariable Long id, @RequestParam String path, HttpServletResponse response) throws IOException {
+        ServletOutputStream os = response.getOutputStream();
+        response.setHeader("Content-Type", "image/png");
+        scenarioService.getFileInScenario(id, path, os);
+        os.flush();
+    }
+
+    @ApiOperation(value = "保存评分")
+    @PostMapping("/{id}/rating")
+    public Result<Integer> saveRating(@PathVariable Long id, @RequestBody ScenarioRatingSaveRequest request) {
+        int avgRating = scenarioService.saveRating(id, request);
+        return Result.success(avgRating);
+    }
+
+
+    @ApiOperation(value = "地形配置")
+    @PostMapping("/terrainUnZip")
+    public Result<?> terrainUnZip(MultipartFile file,
+                                  @RequestPart("scenarioEditId") String scenarioEditId,
+                                  @RequestPart("pointList") String pointList) {
+        scenarioService.terrainUnZip(file, scenarioEditId, pointList);
+        return Result.success();
+
+    }
+
 }

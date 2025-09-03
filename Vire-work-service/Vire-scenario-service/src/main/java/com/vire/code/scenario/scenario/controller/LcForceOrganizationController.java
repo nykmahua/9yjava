@@ -165,4 +165,13 @@ public class LcForceOrganizationController {
         lcForceOrganizationService.deleteExpand(expandId);
         return Result.success();
     }
+
+    @ApiOperation(value = "实力统计删除基本装备")
+    @GetMapping(value = "/deleteEquipment")
+    private Result<?> deleteEquipment(@RequestParam(value = "equipmentId", required = false) Long equipmentId) {
+        lcForceOrganizationService.deleteEquipment(equipmentId);
+        return Result.success();
+    }
+
+
 }

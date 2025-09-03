@@ -68,6 +68,27 @@ public class PlatformComponentOperUtil {
         release("添加模型", instance.NewModel(moduleName, classification, outputFile));
     }
 
+    /**
+     * 复制模型
+     *
+     * @param dbRoot       模型库地址，用于查找组件模型的脚本，避免拷贝。
+     * @param entryFile    入口文件
+     * @param srcModelName 模型名称
+     * @param newModelName 新模型名称
+     * @param newFileName  新文件名称
+     * @param parentType   模型父类型
+     * @param srcFilePath  原文件路径（相对路径）
+     * @return
+     * @brief 复制模型
+     */
+    public static void copyModel(String dbRoot, String entryFile, String srcModelName,
+                                 String newModelName, String newFileName,
+                                 String parentType, String srcFilePath) {
+        log.debug("复制模型, dbRoot:{}, entryFile:{}, srcModelName:{}, newModelName:{}, newFileName:{}, parentType:{}, srcFilePath:{}",
+                dbRoot, entryFile, srcModelName, newModelName, newFileName, parentType, srcFilePath);
+        release("复制模型", instance.ModelCopy(dbRoot, entryFile, srcModelName, newModelName, newFileName, parentType, srcFilePath));
+    }
+
     public static void addIntegrationModel(String moduleName, String name, String category, String outputFile) {
         log.debug("添加集成模型, moduleName:{}, name:{}, category:{}, outputFile:{}", moduleName, name, category, outputFile);
         release("添加集成模型", instance.NewModelBlank(moduleName, name, category, outputFile));
@@ -333,6 +354,23 @@ public class PlatformComponentOperUtil {
         Pointer NewModel(String modelName, String modelType, String resFilePath);
 
         /**
+         * 复制模型
+         *
+         * @param dbRoot       模型库地址，用于查找组件模型的脚本，避免拷贝。
+         * @param entryFile    入口文件
+         * @param srcModelName 模型名称
+         * @param newModelName 新模型名称
+         * @param newFileName  新文件名称
+         * @param parentType   模型父类型
+         * @param srcFilePath  原文件路径（相对路径）
+         * @return
+         * @brief 复制模型
+         */
+        Pointer ModelCopy(String dbRoot, String entryFile, String srcModelName,
+                          String newModelName, String newFileName,
+                          String parentType, String srcFilePath);
+
+        /**
          * 新建平台模型
          *
          * @param platName    平台名称
@@ -424,17 +462,18 @@ public class PlatformComponentOperUtil {
 
         /**
          * 编辑目标特性参数，仅能编辑非复杂的参数（无多state|band|frequencys/使用constant）
-         * @warning 此函数为临时开发，仅支持最简单的costant情况。
-         * @brief 使用\em 简单正则匹配 去修改目标特性参数。校验错误后会恢复原始文件。
-         * @param DBRoot 模型库地址，用于查找模型的脚本，避免拷贝。
-         * @param tgtPath 目标模型所在文件。
+         *
+         * @param DBRoot     模型库地址，用于查找模型的脚本，避免拷贝。
+         * @param tgtPath    目标模型所在文件。
          * @param tgtSigType 目标特性类型，如 "radarSignature"。
          * @param tgtSigName 目标模型名字。
-         * @param jsonData 目标参数的json。
-         *		对于非声学特性模型：
-         *          {"tgtVal": 1.0, "tgtUnit": "dbsm"}
-         *      对于声学特性模型：
-         *           [{"freq": 1.0, "freqUnit":"hz", "noisePressure":"100", "noisePressureUnit": dB_20uPa}, {...}]
+         * @param jsonData   目标参数的json。
+         *                   对于非声学特性模型：
+         *                   {"tgtVal": 1.0, "tgtUnit": "dbsm"}
+         *                   对于声学特性模型：
+         *                   [{"freq": 1.0, "freqUnit":"hz", "noisePressure":"100", "noisePressureUnit": dB_20uPa}, {...}]
+         * @warning 此函数为临时开发，仅支持最简单的costant情况。
+         * @brief 使用\em 简单正则匹配 去修改目标特性参数。校验错误后会恢复原始文件。
          * @retval char* 返回的结果json，参考\ref ResultJson 。
          */
         Pointer EditSigInfo(String DBRoot, String tgtPath, String tgtSigType, String tgtSigName, String jsonData);

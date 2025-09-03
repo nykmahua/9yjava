@@ -48,10 +48,10 @@ public class LcForceOrgReqVo {
      * 经纬度数组，区域计算
      */
     @ApiModelProperty("经纬度数组")
-    private List<LcForceLocationVo> locationList;
+    private List<LcForceLonAndLat> lonAndLatList;
 
     @Data
-    public static class LcForceLocationVo {
+    public static class LcForceLonAndLat {
 
         private String lon;
 

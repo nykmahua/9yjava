@@ -1,7 +1,5 @@
 package com.vire.code.scenario.scenario.entity.dto.lcImport;
 
-import com.alibaba.excel.annotation.ExcelProperty;
-import com.alibaba.excel.annotation.write.style.ColumnWidth;
 import com.vire.code.base.annotation.ExcelTitle;
 import lombok.Data;
 
@@ -12,19 +10,19 @@ public class LcForceConditionImport {
      * 应用条件ID
      */
     @ExcelTitle(column = 0, name = "应用条件ID")
-    private Long id;
+    private String id;
 
     /**
      * 载荷挂载ID
      */
     @ExcelTitle(column = 1, name = "载荷挂载ID")
-    private Long PayloadMountedId;
+    private String PayloadMountedId;
 
     /**
      * 载荷能力ID
      */
     @ExcelTitle(column = 2, name = "载荷能力ID")
-    private Long PayloadCapacityId;
+    private String PayloadCapacityId;
 
     /**
      * 侦察目标高度

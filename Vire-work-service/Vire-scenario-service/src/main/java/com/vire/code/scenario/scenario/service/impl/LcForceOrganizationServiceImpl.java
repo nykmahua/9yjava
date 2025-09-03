@@ -311,17 +311,28 @@ public class LcForceOrganizationServiceImpl implements ILcForceOrganizationServi
 //                reqVo.getFlag()
 //        ).stream().distinct().collect(Collectors.toList());
 
-        List<String> fields = searchVo.getSearchList().stream().map(LcForceSearchVo.LcForceSearch::getField).collect(Collectors.toList());
-        Map<String, String> startWithMap = startWithMap(fields);
-        for (LcForceSearchVo.LcForceSearch lcForceSearch : searchVo.getSearchList()) {
-            String startWith = startWithMap.get(lcForceSearch.getField());
-            lcForceSearch.setStartWith(startWith);
+        List<LcForceOrgDTO> forceDataList;
+        if (!CollectionUtils.isEmpty(searchVo.getLonAndLats())) {
+            List<String> lonAndLatStrList = new ArrayList<>();
+            for (LcForceSearchVo.LcForceLonAndLat lonAndLat : searchVo.getLonAndLats()) {
+                String dataLonAndLat = transformDataLonAndLat(lonAndLat.getLon(), lonAndLat.getLat());
+                lonAndLatStrList.add(dataLonAndLat);
+            }
+            // 根据区域经纬度查询部队数据
+            forceDataList = lcForceOrganizationMapper.getForceOrgByLonAndLat(lonAndLatStrList);
+        } else {
+            List<String> fields = searchVo.getSearchList().stream().map(LcForceSearchVo.LcForceSearch::getField).collect(Collectors.toList());
+            Map<String, String> startWithMap = startWithMap(fields);
+            for (LcForceSearchVo.LcForceSearch lcForceSearch : searchVo.getSearchList()) {
+                String startWith = startWithMap.get(lcForceSearch.getField());
+                lcForceSearch.setStartWith(startWith);
+            }
+            // 检索数据
+            forceDataList = lcForceOrganizationMapper.getForceOrgByFilter2(searchVo)
+                    .stream().distinct().collect(Collectors.toList());
         }
-        // 检索数据
-        List<LcForceOrgDTO> forceOrgByFilter2 = lcForceOrganizationMapper.getForceOrgByFilter2(searchVo)
-                .stream().distinct().collect(Collectors.toList());
 
-        List<LcForceOrgVo> lcForceOrgVos = transformData(forceOrgByFilter2);
+        List<LcForceOrgVo> lcForceOrgVos = transformData(forceDataList);
         if (!CollectionUtils.isEmpty(lcForceOrgVos)) {
             tree = TreeUtil.listToTree(lcForceOrgVos, LcForceOrgVo::getForceId, LcForceOrgVo::getParentId);
         }
@@ -1143,6 +1154,11 @@ public class LcForceOrganizationServiceImpl implements ILcForceOrganizationServi
     @Override
     public void deleteExpand(Long expandId) {
         lcForceExpandMapper.delete(new LambdaQueryWrapper<LcForceExpand>().eq(LcForceExpand::getId, expandId));
+    }
+
+    @Override
+    public void deleteEquipment(Long equipmentId) {
+        lcForceEquipmentMapper.delete(new LambdaQueryWrapper<LcForceEquipment>().eq(LcForceEquipment::getId, equipmentId));
     }
 
     /**

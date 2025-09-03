@@ -12,7 +12,7 @@ public class LcForceLocationReport {
      */
     @ExcelProperty(value = "驻地信息ID", index = 0)
     @ColumnWidth(value = 20)
-    private Long id;
+    private String id;
 
     /**
      * 驻地名称

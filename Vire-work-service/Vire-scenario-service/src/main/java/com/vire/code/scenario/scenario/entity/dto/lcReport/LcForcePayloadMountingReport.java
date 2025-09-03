@@ -12,14 +12,14 @@ public class LcForcePayloadMountingReport {
      */
     @ExcelProperty(value = "载荷挂载ID", index = 0)
     @ColumnWidth(value = 20)
-    private Long id;
+    private String id;
 
     /**
      * 装备ID
      */
     @ExcelProperty(value = "装备ID", index = 1)
     @ColumnWidth(value = 20)
-    private Long moduleId;
+    private String moduleId;
 
     /**
      * 载荷挂载类型
@@ -40,5 +40,5 @@ public class LcForcePayloadMountingReport {
      */
     @ExcelProperty(value = "条件ID", index = 4)
     @ColumnWidth(value = 20)
-    private Long conditionId;
+    private String conditionId;
 }

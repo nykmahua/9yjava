@@ -34,10 +34,10 @@ public class GroupController {
 
     @ApiOperation(value = "添加想定库")
     @PostMapping("/save")
-    public Result<String> saveGroup(@RequestBody @Validated GroupAddForm form) {
+    public Result<Long> saveGroup(@RequestBody @Validated GroupAddForm form) {
         Long userId = LoginUtil.currentUserId();
-        groupService.saveGroup(userId, form);
-        return Result.success("添加成功");
+        Long groupId = groupService.saveGroup(userId, form);
+        return Result.success(groupId);
     }
 
     /**
@@ -46,7 +46,7 @@ public class GroupController {
     @ApiOperation(value = "添加默认想定库", notes = "添加默认想定库（我的项目）")
     @PostMapping("/addDefault")
     @NoLogin
-    public Result<String> addDefaultGroup(@RequestParam Long userId) {
+    public Result<Long> addDefaultGroup(@RequestParam Long userId) {
         LoginUtil.cacheUser(userId);
         GroupAddForm form = new GroupAddForm();
         form.setIsCase(Constants.IS_CASE_NO);

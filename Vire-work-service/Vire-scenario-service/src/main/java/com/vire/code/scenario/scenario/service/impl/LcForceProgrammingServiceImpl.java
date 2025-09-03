@@ -5,8 +5,6 @@ import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.HexUtil;
 import com.alibaba.excel.EasyExcel;
 import com.alibaba.excel.ExcelWriter;
-import com.alibaba.excel.write.handler.CellWriteHandler;
-import com.alibaba.excel.write.handler.context.CellWriteHandlerContext;
 import com.alibaba.excel.write.metadata.WriteSheet;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
@@ -17,6 +15,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.utils.ExcelUtil;
 import com.vire.code.base.utils.LoginUtil;
+import com.vire.code.base.utils.TreeUtil;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.module.entity.form.ModelTreeForm;
@@ -907,72 +906,245 @@ public class LcForceProgrammingServiceImpl implements ILcForceProgrammingService
         if (Objects.isNull(library)) {
             throw new ServiceException("示例模型库不存在");
         }
+        Map<Long, Long> idMap = new HashMap<>();
+        for (LcForceProgrammingImportDTO dto : importForceList) {
+            idMap.put(Long.parseLong(dto.getForceId()), UuidUtil.uuid());
+        }
 
-        for (LcForceProgrammingImportDTO lcForceProgrammingImportDTO : importForceList) {
+        // 根据用户查询数据
+        List<LcForceProgramming> finalForce = lcForceProgrammingMapper.selectList(new LambdaQueryWrapper<LcForceProgramming>()
+                .eq(LcForceProgramming::getUserId, LoginUtil.currentUserId()));
+        if (CollectionUtils.isEmpty(finalForce)) {
+            for (LcForceProgrammingImportDTO lcForceProgrammingImportDTO : importForceList) {
 
-            LcForceProgramming lcForceProgramming1 = lcForceProgrammingMapper.selectOne(new LambdaQueryWrapper<LcForceProgramming>()
-                    .eq(LcForceProgramming::getForceId, lcForceProgrammingImportDTO.getForceId())
-                    .eq(LcForceProgramming::getUserId, LoginUtil.currentUserId()));
+                LcForceProgramming lcForceProgramming = new LcForceProgramming();
+                BeanUtils.copyProperties(lcForceProgrammingImportDTO, lcForceProgramming);
 
-            LcForceProgramming lcForceProgramming = new LcForceProgramming();
-            BeanUtils.copyProperties(lcForceProgrammingImportDTO, lcForceProgramming);
+                if (!StringUtils.isEmpty(lcForceProgrammingImportDTO.getInfrastructure())) {
+                    lcForceProgramming.setInfrastructure(lcForceProgrammingImportDTO.getInfrastructure().equals("是") ? "0" : "1");
+                }
+                lcForceProgramming.setType(LcForceTypeEnum.getForceTypeEnumByMsg(lcForceProgrammingImportDTO.getType()));
+                lcForceProgramming.setFormation(FormationEnum.getFormationEnumByMsg(lcForceProgrammingImportDTO.getFormation()));
+                //经纬度转度分秒（如有excel里手动添加的经纬度进行转换，页面默认度分秒）
+                if (lcForceProgramming.getLon().contains(":")) {
+                    lcForceProgramming.setLon(EarthPositionCalculateUtil.dmsToDecimal(lcForceProgramming.getLon()));
+                }
+                if (lcForceProgramming.getLat().contains(":")) {
+                    lcForceProgramming.setLat(EarthPositionCalculateUtil.dmsToDecimal(lcForceProgramming.getLat()));
+                }
 
-            if (!StringUtils.isEmpty(lcForceProgrammingImportDTO.getInfrastructure())) {
-                lcForceProgramming.setInfrastructure(lcForceProgrammingImportDTO.getInfrastructure().equals("是") ? "0" : "1");
-            }
-            lcForceProgramming.setType(LcForceTypeEnum.getForceTypeEnumByMsg(lcForceProgrammingImportDTO.getType()));
-            lcForceProgramming.setFormation(FormationEnum.getFormationEnumByMsg(lcForceProgrammingImportDTO.getFormation()));
-            //经纬度转度分秒（如有excel里手动添加的经纬度进行转换，页面默认度分秒）
-            if (lcForceProgramming.getLon().contains(":")) {
-                lcForceProgramming.setLon(EarthPositionCalculateUtil.dmsToDecimal(lcForceProgramming.getLon()));
-            }
-            if (lcForceProgramming.getLat().contains(":")) {
-                lcForceProgramming.setLat(EarthPositionCalculateUtil.dmsToDecimal(lcForceProgramming.getLat()));
-            }
+                // 示例模型库
+                ParaModule paraModule = paraModuleMapper.selectOne(new LambdaQueryWrapper<ParaModule>()
+                        .eq(ParaModule::getIsDeleted, ParaModuleIsDeletedEnum.NO.getCode())
+                        .eq(ParaModule::getModule, lcForceProgramming.getPlatformName())
+                        .eq(ParaModule::getLibraryId, library.getId()));
+                if (Objects.nonNull(paraModule)) {
+                    lcForceProgramming.setPlatformId(String.valueOf(paraModule.getId()));
+                    lcForceProgramming.setPlatformType(paraModule.getClassification());
+                }
 
-            // 示例模型库
-            ParaModule paraModule = paraModuleMapper.selectOne(new LambdaQueryWrapper<ParaModule>()
-                    .eq(ParaModule::getIsDeleted, ParaModuleIsDeletedEnum.NO.getCode())
-                    .eq(ParaModule::getModule, lcForceProgramming.getPlatformName())
-                    .eq(ParaModule::getLibraryId, library.getId()));
-            if (Objects.nonNull(paraModule)) {
-                lcForceProgramming.setPlatformId(String.valueOf(paraModule.getId()));
-                lcForceProgramming.setPlatformType(paraModule.getClassification());
-            }
+                Resource resource = resourceMapper.selectOne(new LambdaQueryWrapper<Resource>()
+                        .eq(Resource::getName, lcForceProgramming.getResource3dName()));
+                if (Objects.nonNull(resource)) {
+                    lcForceProgramming.setResource3dId(String.valueOf(resource.getId()));
+                    lcForceProgramming.setResource3d(String.valueOf(resource.getFileId()));
+                }
+                lcForceProgramming.setUserId(LoginUtil.currentUserId());
+                String forceId;
+                if (lcForceProgrammingImportDTO.getForceId().contains(".")) {
+                    forceId = lcForceProgrammingImportDTO.getForceId().split("\\.")[0];
+                } else {
+                    forceId = lcForceProgrammingImportDTO.getForceId();
+                }
 
-            Resource resource = resourceMapper.selectOne(new LambdaQueryWrapper<Resource>()
-                    .eq(Resource::getName, lcForceProgramming.getResource3dName()));
-            if (Objects.nonNull(resource)) {
-                lcForceProgramming.setResource3dId(String.valueOf(resource.getId()));
-                lcForceProgramming.setResource3d(String.valueOf(resource.getFileId()));
-            }
-            lcForceProgramming.setUserId(LoginUtil.currentUserId());
-            String forceId;
-            if (lcForceProgrammingImportDTO.getForceId().contains(".")) {
-                forceId = lcForceProgrammingImportDTO.getForceId().split("\\.")[0];
-            } else {
-                forceId = lcForceProgrammingImportDTO.getForceId();
-            }
+                String parentId;
+                if (lcForceProgrammingImportDTO.getParentId().contains(".")) {
+                    parentId = lcForceProgrammingImportDTO.getParentId().split("\\.")[0];
+                } else {
+                    parentId = lcForceProgrammingImportDTO.getParentId();
+                }
+                long forceIdLong = Long.parseLong(forceId);
+                long parentIdLong = Long.parseLong(parentId);
 
-            String parentId;
-            if (lcForceProgrammingImportDTO.getParentId().contains(".")) {
-                parentId = lcForceProgrammingImportDTO.getParentId().split("\\.")[0];
-            } else {
-                parentId = lcForceProgrammingImportDTO.getParentId();
-            }
-            long forceIdLong = Long.parseLong(forceId);
-            long parentIdLong = Long.parseLong(parentId);
-            lcForceProgramming.setForceId(forceIdLong);
-            lcForceProgramming.setParentId(parentIdLong);
+                LcForceProgramming checkForce = lcForceProgrammingMapper.selectOne(new LambdaQueryWrapper<LcForceProgramming>()
+                        .eq(LcForceProgramming::getForceId, forceIdLong)
+                        .eq(LcForceProgramming::getUserId, LoginUtil.currentUserId()));
 
-            if (Objects.isNull(lcForceProgramming1)) {
-                lcForceProgrammingMapper.insert(lcForceProgramming);
-            } else {
-                lcForceProgrammingMapper.update(lcForceProgramming, new LambdaQueryWrapper<LcForceProgramming>()
+                LcForceProgramming checkForceNew = lcForceProgrammingMapper.selectOne(new LambdaQueryWrapper<LcForceProgramming>()
                         .eq(LcForceProgramming::getForceId, forceIdLong));
+                if (Objects.nonNull(checkForceNew)) {
+                    forceIdLong = idMap.get(forceIdLong);
+                    if (parentIdLong != 0L) {
+                        parentIdLong = idMap.get(parentIdLong);
+                    }
+                }
+                lcForceProgramming.setForceId(forceIdLong);
+                lcForceProgramming.setParentId(parentIdLong);
+
+                if (Objects.isNull(checkForce)) {
+                    lcForceProgrammingMapper.insert(lcForceProgramming);
+                } else {
+                    lcForceProgrammingMapper.update(lcForceProgramming, new LambdaQueryWrapper<LcForceProgramming>()
+                            .eq(LcForceProgramming::getForceId, lcForceProgramming.getForceId()));
+                }
+            }
+        } else {
+            // excel 树形列表
+            List<TreeUtil.Node<LcForceProgrammingImportDTO>> excelTree = TreeUtil.listToTree(importForceList,
+                    LcForceProgrammingImportDTO::getForceId, LcForceProgrammingImportDTO::getParentId);
+            // 数据库查询 树形列表
+            List<TreeUtil.Node<LcForceProgramming>> forceTree = TreeUtil.listToTree(finalForce,
+                    LcForceProgramming::getForceId, LcForceProgramming::getParentId);
+
+            List<TreeUtil.Node<LcForceProgrammingImportDTO>> excelTree2 = new ArrayList<>(excelTree);
+            List<TreeUtil.Node<LcForceProgramming>> forceTree2 = new ArrayList<>(forceTree);
+            // 整理成树形结构，对比差异，进行更新
+            List<TreeUtil.Node<LcForceProgramming>> mergedTree = compareAndUpdate(excelTree, forceTree, idMap, excelTree2, forceTree2, importForceList);
+            List<LcForceProgramming> finalForceProgrammings = new ArrayList<>();
+            mergeDataList(mergedTree, finalForceProgrammings);
+
+            for (LcForceProgramming finalForceProgramming : finalForceProgrammings) {
+                LcForceProgramming checkForce = lcForceProgrammingMapper.selectOne(new LambdaQueryWrapper<LcForceProgramming>()
+                        .eq(LcForceProgramming::getForceId, finalForceProgramming.getForceId())
+                        .eq(LcForceProgramming::getUserId, LoginUtil.currentUserId()));
+
+                if (Objects.isNull(checkForce)) {
+                    LcForceProgramming checkName = lcForceProgrammingMapper.selectOne(new LambdaQueryWrapper<LcForceProgramming>()
+                            .eq(LcForceProgramming::getForceId, finalForceProgramming.getForceId()));
+                    if (!Objects.isNull(checkName)) {
+                        Long newForceId = idMap.get(checkName.getForceId());
+                        finalForceProgramming.setForceId(newForceId);
+                    }
+                    lcForceProgrammingMapper.insert(finalForceProgramming);
+                } else {
+                    lcForceProgrammingMapper.update(finalForceProgramming, new LambdaQueryWrapper<LcForceProgramming>()
+                            .eq(LcForceProgramming::getForceId, finalForceProgramming.getForceId()));
+                }
             }
         }
 
+    }
+
+    private List<TreeUtil.Node<LcForceProgramming>> compareAndUpdate(List<TreeUtil.Node<LcForceProgrammingImportDTO>> excelTree,
+                                                                     List<TreeUtil.Node<LcForceProgramming>> forceTree,
+                                                                     Map<Long, Long> idMap,
+                                                                     List<TreeUtil.Node<LcForceProgrammingImportDTO>> excelTree2,
+                                                                     List<TreeUtil.Node<LcForceProgramming>> forceTree2,
+                                                                     List<LcForceProgrammingImportDTO> importForceList ) {
+        List<TreeUtil.Node<LcForceProgramming>> result = new ArrayList<>();
+        for (TreeUtil.Node<LcForceProgrammingImportDTO> excelNode : excelTree) {
+            syncNode(excelNode, forceTree, result, idMap, excelTree2, forceTree2, importForceList );
+        }
+        return result;
+    }
+
+    private void syncNode(TreeUtil.Node<LcForceProgrammingImportDTO> excelNode,
+                          List<TreeUtil.Node<LcForceProgramming>> forceTree,
+                          List<TreeUtil.Node<LcForceProgramming>> result,
+                          Map<Long, Long> idMap,
+                          List<TreeUtil.Node<LcForceProgrammingImportDTO>> excelTree,
+                          List<TreeUtil.Node<LcForceProgramming>> forceTree2,
+                          List<LcForceProgrammingImportDTO> importForceList ) {
+        String nodeName = excelNode.getNodeValue().getForceName();
+
+        TreeUtil.Node<LcForceProgramming> targetNode = forceTree.stream().filter(f -> f.getNodeValue().getForceName().equals(nodeName) &&
+                f.getNodeValue().getUserId().equals(LoginUtil.currentUserId())).findFirst().orElse(null);
+        if (targetNode != null) {
+            List<TreeUtil.Node<LcForceProgramming>> mergedChildren = compareAndUpdate(excelNode.getChildren(),
+                    targetNode.getChildren(), idMap, excelTree, forceTree2, importForceList);
+            targetNode.setChildren(mergedChildren);
+            result.add(targetNode);
+        } else {
+
+            TreeUtil.Node<LcForceProgramming> newNode = createNewNode(excelNode, idMap,excelTree,forceTree2);
+            result.add(newNode);
+        }
+    }
+
+    private static void findDiffExcelParentId(List<TreeUtil.Node<LcForceProgrammingImportDTO>> excelTree,
+                                  TreeUtil.Node<LcForceProgrammingImportDTO> excelNode,
+                                  List<LcForceLevelNameDTO> dtos,
+                                  int i) {
+        for (TreeUtil.Node<LcForceProgrammingImportDTO> lcForceProgrammingImportDTONode : excelTree) {
+            String parentId = excelNode.getNodeValue().getParentId();
+            if (lcForceProgrammingImportDTONode.getNodeValue().getForceId().equals(parentId)) {
+                i += 1;
+                LcForceLevelNameDTO dto = new LcForceLevelNameDTO();
+                dto.setForceName(lcForceProgrammingImportDTONode.getNodeValue().getForceName());
+                dto.setLevel(i);
+                dtos.add(dto);
+            } else {
+                findDiffExcelParentId(lcForceProgrammingImportDTONode.getChildren(), excelNode, dtos, i + 1);
+            }
+        }
+    }
+
+    private static Long findParentId1(LcForceLevelNameDTO dto,
+                               TreeUtil.Node<LcForceProgramming> lcForceProgrammingNode,
+                               int currLevel) {
+        if (currLevel == dto.getLevel() - 1 && lcForceProgrammingNode.getNodeValue().getForceName().equals(dto.getForceName())) {
+            return lcForceProgrammingNode.getNodeValue().getForceId();
+        }
+        for (TreeUtil.Node<LcForceProgramming> child : lcForceProgrammingNode.getChildren()) {
+            findParentId1(dto, child, currLevel + 1);
+        }
+        return null;
+    }
+
+    private static TreeUtil.Node<LcForceProgramming> createNewNode(TreeUtil.Node<LcForceProgrammingImportDTO> excelNode,
+                                                                   Map<Long, Long> idMap,
+                                                                   List<TreeUtil.Node<LcForceProgrammingImportDTO>> excelTree,
+                                                                   List<TreeUtil.Node<LcForceProgramming>> forceTree2) {
+        List<LcForceProgramming> programmings = new ArrayList<>();
+        LcForceProgramming lcForceProgramming = new LcForceProgramming();
+        LcForceProgrammingImportDTO nodeValue = excelNode.getNodeValue();
+        BeanUtil.copyProperties(nodeValue, lcForceProgramming);
+        lcForceProgramming.setForceId(idMap.get(Long.parseLong(nodeValue.getForceId())));
+
+        List<LcForceLevelNameDTO> dtos = new ArrayList<>();
+        int i = 0;
+        findDiffExcelParentId(excelTree, excelNode, dtos, i);
+
+        Long parentId1 = null;
+        for (TreeUtil.Node<LcForceProgramming> lcForceProgrammingNode : forceTree2) {
+            for (LcForceLevelNameDTO dto : dtos) {
+                int currLevel = 0;
+                parentId1 = findParentId1(dto, lcForceProgrammingNode, currLevel);
+            }
+        }
+        Long newId = idMap.get(Long.parseLong(nodeValue.getParentId()));
+        lcForceProgramming.setParentId(
+                parentId1 == null ?
+                newId == null ? 0 : newId :
+                parentId1);
+        lcForceProgramming.setUserId(LoginUtil.currentUserId());
+        lcForceProgramming.setType(LcForceTypeEnum.getForceTypeEnumByMsg(excelNode.getNodeValue().getType()));
+        lcForceProgramming.setFormation(FormationEnum.getFormationEnumByMsg(excelNode.getNodeValue().getFormation()));
+        programmings.add(lcForceProgramming);
+        List<TreeUtil.Node<LcForceProgramming>> nodeList = TreeUtil.listToTree(programmings, LcForceProgramming::getId, LcForceProgramming::getParentId);
+        TreeUtil.Node<LcForceProgramming> newNode = nodeList.get(0);
+        List<TreeUtil.Node<LcForceProgramming>> newChildren = excelNode.getChildren().stream().map(node ->
+                LcForceProgrammingServiceImpl.createNewNode(node, idMap, excelTree, forceTree2)).collect(Collectors.toList());
+
+        newNode.setChildren(newChildren);
+        return newNode;
+    }
+
+    /**
+     * 根据数形式平铺成list
+     *
+     * @param mergedTree
+     * @param finalForceProgrammings
+     */
+    private void mergeDataList(List<TreeUtil.Node<LcForceProgramming>> mergedTree, List<LcForceProgramming> finalForceProgrammings) {
+        for (TreeUtil.Node<LcForceProgramming> lcForceProgrammingNode : mergedTree) {
+            if (CollectionUtils.isEmpty(lcForceProgrammingNode.getChildren())) {
+                finalForceProgrammings.add(lcForceProgrammingNode.getNodeValue());
+            } else {
+                finalForceProgrammings.add(lcForceProgrammingNode.getNodeValue());
+                mergeDataList(lcForceProgrammingNode.getChildren(), finalForceProgrammings);
+            }
+        }
     }
 
     private Long findParentId(String parentPath, String name) {

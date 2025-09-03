@@ -12,7 +12,7 @@ public class LcForceOrganizationReport {
      */
     @ExcelProperty(value = "部队编制ID", index = 0)
     @ColumnWidth(value = 20)
-    private Long forceId;
+    private String forceId;
 
     /**
      * 部队编制名称
@@ -33,7 +33,7 @@ public class LcForceOrganizationReport {
      */
     @ExcelProperty(value = "隶属上级单位", index = 3)
     @ColumnWidth(value = 20)
-    private Long parentId;
+    private String parentId;
 
     /**
      * 军兵种

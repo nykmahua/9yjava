@@ -156,4 +156,11 @@ public interface ILcForceOrganizationService {
      * @param expandId
      */
     void deleteExpand(Long expandId);
+
+    /**
+     * 删除装备
+     *
+     * @param equipmentId
+     */
+    void deleteEquipment(Long equipmentId);
 }

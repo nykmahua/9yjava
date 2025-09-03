@@ -1,7 +1,5 @@
 package com.vire.code.scenario.scenario.entity.dto.lcImport;
 
-import com.alibaba.excel.annotation.ExcelProperty;
-import com.alibaba.excel.annotation.write.style.ColumnWidth;
 import com.vire.code.base.annotation.ExcelTitle;
 import lombok.Data;
 
@@ -12,7 +10,7 @@ public class LcForceOrganizationImport {
      * 部队编制ID
      */
     @ExcelTitle(column = 0, name = "部队编制ID")
-    private Long forceId;
+    private String forceId;
 
     /**
      * 部队编制名称
@@ -30,7 +28,7 @@ public class LcForceOrganizationImport {
      * 隶属上级单位
      */
     @ExcelTitle(column = 3, name = "隶属上级单位")
-    private Long parentId;
+    private String parentId;
 
     /**
      * 军兵种

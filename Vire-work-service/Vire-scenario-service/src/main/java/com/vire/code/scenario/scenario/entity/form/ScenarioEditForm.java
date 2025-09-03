@@ -57,6 +57,11 @@ public class ScenarioEditForm implements Serializable {
     private MultipartFile coverFile;
 
     /**
+     * 作者
+     */
+    private String authorName;
+
+    /**
      * 标签信息
      */
     @ApiModelProperty(value = "标签信息", notes = "标签信息，使用json字符串，例如：[\"tag1\",\"tag2\"]")

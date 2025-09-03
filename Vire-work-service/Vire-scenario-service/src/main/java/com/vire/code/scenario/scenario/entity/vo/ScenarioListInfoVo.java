@@ -3,6 +3,7 @@ package com.vire.code.scenario.scenario.entity.vo;
 import cn.hutool.json.JSONUtil;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonRawValue;
+import com.vire.code.scenario.version.entity.vo.VersionVo;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
@@ -81,4 +82,20 @@ public class ScenarioListInfoVo {
 
     @ApiModelProperty(value = "是否是案例，0：否，1：是")
     private Integer isCase;
+
+    @ApiModelProperty(value = "下载量")
+    private int downloads;
+
+    @ApiModelProperty(value = "评分")
+    private int ratings;
+
+    @ApiModelProperty(value = "评分用户数")
+    private int ratingsUserCount;
+
+    @ApiModelProperty(value = "版本ID")
+    private Long versionId;
+
+    @ApiModelProperty(value = "版本")
+    private VersionVo version;
+
 }

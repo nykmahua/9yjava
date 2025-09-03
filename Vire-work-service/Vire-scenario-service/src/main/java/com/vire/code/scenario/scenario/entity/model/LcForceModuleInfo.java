@@ -335,7 +335,7 @@ public class LcForceModuleInfo {
      * 三维模型ID
      */
     @TableField(value = "SWMX_ID")
-    private String swjmId;
+    private String swmxId;
 
     /**
      * 三维模型名称

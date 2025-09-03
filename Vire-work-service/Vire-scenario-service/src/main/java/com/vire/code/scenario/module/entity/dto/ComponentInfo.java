@@ -25,4 +25,8 @@ public class ComponentInfo {
 
     private Boolean integration;
 
+    private List<ComponentInfo> receivers;
+
+    private List<ComponentInfo> transmitters;
+
 }

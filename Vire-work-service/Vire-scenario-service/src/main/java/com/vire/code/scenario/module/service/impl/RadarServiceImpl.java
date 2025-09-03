@@ -153,7 +153,7 @@ public class RadarServiceImpl implements IRadarService {
     @Override
     public String getSignature(RadarForm radarForm) {
         String localPath = modelLibraryService.getModuleLibraryLocalPath(radarForm.getLibraryId());
-        String filePath = Paths.get(localPath, "signatures\\" + radarForm.getTgtSig().toLowerCase() + ".txt").toAbsolutePath().toString();
+        String filePath = Paths.get(localPath, radarForm.getTgtSig()).toAbsolutePath().toString();
         try {
             byte[] bytes = Files.readAllBytes(Paths.get(filePath));
             return new String(bytes);
@@ -166,7 +166,7 @@ public class RadarServiceImpl implements IRadarService {
     @Override
     public void updateSignature(RadarUpdateForm radarForm) {
         String localPath = modelLibraryService.getModuleLibraryLocalPath(radarForm.getLibraryId());
-        String filePath = Paths.get(localPath, "signatures\\" + radarForm.getTgtSig().toLowerCase() + ".txt").toAbsolutePath().toString();
+        String filePath = Paths.get(localPath, radarForm.getTgtSig()).toAbsolutePath().toString();
         try {
             writerFile(filePath, radarForm.getText());
 

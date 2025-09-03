@@ -12,7 +12,7 @@ public class LcForceModuleInfoReport {
      */
     @ExcelProperty(value = "部队装备ID", index = 0)
     @ColumnWidth(value = 20)
-    private Long moduleId;
+    private String moduleId;
 
     /**
      * 侦察装备类别

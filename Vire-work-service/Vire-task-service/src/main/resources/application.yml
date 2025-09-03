@@ -70,7 +70,7 @@ service-manage:
     stop-cmd: cmd /c mission_server.guard_stop.bat
     status-cmd: tasklist /FI "IMAGENAME eq mission_server.exe" | findstr /I /N "mission_server"
     work-dir: ..\engine\EWX\bin
-  reviewer-service:
+  review-service:
     service-name: reviewer-service
     start-cmd: cmd /c start .\review_server.guard.bat
     stop-cmd: cmd /c .\review_server.guard_stop.bat

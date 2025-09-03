@@ -14,6 +14,9 @@ public class ScenarioConfig {
     @ApiModelProperty(value = "网格配置")
     private List<GridConfig> gridList;
 
+    @ApiModelProperty(value = "脚本输出目录配置")
+    private ScriptOutputDir scriptOutputDir;
+
     @Data
     public static class DisplayConfig {
 
@@ -47,6 +50,35 @@ public class ScenarioConfig {
             private String color;
 
         }
+    }
+
+    @Data
+    public static class ScriptOutputDir {
+
+        @ApiModelProperty(value = "platform输出目录")
+        private String platform;
+
+        @ApiModelProperty(value = "mover输出目录")
+        private String mover;
+
+        @ApiModelProperty(value = "sensor输出目录")
+        private String sensor;
+
+        @ApiModelProperty(value = "weapon输出目录")
+        private String weapon;
+
+        @ApiModelProperty(value = "processor输出目录")
+        private String processor;
+
+        @ApiModelProperty(value = "comm输出目录")
+        private String comm;
+
+        @ApiModelProperty(value = "route输出目录")
+        private String route;
+
+        @ApiModelProperty(value = "zone输出目录")
+        private String zone;
+
     }
 
     @Data

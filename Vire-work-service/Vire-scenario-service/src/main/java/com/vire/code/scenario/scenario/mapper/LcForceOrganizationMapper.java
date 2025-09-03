@@ -84,5 +84,13 @@ public interface LcForceOrganizationMapper extends BaseMapper<LcForceOrganizatio
      */
     List<LcForceCountDTO> getEquipmentCountByForceLevel(@Param("forceLevel") String forceLevel);
 
+    /**
+     * 根据坐标经纬度检索部队
+     *
+     * @param lonAndLatList
+     * @return
+     */
+    List<LcForceOrgDTO> getForceOrgByLonAndLat(@Param("lonAndLatList") List<String> lonAndLatList);
+
 
 }

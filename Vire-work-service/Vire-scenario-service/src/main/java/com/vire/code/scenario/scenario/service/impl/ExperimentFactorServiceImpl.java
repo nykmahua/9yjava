@@ -14,14 +14,12 @@ import com.vire.code.scenario.scenario.consts.Constants;
 import com.vire.code.scenario.scenario.consts.FactorScope;
 import com.vire.code.scenario.scenario.designgenerate.DesignGenerator;
 import com.vire.code.scenario.scenario.entity.dto.MultiSimpleParamDto;
+import com.vire.code.scenario.scenario.entity.dto.TerrainDTO;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.ExperimentDesign;
 import com.vire.code.scenario.scenario.entity.model.ExperimentFactor;
 import com.vire.code.scenario.scenario.entity.model.ExperimentFactorDesign;
-import com.vire.code.scenario.scenario.entity.vo.ExperimentFactorFullVo;
-import com.vire.code.scenario.scenario.entity.vo.ExperimentParamGroupVo;
-import com.vire.code.scenario.scenario.entity.vo.ExperimentParamListVo;
-import com.vire.code.scenario.scenario.entity.vo.PlatformDetailVo;
+import com.vire.code.scenario.scenario.entity.vo.*;
 import com.vire.code.scenario.scenario.enums.experiment.*;
 import com.vire.code.scenario.scenario.service.IExperimentFactorService;
 import com.vire.code.scenario.scenario.service.IPlatformService;
@@ -384,7 +382,7 @@ public class ExperimentFactorServiceImpl implements IExperimentFactorService {
         TreeUtil.Node<Object> macroRootNode = getMacroRootNode(paramDto);
 
         //添加环境参数
-//        TreeUtil.Node<Object> envRootNode = getEnvironmentRootNode();
+        TreeUtil.Node<Object> envRootNode = getEnvironmentRootNode();
 
         //平台
         TreeUtil.Node<Object> platformRootNode = getPlatformRootNode(scenarioEditId, paramDto);
@@ -392,7 +390,7 @@ public class ExperimentFactorServiceImpl implements IExperimentFactorService {
         //添加到结果
         List<TreeUtil.Node<Object>> treeList = new ArrayList<>();
         treeList.add(macroRootNode);
-//        treeList.add(envRootNode);
+        treeList.add(envRootNode);
         treeList.add(platformRootNode);
 
         return treeList;
