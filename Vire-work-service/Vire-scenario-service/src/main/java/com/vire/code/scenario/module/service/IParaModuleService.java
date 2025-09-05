@@ -46,7 +46,7 @@ public interface IParaModuleService extends IService<ParaModule> {
 
     Boolean delete(Long id, Long userId);
 
-    Long copy(Long id, Long userId, String newName);
+    Long copy(Long id, Long userId, String newName) throws IOException;
 
     List<UsedPlatformVo> getUsedPlatforms(Long modelId);
 

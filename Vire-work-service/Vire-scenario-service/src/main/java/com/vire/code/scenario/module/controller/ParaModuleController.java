@@ -148,7 +148,7 @@ public class ParaModuleController {
     @ApiImplicitParam(required = true, name = "id", value = "模型ID", dataType = "Long")
     @ApiResponses(@ApiResponse(code = 0, message = "处理成功", response = Result.class))
     @PostMapping("/{id}/copy")
-    public Result<Long> copy(@PathVariable Long id, @RequestBody @Validated ParaModuleCopyForm form) {
+    public Result<Long> copy(@PathVariable Long id, @RequestBody @Validated ParaModuleCopyForm form) throws IOException {
         return Result.success(paraModuleService.copy(id, LoginUtil.currentUserId(), form.getNewName()));
     }
 
