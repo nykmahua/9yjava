@@ -2611,7 +2611,15 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     }
 
     @Override
-    public void setScenarioConfig(ScenarioConfigSetRequest request) {
+    public void setScenarioConfig(ScenarioConfigSetRequest request) throws IOException {
+        if (request.getScenarioEditId() != null) {
+            setScenarioConfigInCache(request);
+            return;
+        }
+        setScenarioConfigInZip(request);
+    }
+
+    private void setScenarioConfigInCache(ScenarioConfigSetRequest request) {
         String localPath = ScenarioCacheUtil.getScenarioLocalCache(request.getScenarioEditId());
         if (log.isDebugEnabled()) {
             log.debug("localPath: " + localPath);
@@ -2635,8 +2643,37 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
     }
 
+    private void setScenarioConfigInZip(ScenarioConfigSetRequest request) {
+        Long id = request.getScenarioId();
+        com.vire.code.scenario.scenario.entity.dto.ScenarioConfig config = request.getConfig();
+
+        Scenario scenario = baseMapper.selectById(id);
+        if (scenario == null) {
+            throw new ServiceException("想定不存在");
+        }
+
+        Long scenarioFileId = scenario.getFileId();
+        InputStream originalZipFileIStream = minioFeignClient.downloadFile(scenarioFileId);
+        if (originalZipFileIStream == null) {
+            throw new ServiceException("想定文件不存在");
+        }
+
+        byte[] data = ScenarioArchiveHelper.setConfig(originalZipFileIStream, config);
+        InputStream input = new ByteArrayInputStream(data);
+
+        MultipartFile multipartFile = new InputStreamMultipartFile("file", input, "", data.length);
+        minioFeignClient.updateFile(scenarioFileId, multipartFile);
+    }
+
     @Override
-    public com.vire.code.scenario.scenario.entity.dto.ScenarioConfig getScenarioConfig(String scenarioEditId) {
+    public com.vire.code.scenario.scenario.entity.dto.ScenarioConfig getScenarioConfig(Long scenarioId, String scenarioEditId) throws IOException {
+        if (scenarioEditId != null) {
+            return getScenarioConfigInCache(scenarioEditId);
+        }
+        return getScenarioConfigInZip(scenarioId);
+    }
+
+    private com.vire.code.scenario.scenario.entity.dto.ScenarioConfig getScenarioConfigInCache(String scenarioEditId) {
         String localPath = ScenarioCacheUtil.getScenarioLocalCache(scenarioEditId);
         if (log.isDebugEnabled()) {
             log.debug("localPath: " + localPath);
@@ -2653,6 +2690,18 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             log.error("读取想定配置文件失败", e);
             throw new ServiceException("读取想定配置文件失败");
         }
+    }
+
+    private com.vire.code.scenario.scenario.entity.dto.ScenarioConfig getScenarioConfigInZip(Long scenarioId) throws IOException {
+        Scenario scenario = baseMapper.selectById(scenarioId);
+        if (scenario == null) {
+            throw new ServiceException("想定不存在");
+        }
+
+        Long scenarioFileId = scenario.getFileId();
+        InputStream is = minioFeignClient.downloadFile(scenarioFileId);
+
+        return ScenarioArchiveHelper.readConfig(is);
     }
 
     @Override

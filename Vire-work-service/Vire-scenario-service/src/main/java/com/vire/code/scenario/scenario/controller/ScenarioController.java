@@ -491,15 +491,18 @@ public class ScenarioController {
 
     @ApiOperation(value = "保存想定配置")
     @PostMapping("/config")
-    public Result<Void> setReplayConfig(@RequestBody ScenarioConfigSetRequest request) {
+    public Result<Void> setReplayConfig(@RequestBody ScenarioConfigSetRequest request) throws IOException {
         scenarioService.setScenarioConfig(request);
         return Result.success();
     }
 
     @ApiOperation(value = "获取想定配置")
     @GetMapping("/config")
-    public Result<ScenarioConfig> getReplayConfig(@ApiParam(name = "scenarioEditId", value = "想定编辑ID") @RequestParam String scenarioEditId) {
-        ScenarioConfig scenarioConfig = scenarioService.getScenarioConfig(scenarioEditId);
+    public Result<ScenarioConfig> getReplayConfig(
+            @ApiParam(name = "scenarioEditId", value = "想定编辑ID") @RequestParam(required = false) String scenarioEditId,
+            @ApiParam(name = "scenarioId", value = "想定ID") @RequestParam(required = false) Long scenarioId
+    ) throws IOException {
+        ScenarioConfig scenarioConfig = scenarioService.getScenarioConfig(scenarioId, scenarioEditId);
         return Result.success(scenarioConfig);
     }
 
