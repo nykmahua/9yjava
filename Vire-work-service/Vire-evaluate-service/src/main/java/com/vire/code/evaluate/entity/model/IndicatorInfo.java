@@ -4,8 +4,10 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
+import lombok.Data;
 
-import java.io.Serializable;
+import java.util.List;
 
 /**
  * <p>
@@ -15,12 +17,11 @@ import java.io.Serializable;
  * @author wuql@vire.cn
  * @date 2024-07-12 13:56:46
  */
-@TableName("ee_indicator_info")
-public class IndicatorInfo implements Serializable {
+@Data
+@TableName(value = "ee_indicator_info", autoResultMap = true)
+public class IndicatorInfo {
 
-    private static final long serialVersionUID = 1L;
-
-    @TableId(value = "ID",type = IdType.AUTO)
+    @TableId(value = "ID", type = IdType.AUTO)
     private Integer id;
 
     /**
@@ -66,91 +67,24 @@ public class IndicatorInfo implements Serializable {
     @TableField("DATA_PROPERTIES")
     private String dataProperties;
 
+    /**
+     * 元数据
+     */
+    @TableField(value = "DATA_BINDING", typeHandler = JacksonTypeHandler.class)
+    private DataBinding dataBinding;
 
-    public Integer getId() {
-        return id;
+    @Data
+    public static class DataBinding {
+
+        private List<Binding> bindings;
+
+        private String graph;
+
+        @Data
+        public static class Binding {
+            private String argName;
+            private int dataItemId;
+        }
     }
 
-    public IndicatorInfo setId(Integer id) {
-        this.id = id;
-        return this;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public IndicatorInfo setName(String name) {
-        this.name = name;
-        return this;
-    }
-
-    public String getDescription() {
-        return description;
-    }
-
-    public IndicatorInfo setDescription(String description) {
-        this.description = description;
-        return this;
-    }
-
-    public Integer getLevel() {
-        return level;
-    }
-
-    public IndicatorInfo setLevel(Integer level) {
-        this.level = level;
-        return this;
-    }
-
-    public Integer getType() {
-        return type;
-    }
-
-    public IndicatorInfo setType(Integer type) {
-        this.type = type;
-        return this;
-    }
-
-    public Integer getIndicatorType() {
-        return indicatorType;
-    }
-
-    public IndicatorInfo setIndicatorType(Integer indicatorType) {
-        this.indicatorType = indicatorType;
-        return this;
-    }
-
-    public String getDataProperties() {
-        return dataProperties;
-    }
-
-    public IndicatorInfo setDataProperties(String dataProperties) {
-        this.dataProperties = dataProperties;
-        return this;
-    }
-
-    public Integer getIndicatorOperatorId() {
-        return indicatorOperatorId;
-    }
-
-    public IndicatorInfo setIndicatorOperatorId(Integer indicatorOperatorId) {
-        this.indicatorOperatorId = indicatorOperatorId;
-        return this;
-    }
-
-
-    @Override
-    public String toString() {
-        return "IndicatorInfo{" +
-                "id=" + id +
-                ", name='" + name + '\'' +
-                ", description='" + description + '\'' +
-                ", level=" + level +
-                ", type=" + type +
-                ", indicatorType=" + indicatorType +
-                ", indicatorOperatorId=" + indicatorOperatorId +
-                ", dataProperties='" + dataProperties + '\'' +
-                '}';
-    }
 }

@@ -4,13 +4,16 @@ import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.evaluate.consts.OperatorType;
+import com.vire.code.evaluate.entity.form.OperatorInfoModifyForm;
 import com.vire.code.evaluate.entity.vo.OperatorInfoVo;
 import com.vire.code.evaluate.exceptionhandler.EeServiceException;
 import com.vire.code.evaluate.entity.form.OperatorInfoAddForm;
 import com.vire.code.evaluate.entity.model.OperatorInfo;
 import com.vire.code.evaluate.mapper.OperatorInfoMapper;
 import com.vire.code.evaluate.service.IOperatorInfoService;
+import com.vire.code.exception.ServiceException;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,12 +31,24 @@ import java.util.Objects;
 @Service
 @Transactional(rollbackFor = Exception.class)
 public class OperatorInfoServiceImpl extends ServiceImpl<OperatorInfoMapper, OperatorInfo> implements IOperatorInfoService {
+
     @Override
-    public void addOperator(OperatorInfoAddForm para) {
-        //TODO 具体算子的参数结构待定，没有新增算子的界面
+    public OperatorInfo addOperator(OperatorInfoAddForm para) {
         OperatorInfo info = new OperatorInfo();
         BeanUtil.copyProperties(para, info);
         save(info);
+        return info;
+    }
+
+    @Override
+    public void modifyOperator(int id, OperatorInfoModifyForm para) {
+        OperatorInfo operatorInfo = baseMapper.selectById(id);
+        if (Objects.isNull(operatorInfo)) {
+            throw new ServiceException("算子不存在");
+        }
+        BeanUtils.copyProperties(para, operatorInfo);
+        operatorInfo.setId(id);
+        updateById(operatorInfo);
     }
 
     @Override
@@ -45,14 +60,12 @@ public class OperatorInfoServiceImpl extends ServiceImpl<OperatorInfoMapper, Ope
     }
 
     @Override
-    public boolean deleteOperatorById(Integer id) {
+    public void deleteOperatorById(Integer id) {
         OperatorInfo info = getById(id);
-        if (info == null) {
-            return true;
-        }
         if (Objects.equals(info.getType(), OperatorType.BASIC)) {
-            throw new EeServiceException("不能删除基础算子");
+            throw new ServiceException("不能删除基础算子");
         }
-        return removeById(id);
+        removeById(id);
     }
+
 }

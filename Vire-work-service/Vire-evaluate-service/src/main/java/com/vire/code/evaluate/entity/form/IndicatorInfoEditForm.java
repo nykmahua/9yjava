@@ -1,7 +1,9 @@
 package com.vire.code.evaluate.entity.form;
 
+import com.vire.code.evaluate.entity.model.IndicatorInfo;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
+import lombok.Data;
 import org.hibernate.validator.constraints.Range;
 
 import javax.validation.constraints.NotBlank;
@@ -18,16 +20,15 @@ import java.util.Map;
  * @author wuql@vire.cn
  * @since 2024-07-12 13:56:46
  */
+@Data
 @ApiModel(value = "指标信息编辑", description = "指标信息编辑")
-public class IndicatorInfoEditForm implements Serializable {
-
-    private static final long serialVersionUID = 1L;
+public class IndicatorInfoEditForm {
 
     /**
      * id
      */
     @ApiModelProperty(value = "id", required = true)
-    @NotNull
+    @NotNull(message = "ID不可为空")
     private Integer id;
 
 
@@ -35,7 +36,6 @@ public class IndicatorInfoEditForm implements Serializable {
      * 名称
      */
     @ApiModelProperty(value = "名称", required = true)
-    @NotBlank
     private String name;
 
     /**
@@ -75,85 +75,16 @@ public class IndicatorInfoEditForm implements Serializable {
     @ApiModelProperty(value = "数据变量,[{\"name\":\"A\",\"dataItemId\":1}]", required = true)
     private List<Map<String, Object>> dataVariables;
 
-    public IndicatorInfoEditForm() {
-    }
+    /**
+     * 指标自定义算子ID
+     */
+    @ApiModelProperty("算子ID")
+    private Integer indicatorOperatorId;
 
-    public Integer getId() {
-        return id;
-    }
+    /**
+     * 数据绑定
+     */
+    @ApiModelProperty(value = "数据绑定")
+    private IndicatorInfo.DataBinding dataBinding;
 
-    public IndicatorInfoEditForm setId(Integer id) {
-        this.id = id;
-        return this;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public void setName(String name) {
-        this.name = name;
-    }
-
-    public String getDescription() {
-        return description;
-    }
-
-    public void setDescription(String description) {
-        this.description = description;
-    }
-
-    public Integer getLevel() {
-        return level;
-    }
-
-    public void setLevel(Integer level) {
-        this.level = level;
-    }
-
-    public Integer getIndicatorType() {
-        return indicatorType;
-    }
-
-    public void setIndicatorType(Integer indicatorType) {
-        this.indicatorType = indicatorType;
-    }
-
-    public String getDataProperties() {
-        return dataProperties;
-    }
-
-    public void setDataProperties(String dataProperties) {
-        this.dataProperties = dataProperties;
-    }
-
-    public String getFormula() {
-        return formula;
-    }
-
-    public void setFormula(String formula) {
-        this.formula = formula;
-    }
-
-    public List<Map<String, Object>> getDataVariables() {
-        return dataVariables;
-    }
-
-    public void setDataVariables(List<Map<String, Object>> dataVariables) {
-        this.dataVariables = dataVariables;
-    }
-
-    @Override
-    public String toString() {
-        return "IndicatorInfoEditForm{" +
-                "id=" + id +
-                ", name='" + name + '\'' +
-                ", description='" + description + '\'' +
-                ", level=" + level +
-                ", indicatorType=" + indicatorType +
-                ", dataProperties='" + dataProperties + '\'' +
-                ", formula='" + formula + '\'' +
-                ", dataVariables=" + dataVariables +
-                '}';
-    }
 }

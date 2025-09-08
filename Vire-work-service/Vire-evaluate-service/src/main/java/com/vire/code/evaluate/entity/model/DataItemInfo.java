@@ -56,4 +56,10 @@ public class DataItemInfo implements Serializable {
     @TableField("ITEM_TYPE")
     private DataItemTypeEnum itemType;
 
+    /**
+     * 描述
+     */
+    @TableField("DESCRIPTION")
+    private String description;
+
 }

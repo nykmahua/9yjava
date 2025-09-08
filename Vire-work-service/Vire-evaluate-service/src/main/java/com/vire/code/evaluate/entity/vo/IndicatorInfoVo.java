@@ -1,7 +1,10 @@
 package com.vire.code.evaluate.entity.vo;
 
+import com.vire.code.evaluate.entity.model.IndicatorInfo;
+import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
+import lombok.Data;
 
 /**
  * <p>
@@ -11,6 +14,7 @@ import io.swagger.annotations.ApiModelProperty;
  * @author wuql@vire.cn
  * @since 2024-07-12 13:56:46
  */
+@Data
 @ApiModel(value = "指标信息Vo对象", description = "指标信息")
 public class IndicatorInfoVo {
 
@@ -58,89 +62,7 @@ public class IndicatorInfoVo {
     @ApiModelProperty("指标自定义算子ID")
     private OperatorInfoVo indicatorOperator;
 
-    public Integer getId() {
-        return id;
-    }
+    @ApiModelProperty("数据绑定")
+    private IndicatorInfo.DataBinding dataBinding;
 
-    public IndicatorInfoVo setId(Integer id) {
-        this.id = id;
-        return this;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public IndicatorInfoVo setName(String name) {
-        this.name = name;
-        return this;
-    }
-
-    public String getDescription() {
-        return description;
-    }
-
-    public IndicatorInfoVo setDescription(String description) {
-        this.description = description;
-        return this;
-    }
-
-    public Integer getLevel() {
-        return level;
-    }
-
-    public IndicatorInfoVo setLevel(Integer level) {
-        this.level = level;
-        return this;
-    }
-
-    public Integer getType() {
-        return type;
-    }
-
-    public IndicatorInfoVo setType(Integer type) {
-        this.type = type;
-        return this;
-    }
-
-    public Integer getIndicatorType() {
-        return indicatorType;
-    }
-
-    public IndicatorInfoVo setIndicatorType(Integer indicatorType) {
-        this.indicatorType = indicatorType;
-        return this;
-    }
-
-    public Integer getIndicatorOperatorId() {
-        return indicatorOperatorId;
-    }
-
-    public IndicatorInfoVo setIndicatorOperatorId(Integer indicatorOperatorId) {
-        this.indicatorOperatorId = indicatorOperatorId;
-        return this;
-    }
-
-    public OperatorInfoVo getIndicatorOperator() {
-        return indicatorOperator;
-    }
-
-    public IndicatorInfoVo setIndicatorOperator(OperatorInfoVo indicatorOperator) {
-        this.indicatorOperator = indicatorOperator;
-        return this;
-    }
-
-    @Override
-    public String toString() {
-        return "IndicatorInfoVo{" +
-                "id=" + id +
-                ", name='" + name + '\'' +
-                ", description='" + description + '\'' +
-                ", level=" + level +
-                ", type=" + type +
-                ", indicatorType=" + indicatorType +
-                ", indicatorOperatorId=" + indicatorOperatorId +
-                ", indicatorOperator=" + indicatorOperator +
-                '}';
-    }
 }

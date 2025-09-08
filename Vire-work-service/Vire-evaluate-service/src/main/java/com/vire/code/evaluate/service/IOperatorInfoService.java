@@ -1,5 +1,6 @@
 package com.vire.code.evaluate.service;
 
+import com.vire.code.evaluate.entity.form.OperatorInfoModifyForm;
 import com.vire.code.evaluate.entity.vo.OperatorInfoVo;
 import com.vire.code.evaluate.entity.form.OperatorInfoAddForm;
 import com.vire.code.evaluate.entity.model.OperatorInfo;
@@ -18,20 +19,26 @@ import java.util.List;
 public interface IOperatorInfoService extends IService<OperatorInfo> {
     /**
      * 新增算子
+     *
      * @param para 算子参数
+     * @return
      */
-    void addOperator(OperatorInfoAddForm para);
+    OperatorInfo addOperator(OperatorInfoAddForm para);
+
+    void modifyOperator(int id, OperatorInfoModifyForm para);
 
     /**
      * 根据名称搜索算子
+     *
      * @param key 搜索关键词，可为空
      */
     List<OperatorInfoVo> getAll(String key);
 
     /**
      * 根据id删除算子
+     *
      * @param id 算子id
      * @return 是否删除成功
      */
-    boolean deleteOperatorById(Integer id);
+    void deleteOperatorById(Integer id);
 }

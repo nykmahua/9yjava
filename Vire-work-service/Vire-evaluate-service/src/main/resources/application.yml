@@ -63,3 +63,6 @@ feign:
         read-timeout: 600000
 mybatis-plus:
   mapper-locations: classpath*:/mappers/**/*.xml
+
+python:
+  bin: python.exe

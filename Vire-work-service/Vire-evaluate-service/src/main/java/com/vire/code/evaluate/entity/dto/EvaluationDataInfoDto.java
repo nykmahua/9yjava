@@ -8,16 +8,15 @@ import java.util.List;
 
 /**
  * <p>
- *     仿真数据项dto
+ * 仿真数据项dto
  * </p>
  *
  * @author limeijin@vire.cn
  * @since 2024/7/18 11:18
  */
 @Data
-public class EvaluationDataInfoDto implements Serializable {
+public class EvaluationDataInfoDto {
 
-    private static final long serialVersionUID = 1L;
     private Integer id;
 
 

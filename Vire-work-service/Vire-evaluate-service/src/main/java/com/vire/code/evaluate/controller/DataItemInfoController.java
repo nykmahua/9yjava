@@ -1,6 +1,7 @@
 package com.vire.code.evaluate.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.vire.code.evaluate.entity.model.DataItemInfo;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.evaluate.entity.model.IndicatorInfo;
@@ -8,9 +9,11 @@ import com.vire.code.evaluate.entity.model.OperatorInfo;
 import com.vire.code.evaluate.service.IDataItemInfoService;
 import com.vire.code.evaluate.service.IIndicatorInfoService;
 import com.vire.code.evaluate.service.IOperatorInfoService;
+import com.vire.code.exception.ServiceException;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.apache.commons.lang3.ObjectUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -39,8 +42,13 @@ public class DataItemInfoController {
 
     @GetMapping("/getAll")
     @ApiOperation("获取数据项列表")
-    public Result<List<DataItemInfo>> getAll() {
-        List<DataItemInfo> list = itemInfoService.list();
+    public Result<List<DataItemInfo>> getAll(@RequestParam(required = false) String keyword) {
+        LambdaQueryWrapper<DataItemInfo> query = Wrappers.lambdaQuery();
+        if (StringUtils.isNotBlank(keyword)) {
+            query.like(DataItemInfo::getName, keyword).
+                    or().like(DataItemInfo::getEnglishName, keyword);
+        }
+        List<DataItemInfo> list = itemInfoService.list(query);
         return Result.success(list);
     }
 
@@ -59,50 +67,34 @@ public class DataItemInfoController {
     @GetMapping("/deleteDataItem")
     @ApiOperation("删除参数")
     public Result<String> deleteDataItemById(@RequestParam String id) {
-        try {
-            DataItemInfo byId = itemInfoService.getById(id);
+        DataItemInfo byId = itemInfoService.getById(id);
 
-//            IndicatorInfo one = indicatorInfoService.getOne(new LambdaQueryWrapper<IndicatorInfo>().eq(IndicatorInfo::getName, byId.getName()));
-            //删除时判断ee_operator_info表中是否有原数据
-            List<OperatorInfo> list = iOperatorInfoService.list();
-            for (OperatorInfo info : list) {
-                String data = info.getData();
-                String s = byId.getId().toString();
-                if (data.contains(s)) {
-                    return Result.fail("与指标关联暂不支持删除");
-                }
+        //删除时判断ee_operator_info表中是否有原数据
+        List<OperatorInfo> list = iOperatorInfoService.list();
+        for (OperatorInfo info : list) {
+            String data = info.getData();
+            String s = byId.getId().toString();
+            if (data.contains(s)) {
+                throw new ServiceException("与指标关联暂不支持删除");
             }
-            itemInfoService.removeById(id);
-            return Result.success();
-
-//            if (ObjectUtils.isEmpty(one)) {
-//                itemInfoService.removeById(id);
-//                return Result.success();
-//            } else {
-//                return Result.fail("与指标关联暂不支持删除");
-//            }
-        } catch (Exception e) {
-            return Result.fail(e.getMessage());
         }
+
+        itemInfoService.removeById(id);
+
+        return Result.success();
     }
 
     @PostMapping("/deleteDataItems")
     @ApiOperation("删除参数")
     public Result<String> deleteDataItemByIds(@RequestBody List<String> ids) {
-        try {
-            for (String id : ids) {
-                DataItemInfo byId = itemInfoService.getById(id);
-                IndicatorInfo one = indicatorInfoService.getOne(new LambdaQueryWrapper<IndicatorInfo>().eq(IndicatorInfo::getName, byId.getName()));
-                if (ObjectUtils.isEmpty(one)) {
-                    itemInfoService.removeByIds(ids);
-                    return Result.success();
-                } else {
-                    return Result.fail("与指标关联暂不支持删除");
-                }
+        for (String id : ids) {
+            DataItemInfo byId = itemInfoService.getById(id);
+            IndicatorInfo one = indicatorInfoService.getOne(new LambdaQueryWrapper<IndicatorInfo>().eq(IndicatorInfo::getName, byId.getName()));
+            if (ObjectUtils.isEmpty(one)) {
+                itemInfoService.removeById(id);
+            } else {
+                return Result.fail("与指标关联暂不支持删除");
             }
-
-        } catch (Exception e) {
-            return Result.fail(e.getMessage());
         }
         return Result.success();
     }

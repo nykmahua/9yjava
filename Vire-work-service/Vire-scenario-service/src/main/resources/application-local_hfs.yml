@@ -77,7 +77,7 @@ scenario:
     extra-exts: ".json,.xml,.ini"
 
 ewx:
-  bin-path: D:\WorkdirHDD\Products\dasim_cloud_product\services\server\engine\EWX\bin
+  bin-path:
 
 vcs:
   # 模式，远程/本地 remote/local

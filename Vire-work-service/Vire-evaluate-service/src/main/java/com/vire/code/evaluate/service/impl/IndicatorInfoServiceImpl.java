@@ -19,6 +19,7 @@ import com.vire.code.evaluate.entity.vo.IndicatorInfoVo;
 import com.vire.code.evaluate.entity.vo.OperatorInfoVo;
 import com.vire.code.evaluate.exceptionhandler.EeServiceException;
 import com.vire.code.evaluate.mapper.IndicatorInfoMapper;
+import com.vire.code.evaluate.mapper.OperatorInfoMapper;
 import com.vire.code.evaluate.service.IIndicatorInfoService;
 import com.vire.code.evaluate.service.IIndicatorSystemNodeService;
 import com.vire.code.evaluate.service.IIndicatorSystemService;
@@ -60,10 +61,13 @@ public class IndicatorInfoServiceImpl extends ServiceImpl<IndicatorInfoMapper, I
     @Autowired
     private IIndicatorSystemNodeService nodeService;
 
+    @Autowired
+    private OperatorInfoMapper operatorInfoMapper;
+
     @Override
-    public List<IndicatorInfoVo> getAll(String key) {
-        LambdaQueryWrapper<IndicatorInfo> queryWrapper = new QueryWrapper<IndicatorInfo>()
-                .lambda()
+    public List<IndicatorInfoVo> getAll(Integer level, String key) {
+        LambdaQueryWrapper<IndicatorInfo> queryWrapper = new QueryWrapper<IndicatorInfo>().lambda()
+                .eq(level != null, IndicatorInfo::getLevel, level)
                 .like(StringUtils.isNotBlank(key), IndicatorInfo::getName, key);
         List<IndicatorInfo> list = list(queryWrapper);
         return BeanUtil.copyToList(list, IndicatorInfoVo.class);
@@ -80,37 +84,27 @@ public class IndicatorInfoServiceImpl extends ServiceImpl<IndicatorInfoMapper, I
         //新建指标
         IndicatorInfo indicatorInfo = new IndicatorInfo();
         BeanUtil.copyProperties(form, indicatorInfo);
-        //设置为自定义类型
-        indicatorInfo.setType(IndicatorInfoType.CUSTOM);
+
+        if (StringUtils.isNotBlank(form.getFormula())) {
+            //设置为自定义类型
+            indicatorInfo.setType(IndicatorInfoType.CUSTOM);
+        }
+
         //三级指标需要自定义算子和基础算子
         if (form.getLevel() == IndicatorLevel.LEVEL3) {
-            if (form.getDataVariables() == null || form.getDataVariables().size() == 0) {
-                throw new EeServiceException("变量不能为空");
+            if (StringUtils.isNotBlank(form.getFormula())) {
+                //新建算子
+                OperatorInfo operatorInfo = new OperatorInfo();
+                setOperatorPara(operatorInfo, form.getFormula(), form.getName(), form.getDataVariables());
+                operatorInfoService.save(operatorInfo);
+                //关联指标自定义算子
+                indicatorInfo.setIndicatorOperatorId(operatorInfo.getId());
             }
-
-            //变量名称校验
-            OperatorUtil.validateVariableNames(form.getDataVariables());
-
-            if (StringUtils.isEmpty(form.getFormula())) {
-                throw new EeServiceException("公式不能为空");
-            }
-            //新建算子
-            OperatorInfo operatorInfo = new OperatorInfo();
-            setOperatorPara(operatorInfo, form.getFormula(), form.getName(), form.getDataVariables());
-            boolean save = operatorInfoService.save(operatorInfo);
-            if (!save) {
-                throw new EeServiceException("保存失败");
-            }
-            //关联指标自定义算子
-            indicatorInfo.setIndicatorOperatorId(operatorInfo.getId());
         } else {
             indicatorInfo.setDataProperties(null);
         }
-        //保存指标信息
-        boolean save = save(indicatorInfo);
-        if (!save) {
-            throw new EeServiceException("保存失败");
-        }
+
+        save(indicatorInfo);
 
         return indicatorInfo;
     }
@@ -149,21 +143,12 @@ public class IndicatorInfoServiceImpl extends ServiceImpl<IndicatorInfoMapper, I
             throw new EeServiceException("找不到该指标" + para.getId());
         }
 
-        //基础指标不能编辑
-        if (oldIndicator.getType() == IndicatorInfoType.BASIC) {
-            throw new EeServiceException("基础指标不能编辑");
-        }
-
         //更新所有引用的指标节点名称
         if (!oldIndicator.getName().equals(para.getName())) {
             nodeService.lambdaUpdate().set(IndicatorSystemNode::getName, para.getName())
                     .eq(IndicatorSystemNode::getIndicatorId, oldIndicator.getId())
                     .update();
         }
-
-        //查询指标算子
-        OperatorInfo oldOperator = oldIndicator.getIndicatorOperatorId() == null
-                ? null : operatorInfoService.getById(oldIndicator.getIndicatorOperatorId());
 
         //更新指标
         IndicatorInfo indicatorInfo = new IndicatorInfo();
@@ -172,10 +157,15 @@ public class IndicatorInfoServiceImpl extends ServiceImpl<IndicatorInfoMapper, I
         indicatorInfo.setIndicatorType(para.getIndicatorType());
         indicatorInfo.setDescription(para.getDescription());
         indicatorInfo.setDataProperties(para.getDataProperties());
+        indicatorInfo.setIndicatorOperatorId(para.getIndicatorOperatorId());
+        indicatorInfo.setDataBinding(para.getDataBinding());
         updateById(indicatorInfo);
 
         //更新对应算子
-        if (oldIndicator.getLevel() == IndicatorLevel.LEVEL3) {
+        if (para.getFormula() != null && oldIndicator.getLevel() == IndicatorLevel.LEVEL3) {
+            OperatorInfo oldOperator = oldIndicator.getIndicatorOperatorId() == null
+                    ? null : operatorInfoService.getById(oldIndicator.getIndicatorOperatorId());
+
             OperatorInfo operatorInfo = new OperatorInfo();
             operatorInfo.setId(oldOperator == null ? null : oldOperator.getId());
             setOperatorPara(operatorInfo, para.getFormula(), oldIndicator.getName(), para.getDataVariables());
@@ -212,58 +202,45 @@ public class IndicatorInfoServiceImpl extends ServiceImpl<IndicatorInfoMapper, I
                     .update();
         }
 
-        IndicatorInfo indicatorInfo = new IndicatorInfo();
-        //三级指标需要自定义算子和基础算子（增加）
-        if (para.getLevel() == IndicatorLevel.LEVEL3) {
-            if (para.getDataVariables() == null || para.getDataVariables().size() == 0) {
-                throw new EeServiceException("变量不能为空");
-            }
-
-            //变量名称校验
-            OperatorUtil.validateVariableNames(para.getDataVariables());
-
-            if (StringUtils.isEmpty(para.getFormula())) {
-                throw new EeServiceException("公式不能为空");
-            }
-            //新建算子
-            OperatorInfo operatorInfo = new OperatorInfo();
-            setOperatorPara(operatorInfo, para.getFormula(), para.getName(), para.getDataVariables());
-
-            //更新前删除掉上次的数据
-            operatorInfoService.remove(new LambdaQueryWrapper<OperatorInfo>().eq(OperatorInfo::getName, operatorInfo.getName()));
-
-            boolean save = operatorInfoService.save(operatorInfo);
-            if (!save) {
-                throw new EeServiceException("保存失败");
-            }
-            //关联指标自定义算子
-            indicatorInfo.setIndicatorOperatorId(operatorInfo.getId());
-        } else {
-            indicatorInfo.setDataProperties(null);
+        Integer operatorId = null;
+        if (oldIndicator.getLevel() == IndicatorLevel.LEVEL3) {
+            operatorId = createOrModifyOperator(para);
         }
 
-
-        //查询指标算子
-        OperatorInfo oldOperator = oldIndicator.getIndicatorOperatorId() == null
-                ? null : operatorInfoService.getById(oldIndicator.getIndicatorOperatorId());
-
-        //更新指标
-
+        IndicatorInfo indicatorInfo = new IndicatorInfo();
         indicatorInfo.setId(oldIndicator.getId());
         indicatorInfo.setName(para.getName());
         indicatorInfo.setIndicatorType(para.getIndicatorType());
+        indicatorInfo.setIndicatorOperatorId(operatorId);
         indicatorInfo.setDescription(para.getDescription());
         indicatorInfo.setDataProperties(para.getDataProperties());
+        indicatorInfo.setDataBinding(oldIndicator.getDataBinding());
         updateById(indicatorInfo);
+    }
 
-        //更新对应算子
-        if (oldIndicator.getLevel() == IndicatorLevel.LEVEL3) {
-            OperatorInfo operatorInfo = new OperatorInfo();
-            operatorInfo.setId(oldOperator == null ? null : oldOperator.getId());
-            setOperatorPara(operatorInfo, para.getFormula(), oldIndicator.getName(), para.getDataVariables());
-            operatorInfoService.updateById(operatorInfo);
+    private int createOrModifyOperator(IndicatorInfoEditForm para) {
+        if (para.getDataVariables() == null || para.getDataVariables().isEmpty()) {
+            throw new EeServiceException("变量不能为空");
         }
+        OperatorUtil.validateVariableNames(para.getDataVariables());
 
+        IndicatorInfo originIndicator = baseMapper.selectById(para.getId());
+
+        Integer operatorId = para.getIndicatorOperatorId();
+        String formula = para.getFormula();
+        if (StringUtils.isBlank(formula)) { // 脚本类型只需要绑定算子ID
+            originIndicator.setIndicatorOperatorId(operatorId);
+            return operatorId;
+        } else { // 公式类型需要修改算子
+            operatorInfoService.remove(new LambdaQueryWrapper<OperatorInfo>().eq(OperatorInfo::getName, para.getName()));
+
+            OperatorInfo operatorInfo = new OperatorInfo();
+            setOperatorPara(operatorInfo, para.getFormula(), para.getName(), para.getDataVariables());
+            operatorInfoService.save(operatorInfo);
+
+            originIndicator.setIndicatorOperatorId(operatorInfo.getId());
+            return operatorInfo.getId();
+        }
     }
 
     private void setOperatorPara(OperatorInfo operatorInfo, String formula, String name, List<Map<String, Object>> dataVariables) {
@@ -277,23 +254,23 @@ public class IndicatorInfoServiceImpl extends ServiceImpl<IndicatorInfoMapper, I
     }
 
     @Override
-    public IndicatorInfoVo detailById(Integer id) {        //查询指标
-        IndicatorInfo oldIndicator = getById(id);
-        if (oldIndicator == null) {
+    public IndicatorInfoVo detailById(Integer id) {
+        IndicatorInfo indicator = getById(id);
+        if (indicator == null) {
             throw new EeServiceException("找不到该指标" + id);
         }
 
         //查询指标算子
-        OperatorInfo oldOperator = oldIndicator.getIndicatorOperatorId() == null
-                ? null : operatorInfoService.getById(oldIndicator.getIndicatorOperatorId());
-
+        OperatorInfo oldOperator = indicator.getIndicatorOperatorId() == null
+                ? null : operatorInfoService.getById(indicator.getIndicatorOperatorId());
 
         //转换Vo
-        IndicatorInfoVo indicatorInfoVo = BeanUtil.copyProperties(oldIndicator, IndicatorInfoVo.class);
+        IndicatorInfoVo indicatorInfoVo = BeanUtil.copyProperties(indicator, IndicatorInfoVo.class);
         if (oldOperator != null) {
             OperatorInfoVo operatorInfoVo = BeanUtil.copyProperties(oldOperator, OperatorInfoVo.class);
             indicatorInfoVo.setIndicatorOperator(operatorInfoVo);
         }
+
         return indicatorInfoVo;
     }
 
