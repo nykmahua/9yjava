@@ -2,6 +2,7 @@ package com.vire.code.minio.controller;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.codec.Base64Decoder;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.minio.entity.form.MinioFileCopyRequest;
@@ -172,12 +173,13 @@ public class MinioFileCommonController {
     public Result<Map<String, String>> urls(@RequestParam String ids) {
         String[] split = ids.split(",");
         List<String> collect = Arrays.stream(split).collect(Collectors.toList());
-        List<MinioFileCommon> fileCommons = fileCommonService.listByIds(collect);
-        Map<String, String> map = new HashMap<>();
-        for (MinioFileCommon fileCommon : fileCommons) {
-            String url = fileCommonService.getProxyUrl(fileCommon.getFullPath());
-            map.put(fileCommon.getId().toString(), url);
-        }
+        Map<String, String> map = fileCommonService.list(
+                Wrappers.<MinioFileCommon>lambdaQuery()
+                        .in(MinioFileCommon::getId, collect)
+                        .select(MinioFileCommon::getId, MinioFileCommon::getFullPath)
+        ).stream().collect(Collectors.toMap(
+                f -> f.getId().toString(),
+                f -> fileCommonService.getProxyUrl(f.getFullPath())));
         return Result.success(map);
     }
 

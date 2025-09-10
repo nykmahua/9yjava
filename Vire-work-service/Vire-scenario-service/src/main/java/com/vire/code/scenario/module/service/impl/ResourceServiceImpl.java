@@ -49,6 +49,8 @@ import java.io.InputStream;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.stream.Collectors;
 
@@ -342,19 +344,22 @@ public class ResourceServiceImpl extends ServiceImpl<ResourceMapper, Resource>
         if (CollectionUtil.isEmpty(resourceList)) {
             return resourceVoResultPage;
         }
-        Map<String, String> fileIdMap = new HashMap<>();
+        Map<String, String> fileIdMap = new ConcurrentHashMap<>();
         Set<Long> fileIds = resourceList.parallelStream().map(Resource::getFileId).filter(Objects::nonNull).collect(Collectors.toSet());
         fileIds.addAll(resourceList.parallelStream().map(Resource::getThumbnailBase64)
                 .filter(Objects::nonNull)
                 .map(Long::parseLong)
                 .collect(Collectors.toSet()));
+
         if (CollectionUtil.isNotEmpty(fileIds)) {
             List<List<Long>> partition = Lists.partition(new ArrayList<>(fileIds), 300);
             for (List<Long> tmp : partition) {
-                // 从文件服务中获取文件ID对应的文件地址
-                fileIdMap.putAll(ResultHandleUtil.handle(() -> {
-                    return minioFeignClient.urls(tmp.stream().map(String::valueOf).collect(Collectors.joining(",")));
-                }, "获取文件信息失败"));
+                CompletableFuture.runAsync(() -> {
+                    // 从文件服务中获取文件ID对应的文件地址
+                    fileIdMap.putAll(ResultHandleUtil.handle(() ->
+                            minioFeignClient.urls(tmp.stream().map(String::valueOf).collect(Collectors.joining(","))), "获取文件信息失败")
+                    );
+                });
             }
         }
         List<ResourceVo> resourceVos = resourceList.stream().map(resource -> {
