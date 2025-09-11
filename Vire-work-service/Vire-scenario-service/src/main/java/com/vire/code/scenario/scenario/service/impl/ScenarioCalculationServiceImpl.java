@@ -267,6 +267,34 @@ public class ScenarioCalculationServiceImpl implements IScenarioCalculationServi
         return points;
     }
 
+    @Override
+    public List<List<Point3D>> getTranslationLc(TranslationFormForLc calculationForm) {
+        List<List<Point3D>> pointsList = new ArrayList<>();
+
+        List<TranslationFormForLc.TranslationLonAndLat> translationLonAndLats = calculationForm.getTranslationLonAndLats();
+        for (int i = 0; i < calculationForm.getCount(); i++) {
+            List<Point3D> points = new ArrayList<>();
+            /*// 获取第一个经纬度
+            TranslationFormForLc.TranslationLonAndLat translationLonAndLat = translationLonAndLats.get(0);
+            // 获取最后一个经纬度
+            TranslationFormForLc.TranslationLonAndLat translationLonAndLatLast = translationLonAndLats.get(translationLonAndLats.size() - 1);
+            // 根据两点获取角度
+            double calculateAzimuth = EarthPositionCalculateUtil.calculateAzimuth(translationLonAndLat.getLon(), translationLonAndLat.getLat(), translationLonAndLatLast.getLon(), translationLonAndLatLast.getLat());*/
+            for (TranslationFormForLc.TranslationLonAndLat lonAndLat : translationLonAndLats) {
+                points.add(brokenLine(calculationForm.getAngle(), lonAndLat.getLon(), lonAndLat.getLat(), calculationForm.getDistance()));
+            }
+            translationLonAndLats.clear();
+            for (Point3D point : points) {
+                TranslationFormForLc.TranslationLonAndLat lonAndLat = new TranslationFormForLc.TranslationLonAndLat();
+                lonAndLat.setLon(point.getX());
+                lonAndLat.setLat(point.getY());
+                translationLonAndLats.add(lonAndLat);
+            }
+            pointsList.add(points);
+        }
+        return pointsList;
+    }
+
     public static void main(String[] args) {
 //        EightCalculationForm eightCalculationForm = new EightCalculationForm();
 //        eightCalculationForm.setLatitude(32.17518);

@@ -149,7 +149,7 @@ public interface IScenarioService extends IService<Scenario> {
     /**
      * 导出带有多样本文件到工程
      */
-    void downloadWithSimpleSet(Long scenarioId, Long simpleSetId, int[] simpleIndexArray, HttpServletResponse response);
+    void downloadWithSimpleSet(Long scenarioId, Long simpleSetId, int[] simpleIndexArray, String fzsc, HttpServletResponse response);
 
     ScenarioVo saveAs(ScenarioSaveAsReq req);
 

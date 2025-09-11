@@ -67,6 +67,13 @@ public class ExperimentSimpleSetController {
         return Result.success(vo);
     }
 
+    @ApiOperation(value = "创建样本集-大样本随机实验")
+    @PostMapping("/createSimpleSetRandomMultiSimpleNew")
+    public Result<ExperimentSimpleSetVo> createSimpleSetRandomMultiSimpleNew(@Validated @RequestBody SimpleSetRandomMultiSimplePara para) {
+        ExperimentSimpleSetVo vo = simpleSetService.createSimpleSetRandomMultiSimpleNew(para);
+        return Result.success(vo);
+    }
+
 
     @ApiOperation(value = "方案id查询样本")
     @GetMapping("/getSimpleSetByDesignId")

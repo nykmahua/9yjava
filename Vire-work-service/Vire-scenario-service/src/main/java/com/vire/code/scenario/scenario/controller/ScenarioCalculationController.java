@@ -77,4 +77,11 @@ public class ScenarioCalculationController {
     public Result<List<Point3D>> getEightForLc(@RequestBody EightCalculationFormForLc calculationForm) {
         return Result.success(scenarioCalculationService.getEightForLc(calculationForm));
     }
+
+    @ApiOperation(value = "根据经纬度，方位角，距离计算出平移的经纬度集合", notes = "根据经纬度，方位角，距离计算出平移的经纬度集合")
+    @ApiResponses(@ApiResponse(code = 0, message = "处理成功", response = Result.class))
+    @PostMapping("/translationLc")
+    public Result<List<List<Point3D>>> getTranslationLc(@RequestBody TranslationFormForLc calculationForm) {
+        return Result.success(scenarioCalculationService.getTranslationLc(calculationForm));
+    }
 }

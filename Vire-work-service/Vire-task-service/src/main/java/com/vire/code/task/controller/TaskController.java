@@ -9,6 +9,7 @@ import com.vire.code.task.entity.form.ExperimentBatchQueryForm;
 import com.vire.code.task.entity.form.SimpleSetTaskAddForm;
 import com.vire.code.task.entity.form.TaskQueryForm;
 import com.vire.code.task.entity.model.Task;
+import com.vire.code.task.entity.model.TaskM;
 import com.vire.code.task.entity.vo.TaskMVo;
 import com.vire.code.task.entity.vo.TaskVo;
 import com.vire.code.task.service.ITaskMService;
@@ -133,5 +134,11 @@ public class TaskController {
     public Result<?> removeExperimentBatch(@RequestParam Long id) {
         taskMService.removeExperimentBatch(id);
         return Result.success();
+    }
+
+    @GetMapping(value = "/getTaskMDataByBatchId")
+    @NoLogin//禁用登录校验
+    public Result<?> getTaskMDataByBatchId(@RequestParam String batchId) {
+        return Result.success(taskMService.getTaskMDataByBatchId(batchId));
     }
 }

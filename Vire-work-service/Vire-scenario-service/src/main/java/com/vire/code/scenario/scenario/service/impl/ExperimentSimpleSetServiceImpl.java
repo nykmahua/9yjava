@@ -85,6 +85,23 @@ public class ExperimentSimpleSetServiceImpl implements IExperimentSimpleSetServi
                 JacksonUtil.toJsonStr(methodParams), valueList, para.getDataSetName(), false);
         return BeanUtil.copyProperties(simpleSet, ExperimentSimpleSetVo.class);
     }
+
+    @Override
+    public ExperimentSimpleSetVo createSimpleSetRandomMultiSimpleNew(SimpleSetRandomMultiSimplePara para) {
+        List<ExperimentDesignFactorFullDto> factorList = getDesignFactor(para.getDesignId());
+        //全面设计生成样本
+        List<Map<String, Double>> valueList = SimpleSetGenerator.full(factorList);
+        HashMap<String, Object> methodParams = new HashMap<>();
+        methodParams.put("dataSize", valueList.size());
+
+        for (Map<String, Double> stringDoubleMap : valueList) {
+            stringDoubleMap.put("mrtkfzcs", Double.valueOf(para.getMrtkfzcs()));
+        }
+
+        ExperimentSimpleSet simpleSet = createSimpleSet(para.getDesignId(), ExperimentDesignMethod.RANDOM_MULTI_SIMPLE,
+                JacksonUtil.toJsonStr(methodParams), valueList, para.getDataSetName(), false);
+        return BeanUtil.copyProperties(simpleSet, ExperimentSimpleSetVo.class);
+    }
     /**
      * 方案id查询样本集
      *

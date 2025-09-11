@@ -36,6 +36,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -221,7 +222,12 @@ public class ExperimentFactorServiceImpl implements IExperimentFactorService {
                 } catch (Exception e) {
                     throw new ServiceException("设计方法不支持：" + para.getMethod());
                 }
-                double[] data = DesignGenerator.generateData(DataType.fromString(factor.getParamType()), method, para.getMethodPara());
+                double[] data;
+                if (para.getData() == null || para.getData().length == 0) {
+                    data = DesignGenerator.generateData(DataType.fromString(factor.getParamType()), method, para.getMethodPara());
+                } else {
+                    data = para.getData();
+                }
                 String values = JacksonUtil.toJsonStr(data);
                 factorDesign.setData(values);
             } else {
@@ -379,21 +385,21 @@ public class ExperimentFactorServiceImpl implements IExperimentFactorService {
         MultiSimpleParamDto paramDto = LibResultUtil.handleObject(res, MultiSimpleParamDto.class);
 
         //宏参数
-        TreeUtil.Node<Object> macroRootNode = getMacroRootNode(paramDto);
+        //TreeUtil.Node<Object> macroRootNode = getMacroRootNode(paramDto);
 
         //添加环境参数
-        TreeUtil.Node<Object> envRootNode = getEnvironmentRootNode();
+        List<TreeUtil.Node<Object>> envRootNodeList = getEnvironmentRootNode();
 
         //平台
-        TreeUtil.Node<Object> platformRootNode = getPlatformRootNode(scenarioEditId, paramDto);
+        //TreeUtil.Node<Object> platformRootNode = getPlatformRootNode(scenarioEditId, paramDto);
 
         //添加到结果
-        List<TreeUtil.Node<Object>> treeList = new ArrayList<>();
-        treeList.add(macroRootNode);
-        treeList.add(envRootNode);
-        treeList.add(platformRootNode);
+        //List<TreeUtil.Node<Object>> treeList = new ArrayList<>();
+        //treeList.add(macroRootNode);
+        //treeList.add(envRootNode);
+        //treeList.add(platformRootNode);
 
-        return treeList;
+        return envRootNodeList;
     }
 
     @Override
@@ -503,84 +509,121 @@ public class ExperimentFactorServiceImpl implements IExperimentFactorService {
     /**
      * 环境参数
      */
-    private TreeUtil.Node<Object> getEnvironmentRootNode() {
-        ExperimentParamGroupVo envNode = new ExperimentParamGroupVo();
-        envNode.setGroupName("环境参数");
-        envNode.setGroupType("环境");
-        TreeUtil.Node<Object> envRootNode = new TreeUtil.Node<>();
-        envRootNode.setNodeValue(envNode);
+    private List<TreeUtil.Node<Object>> getEnvironmentRootNode() {
+        List<TreeUtil.Node<Object>> envNodeList = new ArrayList<>();
 
-        TreeUtil.Node<Object> landCoverNode = new TreeUtil.Node<>();
-        ExperimentParamListVo landCoverVo = ExperimentParamListVo.builder()
-                .paramName("land_cover").label("地表覆盖")
-                .scope(FactorScope.ENV).valueType(DataType.ENUM.dataName()).build();
-        landCoverNode.setNodeValue(landCoverVo);
-        envRootNode.getChildren().add(landCoverNode);
-
-        TreeUtil.Node<Object> landFormationNode = new TreeUtil.Node<>();
-        ExperimentParamListVo landFormationVo = ExperimentParamListVo.builder()
-                .paramName("land_formation").label("地形")
-                .scope(FactorScope.ENV).valueType(DataType.ENUM.dataName()).build();
-        landFormationNode.setNodeValue(landFormationVo);
-        envRootNode.getChildren().add(landFormationNode);
-
-        TreeUtil.Node<Object> seaStateNode = new TreeUtil.Node<>();
-        ExperimentParamListVo seaStateVo = ExperimentParamListVo.builder()
-                .paramName("sea_state").label("海况")
-                .scope(FactorScope.ENV).valueType(DataType.ENUM.dataName()).build();
-        seaStateNode.setNodeValue(seaStateVo);
-        envRootNode.getChildren().add(seaStateNode);
+        ExperimentParamGroupVo windEnvNode = new ExperimentParamGroupVo();
+        windEnvNode.setGroupName("风");
+        windEnvNode.setGroupType("风");
+        TreeUtil.Node<Object> windEnvRootNode = new TreeUtil.Node<>();
+        windEnvRootNode.setNodeValue(windEnvNode);
 
         TreeUtil.Node<Object> windSpeedNode = new TreeUtil.Node<>();
         ExperimentParamListVo windSpeedVo = ExperimentParamListVo.builder()
                 .paramName("wind_speed").label("风速").paramUnit("m/s")
                 .scope(FactorScope.ENV).valueType(DataType.DOUBLE.dataName()).build();
         windSpeedNode.setNodeValue(windSpeedVo);
-        envRootNode.getChildren().add(windSpeedNode);
+        windEnvRootNode.getChildren().add(windSpeedNode);
 
         TreeUtil.Node<Object> windDirectionNode = new TreeUtil.Node<>();
         ExperimentParamListVo windDirectionVo = ExperimentParamListVo.builder()
                 .paramName("wind_direction").label("风向").paramUnit("degrees")
                 .scope(FactorScope.ENV).valueType(DataType.DOUBLE.dataName()).build();
         windDirectionNode.setNodeValue(windDirectionVo);
-        envRootNode.getChildren().add(windDirectionNode);
+        windEnvRootNode.getChildren().add(windDirectionNode);
+        envNodeList.add(windEnvRootNode);
+
+
+        ExperimentParamGroupVo cloudEnvNode = new ExperimentParamGroupVo();
+        cloudEnvNode.setGroupName("云");
+        cloudEnvNode.setGroupType("云");
+        TreeUtil.Node<Object> cloudEnvRootNode = new TreeUtil.Node<>();
+        cloudEnvRootNode.setNodeValue(cloudEnvNode);
 
         TreeUtil.Node<Object> cloudAltitudeLimitsMinNode = new TreeUtil.Node<>();
         ExperimentParamListVo cloudAltitudeLimitsMinVo = ExperimentParamListVo.builder()
                 .paramName("cloud_altitude_limits_min").label("云层范围最小值").paramUnit("m")
                 .scope(FactorScope.ENV).valueType(DataType.DOUBLE.dataName()).build();
         cloudAltitudeLimitsMinNode.setNodeValue(cloudAltitudeLimitsMinVo);
-        envRootNode.getChildren().add(cloudAltitudeLimitsMinNode);
+        cloudEnvRootNode.getChildren().add(cloudAltitudeLimitsMinNode);
 
         TreeUtil.Node<Object> cloudAltitudeLimitsMaxNode = new TreeUtil.Node<>();
         ExperimentParamListVo cloudAltitudeLimitsMaxVo = ExperimentParamListVo.builder()
                 .paramName("cloud_altitude_limits_max").label("云层范围最大值").paramUnit("m")
                 .scope(FactorScope.ENV).valueType(DataType.DOUBLE.dataName()).build();
         cloudAltitudeLimitsMaxNode.setNodeValue(cloudAltitudeLimitsMaxVo);
-        envRootNode.getChildren().add(cloudAltitudeLimitsMaxNode);
+        cloudEnvRootNode.getChildren().add(cloudAltitudeLimitsMaxNode);
 
         TreeUtil.Node<Object> cloudWaterDensityNode = new TreeUtil.Node<>();
         ExperimentParamListVo cloudWaterDensityVo = ExperimentParamListVo.builder()
                 .paramName("cloud_water_density").label("云层含水密度").paramUnit("kg/m^3")
                 .scope(FactorScope.ENV).valueType(DataType.DOUBLE.dataName()).build();
         cloudWaterDensityNode.setNodeValue(cloudWaterDensityVo);
-        envRootNode.getChildren().add(cloudWaterDensityNode);
+        cloudEnvRootNode.getChildren().add(cloudWaterDensityNode);
+        envNodeList.add(cloudEnvRootNode);
 
+        ExperimentParamGroupVo rainEnvNode = new ExperimentParamGroupVo();
+        rainEnvNode.setGroupName("雨");
+        rainEnvNode.setGroupType("雨");
+        TreeUtil.Node<Object> rainEnvRootNode = new TreeUtil.Node<>();
+        rainEnvRootNode.setNodeValue(rainEnvNode);
         TreeUtil.Node<Object> rainAltitudeLimitNode = new TreeUtil.Node<>();
         ExperimentParamListVo rainAltitudeLimitVo = ExperimentParamListVo.builder()
                 .paramName("rain_altitude_limit").label("降雨高度").paramUnit("m")
                 .scope(FactorScope.ENV).valueType(DataType.DOUBLE.dataName()).build();
         rainAltitudeLimitNode.setNodeValue(rainAltitudeLimitVo);
-        envRootNode.getChildren().add(rainAltitudeLimitNode);
+        rainEnvRootNode.getChildren().add(rainAltitudeLimitNode);
 
         TreeUtil.Node<Object> rainRateNode = new TreeUtil.Node<>();
         ExperimentParamListVo rainRateVo = ExperimentParamListVo.builder()
                 .paramName("rain_rate").label("降雨速度").paramUnit("m/s")
                 .scope(FactorScope.ENV).valueType(DataType.DOUBLE.dataName()).build();
         rainRateNode.setNodeValue(rainRateVo);
-        envRootNode.getChildren().add(rainRateNode);
+        rainEnvRootNode.getChildren().add(rainRateNode);
+        envNodeList.add(rainEnvRootNode);
 
-        return envRootNode;
+        ExperimentParamGroupVo fogEnvNode = new ExperimentParamGroupVo();
+        fogEnvNode.setGroupName("雾");
+        fogEnvNode.setGroupType("雾");
+        TreeUtil.Node<Object> fogEnvRootNode = new TreeUtil.Node<>();
+        fogEnvRootNode.setNodeValue(fogEnvNode);
+        TreeUtil.Node<Object> fogVisibilityNode = new TreeUtil.Node<>();
+        ExperimentParamListVo fogVisibilityVo = ExperimentParamListVo.builder()
+                .paramName("fog_visibility").label("能见度").paramUnit("m")
+                .scope(FactorScope.ENV).valueType(DataType.DOUBLE.dataName()).build();
+        fogVisibilityNode.setNodeValue(fogVisibilityVo);
+        fogEnvRootNode.getChildren().add(fogVisibilityNode);
+
+        TreeUtil.Node<Object> fogDensityNode = new TreeUtil.Node<>();
+        ExperimentParamListVo fogDensityVo = ExperimentParamListVo.builder()
+                .paramName("fog_density").label("浓度").paramUnit("mg/m^3")
+                .scope(FactorScope.ENV).valueType(DataType.DOUBLE.dataName()).build();
+        fogDensityNode.setNodeValue(fogDensityVo);
+        fogEnvRootNode.getChildren().add(fogDensityNode);
+        envNodeList.add(fogEnvRootNode);
+
+//        TreeUtil.Node<Object> landCoverNode = new TreeUtil.Node<>();
+//        ExperimentParamListVo landCoverVo = ExperimentParamListVo.builder()
+//                .paramName("land_cover").label("地表覆盖")
+//                .scope(FactorScope.ENV).valueType(DataType.ENUM.dataName()).build();
+//        landCoverNode.setNodeValue(landCoverVo);
+//        envRootNode.getChildren().add(landCoverNode);
+//
+//        TreeUtil.Node<Object> landFormationNode = new TreeUtil.Node<>();
+//        ExperimentParamListVo landFormationVo = ExperimentParamListVo.builder()
+//                .paramName("land_formation").label("地形")
+//                .scope(FactorScope.ENV).valueType(DataType.ENUM.dataName()).build();
+//        landFormationNode.setNodeValue(landFormationVo);
+//        envRootNode.getChildren().add(landFormationNode);
+//
+//        TreeUtil.Node<Object> seaStateNode = new TreeUtil.Node<>();
+//        ExperimentParamListVo seaStateVo = ExperimentParamListVo.builder()
+//                .paramName("sea_state").label("海况")
+//                .scope(FactorScope.ENV).valueType(DataType.ENUM.dataName()).build();
+//        seaStateNode.setNodeValue(seaStateVo);
+//        envRootNode.getChildren().add(seaStateNode);
+
+        return envNodeList;
     }
 
     /**

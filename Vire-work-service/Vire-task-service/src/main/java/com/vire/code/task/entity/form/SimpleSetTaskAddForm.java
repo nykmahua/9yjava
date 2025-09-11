@@ -19,4 +19,6 @@ public class SimpleSetTaskAddForm {
     private Long simpleSetId;
     @ApiModelProperty("指定需要运行的样本，未指定则全部")
     private int[] simpleIndexes;
+    @ApiModelProperty("仿真时长")
+    private String fzsc;
 }

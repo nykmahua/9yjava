@@ -103,7 +103,7 @@ public class TaskMServiceImpl extends ServiceImpl<TaskMMapper, TaskM> implements
             simpleIndexesStr = ArrayUtil.join(simpleIndexes, ",");
         }
         try (Response response = scenarioFeignClient.downloadWithSimpleSet(simpleSetTaskAddForm.getScenarioId(),
-                simpleSetTaskAddForm.getSimpleSetId(), simpleIndexesStr)) {
+                simpleSetTaskAddForm.getSimpleSetId(), simpleIndexesStr, simpleSetTaskAddForm.getFzsc())) {
 
             InputStream inputStream = response.body().asInputStream();
             FileUtil.writeFromStream(inputStream, file);
@@ -249,5 +249,10 @@ public class TaskMServiceImpl extends ServiceImpl<TaskMMapper, TaskM> implements
 
         taskService.remove(new LambdaQueryWrapper<Task>().eq(Task::getTaskMId, id));
         this.removeById(id);
+    }
+
+    @Override
+    public TaskM getTaskMDataByBatchId(String batchId) {
+        return getOne(new LambdaQueryWrapper<TaskM>().eq(TaskM::getBatchId, batchId));
     }
 }

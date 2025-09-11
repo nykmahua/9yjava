@@ -154,6 +154,32 @@ public class EarthPositionCalculateUtil {
         return String.valueOf(result);
     }
 
+    /**
+     * 计算两点间的方位角
+     *
+     * @param lonA
+     * @param latA
+     * @param lonB
+     * @param latB
+     * @return
+     */
+    public static double calculateAzimuth(double lonA, double latA, double lonB, double latB) {
+        // 度转弧度
+        double lonARad = Math.toRadians(lonA);
+        double latARad = Math.toRadians(latA);
+        double lonBRad = Math.toRadians(lonB);
+        double latBRad = Math.toRadians(latB);
+        // 计算经度和纬度差+
+        double deltaLon = lonBRad - lonARad;
+        // 核心公式计算方位角
+        double y = Math.sin(deltaLon) * Math.cos(latBRad);
+        double x = Math.cos(latARad) * Math.sin(latBRad) - Math.sin(latARad) * Math.cos(latBRad) * Math.cos(deltaLon);
+        double azimuthRad = Math.atan2(y, x);
+        // 弧度转度，并修改为0度~360度
+        double azimuthDeg = Math.toDegrees(azimuthRad);
+        return (azimuthDeg + 360) % 360;
+    }
+
     static class CoordinateConverter {
         private final CoordinateTransform transform;
 

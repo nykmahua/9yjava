@@ -19,4 +19,6 @@ public interface ITaskMService extends IService<TaskM> {
     List<TaskMVo> experimentBatchList(ExperimentBatchQueryForm queryForm);
 
     void removeExperimentBatch(Long id);
+
+    TaskM getTaskMDataByBatchId(String batchId);
 }

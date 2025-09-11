@@ -23,7 +23,12 @@ public class SimpleSetRandomMultiSimplePara {
     private String dataSetName;
 
     @ApiModelProperty("样本数量")
-    @Min(value = 1,message = "样本数量不能小于1")
-    @NotNull(message = "样本数量不能为空")
+    //@Min(value = 1,message = "样本数量不能小于1")
+    //@NotNull(message = "样本数量不能为空")
     private Integer dataSize;
+
+    /**
+     * 蒙特卡洛仿真次数
+     */
+    private Integer mrtkfzcs;
 }

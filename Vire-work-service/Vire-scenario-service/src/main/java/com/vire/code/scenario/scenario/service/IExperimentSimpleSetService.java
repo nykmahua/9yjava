@@ -44,4 +44,6 @@ public interface IExperimentSimpleSetService {
     ExperimentSimpleSetVo createSimpleSetLatinHyperCubeDesign(SimpleSetCreateLatinHyperCubePara para);
 
     ExperimentSimpleSetVo createSimpleSetGridDesign(SimpleSetCreateGridPara para);
+
+    ExperimentSimpleSetVo createSimpleSetRandomMultiSimpleNew(SimpleSetRandomMultiSimplePara para);
 }

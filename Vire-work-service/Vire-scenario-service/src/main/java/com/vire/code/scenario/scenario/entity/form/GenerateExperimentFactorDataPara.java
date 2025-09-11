@@ -38,4 +38,9 @@ public class GenerateExperimentFactorDataPara {
             "正态分布：{mean:1,stdDev:1,min:0,max:1} (mean：均值,必填,stdDev:标准差,必填,min:最小值，非必填,max:最大值，非必填) \n" +
             "均匀分布: {min:最小值，必填,max:最大值，必填}")
     private Map<String, Object> methodPara = new HashMap<>();
+
+    /**
+     * 设置水平值
+     */
+    private double[] data;
 }
