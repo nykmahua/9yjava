@@ -1,5 +1,6 @@
 package com.vire.code.evaluate.controller;
 
+import com.vire.code.evaluate.entity.model.IndicatorInfo;
 import com.vire.code.evaluate.entity.vo.IndicatorInfoVo;
 import com.vire.code.evaluate.entity.form.IndicatorInfoAddForm;
 import com.vire.code.evaluate.entity.form.IndicatorInfoEditForm;
@@ -28,6 +29,7 @@ import java.util.List;
 @Api(tags = "指标信息管理接口", value = "指标信息管理接口")
 @RequestMapping("/indicator-info")
 public class IndicatorInfoController {
+
     @Autowired
     private IIndicatorInfoService indicatorInfoService;
 
@@ -36,16 +38,16 @@ public class IndicatorInfoController {
     @ApiImplicitParams({
             @ApiImplicitParam(name = "key", value = "搜索关键字")
     })
-    public Result<List<IndicatorInfoVo>> getAll(@RequestParam(required = false) String key) {
-        List<IndicatorInfoVo> list = indicatorInfoService.getAll(key);
+    public Result<List<IndicatorInfoVo>> getAll(@RequestParam(required = false) Integer level, @RequestParam(required = false) String key) {
+        List<IndicatorInfoVo> list = indicatorInfoService.getAll(level, key);
         return Result.success(list);
     }
 
     @PostMapping("/add")
     @ApiOperation("新增指标信息")
-    public Result<String> add(@Valid @RequestBody IndicatorInfoAddForm para) {
-        indicatorInfoService.addIndicator(para);
-        return Result.success("ok");
+    public Result<IndicatorInfo> add(@Valid @RequestBody IndicatorInfoAddForm para) {
+        IndicatorInfo indicator = indicatorInfoService.addIndicator(para);
+        return Result.success(indicator);
     }
 
     @PostMapping("/addName")
@@ -92,11 +94,11 @@ public class IndicatorInfoController {
             }
             for (Integer id : ids) {
                 indicatorInfoService.deleteIndicator(id);
-//                return Result.success("ok");
             }
         } catch (Exception e) {
             return Result.fail(e.getMessage());
         }
         return Result.success();
     }
+
 }

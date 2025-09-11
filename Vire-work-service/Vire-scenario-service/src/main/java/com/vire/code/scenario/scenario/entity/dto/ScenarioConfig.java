@@ -17,6 +17,9 @@ public class ScenarioConfig {
     @ApiModelProperty(value = "脚本输出目录配置")
     private ScriptOutputDir scriptOutputDir;
 
+    @ApiModelProperty(value = "分布式仿真配置")
+    private DisSimulationConfig disSimulation;
+
     @Data
     public static class DisplayConfig {
 
@@ -122,6 +125,22 @@ public class ScenarioConfig {
 
         @ApiModelProperty(value = "边界色")
         private String line_color;
+
+    }
+
+    @Data
+    public static class DisSimulationConfig {
+
+        @ApiModelProperty(value = "启动文件配置")
+        private List<Starter> starters;
+
+        @Data
+        public static class Starter {
+            @ApiModelProperty(value = "阵营")
+            private String camp;
+            @ApiModelProperty(value = "启动文件路径")
+            private String startupPath;
+        }
 
     }
 

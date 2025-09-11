@@ -1,5 +1,7 @@
 package com.vire.code.evaluate.controller;
 
+import com.vire.code.evaluate.entity.form.OperatorInfoModifyForm;
+import com.vire.code.evaluate.entity.model.OperatorInfo;
 import com.vire.code.evaluate.entity.vo.OperatorInfoVo;
 import com.vire.code.evaluate.entity.form.OperatorInfoAddForm;
 import com.vire.code.entity.vo.Result;
@@ -41,19 +43,23 @@ public class OperatorInfoController {
 
     @PostMapping("/add")
     @ApiOperation("新增算子")
-    public Result<?> add(@Valid @RequestBody OperatorInfoAddForm para) {
-        //TODO 未实现
-        return Result.success("ok");
+    public Result<OperatorInfo> add(@Valid @RequestBody OperatorInfoAddForm para) {
+        OperatorInfo operator = operatorService.addOperator(para);
+        return Result.success(operator);
+    }
+
+    @PutMapping("/{id}")
+    @ApiOperation("修改算子")
+    public Result<?> modify(@PathVariable int id, @Valid @RequestBody OperatorInfoModifyForm para) {
+        operatorService.modifyOperator(id, para);
+        return Result.success();
     }
 
     @PostMapping("/deleteById/{id}")
     @ApiOperation("根据id删除算子")
     public Result<?> deleteById(@PathVariable Integer id) {
-        boolean ok = operatorService.deleteOperatorById(id);
-        if(ok){
-            return Result.success("ok");
-        }
-        return Result.fail("保存失败");
+        operatorService.deleteOperatorById(id);
+        return Result.success();
     }
 
 }

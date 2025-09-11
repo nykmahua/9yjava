@@ -188,6 +188,20 @@ public class ModelImportUtil {
         }
     }
 
+    /**
+     * @param setupFile 入口文件
+     * @param isPretty  是否格式化
+     * @return JSON 文本
+     */
+    public static String parseDBALLP(String setupFile, boolean isPretty) {
+        try {
+            return instance.ParseDBAllP2(setupFile, isPretty);
+        } catch (Throwable e) {
+            log.error("解析模型[动态库调用]异常", e);
+            throw new ServiceException("解析模型异常");
+        }
+    }
+
     public interface ModelImport extends Library {
 
 
@@ -302,13 +316,18 @@ public class ModelImportUtil {
         //		}
         // @return： 0成功， etc失败
         int ParseSignature(String DBRoot, String tgtPath, String tgtSigType, String tgtSigName, String outputPath);
+
+        String ParseDBAllP2(String aSetupPath, boolean isPretty);
     }
 
     public static void main(String[] args) throws IOException {
         new ModelImportUtil().init();
 //        parsPlat();
 //        getIntegrateTypesObjToFile();
-        getNativeJson();
+//        getNativeJson();
+
+        String s = parseDBALLP("D:\\WorkdirHDD\\Products\\dasim_cloud_product\\tmp\\scenario\\tmpFile\\ModelLibraryCache\\24d88f1f5ff645e28811e7f722f4660e\\ExampleLibrary\\b3736eaf492d4b5dada8b24f494e5f3a.txt", false);
+        System.out.println(s);
     }
 
     private static void getNativeJson() {

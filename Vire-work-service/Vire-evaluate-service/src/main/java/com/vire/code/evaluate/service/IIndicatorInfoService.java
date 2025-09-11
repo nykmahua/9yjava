@@ -21,10 +21,11 @@ public interface IIndicatorInfoService extends IService<IndicatorInfo> {
     /**
      * 指标查询搜索
      *
+     * @param level 级别
      * @param key 关键词
      * @return 指标列表
      */
-    List<IndicatorInfoVo> getAll(String key);
+    List<IndicatorInfoVo> getAll(Integer level, String key);
 
 
     /**

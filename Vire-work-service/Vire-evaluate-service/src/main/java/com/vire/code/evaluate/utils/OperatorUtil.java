@@ -29,6 +29,10 @@ public class OperatorUtil {
         return (String) data.getOrDefault("formula", "");
     }
 
+    public static String getScript(Map<String, Object> data) {
+        return (String) data.getOrDefault("script", "");
+    }
+
     /**
      * 获取变量和数据项id对应关系
      */
@@ -46,6 +50,13 @@ public class OperatorUtil {
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Map<Integer, String> getIdNameMap(Map<String, Object> data) {
+        List<Map> dataVariables = (List<Map>) data.getOrDefault("dataVariables", new ArrayList<>());
+        return dataVariables.stream()
+                .collect(Collectors.toMap(m -> Integer.parseInt(m.get("dataItemId").toString()),
+                        m -> (String) m.get("name")));
+    }
+
+    public static Map<Integer, String> getIdNameMap2(Map<String, Object> data) {
         List<Map> dataVariables = (List<Map>) data.getOrDefault("dataVariables", new ArrayList<>());
         return dataVariables.stream()
                 .collect(Collectors.toMap(m -> Integer.parseInt(m.get("dataItemId").toString()),

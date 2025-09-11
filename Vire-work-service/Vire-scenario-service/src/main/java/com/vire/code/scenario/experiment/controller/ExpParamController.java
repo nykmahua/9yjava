@@ -24,7 +24,7 @@ public class ExpParamController {
 
     @ApiOperation(value = "获取参数")
     @GetMapping()
-    public Result<List<ExpParamVo>> getSchemes(@ApiParam(name = "schemeId", value = "方案ID", required = true)
+    public Result<List<ExpParamVo>> getParams(@ApiParam(name = "schemeId", value = "方案ID", required = true)
                                                @RequestParam("schemeId") Long schemeId) {
         List<ExpParamVo> params = expParamService.getParams(schemeId);
         return Result.success(params);

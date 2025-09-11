@@ -156,6 +156,7 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
         config.setDataSetId(dataSetInfo.getId());
         config.setConfigType(form.getConfigType());
         config.setIndicatorSystemId(form.getIndicatorSystemId());
+        config.setTaskName(form.getTaskName());
         save(config);
 
         // 进行默认的关联
@@ -210,7 +211,7 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
                             vo.setDataSetId(e.getDataSetId());
                             vo.setDataSource(info.getDataSource());
                             vo.setDataSetName(info.getName());
-                            vo.setTaskName(info.getTaskName());
+                            vo.setTaskName(e.getTaskName());
                             String configTypeName = ConfigTypeEnum.getConfigTypeEnumByCode(vo.getConfigType());
                             vo.setConfigTypeName(configTypeName);
                         }
@@ -330,6 +331,13 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
             dataSetInfoMap = new HashMap<>();
         }
 
+        for (IndicatorSystemDataSetConfig config : configs) {
+            for (Integer dataSetId : dataSetInfoMap.keySet()) {
+                if(Objects.equals(config.getDataSetId(), dataSetId)){
+                    dataSetInfoMap.get(dataSetId).setTaskName(config.getTaskName());
+                }
+            }
+        }
         return CommonUtil.toMap(configs, IndicatorSystemDataSetConfig::getId, e -> {
             Integer dataSetId = e.getDataSetId();
             return dataSetInfoMap.get(dataSetId);

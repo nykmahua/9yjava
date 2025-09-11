@@ -1,6 +1,7 @@
 package com.vire.code.evaluate.entity.dto;
 
 import io.swagger.annotations.ApiModelProperty;
+import lombok.Data;
 
 import java.util.Map;
 
@@ -12,7 +13,9 @@ import java.util.Map;
  * @author limeijin@vire.cn
  * @since 2024/7/18 13:47
  */
+@Data
 public class OperatorInfoDto {
+
     private Integer id;
 
     /**
@@ -32,40 +35,4 @@ public class OperatorInfoDto {
      */
     private Map<String, Object> data;
 
-
-    public Integer getId() {
-        return id;
-    }
-
-    public OperatorInfoDto setId(Integer id) {
-        this.id = id;
-        return this;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public OperatorInfoDto setName(String name) {
-        this.name = name;
-        return this;
-    }
-
-    public Integer getType() {
-        return type;
-    }
-
-    public OperatorInfoDto setType(Integer type) {
-        this.type = type;
-        return this;
-    }
-
-    public Map<String, Object> getData() {
-        return data;
-    }
-
-    public OperatorInfoDto setData(Map<String, Object> data) {
-        this.data = data;
-        return this;
-    }
 }

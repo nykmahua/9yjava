@@ -1,5 +1,7 @@
 package com.vire.code.scenario.experiment.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.experiment.entity.form.ExpParamCreateRequest;
@@ -21,7 +23,8 @@ public class ExpParamServiceImpl extends ServiceImpl<ExpParamMapper, ExpParam>
 
     @Override
     public List<ExpParamVo> getParams(long schemeId) {
-        List<ExpParam> params = this.list();
+        LambdaQueryWrapper<ExpParam> query = Wrappers.<ExpParam>lambdaQuery().eq(ExpParam::getSchemeId, schemeId);
+        List<ExpParam> params = baseMapper.selectList(query);
         List<ExpParamVo> paramVoList = new ArrayList<>();
         for (ExpParam param : params) {
             ExpParamVo paramVo = new ExpParamVo();

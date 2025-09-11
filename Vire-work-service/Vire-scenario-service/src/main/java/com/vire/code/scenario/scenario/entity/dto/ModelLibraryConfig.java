@@ -10,6 +10,8 @@ public class ModelLibraryConfig {
 
     private ParamConfig paramConfig;
 
+    private FormationConfig formationConfig;
+
     @Data
     public static class ParamConfig {
 
@@ -20,6 +22,33 @@ public class ModelLibraryConfig {
             private String type;
             private String level;
             private boolean visible;
+        }
+    }
+
+    @Data
+    public static class FormationConfig {
+
+        private List<Formation> formations;
+
+        @Data
+        public static class Formation {
+            private String name;
+            private List<Model> models;
+            private double metersPerCell;
+        }
+
+        @Data
+        public static class Model {
+            private Long id;
+            private String name;
+            private String type;
+            private Position position;
+        }
+
+        @Data
+        public static class Position {
+            private double x;
+            private double y;
         }
     }
 

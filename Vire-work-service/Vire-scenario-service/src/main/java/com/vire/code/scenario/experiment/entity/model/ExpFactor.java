@@ -47,6 +47,18 @@ public class ExpFactor {
     private double maxValue;
 
     /**
+     * 均值
+     */
+    @TableField(value = "AVG_VALUE")
+    private double avgValue;
+
+    /**
+     * 方差
+     */
+    @TableField(value = "VARIANCE")
+    private double variance;
+
+    /**
      * 水平数
      */
     @TableField(value = "NUMBER_OF_LEVEL")

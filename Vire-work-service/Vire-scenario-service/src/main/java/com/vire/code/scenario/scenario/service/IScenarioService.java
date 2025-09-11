@@ -180,9 +180,9 @@ public interface IScenarioService extends IService<Scenario> {
     @Transactional(rollbackFor = Exception.class)
     void syncRemoteScenario(Long scenarioId, String dirPath, String commitHash);
 
-    void setScenarioConfig(ScenarioConfigSetRequest request);
+    void setScenarioConfig(ScenarioConfigSetRequest request) throws IOException;
 
-    ScenarioConfig getScenarioConfig(String scenarioEditId);
+    ScenarioConfig getScenarioConfig(Long scenarioId, String scenarioEditId) throws IOException;
 
     ScenarioReadmeGetResp getReadme(Long id) throws IOException;
 

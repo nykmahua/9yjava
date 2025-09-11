@@ -21,6 +21,12 @@ public class ExpFactorModifyRequest {
     @ApiModelProperty(value = "最大值")
     private double maxValue;
 
+    @ApiModelProperty(value = "均值")
+    private double avgValue;
+
+    @ApiModelProperty(value = "方差")
+    private double variance;
+
     @ApiModelProperty(value = "水平数")
     private int numberOfLevel;
 

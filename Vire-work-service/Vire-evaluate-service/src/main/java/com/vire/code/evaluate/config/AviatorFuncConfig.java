@@ -68,6 +68,7 @@ public class AviatorFuncConfig {
         instance.addFunction("max", new MaxFunction());
         instance.addFunction("sum", new SumFunction());
         instance.addFunction("avg", new AvgFunction());
+        instance.addFunction("pow", new MathPowFunction());
 
         //重载^为幂运算
         instance.addOpFunction(OperatorType.BIT_XOR, new MathPowFunction());

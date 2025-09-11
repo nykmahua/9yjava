@@ -1,11 +1,21 @@
 package com.vire.code.evaluate.evaluatecalc;
 
+import cn.hutool.core.io.FileUtil;
 import com.googlecode.aviator.AviatorEvaluator;
 import com.googlecode.aviator.Expression;
+import com.vire.code.base.utils.ExecUtil;
+import com.vire.code.evaluate.config.AviatorFuncConfig;
+import com.vire.code.evaluate.config.PythonConfig;
 import com.vire.code.evaluate.exceptionhandler.EeServiceException;
+import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.StringUtils;
 
+import java.io.File;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.file.Files;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
 public class Formula {
@@ -59,6 +69,47 @@ public class Formula {
             return ((Number) res).doubleValue();
         }
         throw new RuntimeException("计算错误");
+    }
+
+    public static double calcPython(String exp, Map<String, Object> data) {
+        StringBuilder script = new StringBuilder();
+        script.append(exp);
+        script.append("\n");
+        script.append("print(main(");
+        int i = 0;
+        for (String s : data.keySet()) {
+            script.append(data.get(s));
+            if (i != data.size() - 1) {
+                script.append(",");
+            }
+            i++;
+        }
+        script.append("), end=\"\")");
+
+        StringBuilder sb = new StringBuilder();
+        String pythonBin = PythonConfig.getPythonBin();
+        File file = null;
+        try {
+            file = FileUtil.createTempFile(".py", false);
+            FileUtils.writeStringToFile(file, script.toString());
+
+            String command = pythonBin + " " + file.getAbsolutePath();
+            ExecUtil.exec(command, null, null, 60, "python", sb);
+
+        } catch (IOException e) {
+            e.printStackTrace();
+            throw new RuntimeException("计算错误");
+        } finally {
+            if (file != null) {
+                FileUtils.deleteQuietly(file);
+            }
+        }
+
+        String result = sb.toString();
+        String[] lines = StringUtils.split(result, "\n");
+        result = lines[lines.length - 1 ];
+
+        return Double.parseDouble(result);
     }
 
     /**
@@ -124,26 +175,26 @@ public class Formula {
 
     public static void main(String[] args) {
 
-//        Map<String, Object> data = new HashMap<>();
-//        ArrayList<Double> list = new ArrayList<>();
-//        list.add(2d);
-//        list.add(1d);
-//        list.add(2.5d);
-//        list.add(3d);
-//        data.put("A", list);
-//
-//        new AviatorFuncConfig().init();
-//
-//        System.out.println(AviatorEvaluator.execute("3^2"));
-//        System.out.println(AviatorEvaluator.execute("25^0.5"));
-//        System.out.println(AviatorEvaluator.execute("ln(2.718)"));
-//        System.out.println(AviatorEvaluator.execute("sign(-3.3)"));
-//        System.out.println(AviatorEvaluator.execute("avg(3.3,5.5)"));
-//        System.out.println(AviatorEvaluator.execute("cosh(3.14)"));
-//        System.out.println(AviatorEvaluator.execute("sin(3.1415926)"));
-//
-//
-//        customOperator(data);
+        Map<String, Object> data = new HashMap<>();
+        ArrayList<Double> list = new ArrayList<>();
+        list.add(2d);
+        list.add(1d);
+        list.add(2.5d);
+        list.add(3d);
+        data.put("A", list);
+
+        new AviatorFuncConfig().init();
+
+        System.out.println(AviatorEvaluator.execute("3^2"));
+        System.out.println(AviatorEvaluator.execute("25^0.5"));
+        System.out.println(AviatorEvaluator.execute("ln(2.718)"));
+        System.out.println(AviatorEvaluator.execute("sign(-3.3)"));
+        System.out.println(AviatorEvaluator.execute("avg(3.3,5.5)"));
+        System.out.println(AviatorEvaluator.execute("cosh(3.14)"));
+        System.out.println(AviatorEvaluator.execute("sin(3.1415926)"));
+
+
+        customOperator(data);
 
     }
 
@@ -153,8 +204,8 @@ public class Formula {
         System.out.println(Formula.calc("-list.sum(A)", data));
         System.out.println(Formula.calc("reduce(A,lambda (a,b)->a*b end, 1)", data));
         System.out.println(Formula.calc("reduce(A,lambda (a,b)->a/b end, 1)", data));
-        System.out.println(Formula.calc("reduce(A,lambda (a,b)->a+math.pow(b,2) end, 0)", data));
-        System.out.println(Formula.calc("math.pow(reduce(A,lambda (a,b)->a+math.pow(b,2) end, 0),0.5)", data));
+        System.out.println(Formula.calc("reduce(A,lambda (a,b)->a+pow(b,2) end, 0)", data));
+        System.out.println(Formula.calc("pow(reduce(A,lambda (a,b)->a+pow(b,2) end, 0),0.5)", data));
         System.out.println(Formula.calc("list.min(A)", data));
         System.out.println(Formula.calc("list.max(A)", data));
         System.out.println(Formula.calc("list.avg(A)", data));

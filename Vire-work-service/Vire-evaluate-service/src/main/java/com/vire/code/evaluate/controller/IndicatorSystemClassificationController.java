@@ -43,28 +43,22 @@ public class IndicatorSystemClassificationController {
     @PostMapping("/add")
     @ApiOperation("新增指标体系分类")
     public Result<?> add(@Valid @RequestBody IndicatorSystemClassificationAddForm para) {
-        boolean ok = classificationService.add(para);
-        if (ok) {
-            return Result.success("ok");
-        }
-        return Result.fail("保存失败");
+        classificationService.add(para);
+        return Result.success();
     }
 
     @PostMapping("/move2Classification")
     @ApiOperation("移动指标体系或分类到其他分类")
     public Result<?> moveClassification(@Valid @RequestBody IndicatorSystemClassificationMoveForm para) {
         classificationService.moveClassification(para);
-        return Result.success("ok");
+        return Result.success();
     }
 
     @PostMapping("/deleteById/{id}")
     @ApiOperation("根据id删除体系分类")
     public Result<?> deleteById(@PathVariable Integer id) {
-        boolean ok = classificationService.removeById(id);
-        if (ok) {
-            return Result.success("ok");
-        }
-        return Result.fail("删除失败");
+        classificationService.removeById(id);
+        return Result.success();
     }
 
 
@@ -90,35 +84,15 @@ public class IndicatorSystemClassificationController {
     @PostMapping("/updateClassification")
     @ApiOperation("修改体系分类")
     public Result<String> updateClassification(@RequestBody IndicatorSystemClassification addForm) {
-
-        if (ObjectUtils.isEmpty(addForm)) {
-            return Result.fail("请检查参数");
-        }
-        try {
-            classificationService.updateById(addForm);
-            return Result.success();
-
-        } catch (Exception e) {
-            return Result.fail(e.getMessage());
-        }
+        classificationService.updateById(addForm);
+        return Result.success();
     }
 
     @PostMapping("/updateIndicatorSystem")
     @ApiOperation("修改体系分类")
     public Result<String> updateIndicatorSystem(@RequestBody IndicatorSystem addForm) {
-
-        if (ObjectUtils.isEmpty(addForm)) {
-            return Result.fail("请检查参数");
-        }
-
-        try {
-
-            indicatorSystemService.updateById(addForm);
-            return Result.success();
-
-        } catch (Exception e) {
-            return Result.fail(e.getMessage());
-        }
+        indicatorSystemService.updateById(addForm);
+        return Result.success();
     }
 
 }

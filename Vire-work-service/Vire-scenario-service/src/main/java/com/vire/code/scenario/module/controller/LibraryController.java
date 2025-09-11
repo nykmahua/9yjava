@@ -13,15 +13,18 @@ import com.vire.code.scenario.module.entity.form.para.ParaSaveModelLibrary;
 import com.vire.code.scenario.module.entity.vo.ModelLibraryVersionAggVo;
 import com.vire.code.scenario.module.entity.vo.ModelLibraryVo;
 import com.vire.code.scenario.module.service.IModelLibraryService;
+import com.vire.code.scenario.scenario.entity.dto.ModelLibraryConfig;
 import com.vire.code.user_auth_starter.annotation.NoLogin;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import io.swagger.annotations.ApiParam;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
+import javax.validation.constraints.NotNull;
 import java.util.List;
 
 /**
@@ -218,4 +221,22 @@ public class LibraryController {
         modelLibraryService.clearIntegrationModel(id);
         return Result.success();
     }
+
+    @ApiOperation(value = "获取模型库配置")
+    @GetMapping("/{id}/config")
+    public Result<ModelLibraryConfig> getConfig(@ApiParam(name = "id", value = "模型库ID", required = true)
+                                                @NotNull(message = "模型库ID不可为空") @PathVariable Long id) {
+        ModelLibraryConfig config = modelLibraryService.getConfig(id);
+        return Result.success(config);
+    }
+
+    @ApiOperation(value = "保存模型库配置")
+    @PostMapping("/{id}/config")
+    public Result<?> setConfig(@ApiParam(name = "id", value = "模型库ID", required = true)
+                               @NotNull(message = "模型库ID不可为空") @PathVariable Long id,
+                               @RequestBody ModelLibraryConfig config) {
+        modelLibraryService.setConfig(id, config);
+        return Result.success();
+    }
+
 }

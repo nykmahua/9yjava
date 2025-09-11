@@ -1,5 +1,8 @@
 package com.vire.code.evaluate.entity.dto;
 
+import com.vire.code.evaluate.entity.model.IndicatorInfo;
+import lombok.Data;
+
 import java.util.Map;
 
 /**
@@ -10,7 +13,9 @@ import java.util.Map;
  * @author limeijin@vire.cn
  * @since 2024/7/18 13:55
  */
+@Data
 public class IndicatorInfoDto {
+
     private Integer id;
 
     /**
@@ -47,77 +52,11 @@ public class IndicatorInfoDto {
     /**
      * 数据属性，json配置信息：包含type,min,max
      */
-    private Map<String,Object> dataProperties;
+    private Map<String, Object> dataProperties;
 
-    public Integer getId() {
-        return id;
-    }
+    /**
+     * 数据绑定信息
+     */
+    private IndicatorInfo.DataBinding dataBinding;
 
-    public IndicatorInfoDto setId(Integer id) {
-        this.id = id;
-        return this;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public IndicatorInfoDto setName(String name) {
-        this.name = name;
-        return this;
-    }
-
-    public String getDescription() {
-        return description;
-    }
-
-    public IndicatorInfoDto setDescription(String description) {
-        this.description = description;
-        return this;
-    }
-
-    public Integer getLevel() {
-        return level;
-    }
-
-    public IndicatorInfoDto setLevel(Integer level) {
-        this.level = level;
-        return this;
-    }
-
-    public Integer getType() {
-        return type;
-    }
-
-    public IndicatorInfoDto setType(Integer type) {
-        this.type = type;
-        return this;
-    }
-
-    public Integer getIndicatorType() {
-        return indicatorType;
-    }
-
-    public IndicatorInfoDto setIndicatorType(Integer indicatorType) {
-        this.indicatorType = indicatorType;
-        return this;
-    }
-
-    public OperatorInfoDto getIndicatorOperatorDto() {
-        return indicatorOperatorDto;
-    }
-
-    public IndicatorInfoDto setIndicatorOperatorDto(OperatorInfoDto indicatorOperatorDto) {
-        this.indicatorOperatorDto = indicatorOperatorDto;
-        return this;
-    }
-
-    public Map<String, Object> getDataProperties() {
-        return dataProperties;
-    }
-
-    public IndicatorInfoDto setDataProperties(Map<String, Object> dataProperties) {
-        this.dataProperties = dataProperties;
-        return this;
-    }
 }

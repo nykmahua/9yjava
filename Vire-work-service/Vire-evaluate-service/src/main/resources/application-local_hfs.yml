@@ -26,3 +26,6 @@ logging:
   file:
     max-size: 1GB
     name: logs/evaluate.log
+
+python:
+  bin: D:\WorkdirHDD\Products\dasim_cloud_product\dependencies\soft-env\python\python.exe

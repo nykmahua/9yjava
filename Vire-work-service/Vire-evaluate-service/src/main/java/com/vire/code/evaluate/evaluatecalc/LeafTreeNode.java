@@ -7,10 +7,8 @@ import cn.hutool.core.text.csv.CsvUtil;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.vire.code.base.components.ApplicationContext;
 import com.vire.code.base.utils.CommonUtil;
-import com.vire.code.evaluate.entity.dto.EvaluationDataInfoDto;
-import com.vire.code.evaluate.entity.dto.IndicatorSystemNodeFullDto;
-import com.vire.code.evaluate.entity.dto.OperatorInfoDto;
-import com.vire.code.evaluate.entity.dto.SystemNodePropertiesDto;
+import com.vire.code.evaluate.consts.OperatorType;
+import com.vire.code.evaluate.entity.dto.*;
 import com.vire.code.evaluate.entity.model.*;
 import com.vire.code.evaluate.exceptionhandler.EeServiceException;
 import com.vire.code.evaluate.mapper.EvaluationFileDataMapper;
@@ -63,7 +61,11 @@ public class LeafTreeNode extends CalcTreeNode {
      */
     private Map<Integer, Double> itemIdStaticDataMap;
 
-    private final String indicatorFormula;
+    private String indicatorFormula;
+
+    private String indicatorScript;
+
+    private final int type;
 
     private final SystemNodePropertiesDto nodePropertiesDto;
 
@@ -262,11 +264,21 @@ public class LeafTreeNode extends CalcTreeNode {
 
         //执行自定义算子
         List<CallResult> resList = new ArrayList<>(entryList.size());
-        entryList.forEach(entry -> {
-            double res = Formula.calc(indicatorFormula, entry.getValue());
-            CallResult result = new CallResult(entry.getKey(), res);
-            resList.add(result);
-        });
+
+        if(type==OperatorType.CUSTOM) {
+            entryList.forEach(entry -> {
+                double res = Formula.calc(indicatorFormula, entry.getValue());
+                CallResult result = new CallResult(entry.getKey(), res);
+                resList.add(result);
+            });
+        }else if(type==OperatorType.SCRIPT) {
+            entryList.forEach(entry -> {
+                double res = Formula.calcPython(indicatorScript, entry.getValue());
+                CallResult result = new CallResult(entry.getKey(), res);
+                resList.add(result);
+            });
+        }
+
         return resList;
     }
 
@@ -291,7 +303,7 @@ public class LeafTreeNode extends CalcTreeNode {
      */
     private double normalize(double ori) {
         //直接取0-1之间的数据，超出后截断
-        return Math.min(Math.max(0, ori), 1);
+        return ori;
 //        double min = nodePropertiesDto.getMin().doubleValue();
 //        double max = nodePropertiesDto.getMax().doubleValue();
 //
@@ -430,11 +442,26 @@ public class LeafTreeNode extends CalcTreeNode {
         if (operatorInfoDto == null) {
             throw new EeServiceException("指标【" + nodeFullDto.getName() + "】没有指标算子");
         }
-        Map<String, Object> customOperatorMap = operatorInfoDto.getData();
-        indicatorFormula = OperatorUtil.getFormula(customOperatorMap);
 
-        //数据项id对应表达式变量
-        idNameMap = OperatorUtil.getIdNameMap(customOperatorMap);
+        type = operatorInfoDto.getType();
+
+        Map<String, Object> customOperatorMap = operatorInfoDto.getData();
+        if (type == OperatorType.CUSTOM) {
+            idNameMap = OperatorUtil.getIdNameMap(customOperatorMap);
+            indicatorFormula = OperatorUtil.getFormula(customOperatorMap);
+        } else if (type == OperatorType.SCRIPT) {
+            indicatorScript = OperatorUtil.getScript(customOperatorMap);
+            IndicatorInfoDto indicatorInfoDto = dto.getIndicatorInfoDto();
+            IndicatorInfo.DataBinding dataBinding = indicatorInfoDto.getDataBinding();
+            if (dataBinding != null) {
+                List<IndicatorInfo.DataBinding.Binding> bindings = dataBinding.getBindings();
+                if (bindings != null) {
+                    idNameMap = bindings.stream().collect(Collectors.
+                            toMap(IndicatorInfo.DataBinding.Binding::getDataItemId,
+                                    IndicatorInfo.DataBinding.Binding::getArgName));
+                }
+            }
+        }
     }
 
     /**

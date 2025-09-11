@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import lombok.Data;
+
 import java.io.Serializable;
 
 /**
@@ -14,6 +16,7 @@ import java.io.Serializable;
  * @author wuql@vire.cn
  * @date 2024-07-12 13:56:47
  */
+@Data
 @TableName("ee_operator_info")
 public class OperatorInfo implements Serializable {
 
@@ -40,49 +43,10 @@ public class OperatorInfo implements Serializable {
     @TableField("DATA")
     private String data;
 
-    public Integer getId() {
-        return id;
-    }
+    /**
+     * 描述
+     */
+    @TableField("DESCRIPTION")
+    private String description;
 
-    public OperatorInfo setId(Integer id) {
-        this.id = id;
-        return this;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public OperatorInfo setName(String name) {
-        this.name = name;
-        return this;
-    }
-
-    public Integer getType() {
-        return type;
-    }
-
-    public OperatorInfo setType(Integer type) {
-        this.type = type;
-        return this;
-    }
-
-    public String getData() {
-        return data;
-    }
-
-    public OperatorInfo setData(String data) {
-        this.data = data;
-        return this;
-    }
-
-    @Override
-    public String toString() {
-        return "OperatorInfo{" +
-            "id = " + id +
-            ", name = " + name +
-            ", type = " + type +
-            ", data = " + data +
-        "}";
-    }
 }

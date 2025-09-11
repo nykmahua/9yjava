@@ -11,6 +11,9 @@ public class ScenarioConfigSetRequest {
     @ApiModelProperty(value = "想定编辑ID")
     private String scenarioEditId;
 
+    @ApiModelProperty(value = "想定ID(在想定编辑界面应当使用想定编辑ID)")
+    private Long scenarioId;
+
     @ApiModelProperty(value = "想定配置")
     private ScenarioConfig config;
 

@@ -4,8 +4,10 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import lombok.Data;
 
 import java.io.Serializable;
+import java.util.Date;
 
 /**
  * <p>
@@ -15,6 +17,7 @@ import java.io.Serializable;
  * @author wuql@vire.cn
  * @date 2024-07-12 13:56:47
  */
+@Data
 @TableName("ee_indicator_system_data_set_config")
 public class IndicatorSystemDataSetConfig implements Serializable {
 
@@ -42,50 +45,10 @@ public class IndicatorSystemDataSetConfig implements Serializable {
     @TableField("CONFIG_TYPE")
     private Integer configType;
 
+    /**
+     * 任务名称
+     */
+    @TableField("TASK_NAME")
+    private String taskName;
 
-    public Integer getId() {
-        return id;
-    }
-
-    public IndicatorSystemDataSetConfig setId(Integer id) {
-        this.id = id;
-        return this;
-    }
-
-    public Integer getDataSetId() {
-        return dataSetId;
-    }
-
-    public IndicatorSystemDataSetConfig setDataSetId(Integer dataSetId) {
-        this.dataSetId = dataSetId;
-        return this;
-    }
-
-    public Integer getIndicatorSystemId() {
-        return indicatorSystemId;
-    }
-
-    public IndicatorSystemDataSetConfig setIndicatorSystemId(Integer indicatorSystemId) {
-        this.indicatorSystemId = indicatorSystemId;
-        return this;
-    }
-
-    public Integer getConfigType() {
-        return configType;
-    }
-
-    public IndicatorSystemDataSetConfig setConfigType(Integer configType) {
-        this.configType = configType;
-        return this;
-    }
-
-    @Override
-    public String toString() {
-        return "IndicatorSystemDataSetConfig{" +
-                "id=" + id +
-                ", dataSetId=" + dataSetId +
-                ", indicatorSystemId=" + indicatorSystemId +
-                ", configType=" + configType +
-                '}';
-    }
 }

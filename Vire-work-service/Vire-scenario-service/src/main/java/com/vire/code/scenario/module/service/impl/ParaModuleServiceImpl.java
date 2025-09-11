@@ -9,6 +9,7 @@ import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.IORuntimeException;
 import cn.hutool.core.io.LineHandler;
 import cn.hutool.core.lang.UUID;
+import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.ZipUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
@@ -58,6 +59,7 @@ import com.vire.code.scenario.scenario.utils.LibResultUtil;
 import com.vire.code.scenario.scenario.utils.LibraryEncryptor;
 import com.vire.code.scenario.scenario.utils.ScenarioNativeUtil;
 import com.vire.code.utils.StringUtils;
+import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.fileupload.FileItem;
 import org.apache.commons.fileupload.disk.DiskFileItem;
@@ -77,6 +79,7 @@ import javax.servlet.ServletOutputStream;
 import javax.servlet.http.HttpServletResponse;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.text.SimpleDateFormat;
@@ -669,20 +672,44 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                 }
             }
 
+            String json = "";
             // 解析模型文件获取挂载关系信息 jsonFile
             String jsonFile = Paths.get(output, "model.json").toAbsolutePath().toString();
             if (isIntegration) {
                 ModelImportUtil.parseIntegrationModel(isPlat, module, moduleFilePath, jsonFile);
             } else {
-                ModelImportUtil.parseModel(isPlat, module, moduleFilePath, jsonFile, output);
+                if (StringUtils.isBlank(addForm.getModuleFilePath())) {
+                    ModelImportUtil.parseModel(isPlat, module, moduleFilePath, jsonFile, output);
+                } else {
+                    json = ModelImportUtil.parseDBALLP(moduleFilePath, false);
+                }
             }
 
-            if (!FileUtil.exist(jsonFile)) {
-                log.error("添加模型, 未生成模型json文件，module:{}，classification：{}", module, engineClassification);
-                throw new ServiceException("功能暂未实现");
+            if (StringUtils.isBlank(addForm.getModuleFilePath())) {
+                if (!FileUtil.exist(jsonFile)) {
+                    log.error("添加模型, 未生成模型json文件，module:{}，classification：{}", module, engineClassification);
+                    throw new ServiceException("功能暂未实现");
+                }
+                json = FileUtil.readString(jsonFile, StandardCharsets.UTF_8);
             }
-            String json = FileUtil.readString(jsonFile, StandardCharsets.UTF_8);
+
             JSONObject jsonObject = JSON.parseObject(json);
+            ;
+            if (StringUtils.isNotBlank(addForm.getModuleFilePath())) {
+                JSONArray platformTypes = jsonObject.getJSONArray("platformTypes");
+                for (Object platformType : platformTypes) {
+                    JSONObject paraModule = ((JSONObject) platformType).getJSONObject("paraModule");
+                    if (paraModule == null) {
+                        continue;
+                    }
+                    String pModule = paraModule.getString("module");
+                    if (StringUtils.equals(pModule, module)) {
+                        jsonObject = ((JSONObject) platformType);
+                        break;
+                    }
+                }
+            }
+
             JSONObject paraModuleJSON = jsonObject.getJSONObject("paraModule");
             if (Objects.isNull(paraModuleJSON)) {
                 log.error("添加模型，无法从模型json文件中获取到模型信息，module:{}, classification:{}", module, engineClassification);
@@ -753,10 +780,10 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
             // 拷贝临时平台文件至模型库
             if (StringUtils.isBlank(addForm.getModuleFilePath())) {
                 FileUtil.copy(new File(moduleFilePath), Paths.get(rootPath, relativePath).toFile(), true);
-            }
-            if (isPlat) {
-                // 平台模型在setup.txt增加include_once
-                ModelLibraryUtil.addPlatToSetUpFile(rootPath, relativePath);
+                if (isPlat) {
+                    // 平台模型在setup.txt增加include_once
+                    ModelLibraryUtil.addPlatToSetUpFile(rootPath, relativePath);
+                }
             }
             // 模型库提交
             modelLibraryService.syncLocalToVcsServer(libraryId, commitId, commitMsg);
@@ -875,7 +902,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
      */
     @Transactional(rollbackFor = Exception.class)
     @Override
-    public Long copy(Long id, Long userId, String newName) {
+    public Long copy(Long id, Long userId, String newName) throws IOException {
         ParaModule paraModule = getById(id);
         if (Objects.isNull(paraModule) || paraModule.getIsDeleted().equals(ParaModuleIsDeletedEnum.YES.getCode())) {
             throw new ServiceException("未找到对应模型");
@@ -898,8 +925,8 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
             newModuleName = oldName + "_1";
         }
 
-        String moduleParentType = "";
-        String moduleSourceFile = "";
+        String moduleParentType;
+        String moduleSourceFile;
         ObjectMapper mapper = JsonObjectUtil.getObjectMapper();
         try {
             JsonNode detailJson = mapper.readValue(detail, JsonNode.class);
@@ -923,15 +950,22 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
         String modelLibraryDir = modelLibraryService.getModuleLibraryLocalPath(libraryId);
 
         String setupFilePath = Paths.get(modelLibraryDir, "setup.txt").toAbsolutePath().toString();
-        String moduleFilePath = Paths.get(modelLibraryDir, oldSourceFileBasePath, newFileName).toAbsolutePath().toString();
-
         PlatformComponentOperUtil.copyModel(modelLibraryDir, setupFilePath, paraModule.getModule(),
                 newModuleName, newFileName, moduleParentType, moduleSourceFile);
+
+        String newSetupFileName = IdUtil.simpleUUID() + ".txt";
+        File tmpSetupFile = Paths.get(modelLibraryDir, newSetupFileName).normalize().toAbsolutePath().toFile();
+        try {
+            FileUtils.writeStringToFile(tmpSetupFile, "include_once " + oldSourceFileBasePath + newFileName, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            log.error("文件写入错误", e);
+            throw new ServiceException("文件写入错误");
+        }
 
         ParaModuleAddForm form = new ParaModuleAddForm();
         form.setLibraryId(libraryId);
         form.setModule(newModuleName);
-        form.setModuleFilePath(moduleFilePath);
+        form.setModuleFilePath(tmpSetupFile.getAbsolutePath());
         String classification = paraModule.getClassification();
         form.setShowClassification(classification);
         if (StringUtils.contains(classification, ModelCategoryEnum.MODEL.getMsg())) {
@@ -939,8 +973,12 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
         } else {
             form.setType(GlobalConst.MODEL_TYPE_COMPONENT);
         }
-
-        Long newModuleId = addPara(form, userId);
+        Long newModuleId;
+        try {
+            newModuleId = addPara(form, userId);
+        } finally {
+            FileUtils.deleteQuietly(tmpSetupFile);
+        }
 
         ParaModule newModule = new ParaModule();
         newModule.setId(newModuleId);

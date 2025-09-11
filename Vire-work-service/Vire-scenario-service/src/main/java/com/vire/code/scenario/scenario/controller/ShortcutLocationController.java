@@ -23,38 +23,22 @@ public class ShortcutLocationController {
     @ApiOperation(value = "新增快捷位置")
     @PostMapping(value = "/save")
     public Result<Long> save(@RequestBody ShortcutLocationDTO dto) {
-        Long id = null;
-        try {
-            id = shortcutLocationService.save(dto);
-        } catch (Exception e) {
-            e.printStackTrace();
-            return Result.fail(false);
-        }
+        Long id = shortcutLocationService.save(dto);
         return Result.success(id);
     }
 
     @ApiOperation(value = "修改快捷位置")
     @PostMapping(value = "/update")
-    public Result<Boolean> update(@RequestBody ShortcutLocationDTO dto) {
-        try {
-            shortcutLocationService.update(dto);
-        } catch (Exception e) {
-            e.printStackTrace();
-            return Result.fail(false);
-        }
-        return Result.success(true);
+    public Result update(@RequestBody ShortcutLocationDTO dto) {
+        shortcutLocationService.update(dto);
+        return Result.success();
     }
 
     @ApiOperation(value = "删除快捷位置")
     @GetMapping(value = "/delete")
-    public Result<Boolean> delete(@RequestParam("id") Long id) {
-        try {
-            shortcutLocationService.delete(id);
-        } catch (Exception e) {
-            e.printStackTrace();
-            return Result.fail(false);
-        }
-        return Result.success(true);
+    public Result delete(@RequestParam("id") Long id) {
+        shortcutLocationService.delete(id);
+        return Result.success();
     }
 
     @ApiOperation(value = "查询快捷位置")
@@ -62,8 +46,5 @@ public class ShortcutLocationController {
     public Result<List<ShortcutLocationDTO>> list() {
         return Result.success(shortcutLocationService.list());
     }
-
-
-
 
 }
