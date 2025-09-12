@@ -303,7 +303,7 @@ public class LeafTreeNode extends CalcTreeNode {
      */
     private double normalize(double ori) {
         //直接取0-1之间的数据，超出后截断
-        return ori;
+        return Math.min(Math.max(0, ori), 1);
 //        double min = nodePropertiesDto.getMin().doubleValue();
 //        double max = nodePropertiesDto.getMax().doubleValue();
 //
