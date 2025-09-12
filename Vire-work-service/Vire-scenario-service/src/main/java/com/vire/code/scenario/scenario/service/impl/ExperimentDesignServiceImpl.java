@@ -171,6 +171,7 @@ public class ExperimentDesignServiceImpl implements IExperimentDesignService {
         designProvider.lambdaUpdate()
                 .set(ExperimentDesign::getName, para.getName())
                 .set(ExperimentDesign::getDescription, para.getDescription())
+                .set(ExperimentDesign::getDesignScenario, para.getDesignScenario())
                 .eq(ExperimentDesign::getId, para.getId())
                 .update();
     }
