@@ -172,6 +172,8 @@ public class ExperimentDesignServiceImpl implements IExperimentDesignService {
                 .set(ExperimentDesign::getName, para.getName())
                 .set(ExperimentDesign::getDescription, para.getDescription())
                 .set(ExperimentDesign::getDesignScenario, para.getDesignScenario())
+                .set(ExperimentDesign::getScenarioId, para.getScenarioId())
+                .set(ExperimentDesign::getStartupFile, para.getStartupFile())
                 .eq(ExperimentDesign::getId, para.getId())
                 .update();
     }

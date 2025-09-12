@@ -37,4 +37,16 @@ public class EditExperimentDesignParaToLc {
      */
     @ApiModelProperty("实验场景")
     private String designScenario;
+
+    /**
+     * 想定id
+     */
+    @ApiModelProperty(value = "想定id")
+    private Long scenarioId;
+    /**
+     * 启动文件
+     */
+    @ApiModelProperty(value = "启动文件")
+    private String startupFile;
+
 }
