@@ -4,10 +4,7 @@ import cn.hutool.core.lang.TypeReference;
 import cn.hutool.core.map.MapUtil;
 import com.vire.code.base.utils.TreeUtil;
 import com.vire.code.entity.vo.Result;
-import com.vire.code.scenario.scenario.entity.form.AddAllExperimentFactorPara;
-import com.vire.code.scenario.scenario.entity.form.AddExperimentFactorPara;
-import com.vire.code.scenario.scenario.entity.form.EditExperimentFactorPara;
-import com.vire.code.scenario.scenario.entity.form.GenerateExperimentFactorDataPara;
+import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.vo.ExperimentFactorFullVo;
 import com.vire.code.scenario.scenario.entity.vo.ExperimentParamListVo;
 import com.vire.code.scenario.scenario.enums.experiment.ExperimentFactorMethod;
@@ -110,6 +107,21 @@ public class ExperimentFactorController {
     public Result<List<ExperimentFactorFullVo>> getDesignFactors(@RequestParam Long designId) {
         List<ExperimentFactorFullVo> vos = factorService.getDesignFactors(designId);
         return Result.success(vos);
+    }
+
+    //---LC---
+    @ApiOperation(value = "设置实验方案的所有因子")
+    @PostMapping("/addAllFactorInDesignToLc")
+    public Result<String> addAllFactorInDesignToLc(@Validated @RequestBody AddAllExperimentFactorParaToLc para) {
+        factorService.addAllFactorInDesignToLc(para);
+        return Result.success("添加成功");
+    }
+
+    @ApiOperation(value = "获取参数树")
+    @GetMapping("/getParamTreeToLc")
+    public Result<List<TreeUtil.Node<Object>>> getParamTreeToLc() {
+        List<TreeUtil.Node<Object>> list = factorService.getParamTreeToLc();
+        return Result.success(list);
     }
 
 

@@ -1,11 +1,8 @@
 package com.vire.code.scenario.scenario.service;
 
 import com.vire.code.base.utils.TreeUtil;
-import com.vire.code.scenario.scenario.entity.form.AddAllExperimentFactorPara;
+import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.enums.experiment.ExperimentFactorMethod;
-import com.vire.code.scenario.scenario.entity.form.AddExperimentFactorPara;
-import com.vire.code.scenario.scenario.entity.form.EditExperimentFactorPara;
-import com.vire.code.scenario.scenario.entity.form.GenerateExperimentFactorDataPara;
 import com.vire.code.scenario.scenario.entity.vo.ExperimentFactorFullVo;
 import com.vire.code.scenario.scenario.entity.vo.ExperimentParamListVo;
 
@@ -57,4 +54,8 @@ public interface IExperimentFactorService {
     List<TreeUtil.Node<Object>> getParamTree(String scenarioEditId);
 
     void addAllFactorInDesign(AddAllExperimentFactorPara para);
+
+    void addAllFactorInDesignToLc(AddAllExperimentFactorParaToLc para);
+
+    List<TreeUtil.Node<Object>> getParamTreeToLc();
 }

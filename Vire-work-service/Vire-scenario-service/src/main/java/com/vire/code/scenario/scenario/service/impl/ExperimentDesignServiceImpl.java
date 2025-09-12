@@ -3,13 +3,12 @@ package com.vire.code.scenario.scenario.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.exception.ServiceException;
-import com.vire.code.scenario.scenario.entity.form.CopyExperimentDesignPara;
-import com.vire.code.scenario.scenario.entity.form.AddExperimentDesignPara;
-import com.vire.code.scenario.scenario.entity.form.EditExperimentDesignPara;
+import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.ExperimentDesign;
 import com.vire.code.scenario.scenario.entity.model.ExperimentFactor;
 import com.vire.code.scenario.scenario.entity.model.ExperimentFactorDesign;
 import com.vire.code.scenario.scenario.entity.vo.ExperimentDesignVo;
+import com.vire.code.scenario.scenario.entity.vo.ExperimentDesignVoToLc;
 import com.vire.code.scenario.scenario.service.IExperimentDesignService;
 import com.vire.code.scenario.scenario.service.provider.ExperimentDesignProvider;
 import com.vire.code.scenario.scenario.service.provider.ExperimentFactorDesignProvider;
@@ -148,6 +147,104 @@ public class ExperimentDesignServiceImpl implements IExperimentDesignService {
         }
         boolean copyFactorDesign = factorDesignProvider.saveBatch(newFactorDesignList);
         log.info("复制因子配置表{}个:{}", newFactorDesignList.size(), copyFactorDesign);
+    }
+
+    @Override
+    public ExperimentDesign addDesignToLc(AddExperimentDesignParaToLc para) {
+        log.info("新增实验方案：{}", para);
+        //检查名称是否重复
+        Integer count = designProvider.lambdaQuery()
+                .eq(ExperimentDesign::getIsDelete, CommonConstants.FALSE)
+                .eq(ExperimentDesign::getName, para.getName())
+                .count();
+        if (count > 0) {
+            throw new ServiceException("实验方案名称重复");
+        }
+        ExperimentDesign design = BeanUtil.copyProperties(para, ExperimentDesign.class);
+        design.setIsDelete(CommonConstants.FALSE);
+        designProvider.save(design);
+        return design;
+    }
+
+    @Override
+    public void editDesignToLc(EditExperimentDesignParaToLc para) {
+        designProvider.lambdaUpdate()
+                .set(ExperimentDesign::getName, para.getName())
+                .set(ExperimentDesign::getDescription, para.getDescription())
+                .set(ExperimentDesign::getDesignScenario, para.getDesignScenario())
+                .set(ExperimentDesign::getScenarioId, para.getScenarioId())
+                .set(ExperimentDesign::getStartupFile, para.getStartupFile())
+                .eq(ExperimentDesign::getId, para.getId())
+                .update();
+    }
+
+    @Override
+    public void copyDesignToLc(CopyExperimentDesignParaToLc para) {
+        //复制方案表
+        Long oldDesignId = para.getId();
+        ExperimentDesign oldDesign = designProvider.getById(oldDesignId);
+        if (oldDesign == null) {
+            throw new ServiceException("复制的方案不存在");
+        }
+
+        AddExperimentDesignParaToLc addDesignPara = new AddExperimentDesignParaToLc();
+        BeanUtil.copyProperties(oldDesign, addDesignPara);
+        addDesignPara.setName(para.getName());
+        addDesignPara.setDescription(para.getDescription());
+        addDesignPara.setDesignScenario(para.getDesignScenario());
+        ExperimentDesign newDesign = addDesignToLc(addDesignPara);
+        log.info("复制方案:{}", newDesign);
+        //复制因子表
+        List<ExperimentFactor> factorList = factorProvider.lambdaQuery()
+                .eq(ExperimentFactor::getIsDelete, CommonConstants.FALSE)
+                .eq(ExperimentFactor::getDesignId, oldDesignId)
+                .list();
+        if (factorList.isEmpty()) {
+            log.info("复制方案因子表为空，跳过后续步骤");
+            //因子表为空，不需要复制因子表和因子配置表
+            return;
+        }
+        List<ExperimentFactor> newFactorList = BeanUtil.copyToList(factorList, ExperimentFactor.class);
+        for (ExperimentFactor factor : newFactorList) {
+            factor.setDesignId(newDesign.getId());
+            factor.setId(null);
+            factor.setCreatedBy(null);
+            factor.setCreatedTime(null);
+            factor.setUpdatedBy(null);
+            factor.setUpdatedTime(null);
+        }
+        boolean copyFactor = factorProvider.saveBatch(newFactorList);
+        log.info("复制因子表{}个:{}", newFactorList.size(), copyFactor);
+        //复制因子配置表
+        List<Long> factorIds = factorList.stream().map(ExperimentFactor::getId).collect(Collectors.toList());
+        List<ExperimentFactorDesign> factorDesignList = factorDesignProvider.listByIds(factorIds);
+        if (factorList.isEmpty()) {
+            //不需要复制
+            log.info("因子配置表为空，跳过");
+            return;
+        }
+        List<ExperimentFactorDesign> newFactorDesignList = BeanUtil.copyToList(factorDesignList, ExperimentFactorDesign.class);
+        for (int i = 0; i < newFactorDesignList.size(); i++) {
+            ExperimentFactorDesign factorDesign = newFactorDesignList.get(i);
+            ExperimentFactor newFactor = newFactorList.get(i);
+            factorDesign.setFactorId(newFactor.getId());
+            factorDesign.setCreatedBy(null);
+            factorDesign.setCreatedTime(null);
+            factorDesign.setUpdatedBy(null);
+            factorDesign.setUpdatedTime(null);
+        }
+        boolean copyFactorDesign = factorDesignProvider.saveBatch(newFactorDesignList);
+        log.info("复制因子配置表{}个:{}", newFactorDesignList.size(), copyFactorDesign);
+    }
+
+    @Override
+    public List<ExperimentDesignVoToLc> listToLc(String searchKey) {
+        List<ExperimentDesign> list = designProvider.lambdaQuery()
+                .eq(ExperimentDesign::getIsDelete, CommonConstants.FALSE)
+                .like(StringUtils.isNoneBlank(searchKey), ExperimentDesign::getName, searchKey)
+                .orderByAsc(ExperimentDesign::getId)
+                .list();
+        return BeanUtil.copyToList(list, ExperimentDesignVoToLc.class);
     }
 
 }

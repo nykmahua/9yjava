@@ -36,6 +36,10 @@ public class ExperimentDesign {
      */
     private String startupFile;
 
+    /**
+     * 试验场景
+     */
+    private String designScenario;
 
     @TableField(value = "created_time", fill = FieldFill.INSERT)
     private LocalDateTime createdTime;

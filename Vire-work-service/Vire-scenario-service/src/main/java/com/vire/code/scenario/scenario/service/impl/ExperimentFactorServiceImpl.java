@@ -385,21 +385,21 @@ public class ExperimentFactorServiceImpl implements IExperimentFactorService {
         MultiSimpleParamDto paramDto = LibResultUtil.handleObject(res, MultiSimpleParamDto.class);
 
         //宏参数
-        //TreeUtil.Node<Object> macroRootNode = getMacroRootNode(paramDto);
+        TreeUtil.Node<Object> macroRootNode = getMacroRootNode(paramDto);
 
         //添加环境参数
-        List<TreeUtil.Node<Object>> envRootNodeList = getEnvironmentRootNode();
+        //List<TreeUtil.Node<Object>> envRootNodeList = getEnvironmentRootNode();
 
         //平台
-        //TreeUtil.Node<Object> platformRootNode = getPlatformRootNode(scenarioEditId, paramDto);
+        TreeUtil.Node<Object> platformRootNode = getPlatformRootNode(scenarioEditId, paramDto);
 
         //添加到结果
-        //List<TreeUtil.Node<Object>> treeList = new ArrayList<>();
-        //treeList.add(macroRootNode);
+        List<TreeUtil.Node<Object>> treeList = new ArrayList<>();
+        treeList.add(macroRootNode);
         //treeList.add(envRootNode);
-        //treeList.add(platformRootNode);
+        treeList.add(platformRootNode);
 
-        return envRootNodeList;
+        return treeList;
     }
 
     @Override
@@ -478,6 +478,88 @@ public class ExperimentFactorServiceImpl implements IExperimentFactorService {
             factorProvider.save(factor);
         }
 
+    }
+
+    @Override
+    public void addAllFactorInDesignToLc(AddAllExperimentFactorParaToLc para) {
+        List<ExperimentFactor> allAddedFactors = factorProvider.lambdaQuery()
+                .eq(ExperimentFactor::getIsDelete, CommonConstants.FALSE)
+                .eq(ExperimentFactor::getDesignId, para.getDesignId())
+                .list();
+
+        //获取最大排序
+        int maxOrderNum = allAddedFactors.stream().mapToInt(ExperimentFactor::getOrderNum).max().orElse(0);
+
+        //获取参数树
+        List<TreeUtil.Node<Object>> paramTree = getParamTreeToLc();
+        HashMap<String, ExperimentParamListVo> nameMap = new HashMap<>();
+        TreeUtil.walk(paramTree, (path, node) -> {
+            if (node.getNodeValue() instanceof ExperimentParamListVo) {
+                ExperimentParamListVo nodeValue = (ExperimentParamListVo) node.getNodeValue();
+                nameMap.put(nodeValue.getPathName(), nodeValue);
+            }
+            return true;
+        });
+
+        HashSet<String> needDeleteNameSet = new HashSet<>();
+        for (ExperimentFactor factor : allAddedFactors) {
+            boolean noneMatch = para.getFactors().stream().noneMatch(f -> Objects.equals(f.getName(), factor.getName()));
+            if (noneMatch) {
+                //之前添加，现在没有了，需要删除
+                needDeleteNameSet.add(factor.getName());
+            }
+        }
+        if (needDeleteNameSet.size() > 0) {
+            log.info("删除字段：{}", needDeleteNameSet);
+            factorProvider.lambdaUpdate()
+                    .eq(ExperimentFactor::getIsDelete, CommonConstants.FALSE)
+                    .eq(ExperimentFactor::getDesignId, para.getDesignId())
+                    .in(ExperimentFactor::getName, needDeleteNameSet)
+                    .set(ExperimentFactor::getIsDelete, CommonConstants.TRUE)
+                    .update();
+        }
+
+        Set<String> addedFactorName = para.getFactors().stream()
+                .map(AddAllExperimentFactorParaToLc.Item::getName)
+                .collect(Collectors.toSet());
+        //检查名称重复
+        if (addedFactorName.size() < para.getFactors().size()) {
+            throw new ServiceException("名称重复");
+        }
+
+        for (AddAllExperimentFactorParaToLc.Item item : para.getFactors()) {
+            boolean anyMatch = allAddedFactors.stream().anyMatch(added ->
+                    Objects.equals(item.getName(), added.getName()));
+            if (anyMatch) {
+                //重复添加
+                continue;
+            }
+
+            //之前没有添加，需要添加的
+            ExperimentParamListVo experimentParamListVo = nameMap.get(item.getPathName());
+            if (experimentParamListVo == null) {
+                log.error("找不到因子{}", item.getPathName());
+                throw new ServiceException("找不到这个因子路径");
+            }
+            ExperimentFactor factor = BeanUtil.copyProperties(item, ExperimentFactor.class);
+            BeanUtil.copyProperties(experimentParamListVo, factor, CopyOptions.create().setIgnoreNullValue(true).setOverride(false));
+            factor.setParamType(experimentParamListVo.getValueType());
+            factor.setDesignId(para.getDesignId());
+            //默认放置在最后
+            maxOrderNum += 1;
+            factor.setOrderNum(maxOrderNum);
+
+            factor.setIsDelete(0);
+            if (StringUtils.isEmpty(factor.getNameZh())) {
+                factor.setNameZh(experimentParamListVo.getPathNameZh());
+            }
+            factorProvider.save(factor);
+        }
+    }
+
+    @Override
+    public List<TreeUtil.Node<Object>> getParamTreeToLc() {
+        return getEnvironmentRootNode();
     }
 
 
