@@ -1,0 +1,70 @@
+package com.vire.code.scenario.module.controller;
+
+import com.vire.code.entity.vo.Result;
+import com.vire.code.scenario.module.entity.form.ModelCreateRequest;
+import com.vire.code.scenario.module.entity.form.ModelModifyRequest;
+import com.vire.code.scenario.module.entity.vo.ModelVo;
+import com.vire.code.scenario.module.service.IModelService;
+import com.vire.code.scenario.module.service.IScriptGenerateService;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
+import io.swagger.annotations.ApiParam;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
+
+import javax.annotation.Resource;
+import java.util.List;
+
+@RestController
+@Api(tags = "模型管理（新）-模型", value = "模型管理（新）-模型")
+@RequestMapping("/model")
+public class ModelController {
+
+    @Resource
+    private IModelService modelService;
+
+    @Resource
+    private IScriptGenerateService scriptGenerateService;
+
+    @ApiOperation("获取模型列表")
+    @GetMapping
+    public Result<List<ModelVo>> getList(
+            @ApiParam(name = "modelTypeId", value = "模型类型ID") @RequestParam(value = "modelTypeId", required = false) Long modelTypeId,
+            @ApiParam(name = "keyword", value = "搜索关键字") @RequestParam(value = "keyword", required = false) String keyword) {
+        List<ModelVo> models = modelService.getList(modelTypeId, keyword);
+        return Result.success(models);
+    }
+
+    @ApiOperation("新增模型")
+    @PostMapping()
+    public Result<Long> create(@RequestBody @Validated ModelCreateRequest request) {
+        long id = modelService.create(request);
+        return Result.success(id);
+    }
+
+    @ApiOperation("更新模型")
+    @PutMapping("/{id}")
+    public Result<Void> modify(
+            @ApiParam(name = "id", value = "模型ID", required = true) @PathVariable Long id,
+            @RequestBody @Validated ModelModifyRequest request) {
+        modelService.modify(id, request);
+        return Result.success();
+    }
+
+    @ApiOperation("删除模型")
+    @DeleteMapping("/{id}")
+    public Result<Void> delete(
+            @ApiParam(name = "id", value = "模型ID", required = true) @PathVariable Long id) {
+        modelService.remove(id);
+        return Result.success();
+    }
+
+    @ApiOperation("生成模型脚本")
+    @GetMapping("/{id}/generate-script")
+    public Result<String> generateScript(
+            @ApiParam(name = "id", value = "模型ID", required = true) @PathVariable Long id) {
+        String script = scriptGenerateService.genComponentScript(id);
+        return Result.success(script);
+    }
+
+}
