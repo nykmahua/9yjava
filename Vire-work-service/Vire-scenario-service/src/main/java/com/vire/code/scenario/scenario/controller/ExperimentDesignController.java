@@ -3,11 +3,10 @@ package com.vire.code.scenario.scenario.controller;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import com.vire.code.entity.vo.Result;
-import com.vire.code.scenario.scenario.entity.form.AddExperimentDesignPara;
-import com.vire.code.scenario.scenario.entity.form.CopyExperimentDesignPara;
-import com.vire.code.scenario.scenario.entity.form.EditExperimentDesignPara;
+import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.ExperimentDesign;
 import com.vire.code.scenario.scenario.entity.vo.ExperimentDesignVo;
+import com.vire.code.scenario.scenario.entity.vo.ExperimentDesignVoToLc;
 import com.vire.code.scenario.scenario.service.IExperimentDesignService;
 import com.vire.code.scenario.scenario.service.provider.ExperimentDesignProvider;
 import io.swagger.annotations.Api;
@@ -91,4 +90,32 @@ public class ExperimentDesignController {
                 .collect(Collectors.toMap(ExperimentDesignVo::getId, a -> a)));
     }
 
+    //---LC---
+    @ApiOperation(value = "添加实验方案")
+    @PostMapping("/addDesignToLc")
+    public Result<String> addDesignToLc(@RequestBody @Validated AddExperimentDesignParaToLc para) {
+        experimentDesignService.addDesignToLc(para);
+        return Result.success("添加成功");
+    }
+
+    @ApiOperation(value = "编辑实验方案")
+    @PostMapping("/editDesignToLc")
+    public Result<String> editDesignToLc(@RequestBody @Validated EditExperimentDesignParaToLc para) {
+        experimentDesignService.editDesignToLc(para);
+        return Result.success("编辑成功");
+    }
+
+    @ApiOperation(value = "复制实验方案")
+    @PostMapping("/copyDesignToLc")
+    public Result<String> copyDesignToLc(@RequestBody @Validated CopyExperimentDesignParaToLc para) {
+        experimentDesignService.copyDesignToLc(para);
+        return Result.success("复制成功");
+    }
+
+    @ApiOperation(value = "查询实验方案列表")
+    @GetMapping("/listToLc")
+    public Result<List<ExperimentDesignVoToLc>> listToLc(@RequestParam(required = false) String searchKey) {
+        List<ExperimentDesignVoToLc> list = experimentDesignService.listToLc(searchKey);
+        return Result.success(list);
+    }
 }
