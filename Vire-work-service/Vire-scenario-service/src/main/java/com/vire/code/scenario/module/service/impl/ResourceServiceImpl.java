@@ -353,14 +353,20 @@ public class ResourceServiceImpl extends ServiceImpl<ResourceMapper, Resource>
 
         if (CollectionUtil.isNotEmpty(fileIds)) {
             List<List<Long>> partition = Lists.partition(new ArrayList<>(fileIds), 300);
+            List<CompletableFuture<Void>> tasks = new ArrayList<>();
             for (List<Long> tmp : partition) {
-                CompletableFuture.runAsync(() -> {
+                CompletableFuture<Void> task = CompletableFuture.runAsync(() -> {
                     // 从文件服务中获取文件ID对应的文件地址
                     fileIdMap.putAll(ResultHandleUtil.handle(() ->
-                            minioFeignClient.urls(tmp.stream().map(String::valueOf).collect(Collectors.joining(","))), "获取文件信息失败")
+                            minioFeignClient.urls(tmp.stream()
+                                    .map(String::valueOf)
+                                    .collect(Collectors.joining(","))), "获取文件信息失败")
                     );
                 });
+                tasks.add(task);
             }
+            CompletableFuture<Void> f = CompletableFuture.allOf(tasks.toArray(new CompletableFuture[0]));
+            f.join();
         }
         List<ResourceVo> resourceVos = resourceList.stream().map(resource -> {
             ResourceVo resourceVo = BeanUtil.copyProperties(resource, ResourceVo.class);
