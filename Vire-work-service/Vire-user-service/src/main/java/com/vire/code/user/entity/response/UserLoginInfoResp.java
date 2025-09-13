@@ -17,6 +17,9 @@ public class UserLoginInfoResp {
     @ApiModelProperty(value = "姓名")
     private String showName;
 
+    @ApiModelProperty(value = "角色名")
+    private String roleName;
+
     @ApiModelProperty(value = "签发的令牌")
     private String token;
 
@@ -35,6 +38,14 @@ public class UserLoginInfoResp {
 
     public void setShowName(String showName) {
         this.showName = showName;
+    }
+
+    public String getRoleName() {
+        return roleName;
+    }
+
+    public void setRoleName(String roleName) {
+        this.roleName = roleName;
     }
 
     public String getToken() {
