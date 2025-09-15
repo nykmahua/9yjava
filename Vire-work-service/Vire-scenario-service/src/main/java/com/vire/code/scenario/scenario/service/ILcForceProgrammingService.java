@@ -3,6 +3,7 @@ package com.vire.code.scenario.scenario.service;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.scenario.module.entity.form.ModelTreeForm;
 import com.vire.code.scenario.scenario.entity.dto.*;
+import com.vire.code.scenario.scenario.entity.form.EditPlatformLocationPara;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
@@ -182,4 +183,6 @@ public interface ILcForceProgrammingService {
     void exportExcel(HttpServletResponse response, boolean flag, Long forceId);
 
     void importExcel2(MultipartFile file);
+
+    void editPlatformLocation(EditPlatformLocationPara editPlatformLocationPara);
 }
