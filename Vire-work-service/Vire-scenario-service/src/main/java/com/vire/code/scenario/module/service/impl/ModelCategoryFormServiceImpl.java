@@ -1238,27 +1238,8 @@ public class ModelCategoryFormServiceImpl extends ServiceImpl<ModelCategoryFormM
         //映射树模型集合
         List<ModelCategoryFormTreeVo> paraNodeVos = new ArrayList<>();
         for (ParaModule paraModule : paraModuleList) {
-            if (paraModule.getState().equals(state)) {
-                ModelCategoryFormTreeVo nodeVo = new ModelCategoryFormTreeVo();
-
-                nodeVo.setParentPath(paraModule.getClassification());
-
-                nodeVo.setName(paraModule.getModule());
-                nodeVo.setId(paraModule.getId());
-                if (Objects.nonNull(HexUtil.decodeHex(paraModule.getIcon()))) {
-                    nodeVo.setIcon(new String(Base64.getEncoder().encode(HexUtil.decodeHex(paraModule.getIcon()))));
-                }
-                nodeVo.setState(paraModule.getState());
-                nodeVo.setImage(paraModule.getImage());
-                nodeVo.setSide(paraModule.getSide());
-                nodeVo.setIsLastNode(true);
-                nodeVo.setDescribed(paraModule.getDescribed());
-                nodeVo.setCreatedBy(paraModule.getCreatedBy());
-                nodeVo.setCreatedTime(paraModule.getCreatedTime());
-                nodeVo.setType(paraModule.getType());
-                paraNodeVos.add(nodeVo);
-            } else if (state.equals("其他")){
-                if (paraModule.getState().equals("未定义") || paraModule.getState().isEmpty()) {
+            if (!StringUtils.isEmpty(paraModule.getState())) {
+                if (state.equals(paraModule.getState())) {
                     ModelCategoryFormTreeVo nodeVo = new ModelCategoryFormTreeVo();
 
                     nodeVo.setParentPath(paraModule.getClassification());
@@ -1277,6 +1258,27 @@ public class ModelCategoryFormServiceImpl extends ServiceImpl<ModelCategoryFormM
                     nodeVo.setCreatedTime(paraModule.getCreatedTime());
                     nodeVo.setType(paraModule.getType());
                     paraNodeVos.add(nodeVo);
+                } else if (state.equals("其他")){
+                    if (paraModule.getState().equals("未定义") || paraModule.getState().isEmpty()) {
+                        ModelCategoryFormTreeVo nodeVo = new ModelCategoryFormTreeVo();
+
+                        nodeVo.setParentPath(paraModule.getClassification());
+
+                        nodeVo.setName(paraModule.getModule());
+                        nodeVo.setId(paraModule.getId());
+                        if (Objects.nonNull(HexUtil.decodeHex(paraModule.getIcon()))) {
+                            nodeVo.setIcon(new String(Base64.getEncoder().encode(HexUtil.decodeHex(paraModule.getIcon()))));
+                        }
+                        nodeVo.setState(paraModule.getState());
+                        nodeVo.setImage(paraModule.getImage());
+                        nodeVo.setSide(paraModule.getSide());
+                        nodeVo.setIsLastNode(true);
+                        nodeVo.setDescribed(paraModule.getDescribed());
+                        nodeVo.setCreatedBy(paraModule.getCreatedBy());
+                        nodeVo.setCreatedTime(paraModule.getCreatedTime());
+                        nodeVo.setType(paraModule.getType());
+                        paraNodeVos.add(nodeVo);
+                    }
                 }
             }
         }
