@@ -80,4 +80,11 @@ public class PlatType {
      */
     @TableField(value = "AUTHOR")
     private String author;
+
+    /**
+     * 父级ID
+     */
+    @TableField(value = "PARENT_ID")
+    private Long parentId;
+
 }

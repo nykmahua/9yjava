@@ -7,19 +7,28 @@ import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.module.entity.form.ModelCreateRequest;
 import com.vire.code.scenario.module.entity.form.ModelModifyRequest;
 import com.vire.code.scenario.module.entity.model.Model;
+import com.vire.code.scenario.module.entity.model.ModelParam;
+import com.vire.code.scenario.module.entity.model.PlatParam;
 import com.vire.code.scenario.module.entity.vo.ModelVo;
+import com.vire.code.scenario.module.mapper.ModelParamMapper;
 import com.vire.code.scenario.module.service.IModelService;
 import com.vire.code.scenario.module.mapper.ModelMapper;
+import com.vire.code.scenario.module.utils.ScriptUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
 public class ModelServiceImpl extends ServiceImpl<ModelMapper, Model>
         implements IModelService {
+
+    @Autowired
+    private ModelParamMapper modelParamMapper;
 
     @Override
     public List<ModelVo> getList(Long modelTypeId, String keyword) {
@@ -47,12 +56,40 @@ public class ModelServiceImpl extends ServiceImpl<ModelMapper, Model>
         return modelVo;
     }
 
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public long create(ModelCreateRequest request) {
         Model model = new Model();
         BeanUtils.copyProperties(request, model);
         baseMapper.insert(model);
+        createParams(request.getTemplate(), model.getId());
         return model.getId();
+    }
+
+    private void createParams(String template, long modelId) {
+        if (StringUtils.isBlank(template)) {
+            return;
+        }
+
+        List<ModelParam> params = modelParamMapper.selectList(Wrappers.<ModelParam>lambdaQuery()
+                .select(ModelParam::getName)
+                .eq(ModelParam::getModelId, modelId)
+        );
+
+        Map<String, Boolean> paramMap = new HashMap<>();
+        for (ModelParam param : params) {
+            paramMap.put(param.getName(), true);
+        }
+
+        ScriptUtil.extractParams(template).stream().map(name -> {
+            if (!paramMap.containsKey(name)) {
+                ModelParam p = new ModelParam();
+                p.setName(name);
+                p.setModelId(modelId);
+                return p;
+            }
+            return null;
+        }).filter(Objects::nonNull).forEach(p -> modelParamMapper.insert(p));
     }
 
     @Override
@@ -67,6 +104,8 @@ public class ModelServiceImpl extends ServiceImpl<ModelMapper, Model>
         newModel.setId(id);
 
         baseMapper.updateById(newModel);
+
+        createParams(request.getTemplate(), model.getId());
     }
 
     @Override

@@ -47,4 +47,7 @@ public class PlatTypeVo {
     @ApiModelProperty("作者")
     private String author;
 
+    @ApiModelProperty("父级ID")
+    private Long parentId;
+
 }
