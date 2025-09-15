@@ -72,6 +72,7 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -296,6 +297,7 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
         stopWatch.start();
         // 增加对zip压缩包文件的支持
         if (originalFilename.endsWith(".zip")) {
+            AtomicBoolean aerFileExists = new AtomicBoolean(false);
             // 解压压缩包
             try {
                 ZipInputStream zipInputStream = new ZipInputStream(inputStream);
@@ -304,6 +306,9 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
                         return;
                     }
                     String fileName = zipEntry.getName();
+                    if (fileName.endsWith(".aer")) {
+                        aerFileExists.set(true);
+                    }
                     try {
                         BoundedInputStream innerInputStream = new BoundedInputStream(zipInputStream, zipEntry.getSize());
                         innerInputStream.setPropagateClose(false);
@@ -321,6 +326,9 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
             } catch (Exception e) {
                 log.error("读取zip文件失败", e);
                 throw new ServiceException("读取zip文件失败");
+            }
+            if (!aerFileExists.get()) {
+                log.info("不存在AER文件");
             }
         } else {
             saveFileWithInputStream(fileMap, inputStream, fileSize, originalFilename);
@@ -393,12 +401,16 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
     private Map<String, ReplayFileInfoDto> addReplayFileInternal(ReplayRecordAddReq req) {
         List<MultipartFile> fileList = req.getFile();
         Map<String, ReplayFileInfoDto> fileMap = new HashMap<>();
+        AtomicBoolean aerFileExists = new AtomicBoolean(false);
         for (MultipartFile file : fileList) {
             StopWatch stopWatch = new StopWatch();
             stopWatch.start();
             String originalFilename = file.getOriginalFilename();
             if (StringUtils.isBlank(originalFilename)) {
                 continue;
+            }
+            if (StringUtils.endsWith(originalFilename, ".aer")) {
+                aerFileExists.set(true);
             }
             // 增加对zip压缩包文件的支持
             if (originalFilename.endsWith(".zip")) {
@@ -410,6 +422,9 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
                             return;
                         }
                         String fileName = zipEntry.getName();
+                        if (StringUtils.endsWith(fileName, ".aer")) {
+                            aerFileExists.set(true);
+                        }
                         try {
                             BoundedInputStream inputStream = new BoundedInputStream(zipInputStream, zipEntry.getSize());
                             inputStream.setPropagateClose(false);
@@ -435,6 +450,10 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
             }
             stopWatch.stop();
             log.info("文件上传耗时:{}, {}", file.getOriginalFilename(), stopWatch.getTotalTimeSeconds());
+        }
+
+        if (!aerFileExists.get()) {
+            log.warn("不存在AER文件");
         }
 
         return fileMap;
