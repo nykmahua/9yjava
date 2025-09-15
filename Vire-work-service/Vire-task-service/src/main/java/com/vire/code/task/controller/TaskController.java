@@ -141,4 +141,11 @@ public class TaskController {
     public Result<?> getTaskMDataByBatchId(@RequestParam String batchId) {
         return Result.success(taskMService.getTaskMDataByBatchId(batchId));
     }
+
+    @GetMapping(value = "/getTaskMDataBySimpleSetId")
+    @NoLogin//禁用登录校验
+    public Result<?> getTaskMDataBySimpleSetId(@RequestParam Long simpleSetId) {
+        return Result.success(taskMService.getTaskMDataBySimpleSetId(simpleSetId));
+    }
+
 }

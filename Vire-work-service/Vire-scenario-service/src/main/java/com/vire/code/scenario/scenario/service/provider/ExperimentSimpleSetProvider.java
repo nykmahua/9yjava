@@ -2,7 +2,10 @@ package com.vire.code.scenario.scenario.service.provider;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.base.entity.form.TaskMessageForm;
+import com.vire.code.base.feign.TaskFeignClient;
 import com.vire.code.base.utils.JacksonUtil;
+import com.vire.code.entity.vo.Result;
 import com.vire.code.scenario.scenario.entity.model.ExperimentSimpleSet;
 import com.vire.code.scenario.scenario.entity.model.ReplayRecord;
 import com.vire.code.scenario.scenario.mapper.ExperimentSimpleSetMapper;
@@ -10,9 +13,11 @@ import com.vire.code.scenario.scenario.mapper.ReplayRecordMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
 
 import java.text.SimpleDateFormat;
 import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * @author limeijin@vire.cn
@@ -24,6 +29,8 @@ public class ExperimentSimpleSetProvider extends ServiceImpl<ExperimentSimpleSet
 
     @Autowired
     private ReplayRecordMapper replayRecordMapper;
+    @Autowired
+    private TaskFeignClient taskFeignClient;
 
     /**
      * 分页获取数据集参数
@@ -39,6 +46,16 @@ public class ExperimentSimpleSetProvider extends ServiceImpl<ExperimentSimpleSet
                 if (Objects.nonNull(replayRecord)) {
                     map.put("actionTime", new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(replayRecord.getCreatedTime()));
                     map.put("name", replayRecord.getName());
+                }
+            }
+            Result<List<TaskMessageForm>> taskMessageResult = taskFeignClient.getTaskMDataBySimpleSetId(simpleSetId);
+            List<TaskMessageForm> messageFormList = taskMessageResult.getData();
+            if (!CollectionUtils.isEmpty(messageFormList)) {
+                for (TaskMessageForm taskMessageForm : messageFormList) {
+                    if (i == taskMessageForm.getIndex()) {
+                        map.put("status", taskMessageForm.getStatus());
+                        map.put("message", taskMessageForm.getMessage());
+                    }
                 }
             }
             map.put("__index__", i);

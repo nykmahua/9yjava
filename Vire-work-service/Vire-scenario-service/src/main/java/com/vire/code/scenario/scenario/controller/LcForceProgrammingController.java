@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.scenario.module.entity.form.ModelTreeForm;
 import com.vire.code.scenario.scenario.entity.dto.*;
+import com.vire.code.scenario.scenario.entity.form.EditPlatformLocationPara;
+import com.vire.code.scenario.scenario.entity.form.EditPlatformParamPara;
 import com.vire.code.scenario.scenario.service.ILcForceProgrammingService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -225,6 +227,13 @@ public class LcForceProgrammingController {
     @PostMapping(value = "/importExcel2")
     private Result<Boolean> importExcel2(@RequestPart("file") MultipartFile file) {
         lcForceProgrammingService.importExcel2(file);
+        return Result.success(true);
+    }
+
+    @ApiOperation(value = "移动平台修改平台位置")
+    @PostMapping(value = "/editPlatformLocation")
+    private Result<Boolean> editPlatformLocation(@RequestBody EditPlatformLocationPara editPlatformLocationPara) {
+        lcForceProgrammingService.editPlatformLocation(editPlatformLocationPara);
         return Result.success(true);
     }
 

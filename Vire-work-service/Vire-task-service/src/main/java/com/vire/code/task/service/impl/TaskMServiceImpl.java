@@ -17,6 +17,7 @@ import com.vire.code.base.feign.MinioFeignClient;
 import com.vire.code.base.feign.ScenarioFeignClient;
 import com.vire.code.base.feign.entity.vo.ExperimentSimpleSetVo;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
+import com.vire.code.base.utils.JacksonUtil;
 import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.base.utils.ResultHandleUtil;
 import com.vire.code.entity.vo.Result;
@@ -24,6 +25,7 @@ import com.vire.code.exception.ServiceException;
 import com.vire.code.task.constants.Constants;
 import com.vire.code.task.entity.form.ExperimentBatchQueryForm;
 import com.vire.code.task.entity.form.SimpleSetTaskAddForm;
+import com.vire.code.task.entity.form.TaskMessageForm;
 import com.vire.code.task.entity.model.Task;
 import com.vire.code.task.entity.model.TaskM;
 import com.vire.code.task.entity.vo.TaskMVo;
@@ -45,6 +47,7 @@ import java.nio.file.Paths;
 import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.zip.ZipFile;
 
 /**
@@ -254,5 +257,48 @@ public class TaskMServiceImpl extends ServiceImpl<TaskMMapper, TaskM> implements
     @Override
     public TaskM getTaskMDataByBatchId(String batchId) {
         return getOne(new LambdaQueryWrapper<TaskM>().eq(TaskM::getBatchId, batchId));
+    }
+
+    @Override
+    public List<TaskMessageForm> getTaskMDataBySimpleSetId(Long simpleSetId) {
+        List<TaskMessageForm> messageForms = new LinkedList<>();
+
+        List<SimpleSetTaskAddForm> simpleSetTaskAddList = new LinkedList<>();
+        List<Long> taskMIds = new LinkedList<>();
+
+        List<TaskM> list = list();
+        for (TaskM taskM : list) {
+            String extra = taskM.getExtra();
+
+            SimpleSetTaskAddForm simpleSetTaskAddForm = JacksonUtil.readValue(extra, SimpleSetTaskAddForm.class);
+            if (simpleSetTaskAddForm.getSimpleSetId().equals(simpleSetId)) {
+                simpleSetTaskAddList.add(simpleSetTaskAddForm);
+                taskMIds.add(taskM.getId());
+            }
+        }
+        List<Long> taskMIdsDis = taskMIds.stream().distinct().collect(Collectors.toList());
+        List<Integer> index = new ArrayList<>();
+        for (SimpleSetTaskAddForm simpleSetTaskAddForm : simpleSetTaskAddList) {
+            int[] simpleIndexes = simpleSetTaskAddForm.getSimpleIndexes();
+            List<Integer> indexes = IntStream.of(simpleIndexes).boxed().collect(Collectors.toList());
+            index.addAll(indexes);
+        }
+        int i = 0;
+        List<Task> taskList = new LinkedList<>();
+        for (Long mid : taskMIdsDis) {
+            List<Task> tasks = taskMapper.selectList(new LambdaQueryWrapper<Task>().eq(Task::getTaskMId, mid));
+            taskList.addAll(tasks);
+        }
+        for (Integer indexResult : index) {
+            Task task = taskList.get(i);
+            TaskMessageForm taskMessageForm = new TaskMessageForm();
+            taskMessageForm.setTaskId(task.getId());
+            taskMessageForm.setIndex(indexResult);
+            taskMessageForm.setStatus(task.getStatus());
+            taskMessageForm.setMessage(task.getMessage());
+            messageForms.add(taskMessageForm);
+            i ++;
+        }
+        return messageForms;
     }
 }

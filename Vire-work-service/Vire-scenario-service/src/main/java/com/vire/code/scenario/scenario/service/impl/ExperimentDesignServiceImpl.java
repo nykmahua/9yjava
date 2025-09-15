@@ -2,6 +2,7 @@ package com.vire.code.scenario.scenario.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import com.vire.code.base.constants.CommonConstants;
+import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.ExperimentDesign;
@@ -162,6 +163,7 @@ public class ExperimentDesignServiceImpl implements IExperimentDesignService {
         }
         ExperimentDesign design = BeanUtil.copyProperties(para, ExperimentDesign.class);
         design.setIsDelete(CommonConstants.FALSE);
+        design.setUserId(LoginUtil.currentUserId());
         designProvider.save(design);
         return design;
     }
@@ -241,6 +243,7 @@ public class ExperimentDesignServiceImpl implements IExperimentDesignService {
     public List<ExperimentDesignVoToLc> listToLc(String searchKey) {
         List<ExperimentDesign> list = designProvider.lambdaQuery()
                 .eq(ExperimentDesign::getIsDelete, CommonConstants.FALSE)
+                .eq(ExperimentDesign::getUserId,LoginUtil.currentUserId())
                 .like(StringUtils.isNoneBlank(searchKey), ExperimentDesign::getName, searchKey)
                 .orderByAsc(ExperimentDesign::getId)
                 .list();

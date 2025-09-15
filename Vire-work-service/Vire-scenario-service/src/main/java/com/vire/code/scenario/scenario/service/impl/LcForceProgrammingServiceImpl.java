@@ -31,10 +31,7 @@ import com.vire.code.scenario.module.mapper.ParaModuleMapper;
 import com.vire.code.scenario.module.mapper.ResourceMapper;
 import com.vire.code.scenario.scenario.entity.convert.ModelCategoryConstant;
 import com.vire.code.scenario.scenario.entity.dto.*;
-import com.vire.code.scenario.scenario.entity.form.PlatformAddForm;
-import com.vire.code.scenario.scenario.entity.form.PlatformDeleteBatchPara;
-import com.vire.code.scenario.scenario.entity.form.PlatformListPara;
-import com.vire.code.scenario.scenario.entity.form.PlatformMultiAddForm;
+import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.LcForceAttribute;
 import com.vire.code.scenario.scenario.entity.model.LcForceProgramming;
 import com.vire.code.scenario.scenario.entity.model.LcForceScenarioList;
@@ -1025,15 +1022,43 @@ public class LcForceProgrammingServiceImpl implements ILcForceProgrammingService
 
     }
 
+    @Override
+    public void editPlatformLocation(EditPlatformLocationPara editPlatformLocationPara) {
+        LcForceProgramming lcForceProgramming = lcForceProgrammingMapper.selectOne(new LambdaQueryWrapper<LcForceProgramming>()
+                .eq(LcForceProgramming::getForceId, editPlatformLocationPara.getForceId()));
+
+        List<EditPlatformLocationPara.Param> params = editPlatformLocationPara.getParams();
+        for (EditPlatformLocationPara.Param param : params) {
+            if (param.getParamName().equals("longitude")) {
+                lcForceProgramming.setLon(param.getValue());
+            }
+            if (param.getParamName().equals("latitude")) {
+                lcForceProgramming.setLat(param.getValue());
+            }
+            if (param.getParamName().equals("altitude")) {
+                String altStr = param.getValue();
+                String alt;
+                if (altStr.contains(" ")) {
+                    alt = altStr.split(" ")[0];
+                } else {
+                    alt = altStr;
+                }
+                lcForceProgramming.setAlt(alt);
+            }
+        }
+        lcForceProgrammingMapper.update(lcForceProgramming, new LambdaQueryWrapper<LcForceProgramming>()
+                .eq(LcForceProgramming::getForceId, editPlatformLocationPara.getForceId()));
+    }
+
     private List<TreeUtil.Node<LcForceProgramming>> compareAndUpdate(List<TreeUtil.Node<LcForceProgrammingImportDTO>> excelTree,
                                                                      List<TreeUtil.Node<LcForceProgramming>> forceTree,
                                                                      Map<Long, Long> idMap,
                                                                      List<TreeUtil.Node<LcForceProgrammingImportDTO>> excelTree2,
                                                                      List<TreeUtil.Node<LcForceProgramming>> forceTree2,
-                                                                     List<LcForceProgrammingImportDTO> importForceList ) {
+                                                                     List<LcForceProgrammingImportDTO> importForceList) {
         List<TreeUtil.Node<LcForceProgramming>> result = new ArrayList<>();
         for (TreeUtil.Node<LcForceProgrammingImportDTO> excelNode : excelTree) {
-            syncNode(excelNode, forceTree, result, idMap, excelTree2, forceTree2, importForceList );
+            syncNode(excelNode, forceTree, result, idMap, excelTree2, forceTree2, importForceList);
         }
         return result;
     }
@@ -1044,7 +1069,7 @@ public class LcForceProgrammingServiceImpl implements ILcForceProgrammingService
                           Map<Long, Long> idMap,
                           List<TreeUtil.Node<LcForceProgrammingImportDTO>> excelTree,
                           List<TreeUtil.Node<LcForceProgramming>> forceTree2,
-                          List<LcForceProgrammingImportDTO> importForceList ) {
+                          List<LcForceProgrammingImportDTO> importForceList) {
         String nodeName = excelNode.getNodeValue().getForceName();
 
         TreeUtil.Node<LcForceProgramming> targetNode = forceTree.stream().filter(f -> f.getNodeValue().getForceName().equals(nodeName) &&
@@ -1056,15 +1081,15 @@ public class LcForceProgrammingServiceImpl implements ILcForceProgrammingService
             result.add(targetNode);
         } else {
 
-            TreeUtil.Node<LcForceProgramming> newNode = createNewNode(excelNode, idMap,excelTree,forceTree2);
+            TreeUtil.Node<LcForceProgramming> newNode = createNewNode(excelNode, idMap, excelTree, forceTree2);
             result.add(newNode);
         }
     }
 
     private static void findDiffExcelParentId(List<TreeUtil.Node<LcForceProgrammingImportDTO>> excelTree,
-                                  TreeUtil.Node<LcForceProgrammingImportDTO> excelNode,
-                                  List<LcForceLevelNameDTO> dtos,
-                                  int i) {
+                                              TreeUtil.Node<LcForceProgrammingImportDTO> excelNode,
+                                              List<LcForceLevelNameDTO> dtos,
+                                              int i) {
         for (TreeUtil.Node<LcForceProgrammingImportDTO> lcForceProgrammingImportDTONode : excelTree) {
             String parentId = excelNode.getNodeValue().getParentId();
             if (lcForceProgrammingImportDTONode.getNodeValue().getForceId().equals(parentId)) {
@@ -1080,8 +1105,8 @@ public class LcForceProgrammingServiceImpl implements ILcForceProgrammingService
     }
 
     private static Long findParentId1(LcForceLevelNameDTO dto,
-                               TreeUtil.Node<LcForceProgramming> lcForceProgrammingNode,
-                               int currLevel) {
+                                      TreeUtil.Node<LcForceProgramming> lcForceProgrammingNode,
+                                      int currLevel) {
         if (currLevel == dto.getLevel() - 1 && lcForceProgrammingNode.getNodeValue().getForceName().equals(dto.getForceName())) {
             return lcForceProgrammingNode.getNodeValue().getForceId();
         }
@@ -1115,8 +1140,8 @@ public class LcForceProgrammingServiceImpl implements ILcForceProgrammingService
         Long newId = idMap.get(Long.parseLong(nodeValue.getParentId()));
         lcForceProgramming.setParentId(
                 parentId1 == null ?
-                newId == null ? 0 : newId :
-                parentId1);
+                        newId == null ? 0 : newId :
+                        parentId1);
         lcForceProgramming.setUserId(LoginUtil.currentUserId());
         lcForceProgramming.setType(LcForceTypeEnum.getForceTypeEnumByMsg(excelNode.getNodeValue().getType()));
         lcForceProgramming.setFormation(FormationEnum.getFormationEnumByMsg(excelNode.getNodeValue().getFormation()));
