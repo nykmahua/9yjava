@@ -41,6 +41,11 @@ public class ExperimentDesign {
      */
     private String designScenario;
 
+    /**
+     * 用户Id
+     */
+    private Long userId;
+
     @TableField(value = "created_time", fill = FieldFill.INSERT)
     private LocalDateTime createdTime;
     @TableField(value = "updated_time", fill = FieldFill.INSERT_UPDATE)

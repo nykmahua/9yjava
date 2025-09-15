@@ -3,6 +3,7 @@ package com.vire.code.task.service;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.vire.code.task.entity.form.ExperimentBatchQueryForm;
 import com.vire.code.task.entity.form.SimpleSetTaskAddForm;
+import com.vire.code.task.entity.form.TaskMessageForm;
 import com.vire.code.task.entity.model.TaskM;
 import com.vire.code.task.entity.vo.TaskMVo;
 
@@ -21,4 +22,7 @@ public interface ITaskMService extends IService<TaskM> {
     void removeExperimentBatch(Long id);
 
     TaskM getTaskMDataByBatchId(String batchId);
+
+    List<TaskMessageForm> getTaskMDataBySimpleSetId(Long simpleSetId);
+
 }
