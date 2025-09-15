@@ -13,7 +13,7 @@ import java.util.List;
 
 public interface IPlatTypeService extends IService<PlatType> {
 
-    List<PlatTypeVo> getList(String keyword);
+    List<PlatTypeVo> getList(String categoryLevel1, String categoryLevel2, String keyword);
 
     PlatTypeVo get(@PathVariable Long id);
 
@@ -22,5 +22,5 @@ public interface IPlatTypeService extends IService<PlatType> {
     void modify(Long id, PlatTypeModifyRequest request);
 
     void remove(Long id);
-    
+
 }

@@ -35,10 +35,16 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
     private PlatParamMapper platParamMapper;
 
     @Override
-    public List<PlatTypeVo> getList(String keyword) {
+    public List<PlatTypeVo> getList(String categoryLevel1, String categoryLevel2, String keyword) {
         LambdaQueryWrapper<PlatType> query = Wrappers.lambdaQuery();
         if (StringUtils.isNotBlank(keyword)) {
-            query.like(PlatType::getName, keyword);
+            query = query.like(PlatType::getName, keyword);
+        }
+        if (StringUtils.isNotBlank(categoryLevel1)) {
+            query = query.eq(PlatType::getCategoryLevel1, categoryLevel1);
+        }
+        if (StringUtils.isNotBlank(categoryLevel2)) {
+            query = query.eq(PlatType::getCategoryLevel2, categoryLevel2);
         }
 
         List<PlatTypeVo> platTypes = baseMapper.selectList(query).stream().map(e -> {

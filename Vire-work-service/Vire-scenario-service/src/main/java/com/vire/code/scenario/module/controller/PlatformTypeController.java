@@ -25,8 +25,11 @@ public class PlatformTypeController {
     @ApiOperation("获取平台类型列表")
     @GetMapping
     public Result<List<PlatTypeVo>> getList(
-            @ApiParam(name = "keyword", value = "搜索关键字") @RequestParam(value = "keyword", required = false) String keyword) {
-        List<PlatTypeVo> platTypes = platTypeService.getList(keyword);
+            @ApiParam(name = "keyword", value = "搜索关键字") @RequestParam(value = "keyword", required = false) String keyword,
+            @ApiParam(name = "categoryLevel1", value = "一级分类") @RequestParam(value = "categoryLevel1", required = false) String categoryLevel1,
+            @ApiParam(name = "categoryLevel2", value = "二级分类") @RequestParam(value = "categoryLevel2", required = false) String categoryLevel2
+    ) {
+        List<PlatTypeVo> platTypes = platTypeService.getList(categoryLevel1, categoryLevel2, keyword);
         return Result.success(platTypes);
     }
 
