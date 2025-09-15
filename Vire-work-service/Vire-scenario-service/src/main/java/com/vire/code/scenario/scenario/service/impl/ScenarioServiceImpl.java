@@ -909,6 +909,8 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         Files.createDirectories(tmpPath.getParent());
         file.transferTo(tmpPath);
 
+        ScenarioFormatTransferUtil.normalizeZipFile(tmpPath);
+
         // 转换后再说
         Path targetPath = ScenarioFormatTransferUtil.importTo(tmpPath, type);
         if (targetPath != tmpPath) {
