@@ -5,14 +5,14 @@ import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.module.entity.model.*;
 import com.vire.code.scenario.module.mapper.*;
 import com.vire.code.scenario.module.service.IScriptGenerateService;
+import com.vire.code.scenario.module.utils.ScriptUtil;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
 
 @Slf4j
 @Service
@@ -41,14 +41,20 @@ public class ScriptGenerateService implements IScriptGenerateService {
         Model model = getModel(id);
         Map<String, String> params = getModelParams(id);
         String template = model.getTemplate();
-        return render(template, params);
+        return ScriptUtil.render(template, params);
     }
 
-    public void genPlatformTypeScript(long id) {
+    @Override
+    public String genPlatformTypeScript(long id) {
         PlatType platType = getPlatType(id);
         Map<String, String> params = getPlatParams(id);
         String template = platType.getTemplate();
-        String script = render(template, params);
+        String script = ScriptUtil.render(template, params);
+
+        String componentScript = genPlatformTypeComponentScript(id);
+        script = StringUtils.replace(script, "$block_component$", componentScript);
+
+        return script;
     }
 
     public String genPlatformTypeComponentScript(long platId) {
@@ -59,12 +65,12 @@ public class ScriptGenerateService implements IScriptGenerateService {
             Map<String, String> params = getPlatComponentParams(platComponent.getId());
             Model model = getModel(platComponent.getComponentId());
             String template = model.getTemplate();
-            String script = render(template, params);
+            String script = ScriptUtil.render(template, params);
 
             builder.append(script);
             builder.append("\n");
         }
-        
+
         return builder.toString();
     }
 
@@ -80,7 +86,7 @@ public class ScriptGenerateService implements IScriptGenerateService {
     public Map<String, String> getModelParams(long modelId) {
         List<ModelParam> params = modelParamMapper.selectList(Wrappers.
                 <ModelParam>lambdaQuery().eq(ModelParam::getModelId, modelId));
-        return toParamMap(params, ModelParam::getName, ModelParam::getValue, ModelParam::getUnit);
+        return ScriptUtil.toParamMap(params, ModelParam::getName, ModelParam::getValue, ModelParam::getUnit);
     }
 
     public PlatType getPlatType(long id) {
@@ -95,7 +101,7 @@ public class ScriptGenerateService implements IScriptGenerateService {
     public Map<String, String> getPlatParams(long platId) {
         List<PlatParam> params = platParamMapper.selectList(Wrappers.
                 <PlatParam>lambdaQuery().eq(PlatParam::getPlatTypeId, platId));
-        return toParamMap(params, PlatParam::getName, PlatParam::getValue, PlatParam::getUnit);
+        return ScriptUtil.toParamMap(params, PlatParam::getName, PlatParam::getValue, PlatParam::getUnit);
     }
 
     public List<PlatComponent> getPlatComponents(long platId) {
@@ -106,31 +112,7 @@ public class ScriptGenerateService implements IScriptGenerateService {
     public Map<String, String> getPlatComponentParams(long componentId) {
         List<PlatComponentParam> params = platComponentParamMapper.selectList(Wrappers.
                 <PlatComponentParam>lambdaQuery().eq(PlatComponentParam::getComponentId, componentId));
-        return toParamMap(params, PlatComponentParam::getName, PlatComponentParam::getValue, PlatComponentParam::getUnit);
-    }
-
-    private <T> Map<String, String> toParamMap(List<T> params,
-                                               Function<T, String> getNameFunc,
-                                               Function<T, String> getValueFunc,
-                                               Function<T, String> getUnitFunc) {
-        Map<String, String> paramMap = new HashMap<>();
-        for (T param : params) {
-            String name = getNameFunc.apply(param);
-            String value = getValueFunc.apply(param);
-            String unit = getUnitFunc.apply(param);
-            value = value == null ? "" : value;
-            unit = unit == null ? "" : unit;
-            paramMap.put(name, value + " " + unit);
-        }
-        return paramMap;
-    }
-
-    public String render(String template, Map<String, String> params) {
-        String script = template;
-        for (String name : params.keySet()) {
-            script = script.replace("$" + name + "$", params.get(name));
-        }
-        return script;
+        return ScriptUtil.toParamMap(params, PlatComponentParam::getName, PlatComponentParam::getValue, PlatComponentParam::getUnit);
     }
 
 }

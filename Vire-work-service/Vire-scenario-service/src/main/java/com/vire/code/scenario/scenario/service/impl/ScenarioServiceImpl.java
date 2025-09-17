@@ -426,9 +426,35 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     @Transactional(rollbackFor = Exception.class)
     @Override
     public ScenarioVo saveScenario(ScenarioAddForm scenarioAddForm, Long userId) {
+        Long groupId = getOrCreateDefaultGroup(scenarioAddForm.getGroupId());
+        scenarioAddForm.setGroupId(groupId);
+
         Long scenarioId = saveScenario(scenarioAddForm, userId, true, true);
         Scenario scenario = getById(scenarioId);
         return BeanUtil.copyProperties(scenario, ScenarioVo.class);
+    }
+
+    private Long getOrCreateDefaultGroup(Long groupId) {
+        if (groupId != null && groupId != -1) {
+            return groupId;
+        }
+
+        Long userId = LoginUtil.currentUserId();
+        LambdaQueryWrapper<Group> query = Wrappers.<Group>lambdaQuery()
+                .eq(Group::getName, "我的项目")
+                .eq(Group::getIsDelete, CommonConstants.FALSE)
+                .eq(Group::getIsCase, Constants.IS_CASE_NO)
+                .eq(Group::getCreateBy, userId);
+        Group group = groupService.getOne(query);
+        if (group != null) {
+            return group.getId();
+        }
+
+        GroupAddForm groupAddForm = new GroupAddForm();
+        groupAddForm.setName("我的项目");
+        groupAddForm.setIsCase(Constants.IS_CASE_NO);
+
+        return groupService.saveGroup(userId, groupAddForm);
     }
 
     private Long saveScenario(ScenarioAddForm scenarioAddForm, Long userId, boolean needCheckDuplicate, boolean needInit) {
@@ -856,8 +882,9 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     @Transactional(rollbackFor = Exception.class)
     @Override
     public ScenarioVo addByFile(Long groupId, String scenarioName, MultipartFile file, Integer isCase, String type) throws IOException {
-        Long userId = LoginUtil.currentUserId();
+        groupId = getOrCreateDefaultGroup(groupId);
 
+        Long userId = LoginUtil.currentUserId();
         if (StringUtils.isEmpty(file.getOriginalFilename())) {
             throw new ServiceException("上传的文件名不能为空");
         }
