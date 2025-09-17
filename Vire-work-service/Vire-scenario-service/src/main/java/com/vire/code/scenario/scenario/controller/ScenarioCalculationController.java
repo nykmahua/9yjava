@@ -84,4 +84,11 @@ public class ScenarioCalculationController {
     public Result<List<List<Point3D>>> getTranslationLc(@RequestBody TranslationFormForLc calculationForm) {
         return Result.success(scenarioCalculationService.getTranslationLc(calculationForm));
     }
+
+    @ApiOperation(value = "根据一点的坐标得到矩形点的集合", notes = "根据一点的坐标得到矩形点的集合")
+    @ApiResponses(@ApiResponse(code = 0, message = "处理成功", response = Result.class))
+    @PostMapping("/rectangleLc")
+    public Result<List<Point3D>> getRectangleLc(@RequestBody RectangleFormForLc rectangleFormForLc) {
+        return Result.success(scenarioCalculationService.getRectangleLc(rectangleFormForLc));
+    }
 }

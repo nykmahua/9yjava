@@ -76,4 +76,6 @@ public interface IScenarioCalculationService {
 	List<Point3D> getEightForLc(EightCalculationFormForLc calculationForm);
 
 	List<List<Point3D>> getTranslationLc(TranslationFormForLc calculationForm);
+
+	List<Point3D> getRectangleLc(RectangleFormForLc rectangleFormForLc);
 }

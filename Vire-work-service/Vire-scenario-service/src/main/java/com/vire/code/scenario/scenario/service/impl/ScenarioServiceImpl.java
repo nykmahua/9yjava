@@ -105,6 +105,7 @@ import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.sql.Timestamp;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
@@ -737,7 +738,13 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             tagJson = JacksonUtil.toJsonStr(Collections.singletonList(req.getTag()));
         }
 
-        List<Scenario> scenarioList = baseMapper.listInGroup(groupId, keyword, tagJson, req.getOrderBy(), req.isAsc());
+        String startTime = null;
+        String endTime = null;
+        if (!StringUtils.isEmpty(req.getDate())) {
+            startTime = req.getDate() + " 00:00:00";
+            endTime = req.getDate() + " 23:59:59";
+        }
+        List<Scenario> scenarioList = baseMapper.listInGroup(groupId, keyword, tagJson, startTime, endTime, req.getOrderBy(), req.isAsc());
 
         //标签二次过滤
         if (StringUtils.isNotEmpty(req.getKeyword())) {
