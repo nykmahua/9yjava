@@ -104,7 +104,7 @@ public class ScenarioFormatTransferUtil {
         }
     }
 
-    private static String getStartUpFile(Path tmpPath) {
+    public static String getStartUpFile(Path tmpPath) {
         String originalFilename = tmpPath.getFileName().toString();
         //rst描述文件信息
         List<Map<String, Object>> rstInfoMapList = new ArrayList<>();

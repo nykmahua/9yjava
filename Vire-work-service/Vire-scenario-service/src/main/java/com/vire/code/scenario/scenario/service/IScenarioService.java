@@ -195,4 +195,8 @@ public interface IScenarioService extends IService<Scenario> {
     int saveRating(Long id, ScenarioRatingSaveRequest request);
 
     void terrainUnZip(MultipartFile file, String scenarioEditId, String pointList);
+
+    void importCsv(MultipartFile file, String scenarioEditId);
+
+    void scenarioMerge(ScenarioMergePara scenarioMergePara, HttpServletResponse response);
 }

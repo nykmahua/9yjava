@@ -8,6 +8,7 @@ import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.date.StopWatch;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.IORuntimeException;
+import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.io.file.FileSystemUtil;
 import cn.hutool.core.lang.UUID;
 import cn.hutool.core.text.csv.CsvUtil;
@@ -80,6 +81,7 @@ import com.vire.code.scenario.version.service.VersionService;
 import com.vire.code.utils.BaseUtils;
 import com.vire.code.utils.SpringContextUtils;
 import lombok.SneakyThrows;
+import lombok.var;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.ArrayUtils;
@@ -105,7 +107,6 @@ import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
-import java.sql.Timestamp;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
@@ -2976,5 +2977,69 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             throw new ServiceException("地形配置错误");
         }
     }
+
+    @SneakyThrows
+    @Override
+    public void importCsv(MultipartFile file, String scenarioEditId) {
+        String string = IoUtil.readUtf8(file.getInputStream());
+        List<Map<String, String>> dataList = (List<Map<String, String>>) (List) CsvUtil.getReader().read(string, Map.class);
+        for (Map<String, String> map : dataList) {
+            PlatformAddForm platformAddForm = new PlatformAddForm();
+            platformAddForm.setName(map.get("name"));
+            platformAddForm.setSide(map.get("side"));
+            platformAddForm.setPlatType(map.get("type"));
+
+            platformAddForm.setLongitude(
+                    !map.get("longitude").contains(":") ? new BigDecimal(map.get("longitude")) :
+                            new BigDecimal(EarthPositionCalculateUtil.dmsToDecimal(map.get("longitude"))));
+            platformAddForm.setLatitude(
+                    !map.get("longitude").contains(":") ? new BigDecimal(map.get("latitude")) :
+                            new BigDecimal(EarthPositionCalculateUtil.dmsToDecimal(map.get("latitude"))));
+            platformAddForm.setAltitude(new BigDecimal(map.get("altitude")));
+            platformAddForm.setHeading(map.get("heading"));
+            addPlatform(platformAddForm, scenarioEditId);
+        }
+    }
+
+    private void addPlatform(PlatformAddForm platform, String scenarioEditId) {
+        String jsonString = JSON.toJSONString(platform);
+        int nativeId = ScenarioCacheUtil.getNativeId(scenarioEditId);
+        String s = ScenarioNativeUtil.getInstance().AddPlatform(nativeId, jsonString);
+        LibResultUtil.validate(s);
+    }
+
+    @SneakyThrows
+    @Override
+    public void scenarioMerge(ScenarioMergePara scenarioMergePara, HttpServletResponse response) {
+        List<ScenarioMergePara.ScenarioMerge> scenarioMergeList = scenarioMergePara.getScenarioMergeList();
+        List<String> fileAddressList = new ArrayList<>();
+        String upperFile = null;
+        for (ScenarioMergePara.ScenarioMerge scenarioMerge : scenarioMergeList) {
+            Scenario scenario = getById(scenarioMerge.getScenarioId());
+            File file = MinioUtil.downloadAndUnzipFile(scenario.getFileId(), ScenarioCacheUtil.getScenarioCacheUuidPath());
+            if (StringUtils.isEmpty(upperFile)) {
+                upperFile = file.getParent();
+            }
+            fileAddressList.add(file.listFiles()[0].toString());
+        }
+        Path newFolder = Paths.get(upperFile + "//scenarioMerge");
+        Path sourceOne = Paths.get(fileAddressList.get(0));
+        Path sourceTwo = Paths.get(fileAddressList.get(1));
+        ServletOutputStream outputStream = response.getOutputStream();
+        // 合并文件夹
+        FolderFileUtil.mergeFolders(sourceOne, sourceTwo, newFolder);
+        // 导出压缩文件
+        CommonUtil.setHeaderFileName(response, "scenarioMerge" + ".zip");
+        ParallelUtil.zip(outputStream, StandardCharsets.UTF_8, true, pathName -> true, new File(newFolder.toString()));
+        // 清理缓存文件夹
+        FolderFileUtil.delFolder(newFolder.getParent());
+
+        outputStream.flush();
+        outputStream.close();
+    }
+
+
+
+
 
 }

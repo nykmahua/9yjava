@@ -557,4 +557,17 @@ public class ScenarioController {
 
     }
 
+    @ApiOperation(value = "导入csv生成脚本")
+    @PostMapping("/importCsv")
+    public Result<?> importCsv(@RequestPart("file") MultipartFile file, @RequestPart(value = "scenarioEditId",required = false) String scenarioEditId) {
+        scenarioService.importCsv(file, scenarioEditId);
+        return Result.success();
+    }
+
+    @ApiOperation(value = "想定合并")
+    @PostMapping("/scenarioMerge")
+    public Result<?> scenarioMerge(@RequestBody ScenarioMergePara scenarioMergePara, HttpServletResponse response) {
+        scenarioService.scenarioMerge(scenarioMergePara, response);
+        return Result.success();
+    }
 }
