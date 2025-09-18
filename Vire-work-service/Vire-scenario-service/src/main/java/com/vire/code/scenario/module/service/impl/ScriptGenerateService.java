@@ -5,14 +5,14 @@ import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.module.entity.model.*;
 import com.vire.code.scenario.module.mapper.*;
 import com.vire.code.scenario.module.service.IScriptGenerateService;
-import com.vire.code.scenario.module.utils.ScriptUtil;
+import com.vire.code.scenario.module.utils.script.*;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
-import java.util.Map;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.util.*;
 
 @Slf4j
 @Service
@@ -38,81 +38,145 @@ public class ScriptGenerateService implements IScriptGenerateService {
 
     @Override
     public String genComponentScript(long id) {
-        Model model = getModel(id);
-        Map<String, String> params = getModelParams(id);
-        String template = model.getTemplate();
-        return ScriptUtil.render(template, params);
+        Component component = getComponent(id);
+        ScriptGenerator g = new ScriptGenerator();
+        g.component(component);
+        Optional<WsfScript> mainOpt = g.getMain();
+        if (mainOpt.isPresent()) {
+            return mainOpt.get().getContent();
+        }
+        return "";
+    }
+
+    @Override
+    public String genComponentArchive(long id, OutputStream output) {
+        Component component = getComponent(id);
+        ScriptGenerator g = new ScriptGenerator();
+        g.component(component);
+        try {
+            return g.archive(output);
+        } catch (IOException e) {
+            throw new ServiceException("脚本压缩失败");
+        }
     }
 
     @Override
     public String genPlatformTypeScript(long id) {
-        PlatType platType = getPlatType(id);
-        Map<String, String> params = getPlatParams(id);
-        String template = platType.getTemplate();
-        String script = ScriptUtil.render(template, params);
-
-        String componentScript = genPlatformTypeComponentScript(id);
-        script = StringUtils.replace(script, "$block_component$", componentScript);
-
-        return script;
+        PlatformType platformType = getPlatType(id);
+        ScriptGenerator g = new ScriptGenerator();
+        g.platformType(platformType);
+        Optional<WsfScript> mainOpt = g.getMain();
+        if (mainOpt.isPresent()) {
+            return mainOpt.get().getContent();
+        }
+        return "";
     }
 
-    public String genPlatformTypeComponentScript(long platId) {
-        StringBuilder builder = new StringBuilder();
-        List<PlatComponent> platComponents = getPlatComponents(platId);
+    @Override
+    public List<ScriptTreeNode> genPlatformTypeScriptTree(long id) {
+        PlatformType platformType = getPlatType(id);
+        ScriptGenerator g = new ScriptGenerator();
+        g.platformType(platformType);
+        return g.tree();
+    }
 
-        for (PlatComponent platComponent : platComponents) {
-            Map<String, String> params = getPlatComponentParams(platComponent.getId());
-            Model model = getModel(platComponent.getComponentId());
-            String template = model.getTemplate();
-            String script = ScriptUtil.render(template, params);
+    @Override
+    public String genPlatformTypeArchive(long id, OutputStream output) {
+        PlatformType platformType = getPlatType(id);
+        ScriptGenerator g = new ScriptGenerator();
+        g.platformType(platformType);
+        try {
+            return g.archive(output);
+        } catch (IOException e) {
+            throw new ServiceException("脚本压缩失败");
+        }
+    }
 
-            builder.append(script);
-            builder.append("\n");
+    public Component getComponent(Long id) {
+        if (id == null) {
+            return null;
         }
 
-        return builder.toString();
-    }
-
-    public Model getModel(long id) {
         Model model = modelMapper.selectById(id);
         if (model == null) {
             log.warn("组件模型 {} 不存在", id);
             throw new ServiceException("组件模型不存在");
         }
-        return model;
+
+        Component component = new Component();
+        component.setName(model.getName());
+        component.setParent(model.getType());
+        component.setParentType(null);
+        component.setTemplate(model.getTemplate());
+        component.setParams(getModelParams(id));
+
+        return component;
     }
 
     public Map<String, String> getModelParams(long modelId) {
         List<ModelParam> params = modelParamMapper.selectList(Wrappers.
                 <ModelParam>lambdaQuery().eq(ModelParam::getModelId, modelId));
-        return ScriptUtil.toParamMap(params, ModelParam::getName, ModelParam::getValue, ModelParam::getUnit);
+        return ScriptUtil.toParamMap(params, ModelParam::getName, ModelParam::getValue, ModelParam::getDefaultValue, ModelParam::getUnit);
     }
 
-    public PlatType getPlatType(long id) {
+    public PlatformType getPlatType(long id) {
         PlatType platType = platTypeMapper.selectById(id);
         if (platType == null) {
             log.warn("平台类型 {} 不存在", id);
             throw new ServiceException("平台类型不存在");
         }
-        return platType;
+
+        String parent;
+        Long parentId = platType.getParentId();
+        PlatformType parentType = null;
+        if (parentId != null) {
+            parentType = getPlatType(parentId);
+            parent = parentType.getName();
+        } else {
+            parent = "WSF_PLATFORM";
+        }
+
+        PlatformType platformType = new PlatformType();
+        platformType.setName(platType.getName());
+        platformType.setParent(parent);
+        platformType.setParentType(parentType);
+        platformType.setTemplate(platType.getTemplate());
+        platformType.setParams(getPlatParams(id));
+        platformType.setComponents(getPlatComponents(id));
+
+        return platformType;
     }
 
     public Map<String, String> getPlatParams(long platId) {
         List<PlatParam> params = platParamMapper.selectList(Wrappers.
                 <PlatParam>lambdaQuery().eq(PlatParam::getPlatTypeId, platId));
-        return ScriptUtil.toParamMap(params, PlatParam::getName, PlatParam::getValue, PlatParam::getUnit);
+        return ScriptUtil.toParamMap(params, PlatParam::getName, PlatParam::getValue, PlatParam::getDefaultValue, PlatParam::getUnit);
     }
 
-    public List<PlatComponent> getPlatComponents(long platId) {
-        return platComponentMapper.selectList(Wrappers.<PlatComponent>lambdaQuery()
+    public List<PlatformTypeComponent> getPlatComponents(long platId) {
+        List<PlatComponent> platComponents = platComponentMapper.selectList(Wrappers.<PlatComponent>lambdaQuery()
                 .eq(PlatComponent::getPlatTypeId, platId));
+
+        List<PlatformTypeComponent> rComponents = new ArrayList<>();
+        for (PlatComponent platComponent : platComponents) {
+            Component component = getComponent(platComponent.getComponentId());
+
+            PlatformTypeComponent rComponent = new PlatformTypeComponent();
+            rComponent.setName(platComponent.getName());
+            rComponent.setParent(component.getName());
+            rComponent.setParentType(component);
+            rComponent.setTemplate(component.getTemplate());
+            rComponent.setParams(getPlatComponentParams(platComponent.getId()));
+            rComponents.add(rComponent);
+        }
+
+        return rComponents;
     }
 
     public Map<String, String> getPlatComponentParams(long componentId) {
         List<PlatComponentParam> params = platComponentParamMapper.selectList(Wrappers.
                 <PlatComponentParam>lambdaQuery().eq(PlatComponentParam::getComponentId, componentId));
-        return ScriptUtil.toParamMap(params, PlatComponentParam::getName, PlatComponentParam::getValue, PlatComponentParam::getUnit);
+        return ScriptUtil.toParamMap(params, PlatComponentParam::getName, PlatComponentParam::getValue, PlatComponentParam::getDefaultValue, PlatComponentParam::getUnit);
     }
 
 }

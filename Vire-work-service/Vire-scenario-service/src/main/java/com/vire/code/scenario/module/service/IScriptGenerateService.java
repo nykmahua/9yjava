@@ -1,7 +1,20 @@
 package com.vire.code.scenario.module.service;
 
+import com.vire.code.scenario.module.utils.script.ScriptTreeNode;
+
+import java.io.OutputStream;
+import java.util.List;
+
 public interface IScriptGenerateService {
 
     String genComponentScript(long id);
+
+    String genComponentArchive(long id, OutputStream output);
+
+    String genPlatformTypeScript(long id);
+
+    List<ScriptTreeNode> genPlatformTypeScriptTree(long id);
+
+    String genPlatformTypeArchive(long id, OutputStream output);
 
 }

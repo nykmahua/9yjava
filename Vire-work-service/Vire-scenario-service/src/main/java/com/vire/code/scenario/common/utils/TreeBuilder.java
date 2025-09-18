@@ -1,0 +1,34 @@
+package com.vire.code.scenario.common.utils;
+
+
+import java.util.*;
+
+public class TreeBuilder {
+
+    public static <K, T extends TreeNode<K, T> & Comparable<T>> List<T> build(Collection<T> nodes) {
+        Map<K, T> nodeMap = new HashMap<>();
+        for (T node : nodes) {
+            nodeMap.put(node.getId(), node);
+        }
+
+
+        List<T> rootNodes = new ArrayList<>();
+        for (T node : nodes) {
+            if (node.getParentId() == null || node.getParentId().equals(0) || node.getParentId().equals("")) {
+                rootNodes.add(node);
+            } else {
+                T parentNode = nodeMap.get(node.getParentId());
+                if (parentNode != null) {
+                    List<T> children = Optional.ofNullable(parentNode.getChildren()).orElse(new ArrayList<>());
+                    children.add(node);
+                    parentNode.setChildren(children);
+                }
+            }
+        }
+
+        Collections.sort(rootNodes);
+
+        return rootNodes;
+    }
+
+}

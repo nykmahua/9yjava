@@ -1,5 +1,6 @@
 package com.vire.code.scenario.module.controller;
 
+import cn.hutool.core.util.URLUtil;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.scenario.module.entity.form.ModelCreateRequest;
 import com.vire.code.scenario.module.entity.form.ModelModifyRequest;
@@ -9,10 +10,17 @@ import com.vire.code.scenario.module.service.IScriptGenerateService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import io.swagger.annotations.ApiParam;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
+import javax.servlet.ServletOutputStream;
+import javax.servlet.http.HttpServletResponse;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.util.List;
 
 @RestController
@@ -65,6 +73,25 @@ public class ModelController {
             @ApiParam(name = "id", value = "模型ID", required = true) @PathVariable Long id) {
         String script = scriptGenerateService.genComponentScript(id);
         return Result.success(script);
+    }
+
+    @ApiOperation("下载模型脚本")
+    @GetMapping("/{id}/download-script")
+    public void downloadScript(
+            @ApiParam(name = "id", value = "模型ID", required = true) @PathVariable Long id,
+            HttpServletResponse response) throws IOException {
+
+        ByteArrayOutputStream bOut = new ByteArrayOutputStream();
+        String archiveName = scriptGenerateService.genComponentArchive(id, bOut);
+
+        ContentDisposition disposition = ContentDisposition.builder("attachment")
+                .filename(URLUtil.encodeAll(archiveName))
+                .build();
+        response.setContentType(MediaType.APPLICATION_OCTET_STREAM_VALUE);
+        response.setHeader(HttpHeaders.CONTENT_DISPOSITION, disposition.toString());
+
+        ServletOutputStream output = response.getOutputStream();
+        output.write(bOut.toByteArray());
     }
 
 }

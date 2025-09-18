@@ -1,17 +1,27 @@
 package com.vire.code.scenario.module.controller;
 
+import cn.hutool.core.util.URLUtil;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.scenario.module.entity.form.PlatTypeCreateRequest;
 import com.vire.code.scenario.module.entity.form.PlatTypeModifyRequest;
 import com.vire.code.scenario.module.entity.vo.PlatTypeVo;
 import com.vire.code.scenario.module.service.IPlatTypeService;
+import com.vire.code.scenario.module.service.IScriptGenerateService;
+import com.vire.code.scenario.module.utils.script.ScriptTreeNode;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import io.swagger.annotations.ApiParam;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
+import javax.servlet.ServletOutputStream;
+import javax.servlet.http.HttpServletResponse;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.util.List;
 
 @RestController
@@ -21,6 +31,9 @@ public class PlatformTypeController {
 
     @Resource
     private IPlatTypeService platTypeService;
+
+    @Resource
+    private IScriptGenerateService scriptGenerateService;
 
     @ApiOperation("获取平台类型列表")
     @GetMapping
@@ -55,6 +68,33 @@ public class PlatformTypeController {
             @ApiParam(name = "id", value = "平台类型ID", required = true) @PathVariable Long id) {
         platTypeService.remove(id);
         return Result.success();
+    }
+
+    @ApiOperation("生成平台脚本树")
+    @GetMapping("/{id}/generate-script-tree")
+    public Result<List<ScriptTreeNode>> generateScript(
+            @ApiParam(name = "id", value = "平台类型ID", required = true) @PathVariable Long id) {
+        List<ScriptTreeNode> tree = scriptGenerateService.genPlatformTypeScriptTree(id);
+        return Result.success(tree);
+    }
+
+    @ApiOperation("下载模型脚本")
+    @GetMapping("/{id}/download-script")
+    public void downloadScript(
+            @ApiParam(name = "id", value = "模型ID", required = true) @PathVariable Long id,
+            HttpServletResponse response) throws IOException {
+
+        ByteArrayOutputStream bOut = new ByteArrayOutputStream();
+        String archiveName = scriptGenerateService.genPlatformTypeArchive(id, bOut);
+
+        ContentDisposition disposition = ContentDisposition.builder("attachment")
+                .filename(URLUtil.encodeAll(archiveName))
+                .build();
+        response.setContentType(MediaType.APPLICATION_OCTET_STREAM_VALUE);
+        response.setHeader(HttpHeaders.CONTENT_DISPOSITION, disposition.toString());
+
+        ServletOutputStream output = response.getOutputStream();
+        output.write(bOut.toByteArray());
     }
 
 }
