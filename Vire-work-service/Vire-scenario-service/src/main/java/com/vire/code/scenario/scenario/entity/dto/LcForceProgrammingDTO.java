@@ -45,4 +45,6 @@ public class LcForceProgrammingDTO {
 
     private String address;
 
+    private String shapeJson;
+
 }

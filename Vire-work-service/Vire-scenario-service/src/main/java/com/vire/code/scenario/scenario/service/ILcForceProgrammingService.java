@@ -1,6 +1,5 @@
 package com.vire.code.scenario.scenario.service;
 
-import com.vire.code.entity.vo.Result;
 import com.vire.code.scenario.module.entity.form.ModelTreeForm;
 import com.vire.code.scenario.scenario.entity.dto.*;
 import com.vire.code.scenario.scenario.entity.form.EditPlatformLocationPara;
@@ -107,9 +106,8 @@ public interface ILcForceProgrammingService {
      * 部署兵力编成
      *
      * @param dto
-     * @return
      */
-    Result saveForcePlat(ForcePlatformListDTO dto);
+    void saveForcePlat(ForcePlatformListDTO dto);
 
     /**
      * 查询部署兵力编成列表

@@ -5,7 +5,6 @@ import com.vire.code.entity.vo.Result;
 import com.vire.code.scenario.module.entity.form.ModelTreeForm;
 import com.vire.code.scenario.scenario.entity.dto.*;
 import com.vire.code.scenario.scenario.entity.form.EditPlatformLocationPara;
-import com.vire.code.scenario.scenario.entity.form.EditPlatformParamPara;
 import com.vire.code.scenario.scenario.service.ILcForceProgrammingService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -19,7 +18,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
-import java.util.ArrayList;
+import java.io.IOException;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -67,12 +66,7 @@ public class LcForceProgrammingController {
     @ApiOperation(value = "复制兵力编成")
     @PostMapping(value = "/copy")
     private Result<Boolean> copy(@RequestBody LcForceProgrammingCopyDTO copyDTO) {
-        try {
-            lcForceProgrammingService.copy(copyDTO);
-        } catch (Exception e) {
-            e.printStackTrace();
-            return Result.fail(false);
-        }
+        lcForceProgrammingService.copy(copyDTO);
         return Result.success(true);
     }
 
@@ -93,24 +87,14 @@ public class LcForceProgrammingController {
     @ApiOperation(value = "删除兵力编成属性")
     @GetMapping(value = "/deleteAttribute")
     private Result<Boolean> deleteAttribute(@RequestParam("id") Long id) {
-        try {
-            lcForceProgrammingService.deleteAttribute(id);
-        } catch (Exception e) {
-            e.printStackTrace();
-            return Result.fail(false);
-        }
+        lcForceProgrammingService.deleteAttribute(id);
         return Result.success(true);
     }
 
     @ApiOperation(value = "兵力编成属性回显")
     @GetMapping(value = "/detailAttribute")
     private Result<List<LcForceAttributeDTO>> detailAttribute(@RequestParam("id") Long id) {
-        List<LcForceAttributeDTO> attributeDTOS = new ArrayList<>();
-        try {
-            attributeDTOS = lcForceProgrammingService.detailAttribute(id);
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        List<LcForceAttributeDTO> attributeDTOS = lcForceProgrammingService.detailAttribute(id);
         return Result.success(attributeDTOS);
     }
 
@@ -118,13 +102,9 @@ public class LcForceProgrammingController {
     @PostMapping(value = "/importForceJson")
     private Result<Boolean> importForceJson(@RequestPart("file") MultipartFile file,
                                             @RequestParam("flag") Boolean flag,
-                                            @RequestParam("forceId") Long forceId) {
-        try {
-            String json = new String(file.getBytes());
-            lcForceProgrammingService.importForceJson(json, flag, forceId);
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+                                            @RequestParam("forceId") Long forceId) throws IOException {
+        String json = new String(file.getBytes());
+        lcForceProgrammingService.importForceJson(json, flag, forceId);
         return Result.success(true);
     }
 
@@ -133,26 +113,22 @@ public class LcForceProgrammingController {
     private Result<Boolean> generateForceJson(HttpServletResponse response,
                                               @RequestParam("flag") Boolean flag,
                                               @RequestParam("forceId") Long forceId) {
-        try {
-            lcForceProgrammingService.generateForceJson(response, flag, forceId);
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        lcForceProgrammingService.generateForceJson(response, flag, forceId);
         return Result.success(true);
     }
 
     @ApiOperation(value = "部署兵力编成")
     @PostMapping(value = "/saveForcePlat")
-    private Result saveForcePlat(@RequestBody ForcePlatformListDTO dto) {
-        Result result = lcForceProgrammingService.saveForcePlat(dto);
-        return Result.success(result);
+    private Result<?> saveForcePlat(@RequestBody ForcePlatformListDTO dto) {
+        lcForceProgrammingService.saveForcePlat(dto);
+        return Result.success();
     }
 
 
     @ApiOperation(value = "查询部署兵力编成列表")
     @GetMapping(value = "/listForcePlat")
     private Result<List<LcForcePlatformQueryDTO>> listForcePlat(@RequestParam("scenarioEditId") String scenarioEditId,
-                                                              @RequestParam("scenarioId") String scenarioId) {
+                                                                @RequestParam("scenarioId") String scenarioId) {
         List<LcForcePlatformQueryDTO> list = lcForceProgrammingService.listForcePlat(scenarioEditId, scenarioId);
         return Result.success(list);
     }
@@ -199,11 +175,7 @@ public class LcForceProgrammingController {
                                                @RequestParam("flag") Boolean flag,
                                                @RequestParam("forceId") Long forceId,
                                                @RequestParam("scenarioId") String scenarioId) {
-        try {
-            lcForceProgrammingService.exportScenarioJson(response, flag, forceId, scenarioId);
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        lcForceProgrammingService.exportScenarioJson(response, flag, forceId, scenarioId);
         return Result.success(true);
     }
 

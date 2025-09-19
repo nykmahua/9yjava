@@ -3,8 +3,7 @@ package com.vire.code.scenario.scenario.entity.dto;
 import com.alibaba.excel.annotation.ExcelIgnore;
 import com.alibaba.excel.annotation.ExcelProperty;
 import com.alibaba.excel.annotation.write.style.ColumnWidth;
-import com.alibaba.excel.annotation.write.style.ContentStyle;
-import com.alibaba.excel.enums.BooleanEnum;
+import com.vire.code.base.annotation.ExcelTitle;
 import lombok.Data;
 
 @Data
@@ -97,5 +96,8 @@ public class LcForceProgrammingReportDTO {
 //    @ExcelProperty(value = "装备类型名称", index = 11)
 //    @ColumnWidth(value = 20)
 //    private String forceGenId;
+
+    @ExcelTitle(column = 15, name = "区域")
+    private String shapeJson;
 
 }

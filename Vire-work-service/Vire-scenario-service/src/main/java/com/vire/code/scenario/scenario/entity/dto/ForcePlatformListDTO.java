@@ -11,19 +11,4 @@ public class ForcePlatformListDTO {
 
     private LcForceProgrammingListDTO result;
 
-    public String getScenarioEditId() {
-        return scenarioEditId;
-    }
-
-    public void setScenarioEditId(String scenarioEditId) {
-        this.scenarioEditId = scenarioEditId;
-    }
-
-    public LcForceProgrammingListDTO getResult() {
-        return result;
-    }
-
-    public void setResult(LcForceProgrammingListDTO result) {
-        this.result = result;
-    }
 }

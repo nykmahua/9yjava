@@ -54,6 +54,8 @@ public class LcForceProgrammingListDTO {
 
     private String address;
 
+    private String shapeJson;
+
     private LocalDateTime createTime;
 
     private LocalDateTime updateTime;

@@ -3,6 +3,7 @@ package com.vire.code.scenario.scenario.enums;
 public enum LcForceTypeEnum {
 
     GROUP("GROUP", "编组"),
+    SHAPE("SHAPE", "区域"),
     //RELEVANCE_TROOP("RELEVANCE_TROOP", "子编组"),
     TROOP("TROOP", "装备");
 

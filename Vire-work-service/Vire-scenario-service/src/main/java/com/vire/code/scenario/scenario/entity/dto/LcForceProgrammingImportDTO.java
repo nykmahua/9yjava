@@ -21,19 +21,19 @@ public class LcForceProgrammingImportDTO {
     @ExcelTitle(column = 4, name = "阵营")
     private String formation;
 
-//    @ExcelTitle(column = 3, name = "平台ID")
+    //    @ExcelTitle(column = 3, name = "平台ID")
     private String platformId;
 
     @ExcelTitle(column = 5, name = "节点类型")
     private String type;
 
-//    @ExcelTitle(column = 4, name = "平台类型")
+    //    @ExcelTitle(column = 4, name = "平台类型")
     private String platformType;
 
     @ExcelTitle(column = 6, name = "装备类型")
     private String platformName;
 
-//    @ExcelTitle(column = 8, name = "图片ID")
+    //    @ExcelTitle(column = 8, name = "图片ID")
     private Long pictureId;
 
     @ExcelTitle(column = 7, name = "经度")
@@ -63,11 +63,14 @@ public class LcForceProgrammingImportDTO {
     //@ExcelTitle(column = 11, name = "3D模型资源")
     private String resource3d;
 
-//    @ExcelTitle(column = 15, name = "3D模型资源ID")
+    //    @ExcelTitle(column = 15, name = "3D模型资源ID")
     private String resource3dId;
 
-//    @ExcelTitle(column = 16, name = "2D模型资源ID")
+    //    @ExcelTitle(column = 16, name = "2D模型资源ID")
     private String imageId;
 
     private String tmpPath;
+
+    @ExcelTitle(column = 15, name = "区域")
+    private String shapeJson;
 }

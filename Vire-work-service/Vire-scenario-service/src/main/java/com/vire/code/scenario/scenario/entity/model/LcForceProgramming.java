@@ -84,4 +84,7 @@ public class LcForceProgramming {
     @TableField(value = "ADDRESS")
     private String address;
 
+    @TableField(value = "SHAPE_JSON")
+    private String shapeJson;
+
 }
