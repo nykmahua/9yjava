@@ -937,8 +937,15 @@ public class LcForceProgrammingServiceImpl implements ILcForceProgrammingService
         LcForceProgramming lcForceProgramming = lcForceProgrammingMapper.selectOne(new LambdaQueryWrapper<LcForceProgramming>()
                 .eq(LcForceProgramming::getForceId, editPlatformLocationPara.getForceId()));
 
+        if (lcForceProgramming == null) {
+            return;
+        }
+
         List<EditPlatformLocationPara.Param> params = editPlatformLocationPara.getParams();
         for (EditPlatformLocationPara.Param param : params) {
+            if (param.getParamName() == null) {
+                continue;
+            }
             if (param.getParamName().equals("longitude")) {
                 lcForceProgramming.setLon(param.getValue());
             }
