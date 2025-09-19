@@ -566,8 +566,7 @@ public class ScenarioController {
 
     @ApiOperation(value = "想定合并")
     @PostMapping("/scenarioMerge")
-    public Result<?> scenarioMerge(@RequestBody ScenarioMergePara scenarioMergePara, HttpServletResponse response) {
-        scenarioService.scenarioMerge(scenarioMergePara, response);
-        return Result.success();
+    public Result<ScenarioVo> scenarioMerge(@RequestBody ScenarioMergePara scenarioMergePara) {
+        return Result.success(scenarioService.scenarioMerge(scenarioMergePara));
     }
 }

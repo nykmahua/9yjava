@@ -198,5 +198,5 @@ public interface IScenarioService extends IService<Scenario> {
 
     void importCsv(MultipartFile file, String scenarioEditId);
 
-    void scenarioMerge(ScenarioMergePara scenarioMergePara, HttpServletResponse response);
+    ScenarioVo scenarioMerge(ScenarioMergePara scenarioMergePara);
 }

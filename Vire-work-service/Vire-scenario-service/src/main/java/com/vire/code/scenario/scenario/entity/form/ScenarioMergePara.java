@@ -7,16 +7,13 @@ import java.util.List;
 @Data
 public class ScenarioMergePara {
 
+    private Long groupId;
+
     private List<ScenarioMerge> scenarioMergeList;
 
     @Data
     public static class ScenarioMerge {
-
-        private String scenarioEditId;
-
         private Long scenarioId;
-
-        private String startUpFile;
     }
 
 }

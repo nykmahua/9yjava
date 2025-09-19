@@ -3,9 +3,12 @@ package com.vire.code.scenario.scenario.utils;
 import lombok.SneakyThrows;
 import lombok.var;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.util.List;
 import java.util.stream.Collectors;
 
 public class FolderFileUtil {
@@ -16,15 +19,18 @@ public class FolderFileUtil {
         copyFolderWithRename(source2, target);
     }
 
-    @SneakyThrows
     public static void delFolder(Path folder) {
-        var paths = Files.walk(folder).sorted((p1, p2) -> p2.compareTo(p1)).collect(Collectors.toList());
-        for (Path path : paths) {
-            if (Files.isRegularFile(path)) {
-                Files.delete(path);
-            } else if (Files.isDirectory(path)) {
-                Files.delete(path);
+        try {
+            var paths = Files.walk(folder).sorted((p1, p2) -> p2.compareTo(p1)).collect(Collectors.toList());
+            for (Path path : paths) {
+                if (Files.isRegularFile(path)) {
+                    Files.delete(path);
+                } else if (Files.isDirectory(path)) {
+                    Files.delete(path);
+                }
             }
+        } catch (Exception e) {
+            e.printStackTrace();
         }
     }
 
@@ -39,6 +45,11 @@ public class FolderFileUtil {
                 try {
                     Path targetChild = target.resolve(child.getFileName());
                     if (Files.isRegularFile(child)) {
+                        String fileStr = child.toString();
+                        if (fileStr.contains(".rst")) {
+                            String line = fileLine(child.toString());
+                            fileReplace(child.toString(), line + 1);
+                        }
                         Path renameTargetPath = getRenameTargetPath(targetChild);
                         Files.copy(child, renameTargetPath, StandardCopyOption.COPY_ATTRIBUTES);
                     } else if (Files.isDirectory(child)) {
@@ -71,6 +82,37 @@ public class FolderFileUtil {
             count ++;
         } while (Files.exists(newTargetFile));
         return newTargetFile;
+    }
+
+    private static String fileLine(String filepath) {
+        String useText = null;
+        try {
+
+            List<String> lines = Files.readAllLines(Paths.get(filepath), StandardCharsets.UTF_8);
+            for (int i = 0; i < lines.size(); i++) {
+                if (lines.get(i).contains(".. |title|")) {
+                    useText = lines.get(i);
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return useText;
+    }
+
+    private static void fileReplace(String filepath, String newContent) {
+        try {
+            List<String> lines = Files.readAllLines(Paths.get(filepath), StandardCharsets.UTF_8);
+            for (int i = 0; i < lines.size(); i++) {
+                if (lines.get(i).contains(".. |title|")) {
+                    lines.set(i, newContent);
+                    break;
+                }
+            }
+            Files.write(Paths.get(filepath), lines, StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 
 

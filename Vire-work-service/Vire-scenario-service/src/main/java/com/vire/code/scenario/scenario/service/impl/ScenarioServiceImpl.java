@@ -92,6 +92,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
@@ -3010,7 +3011,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
     @SneakyThrows
     @Override
-    public void scenarioMerge(ScenarioMergePara scenarioMergePara, HttpServletResponse response) {
+    public ScenarioVo scenarioMerge(ScenarioMergePara scenarioMergePara) {
         List<ScenarioMergePara.ScenarioMerge> scenarioMergeList = scenarioMergePara.getScenarioMergeList();
         List<String> fileAddressList = new ArrayList<>();
         String upperFile = null;
@@ -3025,17 +3026,18 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         Path newFolder = Paths.get(upperFile + "//scenarioMerge");
         Path sourceOne = Paths.get(fileAddressList.get(0));
         Path sourceTwo = Paths.get(fileAddressList.get(1));
-        ServletOutputStream outputStream = response.getOutputStream();
         // 合并文件夹
         FolderFileUtil.mergeFolders(sourceOne, sourceTwo, newFolder);
-        // 导出压缩文件
-        CommonUtil.setHeaderFileName(response, "scenarioMerge" + ".zip");
-        ParallelUtil.zip(outputStream, StandardCharsets.UTF_8, true, pathName -> true, new File(newFolder.toString()));
-        // 清理缓存文件夹
-        FolderFileUtil.delFolder(newFolder.getParent());
+        //
+        String filePath = Paths.get(newFolder.toString(), "scenarioMerge.zip").toAbsolutePath().toString();
+        File zip = ParallelUtil.zip(FileUtil.file(filePath), StandardCharsets.UTF_8, true, pathName -> true, new File(newFolder.toString()));
+        MockMultipartFile file = new MockMultipartFile("file", zip.getName(), "text/plain", new FileInputStream(zip));
+        // 导入想定
+        ScenarioVo addByFile = addByFile(scenarioMergePara.getGroupId(), null, file, Constants.IS_CASE_NO, "txt");
 
-        outputStream.flush();
-        outputStream.close();
+        // 清理缓存文件夹
+        FolderFileUtil.delFolder(newFolder);
+        return addByFile;
     }
 
 
