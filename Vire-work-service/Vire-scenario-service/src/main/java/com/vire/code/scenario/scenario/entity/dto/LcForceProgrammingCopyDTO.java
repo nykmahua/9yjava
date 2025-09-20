@@ -45,6 +45,8 @@ public class LcForceProgrammingCopyDTO {
 
     private String shapeJson;
 
+    private String cameraInfo;
+
     private List<LcForceAttributeDTO> attributeList;
 
     private List<LcForceProgrammingListDTO> children;

@@ -47,4 +47,6 @@ public class LcForceProgrammingDTO {
 
     private String shapeJson;
 
+    private String cameraInfo;
+
 }

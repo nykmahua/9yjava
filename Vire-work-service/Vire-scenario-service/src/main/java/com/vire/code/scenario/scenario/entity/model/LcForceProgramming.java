@@ -87,4 +87,7 @@ public class LcForceProgramming {
     @TableField(value = "SHAPE_JSON")
     private String shapeJson;
 
+    @TableField(value = "CAMERA_INFO")
+    private String cameraInfo;
+
 }

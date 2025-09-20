@@ -56,6 +56,8 @@ public class LcForceProgrammingListDTO {
 
     private String shapeJson;
 
+    private String cameraInfo;
+
     private LocalDateTime createTime;
 
     private LocalDateTime updateTime;
