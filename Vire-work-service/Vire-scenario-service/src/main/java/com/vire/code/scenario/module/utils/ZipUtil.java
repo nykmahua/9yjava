@@ -2,22 +2,18 @@ package com.vire.code.scenario.module.utils;
 
 import cn.hutool.core.lang.Assert;
 import com.vire.code.exception.ServiceException;
+import org.apache.commons.compress.archivers.ArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
+import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
 import org.apache.commons.compress.archivers.zip.ZipFile;
 import org.apache.commons.compress.utils.IOUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.File;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
+import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Enumeration;
-import java.util.List;
+import java.util.*;
 
 /**
  * @author limeijin@vire.cn
@@ -73,6 +69,44 @@ public class ZipUtil {
         }
         LOGGER.info("尝试使用utf8编码进行解压");
         return unzip(src, outDir, StandardCharsets.UTF_8.name());
+    }
+
+    public static void zipFile(File src, OutputStream os, boolean skipRoot) throws IOException {
+        ZipArchiveOutputStream zout = new ZipArchiveOutputStream(os);
+        zout.setEncoding(StandardCharsets.UTF_8.name());
+        zipFile(src, zout, "", skipRoot);
+        zout.finish();
+    }
+
+    private static void zipFile(File src, ZipArchiveOutputStream zos, String basePath, boolean skipRoot) throws IOException {
+        String entryName = basePath + src.getName();
+        if (src.isDirectory()) {
+            if (!(skipRoot && "".equals(basePath))) {
+                if (!entryName.endsWith("/")) {
+                    entryName += "/";
+                }
+                ArchiveEntry entry = new ZipArchiveEntry(entryName);
+                zos.putArchiveEntry(entry);
+                zos.closeArchiveEntry();
+            }
+
+            File[] files = src.listFiles();
+            if (files == null) {
+                return;
+            }
+
+            for (File file : files) {
+                String nextEntryName = (skipRoot && "".equals(basePath)) ? "" : entryName;
+                zipFile(file, zos, nextEntryName, false);
+            }
+        } else {
+            ArchiveEntry entry = new ZipArchiveEntry(src, entryName);
+            zos.putArchiveEntry(entry);
+            try (InputStream inputStream = Files.newInputStream(src.toPath())) {
+                IOUtils.copy(inputStream, zos);
+            }
+            zos.closeArchiveEntry();
+        }
     }
 
     public static void main(String[] args) {
