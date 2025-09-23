@@ -46,6 +46,6 @@ user:
     default-role: '超级管理员'
   token:
     # 10分钟不操作就过期min 10
-    expire-time: 600
+    expire-time: 600000000
 
 
