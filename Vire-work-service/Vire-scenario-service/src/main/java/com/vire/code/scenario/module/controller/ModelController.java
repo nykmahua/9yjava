@@ -94,4 +94,13 @@ public class ModelController {
         output.write(bOut.toByteArray());
     }
 
+    @ApiOperation("校验模型脚本")
+    @PostMapping("/{id}/validate")
+    public Result<String> validate(
+            @ApiParam(name = "id", value = "模型ID", required = true) @PathVariable Long id
+    ) {
+        String msg = scriptGenerateService.validatePlatformType(id);
+        return Result.success(msg);
+    }
+
 }

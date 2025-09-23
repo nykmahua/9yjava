@@ -78,7 +78,7 @@ public class PlatformTypeController {
         return Result.success(tree);
     }
 
-    @ApiOperation("下载模型脚本")
+    @ApiOperation("下载平台类型脚本")
     @GetMapping("/{id}/download-script")
     public void downloadScript(
             @ApiParam(name = "id", value = "模型ID", required = true) @PathVariable Long id,
@@ -95,6 +95,15 @@ public class PlatformTypeController {
 
         ServletOutputStream output = response.getOutputStream();
         output.write(bOut.toByteArray());
+    }
+
+    @ApiOperation("校验平台类型脚本")
+    @PostMapping("/{id}/validate")
+    public Result<String> validate(
+            @ApiParam(name = "id", value = "模型ID", required = true) @PathVariable Long id
+    ) {
+        String msg = scriptGenerateService.validatePlatformType(id);
+        return Result.success(msg);
     }
 
 }

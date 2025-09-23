@@ -17,4 +17,8 @@ public interface IScriptGenerateService {
 
     String genPlatformTypeArchive(long id, OutputStream output);
 
+    String validatePlatformType(long id);
+
+    String validateComponent(long id);
+
 }

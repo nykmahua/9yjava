@@ -1,15 +1,22 @@
 package com.vire.code.scenario.module.utils.script;
 
+import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.common.utils.TreeBuilder;
+import lombok.Setter;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.compress.archivers.ArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
+import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.*;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
@@ -17,9 +24,13 @@ import java.util.stream.Collectors;
 
 import static com.vire.code.scenario.module.utils.script.Constant.*;
 
+@Slf4j
 public class ScriptGenerator {
 
     private final List<WsfScript> scripts;
+
+    @Setter
+    private String ewxBinPath;
 
     public ScriptGenerator() {
         scripts = new ArrayList<>();
@@ -83,7 +94,7 @@ public class ScriptGenerator {
                 sb.append("\n");
             }
         }
-        script = script.replace(BLOCK_COMPONENT, sb);
+        script = StringUtils.replace(script, BLOCK_COMPONENT, sb.toString());
 
         return makeScript(name, includes, script, "platforms");
     }
@@ -125,7 +136,7 @@ public class ScriptGenerator {
             if (ignored.contains(paramName)) {
                 continue;
             }
-            script = script.replace("$" + paramName + "$", params.get(paramName));
+            script = StringUtils.replace(script, "$" + paramName + "$", params.get(paramName));
         }
         return script;
     }
@@ -186,7 +197,7 @@ public class ScriptGenerator {
 
     private void addSetup(WsfScript script) {
         StringBuilder sb = new StringBuilder();
-        sb.append("filepath .\n");
+        sb.append("file_path .\n");
         sb.append("include_once ");
         sb.append(script.getName());
         sb.append("\n");
@@ -251,6 +262,29 @@ public class ScriptGenerator {
             }
         }
         return TreeBuilder.build(treeNodes);
+    }
+
+    public String validate() {
+        Validator validator = new Validator(ewxBinPath);
+        Path dir;
+        try {
+            dir = Files.createTempDirectory("vire-");
+        } catch (IOException e) {
+            log.error("临时目录创建失败", e);
+            throw new ServiceException("临时目录创建失败");
+        }
+        for (WsfScript script : scripts) {
+            File file = new File(dir.toFile(), script.getName());
+            try {
+                FileUtils.write(file, script.getContent(), "UTF-8");
+            } catch (IOException e) {
+                log.error("文件写入失败失败", e);
+                throw new ServiceException("文件写入失败");
+            }
+        }
+        String msg = validator.validate(dir.resolve("setup.txt").toAbsolutePath().toString());
+        FileUtils.deleteQuietly(dir.toFile());
+        return msg;
     }
 
 }

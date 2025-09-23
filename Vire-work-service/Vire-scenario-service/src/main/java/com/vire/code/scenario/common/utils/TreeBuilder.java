@@ -2,6 +2,7 @@ package com.vire.code.scenario.common.utils;
 
 
 import java.util.*;
+import java.util.function.Consumer;
 
 public class TreeBuilder {
 
@@ -29,6 +30,16 @@ public class TreeBuilder {
         Collections.sort(rootNodes);
 
         return rootNodes;
+    }
+
+    public static <K, T extends TreeNode<K, T>> void walk(Collection<T> nodes, Consumer<T> consumer) {
+        for (T node : nodes) {
+            consumer.accept(node);
+            List<T> children = node.getChildren();
+            if (children != null) {
+                walk(children, consumer);
+            }
+        }
     }
 
 }

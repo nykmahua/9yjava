@@ -8,6 +8,7 @@ import com.vire.code.scenario.module.service.IScriptGenerateService;
 import com.vire.code.scenario.module.utils.script.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -17,6 +18,9 @@ import java.util.*;
 @Slf4j
 @Service
 public class ScriptGenerateService implements IScriptGenerateService {
+
+    @Value("${ewx.bin-path:}")
+    private String ewxBinPath;
 
     @Autowired
     private ModelMapper modelMapper;
@@ -90,6 +94,24 @@ public class ScriptGenerateService implements IScriptGenerateService {
         } catch (IOException e) {
             throw new ServiceException("脚本压缩失败");
         }
+    }
+
+    @Override
+    public String validatePlatformType(long id) {
+        PlatformType platformType = getPlatType(id);
+        ScriptGenerator g = new ScriptGenerator();
+        g.setEwxBinPath(ewxBinPath);
+        g.platformType(platformType);
+        return g.validate();
+    }
+
+    @Override
+    public String validateComponent(long id) {
+        Component component = getComponent(id);
+        ScriptGenerator g = new ScriptGenerator();
+        g.setEwxBinPath(ewxBinPath);
+        g.component(component);
+        return g.validate();
     }
 
     public Component getComponent(Long id) {
