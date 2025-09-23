@@ -14,6 +14,12 @@
         <if test="tagName != null and tagName != ''">
             and tags @> #{tagName}
         </if>
+        <if test="startTime != null and startTime != ''">
+            and UPDATED_TIME <![CDATA[>]]>= #{startTime}
+        </if>
+        <if test="endTime != null and endTime != ''">
+            and UPDATED_TIME <![CDATA[<]]>= #{endTime}
+        </if>
         <if test="orderBy != null and orderBy != ''">
             order by NLSSORT(${orderBy}, 'NLS_SORT=SCHINESE_PINYIN_M') <if test="asc">asc</if><if test="!asc">desc</if>
         </if>

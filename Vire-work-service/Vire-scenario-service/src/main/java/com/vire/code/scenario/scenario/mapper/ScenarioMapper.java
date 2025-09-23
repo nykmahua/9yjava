@@ -19,6 +19,8 @@ public interface ScenarioMapper extends BaseMapper<Scenario> {
     List<Scenario> listInGroup(@Param("groupId") Long groupId,
                                @Param("searchKey") String searchKey,
                                @Param("tagName") String tagName,
+                               @Param("startTime") String startTime,
+                               @Param("endTime") String endTime,
                                @Param("orderBy") String orderBy,
                                @Param("asc") boolean asc);
 

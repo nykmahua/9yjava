@@ -295,6 +295,34 @@ public class ScenarioCalculationServiceImpl implements IScenarioCalculationServi
         return pointsList;
     }
 
+    @SneakyThrows
+    @Override
+    public List<Point3D> getRectangleLc(RectangleFormForLc rectangleFormForLc) {
+        List<Point3D> resDataList = new ArrayList<>();
+        // 原点纬度
+        double latitude = rectangleFormForLc.getLatitude();
+        // 原点经度
+        double longitude = rectangleFormForLc.getLongitude();
+        // 角度
+        double angle = rectangleFormForLc.getAngle();
+        // 长轴距离
+        double rectangleLong = rectangleFormForLc.getRectangleLong() * 1000;
+        // 短轴距离
+        double rectangleShort = rectangleFormForLc.getRectangle() * 1000;
+        // 得到矩形右边中心点
+        Point3D pointLeft = new Point3D(longitude, latitude, 0);
+        Point3D pointRight = brokenLine(angle + 90, longitude, latitude, rectangleLong);
+        Point3D pointRightBottom = brokenLine(angle + 180, pointRight.getX(), pointRight.getY(), rectangleShort);
+        Point3D pointLeftBottom = brokenLine(angle + 180, longitude, latitude, rectangleShort);
+        Point3D pointLeftTwo = new Point3D(longitude, latitude, 0);
+        resDataList.add(pointLeft);
+        resDataList.add(pointRight);
+        resDataList.add(pointRightBottom);
+        resDataList.add(pointLeftBottom);
+        resDataList.add(pointLeftTwo);
+        return resDataList;
+    }
+
     public static void main(String[] args) {
 //        EightCalculationForm eightCalculationForm = new EightCalculationForm();
 //        eightCalculationForm.setLatitude(32.17518);

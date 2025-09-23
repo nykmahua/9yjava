@@ -27,6 +27,9 @@ public class ScenarioSearchInGroupForm extends BaseQueryForm {
     @ApiModelProperty(value = "标签搜索, 根据标签搜索")
     private String tag;
 
+    @ApiModelProperty(value = "时间搜索")
+    private String date;
+
     private String orderBy;
     private boolean asc;
 }

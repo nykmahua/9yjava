@@ -25,6 +25,7 @@ import com.vire.code.user_auth_starter.constants.PermissionConstants;
 import io.swagger.annotations.*;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -557,4 +558,25 @@ public class ScenarioController {
 
     }
 
+    @ApiOperation(value = "导入csv生成脚本")
+    @PostMapping(value = "/importCsvNew", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Result<?> importCsv(MultipartFile file,
+                               @RequestParam("groupId") Long groupId,
+                               @RequestParam("scenarioName") String scenarioName) {
+        scenarioService.importCsv(file, groupId, scenarioName);
+        return Result.success();
+    }
+
+    @ApiOperation(value = "想定合并（废弃）")
+    @PostMapping("/scenarioMerge")
+    public Result<ScenarioVo> scenarioMerge(@RequestBody ScenarioMergePara scenarioMergePara) {
+        return Result.success(scenarioService.scenarioMerge(scenarioMergePara));
+    }
+
+    @ApiOperation(value = "想定合并（目前使用）")
+    @PostMapping("/scenarioMerge2")
+    public Result<?> scenarioMerge2(@RequestBody ScenarioMergePara scenarioMergePara) {
+        scenarioService.scenarioMerge2(scenarioMergePara);
+        return Result.success("想定合并成功");
+    }
 }
