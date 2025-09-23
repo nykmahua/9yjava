@@ -1,5 +1,6 @@
 package com.vire.code.scenario.scenario.entity.vo;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.vire.code.scenario.common.utils.UnitUtil;
 import io.swagger.annotations.ApiModel;
@@ -32,7 +33,7 @@ public class PlatformVo {
 
     /**
      * 高度参照
-     * */
+     */
     @ApiModelProperty("高度参照")
     private String altitudeReference;
 
@@ -107,6 +108,26 @@ public class PlatformVo {
      */
     @ApiModelProperty("icon图标")
     private String icon;
+
+    /**
+     * 损伤因子
+     */
+    @ApiModelProperty("损伤因子")
+    @JsonAlias(value = "initial_damage_factor")
+    private String initialDamageFactor;
+
+    /**
+     * 燃油容量
+     */
+    @ApiModelProperty("燃油容量")
+    private String maximumQuantity;
+
+    /**
+     * 初始燃油量
+     */
+    @ApiModelProperty("初始燃油量")
+    @JsonAlias("fuel_mass")
+    private String fuelMass;
 
     /**
      * 路径

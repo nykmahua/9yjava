@@ -73,6 +73,5 @@ public class PlatformAddForm implements Serializable {
      * 高度参考
      */
     @ApiModelProperty(value = "高度参考", required = false)
-    @JSONField(serializeUsing = ToStringSerializer.class)
     private String altitudeReference;
 }
