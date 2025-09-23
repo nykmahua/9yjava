@@ -53,6 +53,7 @@ import com.vire.code.scenario.module.entity.model.ModelLibrary;
 import com.vire.code.scenario.module.entity.model.ModelLibraryVersion;
 import com.vire.code.scenario.module.entity.model.ParaModule;
 import com.vire.code.scenario.module.enums.ParaModuleIsDeletedEnum;
+import com.vire.code.scenario.module.mapper.ModelLibraryMapper;
 import com.vire.code.scenario.module.mapper.ModelLibraryVersionMapper;
 import com.vire.code.scenario.module.service.IModelLibraryService;
 import com.vire.code.scenario.module.service.IParaModuleService;
@@ -81,7 +82,6 @@ import com.vire.code.scenario.version.service.VersionService;
 import com.vire.code.utils.BaseUtils;
 import com.vire.code.utils.SpringContextUtils;
 import lombok.SneakyThrows;
-import lombok.var;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.ArrayUtils;
@@ -211,6 +211,12 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
     @Autowired
     private VersionService versionService;
+
+    @Autowired
+    private ModelLibraryMapper modelLibraryMapper;
+
+    @Autowired
+    private IPlatformService iPlatformService;
 
     @Value("${scenario.terrain}")
     private String terrain;
@@ -440,7 +446,12 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         if (needCheckDuplicate) {
             checkDuplicate(scenarioAddForm);
         }
-
+        if (StringUtils.isEmpty(scenarioAddForm.getTags()) || scenarioAddForm.getTags().equals("[]")) {
+            // 新增没有默认txt格式
+            List<String> tagList = new ArrayList<>();
+            tagList.add("txt");
+            scenarioAddForm.setTags(JacksonUtil.toJsonStr(tagList));
+        }
         Scenario scenario = scenarioConvert.addFormToEntity(scenarioAddForm);
         if (Objects.isNull(scenario.getUserId())) {
             scenario.setUserId(userId);
@@ -1043,13 +1054,15 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
                         .collect(Collectors.toList());
                 tagList.addAll(collect);
             }
+            if (!StringUtils.isEmpty(type)) {
+                tagList.add(type);
+            }
             addForm.setTags(JacksonUtil.toJsonStr(tagList));
 
             // 不再次检查名称是否重复
             long scenarioId = saveScenario(addForm, userId, needCheckDuplicate, false);
             Scenario scenario = getById(scenarioId);
             ScenarioVo scenarioVo = BeanUtil.copyProperties(scenario, ScenarioVo.class);
-
             createVersion(scenarioId);
 
             Result<String> proxyUrl = minioFeignClient.getProxyUrl(fullPath);
@@ -2979,34 +2992,36 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
     }
 
-    @SneakyThrows
     @Override
-    public void importCsv(MultipartFile file, String scenarioEditId) {
-        String string = IoUtil.readUtf8(file.getInputStream());
-        List<Map<String, String>> dataList = (List<Map<String, String>>) (List) CsvUtil.getReader().read(string, Map.class);
-        for (Map<String, String> map : dataList) {
-            PlatformAddForm platformAddForm = new PlatformAddForm();
-            platformAddForm.setName(map.get("name"));
-            platformAddForm.setSide(map.get("side"));
-            platformAddForm.setPlatType(map.get("type"));
+    public void importCsv(MultipartFile file, Long groupId, String scenarioName) {
+        try {
+            // 创建想定并打开获取想定缓存ID
+            String scenarioEditId = createScenario(groupId, scenarioName);
+            // 解析scv
+            String string = IoUtil.readUtf8(file.getInputStream());
+            List<Map<String, String>> dataList = (List<Map<String, String>>) (List) CsvUtil.getReader().read(string, Map.class);
+            for (Map<String, String> map : dataList) {
+                PlatformAddForm platformAddForm = new PlatformAddForm();
+                platformAddForm.setName(map.get("name"));
+                platformAddForm.setSide(map.get("side"));
+                platformAddForm.setPlatType(map.get("type"));
 
-            platformAddForm.setLongitude(
-                    !map.get("longitude").contains(":") ? new BigDecimal(map.get("longitude")) :
-                            new BigDecimal(EarthPositionCalculateUtil.dmsToDecimal(map.get("longitude"))));
-            platformAddForm.setLatitude(
-                    !map.get("longitude").contains(":") ? new BigDecimal(map.get("latitude")) :
-                            new BigDecimal(EarthPositionCalculateUtil.dmsToDecimal(map.get("latitude"))));
-            platformAddForm.setAltitude(new BigDecimal(map.get("altitude")));
-            platformAddForm.setHeading(map.get("heading"));
-            addPlatform(platformAddForm, scenarioEditId);
+                platformAddForm.setLongitude(
+                        !map.get("longitude").contains(":") ? new BigDecimal(map.get("longitude").split("w")[0].split("e")[0]) :
+                                new BigDecimal(EarthPositionCalculateUtil.dmsToDecimal(map.get("longitude").split("w")[0].split("e")[0])));
+                platformAddForm.setLatitude(
+                        !map.get("latitude").contains(":") ? new BigDecimal(map.get("latitude").split("n")[0].split("s")[0]) :
+                                new BigDecimal(EarthPositionCalculateUtil.dmsToDecimal(map.get("latitude").split("n")[0].split("s")[0])));
+                platformAddForm.setAltitude(new BigDecimal(map.get("altitude").split(" ")[0]));
+                platformAddForm.setHeading(map.get("heading"));
+                addPlatform(platformAddForm, scenarioEditId);
+            }
+            // 想定保存
+            saveToFile(scenarioEditId);
+        } catch (Exception e) {
+            e.printStackTrace();
+            log.debug("csv导入：" + e.getMessage());
         }
-    }
-
-    private void addPlatform(PlatformAddForm platform, String scenarioEditId) {
-        String jsonString = JSON.toJSONString(platform);
-        int nativeId = ScenarioCacheUtil.getNativeId(scenarioEditId);
-        String s = ScenarioNativeUtil.getInstance().AddPlatform(nativeId, jsonString);
-        LibResultUtil.validate(s);
     }
 
     @SneakyThrows
@@ -3028,7 +3043,6 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         Path sourceTwo = Paths.get(fileAddressList.get(1));
         // 合并文件夹
         FolderFileUtil.mergeFolders(sourceOne, sourceTwo, newFolder);
-        //
         String filePath = Paths.get(newFolder.toString(), "scenarioMerge.zip").toAbsolutePath().toString();
         File zip = ParallelUtil.zip(FileUtil.file(filePath), StandardCharsets.UTF_8, true, pathName -> true, new File(newFolder.toString()));
         MockMultipartFile file = new MockMultipartFile("file", zip.getName(), "text/plain", new FileInputStream(zip));
@@ -3040,8 +3054,98 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         return addByFile;
     }
 
+    @SneakyThrows
+    @Override
+    public void scenarioMerge2(ScenarioMergePara scenarioMergePara) {
+        // 创建想定并打开获取想定缓存ID
+        String scenarioEditId = createScenario(scenarioMergePara.getGroupId(), scenarioMergePara.getScenarioName());
+        // 获取不同想定平台信息
+        List<PlatformVo> platformVoList = new ArrayList<>();
+        List<ScenarioMergePara.ScenarioMerge> scenarioMergeList = scenarioMergePara.getScenarioMergeList();
+        List<String> scenIds = new ArrayList<>();
+        for (ScenarioMergePara.ScenarioMerge scenarioMerge : scenarioMergeList) {
+            Scenario scenario = getById(scenarioMerge.getScenarioId());
+            String scenarioEditIdOld = open(scenario.getId(), scenario.getUsedStartTxt(), null);
+            scenIds.add(scenarioEditIdOld);
+            String platformsJson = ScenarioNativeUtil.getInstance().GetPlatforms(ScenarioCacheUtil.getNativeId(scenarioEditIdOld));
+            List<PlatformVo> platList = LibResultUtil.handleList(platformsJson, PlatformVo.class);
+            platformVoList.addAll(platList);
+        }
 
+        // 生成新建想定平台信息
+        for (PlatformVo platformVo : platformVoList) {
+            PlatformAddForm platformAddForm = new PlatformAddForm();
+            Set<String> nameList = platformVoList.stream().map(PlatformVo::getName).collect(Collectors.toSet());
+            // 生成平台名称不能重复，生成新的
+            String genName = iPlatformService.getGenName(nameList, platformVo.getName());
+            platformAddForm.setName(StringUtils.isEmpty(genName) ? platformAddForm.getName() : genName);
+            platformAddForm.setPlatType(platformVo.getPlatType());
+            platformAddForm.setSide(platformVo.getSide());
+            platformAddForm.setLongitude(platformVo.getLongitude());
+            platformAddForm.setLatitude(platformVo.getLatitude());
+            platformAddForm.setAltitude(new BigDecimal(platformVo.getAltitude().split(" ")[0]));
+            platformAddForm.setHeading(platformVo.getHeading());
+            addPlatform(platformAddForm, scenarioEditId);
+        }
+        // 替换文件
+        scenIds.forEach(x -> {
+            copyFile(scenarioEditId, x);
+        });
+        // 想定保存
+        saveToFile(scenarioEditId);
+    }
 
+    /**
+     * 创建新想定并打开获取缓存
+     *
+     * @param groupId
+     * @param scenarioName
+     * @return
+     */
+    private String createScenario(Long groupId, String scenarioName) {
+        // 生成一个空想定
+        ScenarioAddForm scenarioAddForm = new ScenarioAddForm();
+        scenarioAddForm.setScenarioName(scenarioName);
+        scenarioAddForm.setGroupId(groupId);
+
+        ModelLibrary library = modelLibraryMapper.selectOne(new LambdaQueryWrapper<ModelLibrary>().eq(ModelLibrary::getIsDelete, CommonConstants.FALSE)
+                .eq(ModelLibrary::getName, "示例模型库"));
+        if (Objects.isNull(library)) {
+            throw new ServiceException("示例模型库不存在");
+        }
+        List<ScenarioAddForm.LinkParam> linkParams = new ArrayList<>();
+        ScenarioAddForm.LinkParam linkParam = new ScenarioAddForm.LinkParam();
+        linkParam.setLibraryId(library.getId());
+        linkParams.add(linkParam);
+        scenarioAddForm.setLibraryLink(linkParams);
+        ScenarioVo scenarioVo = saveScenario(scenarioAddForm, LoginUtil.currentUserId());
+        // 打开新建想定获取缓存ID
+        return open(scenarioVo.getId(), scenarioVo.getUsedStartTxt(), null);
+    }
+
+    @SneakyThrows
+    private void copyFile(String scenarioEditIdNew, String scenarioEditIdOld) {
+        String scenarioLocalCacheOld = ScenarioCacheUtil.getScenarioLocalCache(scenarioEditIdOld);
+        Path platformsOld = Paths.get(scenarioLocalCacheOld, "platforms");
+
+        String scenarioLocalCacheNew = ScenarioCacheUtil.getScenarioLocalCache(scenarioEditIdNew);
+        Path platformsNew = Paths.get(scenarioLocalCacheNew, "platforms");
+        // 复制
+        FolderFileUtil.copyFolderNew(platformsOld, platformsNew);
+    }
+
+    /**
+     * 添加平台
+     *
+     * @param platform
+     * @param scenarioEditId
+     */
+    private void addPlatform(PlatformAddForm platform, String scenarioEditId) {
+        String jsonString = JSON.toJSONString(platform);
+        int nativeId = ScenarioCacheUtil.getNativeId(scenarioEditId);
+        String s = ScenarioNativeUtil.getInstance().AddPlatform(nativeId, jsonString);
+        LibResultUtil.validate(s);
+    }
 
 
 }

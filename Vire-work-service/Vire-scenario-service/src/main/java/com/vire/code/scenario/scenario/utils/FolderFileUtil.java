@@ -35,7 +35,7 @@ public class FolderFileUtil {
     }
 
     @SneakyThrows
-    private static void copyFolderWithRename(Path source, Path target) {
+    public static void copyFolderWithRename(Path source, Path target) {
         if (!Files.exists(target)) {
             Files.createDirectories(target);
         }
@@ -112,6 +112,29 @@ public class FolderFileUtil {
             Files.write(Paths.get(filepath), lines, StandardCharsets.UTF_8);
         } catch (Exception e) {
             e.printStackTrace();
+        }
+    }
+
+    @SneakyThrows
+    public static void copyFolderNew(Path source, Path target) {
+        if (!Files.exists(target)) {
+            Files.createDirectories(target);
+        }
+
+        try (var stream = Files.list(source)){
+            stream.forEach(child -> {
+                try {
+                    Path targetChild = target.resolve(child.getFileName());
+                    if (Files.isRegularFile(child)) {
+                        Path renameTargetPath = getRenameTargetPath(targetChild);
+                        Files.copy(child, renameTargetPath, StandardCopyOption.REPLACE_EXISTING);
+                    } else if (Files.isDirectory(child)) {
+                        copyFolderWithRename(child, targetChild);
+                    }
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            });
         }
     }
 

@@ -9,6 +9,8 @@ public class ScenarioMergePara {
 
     private Long groupId;
 
+    private String scenarioName;
+
     private List<ScenarioMerge> scenarioMergeList;
 
     @Data

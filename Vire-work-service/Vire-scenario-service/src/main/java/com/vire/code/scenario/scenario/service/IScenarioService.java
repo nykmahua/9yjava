@@ -196,7 +196,9 @@ public interface IScenarioService extends IService<Scenario> {
 
     void terrainUnZip(MultipartFile file, String scenarioEditId, String pointList);
 
-    void importCsv(MultipartFile file, String scenarioEditId);
+    void importCsv(MultipartFile file, Long groupId, String scenarioName);
 
     ScenarioVo scenarioMerge(ScenarioMergePara scenarioMergePara);
+
+    void scenarioMerge2(ScenarioMergePara scenarioMergePara);
 }
