@@ -3,6 +3,7 @@ package com.vire.code.scenario.module.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -20,12 +21,15 @@ import com.vire.code.base.utils.PicUtil;
 import com.vire.code.base.utils.ResultHandleUtil;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.common.service.IRecycleService;
+import com.vire.code.scenario.common.utils.TreeBuilder;
 import com.vire.code.scenario.module.constant.GlobalConst;
 import com.vire.code.scenario.module.entity.convert.IResourceConvert;
 import com.vire.code.scenario.module.entity.form.ResourceAddForm;
 import com.vire.code.scenario.module.entity.form.ResourceSearchForm;
 import com.vire.code.scenario.module.entity.form.ResourceUpdateForm;
 import com.vire.code.scenario.module.entity.model.Resource;
+import com.vire.code.scenario.module.entity.vo.Model3DCategoryNodeVo;
+import com.vire.code.scenario.module.entity.vo.Model3DVo;
 import com.vire.code.scenario.module.entity.vo.ResourceBatchAddResultDto;
 import com.vire.code.scenario.module.entity.vo.ResourceVo;
 import com.vire.code.scenario.module.enums.ResourceTypeEnum;
@@ -430,6 +434,96 @@ public class ResourceServiceImpl extends ServiceImpl<ResourceMapper, Resource>
         }
         return resourceVoResultPage;
     }
+
+    @Override
+    public List<Model3DCategoryNodeVo> modelTree() {
+        LambdaQueryWrapper<Resource> query = Wrappers.<Resource>lambdaQuery()
+                .eq(Resource::getType, ResourceTypeEnum.THREE_DIMENSION_MODEL.getCode());
+
+        List<Resource> resources = baseMapper.selectList(query);
+        Map<String, String> fileUrlMap = getFileIdsFromResources(resources);
+
+        Map<String, Boolean> existsCategoryMap = new HashMap<>();
+        List<Model3DCategoryNodeVo> categories = new ArrayList<>();
+        List<Model3DVo> models = new ArrayList<>();
+
+        for (Resource resource : resources) {
+            Model3DVo model3DVo = new Model3DVo();
+            model3DVo.setName(resource.getName());
+            model3DVo.setModel3dUrl(fileUrlMap.get(Long.toString(resource.getFileId())));
+            model3DVo.setThumbnailUrl(fileUrlMap.get(resource.getThumbnailBase64()));
+
+            String[] splits = StringUtils.split(resource.getCategory(), ".");
+            if (splits.length > 0) {
+                model3DVo.setCategory(splits[splits.length - 1]);
+
+                String categoryName;
+                String parentCategoryName = null;
+                for (String split : splits) {
+                    categoryName = split;
+                    if (!existsCategoryMap.containsKey(categoryName)) {
+                        Model3DCategoryNodeVo category = new Model3DCategoryNodeVo();
+                        category.setName(categoryName);
+                        category.setParentName(parentCategoryName);
+
+                        categories.add(category);
+                        existsCategoryMap.put(categoryName, true);
+                    }
+                    parentCategoryName = categoryName;
+                }
+            }
+
+            models.add(model3DVo);
+        }
+
+        Map<String, List<Model3DVo>> modelGroup = models.stream().collect(Collectors.groupingBy(Model3DVo::getCategory));
+        for (Model3DCategoryNodeVo category : categories) {
+            category.setModels(modelGroup.get(category.getName()));
+        }
+
+        List<Model3DCategoryNodeVo> tree = TreeBuilder.build(categories);
+
+        return tree;
+    }
+
+
+    public Map<String, String> getFileIdsFromResources(List<Resource> resources) {
+        Map<String, String> fileUrlMap = new ConcurrentHashMap<>();
+
+        Set<Long> fileIds = new HashSet<>();
+        for (Resource resource : resources) {
+            Long fileId = resource.getFileId();
+            if (fileId != null) {
+                fileIds.add(fileId);
+            }
+            String thumbnailBase64 = resource.getThumbnailBase64();
+            if (StringUtils.isNotBlank(thumbnailBase64)) {
+                fileIds.add(Long.parseLong(thumbnailBase64));
+            }
+        }
+
+        if (CollectionUtil.isEmpty(fileIds)) {
+            return fileUrlMap;
+        }
+
+        List<CompletableFuture<Void>> tasks = new ArrayList<>();
+        List<List<Long>> partitions = Lists.partition(new ArrayList<>(fileIds), 300);
+        for (List<Long> partition : partitions) {
+            CompletableFuture<Void> task = CompletableFuture.runAsync(() -> {
+                Map<String, String> fileUrlParts = ResultHandleUtil.handle(() ->
+                        minioFeignClient.urls(partition.stream()
+                                .map(String::valueOf)
+                                .collect(Collectors.joining(","))), "获取文件URL失败");
+                fileUrlMap.putAll(fileUrlParts);
+            });
+            tasks.add(task);
+        }
+        CompletableFuture<Void> task = CompletableFuture.allOf(tasks.toArray(new CompletableFuture[0]));
+        task.join();
+
+        return fileUrlMap;
+    }
+
 
     @Override
     @Transactional(rollbackFor = Exception.class)

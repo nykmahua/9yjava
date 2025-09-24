@@ -9,6 +9,8 @@ import com.vire.code.scenario.module.entity.form.ResourceAddForm;
 import com.vire.code.scenario.module.entity.form.ResourceSearchForm;
 import com.vire.code.scenario.module.entity.form.ResourceUpdateForm;
 import com.vire.code.scenario.module.entity.model.Resource;
+import com.vire.code.scenario.module.entity.vo.Model3DCategoryNodeVo;
+import com.vire.code.scenario.module.entity.vo.Model3DVo;
 import com.vire.code.scenario.module.entity.vo.ResourceBatchAddResultDto;
 import com.vire.code.scenario.module.entity.vo.ResourceVo;
 import com.vire.code.scenario.module.service.IResourceService;
@@ -85,6 +87,13 @@ public class ResourceController {
             }
         }
         ResultPage<ResourceVo> result = resourceService.search(searchForm);
+        return Result.success(result);
+    }
+
+    @ApiOperation(value = "三维模型树")
+    @PostMapping("/tree")
+    public Result<List<Model3DCategoryNodeVo>> tree() {
+        List<Model3DCategoryNodeVo> result = resourceService.modelTree();
         return Result.success(result);
     }
 

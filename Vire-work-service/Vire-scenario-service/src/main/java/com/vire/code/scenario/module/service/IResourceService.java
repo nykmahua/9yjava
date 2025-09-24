@@ -6,6 +6,7 @@ import com.vire.code.scenario.module.entity.form.ResourceAddForm;
 import com.vire.code.scenario.module.entity.form.ResourceSearchForm;
 import com.vire.code.scenario.module.entity.form.ResourceUpdateForm;
 import com.vire.code.scenario.module.entity.model.Resource;
+import com.vire.code.scenario.module.entity.vo.Model3DCategoryNodeVo;
 import com.vire.code.scenario.module.entity.vo.ResourceBatchAddResultDto;
 import com.vire.code.scenario.module.entity.vo.ResourceVo;
 import org.springframework.web.multipart.MultipartFile;
@@ -21,6 +22,7 @@ public interface IResourceService extends IService<Resource> {
 
     /**
      * 添加资源
+     *
      * @param addForm
      */
     ResourceBatchAddResultDto addResource(ResourceAddForm addForm, Long userId);
@@ -28,7 +30,6 @@ public interface IResourceService extends IService<Resource> {
     Resource addSingleResource(ResourceAddForm addForm, Long userId);
 
     /**
-     *
      * @param id
      * @param base64Pic 缩略图
      */
@@ -36,26 +37,32 @@ public interface IResourceService extends IService<Resource> {
 
     /**
      * 更新三维模型的缩放比例和偏转角度
+     *
      * @param form
      */
     void updateThreeDimensionInfo(ResourceUpdateForm form);
 
     ResultPage<ResourceVo> search(ResourceSearchForm searchForm);
 
+    List<Model3DCategoryNodeVo> modelTree();
+
     /**
      * 资源ID
+     *
      * @param id
      */
     void delete(Long id);
 
     /**
      * 物理删除
+     *
      * @param id
      */
     void clearPhysically(Long id);
 
     /**
      * 恢复
+     *
      * @param id
      */
     void recover(Long id);
