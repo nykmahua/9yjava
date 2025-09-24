@@ -7,15 +7,21 @@ import java.util.function.Consumer;
 public class TreeBuilder {
 
     public static <K, T extends TreeNode<K, T> & Comparable<T>> List<T> build(Collection<T> nodes) {
+        if (nodes == null) {
+            return new ArrayList<>();
+        }
+
         Map<K, T> nodeMap = new HashMap<>();
         for (T node : nodes) {
             nodeMap.put(node.getId(), node);
         }
 
-
         List<T> rootNodes = new ArrayList<>();
         for (T node : nodes) {
-            if (node.getParentId() == null || node.getParentId().equals(0) || node.getParentId().equals("")) {
+            K parentId = node.getParentId();
+            if (parentId == null
+                    || (parentId instanceof String && parentId.toString().isEmpty())
+                    || (parentId instanceof Number && (((Number) parentId).intValue() == 0))) {
                 rootNodes.add(node);
             } else {
                 T parentNode = nodeMap.get(node.getParentId());
