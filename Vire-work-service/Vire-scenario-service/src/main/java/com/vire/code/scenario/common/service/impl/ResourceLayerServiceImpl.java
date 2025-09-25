@@ -29,6 +29,7 @@ public class ResourceLayerServiceImpl extends ServiceImpl<ResourceLayerMapper, R
         ResourceLayer layer = new ResourceLayer();
         BeanUtils.copyProperties(request, layer);
         layer.setUuid(IdUtil.uuid());
+        layer.setVisible(true);
 
         baseMapper.insert(layer);
 

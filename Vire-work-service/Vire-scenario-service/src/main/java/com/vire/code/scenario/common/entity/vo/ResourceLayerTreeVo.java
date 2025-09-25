@@ -24,6 +24,9 @@ public class ResourceLayerTreeVo implements TreeNode<Long, ResourceLayerTreeVo>,
     @ApiModelProperty(value = "节点类型")
     private NodeType nodeType;
 
+    @ApiModelProperty(value = "是否可见")
+    private boolean visible;
+
     @ApiModelProperty(value = "uuid")
     private String uuid;
 

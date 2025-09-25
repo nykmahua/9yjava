@@ -34,6 +34,12 @@ public class ResourceLayer {
     private Long groupId;
 
     /**
+     * 是否可见
+     */
+    @TableField(value = "VISIBLE")
+    private boolean visible;
+
+    /**
      * uuid
      */
     @TableField(value = "UUID")
