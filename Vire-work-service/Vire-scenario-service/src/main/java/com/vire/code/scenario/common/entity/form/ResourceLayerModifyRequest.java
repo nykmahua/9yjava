@@ -12,6 +12,9 @@ public class ResourceLayerModifyRequest {
     @ApiModelProperty(value = "geojson")
     private String geojson;
 
+    @ApiModelProperty(value = "是否可见")
+    private boolean visible;
+
     @ApiModelProperty(value = "组ID")
     private Long groupId;
 

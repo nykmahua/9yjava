@@ -18,6 +18,9 @@ public class ResourceLayerVo {
     @ApiModelProperty(value = "geojson")
     private String geojson;
 
+    @ApiModelProperty(value = "是否可见")
+    private boolean visible;
+
     @JsonIgnore
     private Long groupId;
 
