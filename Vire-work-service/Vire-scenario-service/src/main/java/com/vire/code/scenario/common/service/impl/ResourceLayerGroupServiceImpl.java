@@ -60,7 +60,7 @@ public class ResourceLayerGroupServiceImpl extends ServiceImpl<ResourceLayerGrou
 
         LambdaQueryWrapper<ResourceLayer> query = Wrappers.<ResourceLayer>lambdaQuery()
                 .in(ResourceLayer::getGroupId, groupIds)
-                .select(ResourceLayer::getId, ResourceLayer::getName, ResourceLayer::isVisible, ResourceLayer::getGroupId);
+                .select(ResourceLayer::getId, ResourceLayer::getName, ResourceLayer::getUuid, ResourceLayer::isVisible, ResourceLayer::getGroupId);
 
         Map<Long, List<ResourceLayerTreeVo>> layerMap = resourceLayerMapper.selectList(query)
                 .stream().map(aLayer -> {
