@@ -20,6 +20,9 @@ public class ScenarioConfig {
     @ApiModelProperty(value = "分布式仿真配置")
     private DisSimulationConfig disSimulation;
 
+    @ApiModelProperty(value = "作战编队/实体")
+    private List<FormationAndEntity> formations;
+
     @Data
     public static class DisplayConfig {
 
@@ -143,5 +146,20 @@ public class ScenarioConfig {
         }
 
     }
+
+    @Data
+    public static class FormationAndEntity {
+
+        @ApiModelProperty("作战编队/实体名称")
+        private String name;
+
+        @ApiModelProperty(value = "节点类型", allowableValues = "FORMATION,ENTITY")
+        private String type;
+
+        @ApiModelProperty("子节点")
+        private List<FormationAndEntity> children;
+
+    }
+
 
 }
