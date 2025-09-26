@@ -23,6 +23,9 @@ public class ScenarioConfig {
     @ApiModelProperty(value = "作战编队/实体")
     private List<FormationAndEntity> formations;
 
+    @ApiModelProperty(value = "部队编制/实体")
+    private List<FormationAndEntity> organizations;
+
     @Data
     public static class DisplayConfig {
 
@@ -150,8 +153,14 @@ public class ScenarioConfig {
     @Data
     public static class FormationAndEntity {
 
-        @ApiModelProperty("作战编队/实体名称")
+        @ApiModelProperty("ID")
+        private String id;
+
+        @ApiModelProperty("作战编队/作战部队/实体名称")
         private String name;
+
+        @ApiModelProperty("阵营")
+        private String side;
 
         @ApiModelProperty(value = "节点类型", allowableValues = "FORMATION,ENTITY")
         private String type;
@@ -160,6 +169,5 @@ public class ScenarioConfig {
         private List<FormationAndEntity> children;
 
     }
-
 
 }
