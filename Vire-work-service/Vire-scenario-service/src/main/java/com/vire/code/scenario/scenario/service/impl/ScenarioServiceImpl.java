@@ -23,7 +23,9 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vire.code.base.common.InputStreamMultipartFile;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.constants.RecycleEnum;
@@ -3025,7 +3027,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     public void importCsv(MultipartFile file, Long groupId, String scenarioName) {
         try {
             // 创建想定并打开获取想定缓存ID
-            String scenarioEditId = createScenario(groupId, scenarioName);
+            String scenarioEditId = createScenario(groupId, scenarioName, "csv");
             // 解析scv
             String string = IoUtil.readUtf8(file.getInputStream());
             List<Map<String, String>> dataList = (List<Map<String, String>>) (List) CsvUtil.getReader().read(string, Map.class);
@@ -3047,6 +3049,8 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             }
             // 想定保存
             saveToFile(scenarioEditId);
+            // 想定关闭
+            close(scenarioEditId, LoginUtil.currentUserId());
         } catch (Exception e) {
             e.printStackTrace();
             log.debug("csv导入：" + e.getMessage());
@@ -3086,20 +3090,27 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     @SneakyThrows
     @Override
     public void scenarioMerge2(ScenarioMergePara scenarioMergePara) {
-        // 创建想定并打开获取想定缓存ID
-        String scenarioEditId = createScenario(scenarioMergePara.getGroupId(), scenarioMergePara.getScenarioName());
         // 获取不同想定平台信息
         List<PlatformVo> platformVoList = new ArrayList<>();
         List<ScenarioMergePara.ScenarioMerge> scenarioMergeList = scenarioMergePara.getScenarioMergeList();
         List<String> scenIds = new ArrayList<>();
+        List<String> tags = new ArrayList<>();
         for (ScenarioMergePara.ScenarioMerge scenarioMerge : scenarioMergeList) {
             Scenario scenario = getById(scenarioMerge.getScenarioId());
             String scenarioEditIdOld = open(scenario.getId(), scenario.getUsedStartTxt(), null);
             scenIds.add(scenarioEditIdOld);
+            String type = filterType(scenario.getTags());
+            tags.add(type);
             String platformsJson = ScenarioNativeUtil.getInstance().GetPlatforms(ScenarioCacheUtil.getNativeId(scenarioEditIdOld));
             List<PlatformVo> platList = LibResultUtil.handleList(platformsJson, PlatformVo.class);
             platformVoList.addAll(platList);
         }
+        if (!tags.get(0).equals(tags.get(1))) {
+            throw new ServiceException("合并想定格式不一致");
+        }
+
+        // 创建想定并打开获取想定缓存ID
+        String scenarioEditId = createScenario(scenarioMergePara.getGroupId(), scenarioMergePara.getScenarioName(), "txt");
 
         // 生成新建想定平台信息
         for (PlatformVo platformVo : platformVoList) {
@@ -3119,9 +3130,35 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         // 替换文件
         scenIds.forEach(x -> {
             copyFile(scenarioEditId, x);
+            // 想定关闭
+            close(x, LoginUtil.currentUserId());
         });
         // 想定保存
         saveToFile(scenarioEditId);
+        // 想定关闭
+        close(scenarioEditId, LoginUtil.currentUserId());
+    }
+
+    /**
+     * 过滤标签格式类型
+     *
+     * @param tags
+     * @return
+     */
+    @SneakyThrows
+    private String filterType(String tags) {
+        ObjectMapper objectMapper = new ObjectMapper();
+        List<String> tagList = objectMapper.readValue(tags, new TypeReference<List<String>>() {
+        });
+        if (tagList.contains("doc")) {
+            return "doc";
+        } else if (tagList.contains("xml")) {
+            return "xml";
+        } else if (tagList.contains("csv")) {
+            return "csv";
+        } else {
+            return "txt";
+        }
     }
 
     /**
@@ -3131,7 +3168,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
      * @param scenarioName
      * @return
      */
-    private String createScenario(Long groupId, String scenarioName) {
+    private String createScenario(Long groupId, String scenarioName, String type) {
         // 生成一个空想定
         ScenarioAddForm scenarioAddForm = new ScenarioAddForm();
         scenarioAddForm.setScenarioName(scenarioName);
@@ -3147,6 +3184,11 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         linkParam.setLibraryId(library.getId());
         linkParams.add(linkParam);
         scenarioAddForm.setLibraryLink(linkParams);
+
+        List<String> tagList = new ArrayList<>();
+        tagList.add(type);
+        scenarioAddForm.setTags(JacksonUtil.toJsonStr(tagList));
+
         ScenarioVo scenarioVo = saveScenario(scenarioAddForm, LoginUtil.currentUserId());
         // 打开新建想定获取缓存ID
         return open(scenarioVo.getId(), scenarioVo.getUsedStartTxt(), null);

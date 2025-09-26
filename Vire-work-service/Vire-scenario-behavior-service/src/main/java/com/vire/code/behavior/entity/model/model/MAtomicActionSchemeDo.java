@@ -68,5 +68,13 @@ public class MAtomicActionSchemeDo extends BaseDo implements Serializable {
 	@TableField(exist = false)
 	private Integer isEdit;
 
+	/**
+	 * zip文件地址
+	 */
+	@TableField("ZIP_URL")
+	private String zipUrl;
+
+	@TableField("FILE_ID")
+	private Long fileId;
 
 }

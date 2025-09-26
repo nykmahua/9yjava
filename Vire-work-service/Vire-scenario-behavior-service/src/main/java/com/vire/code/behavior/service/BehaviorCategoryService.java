@@ -11,7 +11,13 @@ import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.vire.code.base.constants.CommonConstants;
+import com.vire.code.base.feign.MinioFeignClient;
+import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
+import com.vire.code.base.utils.MinioUtil;
+import com.vire.code.base.utils.ParallelUtil;
+import com.vire.code.base.utils.ResultHandleUtil;
 import com.vire.code.behavior.config.MinioConfig;
 import com.vire.code.behavior.entity.dto.ComponentInfo;
 import com.vire.code.behavior.entity.dto.ParaModuleInfo;
@@ -30,10 +36,14 @@ import com.vire.code.behavior.mapper.BehaviorCategoryMapper;
 import com.vire.code.behavior.service.master.MAtomicActionSchemeService;
 import com.vire.code.behavior.service.master.MAtomicActionService;
 import com.vire.code.behavior.utils.*;
+import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
 import io.fabric8.kubernetes.client.Watch;
 import io.fabric8.kubernetes.client.Watcher;
+import io.minio.GetObjectArgs;
+import io.minio.MinioClient;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.LocaleUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,13 +54,15 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.File;
-import java.io.IOException;
-import java.io.InputStream;
+import javax.servlet.ServletOutputStream;
+import javax.servlet.http.HttpServletResponse;
+import java.io.*;
 import java.net.MalformedURLException;
 import java.net.URL;
+import java.net.URLEncoder;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
@@ -58,6 +70,8 @@ import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 /**
  * @author luohuanran@vire.cn
@@ -79,6 +93,10 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
     private MinioUtils minioUtils;
     @Autowired
     private MinioConfig minioConfig;
+    @Autowired
+    private MinioClient minioClient;
+    @Autowired
+    private MinioFeignClient minioFeignClient;
 
     public List<BehaviorCategoryVo> tree(BehaviorCategoryQueryForm queryForm) {
         String keyword = queryForm.getKeyword();
@@ -232,6 +250,12 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             mAtomicActionScheme.setName(addForm.getName());
             mAtomicActionScheme.setId(behaviorCategory.getId());
             if (StringUtils.isBlank(mAtomicActionScheme.getName())) throw new ServiceException("名称不能为空");
+            if (!StringUtils.isBlank(addForm.getZipPath())) {
+                mAtomicActionScheme.setZipUrl(addForm.getZipPath());
+            }
+            if (addForm.getFileId() != null) {
+                mAtomicActionScheme.setFileId(addForm.getFileId());
+            }
             mAtomicActionSchemeService.saveOrUpdate(mAtomicActionScheme);
 
             // 兼容actionJson传值
@@ -322,6 +346,10 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             jsonFilePath = ModelLibraryImportUtil.getModelLibraryJsonFile(processorDir);
             List<BehaviorTree> behaviorTrees = getBehaviorTrees(processorDir, jsonFilePath);
 
+            // 上传minio
+            Result<MinioFileCommonVo> minioFileCommonVoResult = minioFeignClient.addFile(minioConfig.getBucketNameModel(), file);
+            String zipPath = minioUtils.setModelBucketPath(minioFileCommonVoResult.getData().getMinioPath());
+            Long minioFileId = minioFileCommonVoResult.getData().getId();
             // 3、处理多个行为树
             if (CollectionUtil.isNotEmpty(behaviorTrees)) {
 //                Long atomicBehaviorGroupId = 0L;
@@ -345,7 +373,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
 //                    atomicBehaviorGroupId = list.get(0).getId();
 //                }
                 for (BehaviorTree behaviorTree : behaviorTrees) {
-                    dealBehavior(behaviorParentId, processorDir, label, behaviorTree, null, false);
+                    dealBehavior(behaviorParentId, processorDir, label, behaviorTree, null, false, zipPath, minioFileId);
                 }
             }
         } finally {
@@ -359,6 +387,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             }
         }
     }
+
     //没有路径修改一下名字，有路径上传文件
     @Transactional(rollbackFor = Exception.class)
     public void editBehaviorTreeAndName(BehaviorTreeScriptEditNameForm form) {
@@ -421,7 +450,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             // 3、处理多个行为树
             if (CollectionUtil.isNotEmpty(behaviorTrees)) {
                 for (BehaviorTree behaviorTree : behaviorTrees) {
-                    dealBehavior(originCategory.getParentId(), processorDir, originCategory.getLabel(), behaviorTree, form.getId(), true);
+                    dealBehavior(originCategory.getParentId(), processorDir, originCategory.getLabel(), behaviorTree, form.getId(), true, null, null);
                 }
             }
         } catch (IOException e) {
@@ -467,7 +496,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             // 3、处理多个行为树
             if (CollectionUtil.isNotEmpty(behaviorTrees)) {
                 for (BehaviorTree behaviorTree : behaviorTrees) {
-                    dealBehavior(originCategory.getParentId(), processorDir, originCategory.getLabel(), behaviorTree, form.getId(), true);
+                    dealBehavior(originCategory.getParentId(), processorDir, originCategory.getLabel(), behaviorTree, form.getId(), true, null, null);
                 }
             }
         } catch (IOException e) {
@@ -580,7 +609,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
      * @param processorDir
      * @param behaviorTree
      */
-    private void dealBehavior(Long behaviorParentId, String processorDir, String label, BehaviorTree behaviorTree, Long id, boolean editMode) {
+    private void dealBehavior(Long behaviorParentId, String processorDir, String label, BehaviorTree behaviorTree, Long id, boolean editMode, String zipPath, Long minioFileId) {
         String behaviorTreeName = behaviorTree.getBehaviorTreeName();
         String behaviorTreeType = behaviorTree.getBehaviorTreeType();
         List<BehaviorTree.BehaviorNode> behaviorTreeNodes = behaviorTree.getBehaviorTreeNode();
@@ -665,7 +694,12 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
         if (editMode) {
             behaviorCategoryAddForm.setId(id);
         }
-
+        if (!StringUtils.isEmpty(zipPath)) {
+            behaviorCategoryAddForm.setZipPath(zipPath);
+        }
+        if (minioFileId != null) {
+            behaviorCategoryAddForm.setFileId(minioFileId);
+        }
         addCategory(behaviorCategoryAddForm);
     }
 
@@ -822,5 +856,63 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             throw new ServiceException("行为节点名字为空");
         }
         return tarName;
+    }
+
+    public void export(BehaviorTreeScriptExportForm exportForm, HttpServletResponse response) {
+        try {
+            Long behaviorId = exportForm.getBehaviorId();
+            MAtomicActionSchemeDo schemeDo = mAtomicActionSchemeService.getById(behaviorId);
+
+            Long fileId = schemeDo.getFileId();
+            InputStream is = minioFeignClient.downloadFile(fileId);
+
+            JsonNode resultJsonNode = ResultHandleUtil.handle(() -> minioFeignClient.infos(fileId + ""), "获取文件信息失败");
+            ArrayNode array = (ArrayNode) resultJsonNode;
+            if (array.isEmpty()) {
+                throw new ServiceException("获取文件异常");
+            }
+            String originalName = array.get(0).get("originalName").asText();
+
+            Path path = Paths.get(LocalCacheUtil.actionLocalCachePath(), originalName.split("\\.")[0]);
+            if (!path.toFile().exists()) {
+                Files.createDirectories(path);
+            }
+
+            ServletOutputStream os = response.getOutputStream();
+            response.setContentType("application/octet-stream");
+            response.setHeader("Content-Disposition", "attachment;filename=" + URLEncoder.encode(originalName, "UTF-8"));
+            try (ZipInputStream zis = new ZipInputStream(is)) {
+                BufferedInputStream bis = new BufferedInputStream(zis);
+                ZipEntry entry;
+                while ((entry = zis.getNextEntry()) != null) {
+                    String name = entry.getName();
+                    File file = new File(path.toString(), name);
+                    if (entry.isDirectory()) {
+                        file.mkdirs();
+                    } else {
+                        File parentFile = file.getParentFile();
+                        if (!parentFile.exists()) {
+                            parentFile.mkdirs();
+                        }
+                        try (FileOutputStream fos = new FileOutputStream(file.toString())) {
+                            BufferedOutputStream bos = new BufferedOutputStream(fos);
+                            byte[] buffer = new byte[1024 * 8];
+                            int len;
+                            while ((len = bis.read(buffer)) != -1) {
+                                bos.write(buffer, 0, len);
+                            }
+                            bos.flush();
+                        }
+                    }
+                    zis.closeEntry();
+                }
+            }
+            ParallelUtil.zip(os, StandardCharsets.UTF_8, true, pathName -> true, new File(path.toFile().listFiles()[0].toString()));
+
+            os.flush();
+            os.close();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 }

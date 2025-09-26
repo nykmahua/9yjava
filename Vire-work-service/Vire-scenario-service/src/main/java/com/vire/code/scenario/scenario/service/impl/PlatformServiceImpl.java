@@ -167,7 +167,7 @@ public class PlatformServiceImpl implements IPlatformService {
             if (typeVo != null) {
                 vo.setSpatialDomain(typeVo.getSpatialDomain());
             }
-            ParaModule module = moduleMap.get(vo.getName());
+            ParaModule module = moduleMap.get(vo.getPlatType());
             if (module != null) {
                 vo.setSide(module.getSide());
                 vo.setState(module.getState());

@@ -111,4 +111,10 @@ public class BehaviorCategoryAddForm {
 
     @ApiModelProperty(value = "文件列表")
     private List<MultipartFile> files;
+
+    @ApiModelProperty(value = "zip文件地址")
+    private String zipPath;
+
+    @ApiModelProperty(value = "文件Id")
+    private Long fileId;
 }

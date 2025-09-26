@@ -126,8 +126,8 @@ public class PlatformVo {
      * 初始燃油量
      */
     @ApiModelProperty("初始燃油量")
-    @JsonAlias("fuel_mass")
-    private String fuelMass;
+    @JsonAlias("initial_quantity")
+    private String initialQuantity;
 
     /**
      * 路径

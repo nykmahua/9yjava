@@ -15,6 +15,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.servlet.http.HttpServletResponse;
 import java.util.List;
 
 
@@ -97,6 +98,13 @@ public class BehaviorCategoryController {
     @PostMapping("/edit-behavior-treeAndName")
     public Result<?> editBehaviorTreeAndName(@RequestBody BehaviorTreeScriptEditNameForm form) {
         behaviorCategoryService.editBehaviorTreeAndName(form);
+        return Result.success();
+    }
+
+    @ApiOperation(value = "导出行为树")
+    @PostMapping("/export")
+    public Result<?> export(@RequestBody BehaviorTreeScriptExportForm exportForm, HttpServletResponse response) {
+        behaviorCategoryService.export(exportForm, response);
         return Result.success();
     }
 }
