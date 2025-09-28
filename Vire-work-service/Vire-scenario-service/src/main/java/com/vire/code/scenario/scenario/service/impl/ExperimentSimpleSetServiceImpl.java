@@ -6,12 +6,17 @@ import cn.hutool.core.convert.Convert;
 import cn.hutool.core.lang.func.LambdaUtil;
 import cn.hutool.core.util.TypeUtil;
 import cn.hutool.json.JSONUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
 import com.vire.code.base.common.ResultPage;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.utils.CommonUtil;
 import com.vire.code.base.utils.JacksonUtil;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.scenario.designgenerate.SimpleSetGenerator;
+import com.vire.code.scenario.scenario.entity.dto.EnvironmentParamDTO;
 import com.vire.code.scenario.scenario.entity.dto.ExperimentDesignFactorFullDto;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.ExperimentFactor;
@@ -24,6 +29,7 @@ import com.vire.code.scenario.scenario.service.IExperimentSimpleSetService;
 import com.vire.code.scenario.scenario.service.provider.ExperimentFactorDesignProvider;
 import com.vire.code.scenario.scenario.service.provider.ExperimentFactorProvider;
 import com.vire.code.scenario.scenario.service.provider.ExperimentSimpleSetProvider;
+import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -102,6 +108,44 @@ public class ExperimentSimpleSetServiceImpl implements IExperimentSimpleSetServi
                 JacksonUtil.toJsonStr(methodParams), valueList, para.getDataSetName(), false);
         return BeanUtil.copyProperties(simpleSet, ExperimentSimpleSetVo.class);
     }
+
+    @SneakyThrows
+    @Override
+    public void deleteDesign(Long simpleSetId, Integer index) {
+        ExperimentSimpleSet experimentSimpleSet = simpleSetProvider.lambdaQuery().eq(ExperimentSimpleSet::getId, simpleSetId).one();
+        String data = experimentSimpleSet.getData();
+        List<EnvironmentParamDTO> list = JacksonUtil.readListValue(data, EnvironmentParamDTO.class);
+        list.remove((int) index);
+        ExperimentSimpleSet updateData = new ExperimentSimpleSet();
+        ObjectMapper objectMapper = new ObjectMapper();
+        objectMapper.setSerializationInclusion(JsonInclude.Include.NON_NULL);
+        objectMapper.enable(SerializationFeature.INDENT_OUTPUT);
+        String updateJson = objectMapper.writeValueAsString(list);
+        updateData.setData(updateJson);
+        HashMap<String, Object> methodParams = new HashMap<>();
+        methodParams.put("dataSize", list.size());
+        updateData.setMethodParams(JacksonUtil.toJsonStr(methodParams));
+        Integer size = list.size();
+        updateData.setDataSize(size.longValue());
+        simpleSetProvider.update(updateData, new LambdaQueryWrapper<ExperimentSimpleSet>().eq(ExperimentSimpleSet::getId, simpleSetId));
+    }
+
+    @Override
+    public void updateDesign(Long simpleSetId) {
+        try {
+            List<Map<String, Object>> experimentSimpleSetDataListNew = simpleSetProvider.getExperimentSimpleSetDataListNew(simpleSetId);
+            ObjectMapper objectMapper = new ObjectMapper();
+            objectMapper.setSerializationInclusion(JsonInclude.Include.NON_NULL);
+            objectMapper.enable(SerializationFeature.INDENT_OUTPUT);
+            String updateData = objectMapper.writeValueAsString(experimentSimpleSetDataListNew);
+            ExperimentSimpleSet updateDataNew = new ExperimentSimpleSet();
+            updateDataNew.setData(updateData);
+            simpleSetProvider.update(updateDataNew, new LambdaQueryWrapper<ExperimentSimpleSet>().eq(ExperimentSimpleSet::getId, simpleSetId));
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
     /**
      * 方案id查询样本集
      *

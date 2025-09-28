@@ -119,4 +119,17 @@ public class ExperimentSimpleSetController {
         return Result.success(vo);
     }
 
+    @ApiOperation(value = "删除样本实验")
+    @GetMapping("/deleteDesign")
+    public Result<?> deleteDesign(@RequestParam("simpleSetId") Long simpleSetId, @RequestParam("index") Integer index) {
+        simpleSetService.deleteDesign(simpleSetId, index);
+        return Result.success("删除成功");
+    }
+
+    @ApiOperation(value = "更新样本实验")
+    @GetMapping("/updateDesign")
+    public Result<?> updateDesign(@RequestParam("simpleSetId") Long simpleSetId) {
+        simpleSetService.updateDesign(simpleSetId);
+        return Result.success("更新成功");
+    }
 }

@@ -14,4 +14,7 @@ import java.util.List;
 public interface ExperimentSimpleSetMapper extends BaseMapper<ExperimentSimpleSet> {
     @Select("select data.* from SXD_EXPERIMENT_SIMPLE_SET, jsonb_array_elements_text(DATA) as data where ID = #{id} limit #{limit} offset #{offset}")
     List<String> getExperimentSimpleSetDataList(@Param("id") Long simpleSetId, @Param("limit") Long limit, @Param("offset") long offset);
+
+    @Select("select data.* from SXD_EXPERIMENT_SIMPLE_SET, jsonb_array_elements_text(DATA) as data where ID = #{id}")
+    List<String> getExperimentSimpleSetDataListNew(@Param("id") Long simpleSetId);
 }

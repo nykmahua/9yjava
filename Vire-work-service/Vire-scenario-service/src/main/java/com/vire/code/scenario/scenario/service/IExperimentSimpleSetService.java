@@ -46,4 +46,8 @@ public interface IExperimentSimpleSetService {
     ExperimentSimpleSetVo createSimpleSetGridDesign(SimpleSetCreateGridPara para);
 
     ExperimentSimpleSetVo createSimpleSetRandomMultiSimpleNew(SimpleSetRandomMultiSimplePara para);
+
+    void deleteDesign(Long simpleSetId, Integer index);
+
+    void updateDesign(Long simpleSetId);
 }

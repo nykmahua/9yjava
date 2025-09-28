@@ -62,4 +62,13 @@ public class EnvironmentParamDTO {
 
     @ApiModelProperty(value = "蒙特卡洛仿真次数")
     private String mrtkfzcs;
+
+    @ApiModelProperty(value = "状态")
+    private String status;
+
+    @ApiModelProperty(value = "名称")
+    private String name;
+
+    @ApiModelProperty(value = "时间")
+    private String actionTime;
 }
