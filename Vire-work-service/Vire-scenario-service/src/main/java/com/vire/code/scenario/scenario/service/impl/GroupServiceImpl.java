@@ -74,7 +74,7 @@ public class GroupServiceImpl extends ServiceImpl<GroupMapper, Group> implements
         AtomicReference<Long> groupId = new AtomicReference<>();
         LockUtils.sync(lockKey, () -> {
             Group group = groupConvert.addToEntity(req, userId);
-            checkDuplicate(userId, req.getName(), null);
+            checkDuplicate(userId, req.getName(), null, req.getIsCase());
             save(group);
             groupId.set(group.getId());
         });
@@ -212,17 +212,14 @@ public class GroupServiceImpl extends ServiceImpl<GroupMapper, Group> implements
 
     @Override
     public void editGroup(GroupEditForm form) {
-        Long userId = LoginUtil.currentUserId();
-        Integer count = lambdaQuery()
-                .eq(Group::getIsDelete, CommonConstants.FALSE)
-                .eq(Group::getCreateBy, userId)
-                .eq(Group::getIsCase, Constants.IS_CASE_NO)
-                .eq(Group::getName, form.getName())
-                .ne(Group::getId, form.getId())
-                .count();
-        if (count > 0) {
-            throw new ServiceException("项目名称重复");
+        Group originGroup = getById(form.getId());
+        if (Objects.isNull(originGroup)) {
+            throw new ServiceException("项目库或案例库不存在");
         }
+
+        Long userId = LoginUtil.currentUserId();
+        checkDuplicate(userId, form.getName(), form.getId(), originGroup.getIsCase());
+
         Group group = BeanUtil.copyProperties(form, Group.class);
         if (StringUtils.isBlank(group.getName())) {
             group.setName(null);
@@ -280,19 +277,29 @@ public class GroupServiceImpl extends ServiceImpl<GroupMapper, Group> implements
      * @param userId
      * @param groupName
      * @param groupId   为了兼容更新时判重, 暂时无使用
+     * @param isCase    是否为案例库
      */
-    private void checkDuplicate(Long userId, String groupName, Long groupId) {
+    private void checkDuplicate(Long userId, String groupName, Long groupId, Integer isCase) {
         LambdaQueryWrapper<Group> query = new LambdaQueryWrapper<Group>()
-                .eq(Group::getCreateBy, userId)
                 .eq(Group::getName, groupName)
                 .eq(Group::getIsDelete, CommonConstants.FALSE);
+        if (isCase == null || isCase.equals(Constants.IS_CASE_NO)) { // 项目库
+            query = query.eq(Group::getCreateBy, userId);
+            query = query.eq(Group::getIsCase, Constants.IS_CASE_NO);
+        } else {
+            query = query.eq(Group::getIsCase, Constants.IS_CASE_YES); // 案例库
+        }
         if (Objects.nonNull(groupId)) {
-            query.ne(Group::getId, groupId);
+            query = query.ne(Group::getId, groupId);
         }
 
         int count = count(query);
         if (count > 0) {
-            throw new ServiceException(SystemErrorType.SYSTEM_ERROR, "项目库名称重复");
+            if (Constants.IS_CASE_YES.equals(isCase)) {
+                throw new ServiceException(SystemErrorType.SYSTEM_ERROR, "案例库名称重复");
+            } else {
+                throw new ServiceException(SystemErrorType.SYSTEM_ERROR, "项目库名称重复");
+            }
         }
     }
 
