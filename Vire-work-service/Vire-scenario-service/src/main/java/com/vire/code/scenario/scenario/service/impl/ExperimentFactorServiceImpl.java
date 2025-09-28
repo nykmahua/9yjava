@@ -4,6 +4,7 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.bean.copier.CopyOptions;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.lang.func.LambdaUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.utils.CommonUtil;
@@ -560,6 +561,16 @@ public class ExperimentFactorServiceImpl implements IExperimentFactorService {
     @Override
     public List<TreeUtil.Node<Object>> getParamTreeToLc() {
         return getEnvironmentRootNode();
+    }
+
+    @Override
+    public void updateFactorDesignByData(GenerateUpdateDataPara para) {
+        log.info("设置因子,id:{},para:{}", para.getFactorId(), para.getData());
+        ExperimentFactorDesign factorDesign = new ExperimentFactorDesign();
+
+        String values = JacksonUtil.toJsonStr(para.getData());
+        factorDesign.setData(values);
+        factorDesignProvider.update(factorDesign, new LambdaQueryWrapper<ExperimentFactorDesign>().eq(ExperimentFactorDesign::getFactorId, para.getFactorId()));
     }
 
 
