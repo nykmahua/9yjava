@@ -52,6 +52,59 @@ public class ReplayRecordController {
     @Autowired
     private IReplayRecordService replayRecordService;
 
+    public static void main(String[] args) throws IOException {
+        StopWatch stopWatch = new StopWatch();
+        stopWatch.start();
+        OkHttpClient okHttpClient = new OkHttpClient.Builder().writeTimeout(3600, TimeUnit.SECONDS).build();
+        InputStream inputStream = Files.newInputStream(Paths.get("C:\\Users\\zhangqi\\Desktop\\Test.aer"));
+        okhttp3.RequestBody requestBody = new okhttp3.RequestBody() {
+            @Nullable
+            @Override
+            public okhttp3.MediaType contentType() {
+                return okhttp3.MediaType.parse(MediaType.APPLICATION_OCTET_STREAM_VALUE);
+            }
+
+            @Override
+            public void writeTo(BufferedSink bufferedSink) throws IOException {
+                byte[] buffer = new byte[8192];
+                int readBytes;
+                while ((readBytes = inputStream.read(buffer)) != -1) {
+                    bufferedSink.write(buffer, 0, readBytes);
+                }
+            }
+        };
+        HttpUrl url = new HttpUrl.Builder()
+                .scheme("http")
+                .host("192.168.1.102")
+                .port(40001)
+                .addPathSegments("scenario-service/replayFile/import/inputStream")
+                .addQueryParameter("name", "回放文件xxxxxx")
+                .addQueryParameter("described", "描述")
+                .addQueryParameter("groupId", 1 + "")
+                .addQueryParameter("originalFilename", "Testxxxxx.aer")
+                .addQueryParameter("fileSize", 2513582080L + "")
+                .build();
+        Request build = new Request.Builder()
+                .url(url)
+                .post(requestBody)
+                .build();
+
+        try (okhttp3.Response response = okHttpClient.newCall(build).execute()) {
+            if (!response.isSuccessful()) {
+                throw new ServiceException("文件上传异常");
+            }
+            assert response.body() != null;
+            String body = response.body().string();
+            System.out.println(body);
+        } catch (ServiceException se) {
+            throw se;
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+        stopWatch.stop();
+        System.out.println("耗时:" + stopWatch.getTotalTimeSeconds());
+    }
+
     @ApiOperation(value = "回放文件导入")
     @PostMapping("/import")
     public Result<?> importReplayFile(ReplayRecordAddReq req) {
@@ -207,59 +260,6 @@ public class ReplayRecordController {
             throw new ServiceException("未获取到当前请求");
         }
         replayRecordService.downloadReplayFiles(id, fileIds, servletRequest.getResponse());
-    }
-
-    public static void main(String[] args) throws IOException {
-        StopWatch stopWatch = new StopWatch();
-        stopWatch.start();
-        OkHttpClient okHttpClient = new OkHttpClient.Builder().writeTimeout(3600, TimeUnit.SECONDS).build();
-        InputStream inputStream = Files.newInputStream(Paths.get("C:\\Users\\zhangqi\\Desktop\\Test.aer"));
-        okhttp3.RequestBody requestBody = new okhttp3.RequestBody() {
-            @Nullable
-            @Override
-            public okhttp3.MediaType contentType() {
-                return okhttp3.MediaType.parse(MediaType.APPLICATION_OCTET_STREAM_VALUE);
-            }
-
-            @Override
-            public void writeTo(BufferedSink bufferedSink) throws IOException {
-                byte[] buffer = new byte[8192];
-                int readBytes;
-                while ((readBytes = inputStream.read(buffer)) != -1) {
-                    bufferedSink.write(buffer, 0, readBytes);
-                }
-            }
-        };
-        HttpUrl url = new HttpUrl.Builder()
-                .scheme("http")
-                .host("192.168.1.102")
-                .port(40001)
-                .addPathSegments("scenario-service/replayFile/import/inputStream")
-                .addQueryParameter("name", "回放文件xxxxxx")
-                .addQueryParameter("described", "描述")
-                .addQueryParameter("groupId", 1 + "")
-                .addQueryParameter("originalFilename", "Testxxxxx.aer")
-                .addQueryParameter("fileSize", 2513582080L + "")
-                .build();
-        Request build = new Request.Builder()
-                .url(url)
-                .post(requestBody)
-                .build();
-
-        try (okhttp3.Response response = okHttpClient.newCall(build).execute()) {
-            if (!response.isSuccessful()) {
-                throw new ServiceException("文件上传异常");
-            }
-            assert response.body() != null;
-            String body = response.body().string();
-            System.out.println(body);
-        } catch (ServiceException se) {
-            throw se;
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
-        stopWatch.stop();
-        System.out.println("耗时:" + stopWatch.getTotalTimeSeconds());
     }
 
     @ApiOperation(value = "获取指定批次的回放文件数量")
