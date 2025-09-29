@@ -6,6 +6,7 @@ import com.vire.code.base.entity.vo.ResultPage;
 import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
+import com.vire.code.scenario.scenario.entity.dto.DetectStrikeSequence;
 import com.vire.code.scenario.scenario.entity.dto.ReplayConfig;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.vo.ReplayRecordSourceInfoVo;
@@ -280,6 +281,13 @@ public class ReplayRecordController {
     public Result<ReplayConfig> getReplayConfig(@ApiParam(name = "id", value = "回放记录ID") @RequestParam Long id) {
         ReplayConfig replayConfig = replayRecordService.getReplayConfig(id);
         return Result.success(replayConfig);
+    }
+
+    @ApiOperation(value = "获取探测打击数据")
+    @GetMapping("/detect-strike-sequences")
+    public Result<DetectStrikeSequence> getDetectStrikeData(@ApiParam("回放记录ID") @RequestParam Long id) {
+        DetectStrikeSequence detectStrikeSequence = replayRecordService.getDetectStrikeSequence(id);
+        return Result.success(detectStrikeSequence);
     }
 
 }

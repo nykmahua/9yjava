@@ -1,0 +1,6 @@
+目标名称   行为动作   源平台   源传感器   武器   打击结果   开始时间   结束时间
+hms_1   传感器探测   y-9z_1   generic_esm   null   null   123.45   234.56
+hms_1   传感器探测   y-9z_2   generic_esm   null   null   134.56   256.78
+hms_1   传感器探测   wz-10_3   generic_esm   null   null   145.67   278.9
+hms_1   传感器探测   gj-2_2   eoir   null   null   456.78   512.34
+hms_1   武器打击   gj-2_2   null   gbu-31   命中目标   501.23   512.34
