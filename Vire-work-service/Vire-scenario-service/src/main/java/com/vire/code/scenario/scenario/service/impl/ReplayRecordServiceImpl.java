@@ -33,6 +33,7 @@ import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.common.service.IRecycleService;
 import com.vire.code.scenario.config.FileConfig;
 import com.vire.code.scenario.module.utils.LocalCacheUtil;
+import com.vire.code.scenario.reviewer.utils.DetectStrikeDataDeserializer;
 import com.vire.code.scenario.scenario.consts.Constants;
 import com.vire.code.scenario.scenario.entity.convert.IReplayRecordConvert;
 import com.vire.code.scenario.scenario.entity.dto.*;
@@ -1089,13 +1090,84 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
             return new ReplayConfig();
         }
 
-        InputStream is = minioFeignClient.downloadFile(configFileId);
-        try {
-            byte[] configBytes = IOUtils.toByteArray(is);
-            return JSON.parseObject(configBytes, ReplayConfig.class);
-        } catch (IOException e) {
-            log.error("读取回放配置文件失败", e);
-            throw new ServiceException("读取回放配置文件失败");
+        byte[] data = readFileInReplayFiles(id, "replay.vconfig");
+        if (data == null) {
+            return new ReplayConfig();
+        } else {
+            return JSON.parseObject(data, ReplayConfig.class);
         }
     }
+
+    @Override
+    public DetectStrikeSequence getDetectStrikeSequence(long id) {
+        byte[] data = readFileInReplayFiles(id, "detect_strike_sequence.txt");
+        List<DetectStrikeDataDeserializer.Event> events;
+        if (data == null) {
+            return new DetectStrikeSequence();
+        }
+
+        try {
+            events = DetectStrikeDataDeserializer.deserialize(new ByteArrayInputStream(data));
+        } catch (IOException e) {
+            log.error("回放{}: 侦察打击数据反序列化失败", id, e);
+            throw new ServiceException("侦察打击数据反序列化失败");
+        }
+
+        return convertEventsToSequences(events);
+    }
+
+    private DetectStrikeSequence convertEventsToSequences(List<DetectStrikeDataDeserializer.Event> events) {
+        DetectStrikeSequence targetSequence = new DetectStrikeSequence();
+        for (DetectStrikeDataDeserializer.Event event : events) {
+            String target = event.getTarget();
+            String source = event.getSource();
+            String action = event.getAction();
+            double beginTime = event.getBeginTime();
+            double endTime = event.getEndTime();
+
+            DetectStrikeSequence.Sequence sequence = new DetectStrikeSequence.Sequence();
+            sequence.setAction(action);
+            sequence.setBeginTime(beginTime);
+            sequence.setEndTime(endTime);
+
+            targetSequence.addSequence(target, source, sequence);
+        }
+        return targetSequence;
+    }
+
+    private byte[] readFileInReplayFiles(long id, String name) {
+        if (StringUtils.isEmpty(name)) {
+            throw new ServiceException("文件名称不可为空");
+        }
+
+        ReplayRecord replayRecord = getById(id);
+        if (Objects.isNull(replayRecord)) {
+            throw new ServiceException("回放记录不存在");
+        }
+
+        List<ReplayFileInfoDto> replayFiles = JSON.parseArray(replayRecord.getFileList(), ReplayFileInfoDto.class);
+
+        long configFileId = -1;
+        for (ReplayFileInfoDto replayFile : replayFiles) {
+            for (ReplayFileInfoDto.FileInfo file : replayFile.getFiles()) {
+                if (name.equals(file.getFileName())) {
+                    configFileId = file.getFileId();
+                }
+            }
+        }
+
+        if (configFileId == -1) {
+            log.info("文件{}不存在", name);
+            return null;
+        }
+
+        InputStream is = minioFeignClient.downloadFile(configFileId);
+        try {
+            return IOUtils.toByteArray(is);
+        } catch (Exception e) {
+            log.error("读取文件{}失败", name, e);
+            throw new ServiceException("读取文件[" + name + "]失败");
+        }
+    }
+
 }
