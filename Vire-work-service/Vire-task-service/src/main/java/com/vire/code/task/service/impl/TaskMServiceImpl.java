@@ -163,6 +163,7 @@ public class TaskMServiceImpl extends ServiceImpl<TaskMMapper, TaskM> implements
             object.put("variableFile", filename);
             object.put("fileId", fileId);
             object.put("scenarioId", simpleSetTaskAddForm.getScenarioId());
+            object.put("sampleSetId", simpleSetTaskAddForm.getSimpleSetId());
             task.setExtra(JSON.toJSONString(object));
             return task;
         }).collect(Collectors.toList());
@@ -297,7 +298,7 @@ public class TaskMServiceImpl extends ServiceImpl<TaskMMapper, TaskM> implements
             taskMessageForm.setStatus(task.getStatus());
             taskMessageForm.setMessage(task.getMessage());
             messageForms.add(taskMessageForm);
-            i ++;
+            i++;
         }
         return messageForms;
     }

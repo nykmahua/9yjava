@@ -10,6 +10,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
@@ -17,7 +18,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.google.common.io.ByteStreams;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.constants.RecycleEnum;
-import com.vire.code.base.entity.form.TaskMForm;
+import com.vire.code.base.entity.form.TaskVo;
 import com.vire.code.base.entity.req.RecycleAddForm;
 import com.vire.code.base.entity.vo.ResultPage;
 import com.vire.code.base.feign.MinioFeignClient;
@@ -27,11 +28,11 @@ import com.vire.code.base.utils.JacksonUtil;
 import com.vire.code.base.utils.PicUtil;
 import com.vire.code.base.utils.ResultHandleUtil;
 import com.vire.code.base.utils.ZipUtil;
-import com.vire.code.entity.vo.Result;
 import com.vire.code.enums.SystemErrorType;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.common.service.IRecycleService;
 import com.vire.code.scenario.config.FileConfig;
+import com.vire.code.scenario.module.utils.JsonObjectUtil;
 import com.vire.code.scenario.module.utils.LocalCacheUtil;
 import com.vire.code.scenario.scenario.consts.Constants;
 import com.vire.code.scenario.scenario.entity.convert.IReplayRecordConvert;
@@ -74,7 +75,6 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import java.util.zip.ZipInputStream;
 
@@ -359,43 +359,76 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
 
         Long id = addReplayFile(dto);
 
-        // 查询任务当中的设计方案，查询到当前回访数据，更新试验样本里的data数据
         if (dto.getName().contains("BatchSimulation_")) {
-            Result<TaskMForm> taskMFormResult = taskFeignClient.getTaskMDataByBatchId(req.getExperimentBatchId());
-            String extra = taskMFormResult.getData().getExtra();
-            SimpleSetTaskAddForm simpleSetTaskAddForm = JacksonUtil.readValue(extra, SimpleSetTaskAddForm.class);
-            ExperimentSimpleSet experimentSimpleSet = simpleSetProvider.getOne(new LambdaQueryWrapper<ExperimentSimpleSet>()
-                    .eq(ExperimentSimpleSet::getId, simpleSetTaskAddForm.getSimpleSetId()));
-
-            int[] simpleIndexes = simpleSetTaskAddForm.getSimpleIndexes();
-            List<Integer> simpleIndexesList = IntStream.of(simpleIndexes).boxed().collect(Collectors.toList());
-            for (Integer simpleIndex : simpleIndexesList) {
-                String data = experimentSimpleSet.getData();
-                List<EnvironmentParamDTO> dataList = new ArrayList<>();
-
-                List<EnvironmentParamDTO> environmentParamDTOS = JacksonUtil.readListValue(data, EnvironmentParamDTO.class);
-                for (int i = 0; i < environmentParamDTOS.size(); i++) {
-                    EnvironmentParamDTO environmentParamDTO;
-                    if (i == simpleIndex) {
-                        environmentParamDTO = environmentParamDTOS.get(i);
-                        environmentParamDTO.setReplayRecordId(id);
-                    } else {
-                        environmentParamDTO = environmentParamDTOS.get(i);
-                    }
-                    dataList.add(environmentParamDTO);
-                }
-                ObjectMapper objectMapper = new ObjectMapper();
-                objectMapper.setSerializationInclusion(JsonInclude.Include.NON_NULL);
-                objectMapper.enable(SerializationFeature.INDENT_OUTPUT);
-                String updateData = objectMapper.writeValueAsString(dataList);
-                experimentSimpleSet.setData(updateData);
-                simpleSetProvider.update(experimentSimpleSet, new LambdaQueryWrapper<ExperimentSimpleSet>()
-                        .eq(ExperimentSimpleSet::getId, experimentSimpleSet.getId()));
-            }
+            updateSampleReplayRecordId(id, req.getUniqueId());
         }
         return id;
     }
 
+    // 查询任务当中的设计方案，查询到当前回访数据，更新试验样本里的data数据
+    private synchronized void updateSampleReplayRecordId(long recordId, String uuid) throws JsonProcessingException {
+        JsonNode taskExtra = getTaskExtra(uuid);
+        int seq = -1;
+        String sampleSetId = null;
+        if (taskExtra != null) {
+            seq = getSampleSeqFromTask(taskExtra);
+            sampleSetId = getSampleSetIdFromTask(taskExtra);
+        }
+
+        ExperimentSimpleSet experimentSimpleSet = simpleSetProvider.getOne(new LambdaQueryWrapper<ExperimentSimpleSet>()
+                .eq(ExperimentSimpleSet::getId, sampleSetId));
+        String data = experimentSimpleSet.getData();
+
+        List<EnvironmentParamDTO> environmentParamDTOS = JacksonUtil.readListValue(data, EnvironmentParamDTO.class);
+        for (int i = 0; i < environmentParamDTOS.size(); i++) {
+            if (i == seq) {
+                EnvironmentParamDTO environmentParamDTO = environmentParamDTOS.get(i);
+                environmentParamDTO.setReplayRecordId(recordId);
+                log.info("序号:{},回放ID:{}", seq, recordId);
+                break;
+            }
+        }
+
+        ObjectMapper objectMapper = new ObjectMapper();
+        objectMapper.setSerializationInclusion(JsonInclude.Include.NON_NULL);
+        objectMapper.enable(SerializationFeature.INDENT_OUTPUT);
+        String updateData = objectMapper.writeValueAsString(environmentParamDTOS);
+        experimentSimpleSet.setData(updateData);
+        simpleSetProvider.update(experimentSimpleSet, new LambdaQueryWrapper<ExperimentSimpleSet>()
+                .eq(ExperimentSimpleSet::getId, experimentSimpleSet.getId()));
+    }
+
+    private String getSampleSetIdFromTask(JsonNode taskExtraJson) {
+        JsonNode sampleSetIdNode = taskExtraJson.get("sampleSetId");
+        if (sampleSetIdNode == null) {
+            return null;
+        }
+        return sampleSetIdNode.asText();
+    }
+
+    private int getSampleSeqFromTask(JsonNode taskExtraJson) {
+        int sequence = -1;
+        JsonNode variableFileNode = taskExtraJson.get("variableFile");
+        if (variableFileNode != null) {
+            String variableFile = variableFileNode.asText();
+            variableFile = StringUtils.replace(variableFile, ".txt", "");
+            String[] splits = StringUtils.split(variableFile, "_");
+            if (splits.length > 3) {
+                sequence = Integer.parseInt(splits[4]);
+            }
+        }
+        return sequence;
+    }
+
+    private JsonNode getTaskExtra(String uuid) throws JsonProcessingException {
+        TaskVo task = ResultHandleUtil.handle(() -> taskFeignClient.getDetail(null, uuid), "获取任务失败");
+        ObjectMapper mapper = JsonObjectUtil.getObjectMapper();
+        String taskExtra = task.getExtra();
+        if (taskExtra != null) {
+            return mapper.readTree(taskExtra);
+        }
+        return null;
+    }
 
     @SneakyThrows
     private Map<String, ReplayFileInfoDto> addReplayFileInternal(ReplayRecordAddReq req) {
@@ -459,7 +492,8 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
         return fileMap;
     }
 
-    private void saveFile(Map<String, ReplayFileInfoDto> fileMap, InputStream inputStream, String originalFilename) {
+    private void saveFile(Map<String, ReplayFileInfoDto> fileMap, InputStream inputStream, String
+            originalFilename) {
         String suffix = PicUtil.isValidReplayFileName(originalFilename);
         String message = "调用文件服务上传文件失败";
         MinioFileCommonVo resultData = ResultHandleUtil.handle(

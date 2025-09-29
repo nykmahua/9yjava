@@ -1,6 +1,7 @@
 package com.vire.code.task.controller;
 
 import cn.hutool.core.bean.BeanUtil;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.vire.code.base.entity.form.TaskResultNotifyForm;
 import com.vire.code.base.entity.vo.ResultPage;
 import com.vire.code.entity.vo.Result;
@@ -9,7 +10,6 @@ import com.vire.code.task.entity.form.ExperimentBatchQueryForm;
 import com.vire.code.task.entity.form.SimpleSetTaskAddForm;
 import com.vire.code.task.entity.form.TaskQueryForm;
 import com.vire.code.task.entity.model.Task;
-import com.vire.code.task.entity.model.TaskM;
 import com.vire.code.task.entity.vo.TaskMVo;
 import com.vire.code.task.entity.vo.TaskVo;
 import com.vire.code.task.service.ITaskMService;
@@ -60,8 +60,15 @@ public class TaskController {
 
     @ApiOperation(value = "任务详情")
     @GetMapping("/detail")
-    public Result<TaskVo> detail(@RequestParam("id") Long id) {
-        Task task = taskService.getById(id);
+    @NoLogin//禁用登录校验
+    public Result<TaskVo> detail(@RequestParam(value = "id", required = false) Long id,
+                                 @RequestParam(value = "uuid", required = false) String uuid) {
+        Task task = null;
+        if (id != null) {
+            task = taskService.getById(id);
+        } else if (uuid != null) {
+            task = taskService.getOne(Wrappers.<Task>lambdaQuery().eq(Task::getUuid, uuid));
+        }
         if (Objects.isNull(task)) {
             throw new ServiceException("任务不存在");
         }
@@ -125,7 +132,6 @@ public class TaskController {
     }
 
     /**
-     *
      * @param id 批次ID
      * @return
      */
