@@ -30,11 +30,16 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
 import javax.annotation.Nullable;
+import javax.servlet.ServletOutputStream;
 import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URLEncoder;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -288,6 +293,24 @@ public class ReplayRecordController {
     public Result<DetectStrikeSequence> getDetectStrikeData(@ApiParam("回放记录ID") @RequestParam Long id) {
         DetectStrikeSequence detectStrikeSequence = replayRecordService.getDetectStrikeSequence(id);
         return Result.success(detectStrikeSequence);
+    }
+
+    @ApiOperation(value = "生成探测打击报告")
+    @PostMapping("/detect-strike-report")
+    public void generateDetectStrikeReport(
+            @RequestBody @Validated GenDetectStrikeReportRequest request,
+            HttpServletResponse response) throws Exception {
+        String format = request.getFormat();
+        if (StringUtils.isBlank(format)) {
+            format = "pdf";
+        }
+
+        ServletOutputStream out = response.getOutputStream();
+        String name = "侦察打击事件报告-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss")) + "." + format;
+        response.setHeader("Content-Disposition", "attachment; filename=" + URLEncoder.encode(name, "UTF-8"));
+        response.setHeader("Content-Type", "application/octet-stream");
+
+        replayRecordService.genDetectStrikeSequence(request.getIds(), format, out);
     }
 
 }

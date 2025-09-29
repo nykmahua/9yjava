@@ -12,6 +12,7 @@ import com.vire.code.scenario.scenario.entity.vo.ReplayRecordVo;
 
 import javax.servlet.http.HttpServletResponse;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.List;
 import java.util.Map;
 
@@ -81,5 +82,7 @@ public interface IReplayRecordService extends IService<ReplayRecord> {
     ReplayConfig getReplayConfig(long id);
 
     DetectStrikeSequence getDetectStrikeSequence(long id);
+
+    void genDetectStrikeSequence(List<Long> ids, String format, OutputStream out) throws Exception;
 
 }

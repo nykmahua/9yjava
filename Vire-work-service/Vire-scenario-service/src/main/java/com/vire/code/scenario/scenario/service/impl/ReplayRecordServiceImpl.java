@@ -6,6 +6,7 @@ import cn.hutool.core.collection.ListUtil;
 import cn.hutool.core.date.StopWatch;
 import cn.hutool.core.io.FileUtil;
 import com.alibaba.fastjson.JSON;
+import com.aspose.words.*;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -72,7 +73,9 @@ import java.nio.file.CopyOption;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.text.DecimalFormat;
 import java.util.*;
+import java.util.List;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
@@ -1134,20 +1137,174 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
 
     @Override
     public DetectStrikeSequence getDetectStrikeSequence(long id) {
+        List<DetectStrikeDataDeserializer.Event> events = getDetectStrikeEvents(id);
+        return convertEventsToSequences(events);
+    }
+
+    @Override
+    public void genDetectStrikeSequence(List<Long> ids, String format, OutputStream out) throws Exception {
+        Document document = new Document();
+        DocumentBuilder builder = new DocumentBuilder(document);
+        builder.getPageSetup().setPaperSize(PaperSize.A4);
+        builder.getPageSetup().setOrientation(Orientation.PORTRAIT);
+        builder.getPageSetup().setLeftMargin(42);
+        builder.getPageSetup().setRightMargin(42);
+        builder.getParagraphFormat().setAlignment(ParagraphAlignment.CENTER);
+
+        builder.getParagraphFormat().setStyle(document.getStyles().get("Title"));
+        builder.getParagraphFormat().setLineSpacingRule(LineSpacingRule.MULTIPLE);
+        builder.getParagraphFormat().setLineSpacing(18);
+        builder.write("侦察打击事件报告");
+        builder.insertParagraph();
+        builder.getParagraphFormat().clearFormatting();
+
+
+        com.aspose.words.List list = document.getLists().add(ListTemplate.NUMBER_DEFAULT);
+        ListLevel level0 = list.getListLevels().get(0);
+        level0.setNumberStyle(NumberStyle.SIMP_CHIN_NUM_1);
+        level0.setNumberFormat("\u0000、");
+        level0.setTrailingCharacter(ListTrailingCharacter.NOTHING);
+        level0.setTextPosition(document.getFirstSection().getPageSetup().getLeftMargin() - builder.getParagraphFormat().getFirstLineIndent());
+        level0.setTabPosition(level0.getTextPosition());
+
+        builder.getListFormat().setList(list);
+        builder.getListFormat().setListLevelNumber(0);
+
+        for (int i = 0; i < ids.size(); i++) {
+            List<DetectStrikeDataDeserializer.Event> events = getDetectStrikeEvents(ids.get(i));
+            writeDetectStrikeEventTable(events, i + 1, document, builder, list);
+        }
+
+        if (org.apache.commons.lang3.StringUtils.equalsAnyIgnoreCase(format, "docx")) {
+            document.save(out, SaveFormat.DOCX);
+        } else if (org.apache.commons.lang3.StringUtils.equalsAnyIgnoreCase(format, "pdf")) {
+            PdfSaveOptions pdfSaveOptions = new PdfSaveOptions();
+            pdfSaveOptions.setCompliance(PdfCompliance.PDF_17);
+            document.save(out, pdfSaveOptions);
+        }
+    }
+
+    public static void writeDetectStrikeEventTable(List<DetectStrikeDataDeserializer.Event> events,
+                                                   int idx,
+                                                   Document document, DocumentBuilder builder,
+                                                   com.aspose.words.List list) throws Exception {
+        if (org.apache.commons.collections4.CollectionUtils.isEmpty(events)) {
+            return;
+        }
+
+        builder.getParagraphFormat().setStyle(document.getStyles().get("Heading 1"));
+        builder.getParagraphFormat().setLineSpacingRule(LineSpacingRule.MULTIPLE);
+        builder.getParagraphFormat().setLineSpacing(12);
+        builder.getListFormat().setList(list);
+        builder.write("侦打事件-样本(" + idx + ")");
+        builder.insertParagraph();
+        builder.getParagraphFormat().clearFormatting();
+
+        Table table = builder.startTable();
+
+        builder.getRowFormat().setHeightRule(HeightRule.AUTO);
+        builder.getCellFormat().setVerticalAlignment(TableAlignment.CENTER);
+        builder.getParagraphFormat().setAlignment(ParagraphAlignment.CENTER);
+
+        builder.insertCell();
+        builder.getCellFormat().setWidth(60);
+        builder.write("目标名称");
+
+        builder.insertCell();
+        builder.getCellFormat().setWidth(80);
+        builder.write("行为动作");
+
+        builder.insertCell();
+        builder.getCellFormat().setWidth(50);
+        builder.write("源平台");
+
+        builder.insertCell();
+        builder.getCellFormat().setWidth(60);
+        builder.write("源传感器");
+
+        builder.insertCell();
+        builder.getCellFormat().setWidth(50);
+        builder.write("武器");
+
+        builder.insertCell();
+        builder.getCellFormat().setWidth(60);
+        builder.write("打击结果");
+
+        builder.insertCell();
+        builder.write("开始时间（秒）");
+
+        builder.insertCell();
+        builder.write("结束时间（秒）");
+
+        builder.insertCell();
+        builder.write("间隔时长（秒）");
+        builder.endRow();
+
+        DecimalFormat df = new DecimalFormat("0.00");
+        for (DetectStrikeDataDeserializer.Event event : events) {
+            builder.insertCell();
+            builder.getCellFormat().setWidth(60);
+            builder.write(ensureNotNull(event.getTarget()));
+
+            builder.insertCell();
+            builder.getCellFormat().setWidth(80);
+            builder.write(ensureNotNull(event.getAction()));
+
+            builder.insertCell();
+            builder.getCellFormat().setWidth(50);
+            builder.write(ensureNotNull(event.getSource()));
+
+            builder.insertCell();
+            builder.getCellFormat().setWidth(60);
+            builder.write(ensureNotNull(event.getSourceSensor()));
+
+            builder.insertCell();
+            builder.getCellFormat().setWidth(50);
+            builder.write(ensureNotNull(event.getSourceWeapon()));
+
+            builder.insertCell();
+            builder.getCellFormat().setWidth(60);
+            builder.write(ensureNotNull(event.getStrikeResult()));
+
+            builder.insertCell();
+            builder.write(Double.toString(event.getBeginTime()));
+
+            builder.insertCell();
+            builder.write(Double.toString(event.getEndTime()));
+
+            builder.insertCell();
+            builder.write(df.format(event.getEndTime() - event.getBeginTime()));
+
+            builder.endRow();
+        }
+
+        table.autoFit(AutoFitBehavior.FIXED_COLUMN_WIDTHS);
+        table.setAlignment(TableAlignment.CENTER);
+        table.setTitle("侦打事件-样本(" + idx + ")");
+
+        builder.endTable();
+        builder.getParagraphFormat().clearFormatting();
+    }
+
+    private static String ensureNotNull(String str) {
+        if (StringUtils.isBlank(str) || str.equals("null")) {
+            return "-";
+        }
+        return str;
+    }
+
+    private List<DetectStrikeDataDeserializer.Event> getDetectStrikeEvents(long id) {
         byte[] data = readFileInReplayFiles(id, "detect_strike_sequence.txt");
         List<DetectStrikeDataDeserializer.Event> events;
         if (data == null) {
-            return new DetectStrikeSequence();
+            return new ArrayList<>();
         }
-
         try {
-            events = DetectStrikeDataDeserializer.deserialize(new ByteArrayInputStream(data));
+            return DetectStrikeDataDeserializer.deserialize(new ByteArrayInputStream(data));
         } catch (IOException e) {
             log.error("回放{}: 侦察打击数据反序列化失败", id, e);
             throw new ServiceException("侦察打击数据反序列化失败");
         }
-
-        return convertEventsToSequences(events);
     }
 
     private DetectStrikeSequence convertEventsToSequences(List<DetectStrikeDataDeserializer.Event> events) {
