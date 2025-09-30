@@ -13,6 +13,7 @@ import java.util.List;
 @Data
 public class BehaviorNodeAllListVo {
     private String name;
+    private String chineseName;
     private List<Param> scriptVariable = new ArrayList<>();
 
     @Data
