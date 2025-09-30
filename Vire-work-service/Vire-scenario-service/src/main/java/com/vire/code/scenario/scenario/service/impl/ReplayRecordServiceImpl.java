@@ -53,7 +53,9 @@ import com.vire.code.scenario.scenario.service.IScenarioService;
 import com.vire.code.scenario.scenario.service.provider.ExperimentDesignProvider;
 import com.vire.code.scenario.scenario.service.provider.ExperimentSimpleSetProvider;
 import com.vire.code.utils.StringUtils;
+import lombok.Data;
 import lombok.SneakyThrows;
+import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.poi.util.BoundedInputStream;
 import org.slf4j.Logger;
@@ -78,6 +80,7 @@ import java.util.*;
 import java.util.List;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.zip.ZipInputStream;
@@ -1112,26 +1115,8 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
 
     @Override
     public ReplayConfig getReplayConfig(long id) {
-        ReplayRecord replayRecord = getById(id);
-        if (Objects.isNull(replayRecord)) {
-            throw new ServiceException("回放记录不存在");
-        }
-
-        List<ReplayFileInfoDto> replayFiles = JSON.parseArray(replayRecord.getFileList(), ReplayFileInfoDto.class);
-
-        long configFileId = 0;
-        for (ReplayFileInfoDto replayFile : replayFiles) {
-            for (ReplayFileInfoDto.FileInfo file : replayFile.getFiles()) {
-                if ("replay.vconfig".equals(file.getFileName())) {
-                    configFileId = file.getFileId();
-                }
-            }
-        }
-        if (configFileId == 0) {
-            return new ReplayConfig();
-        }
-
-        byte[] data = readFileInReplayFiles(id, "replay.vconfig");
+        Map<String, RFile> result = readFileInReplayFiles(id, true, f -> StringUtils.equals(f, "replay.vconfig"));
+        byte[] data = result.getOrDefault("replay.vconfig", new RFile()).getData();
         if (data == null) {
             return new ReplayConfig();
         } else {
@@ -1140,9 +1125,37 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
     }
 
     @Override
-    public DetectStrikeSequence getDetectStrikeSequence(long id) {
-        List<DetectStrikeDataDeserializer.Event> events = getDetectStrikeEvents(id);
-        return convertEventsToSequences(events);
+    public DetectStrikeSequence getDetectStrikeSequence(long id, Long round) {
+        List<List<DetectStrikeDataDeserializer.Event>> eventBatches = getDetectStrikeEventBatches(id, round);
+
+        List<DetectStrikeSequence> detectStrikeSequences = new ArrayList<>();
+        for (List<DetectStrikeDataDeserializer.Event> batch : eventBatches) {
+            DetectStrikeSequence sequence = convertEventsToSequences(batch);
+            detectStrikeSequences.add(sequence);
+        }
+
+        if (CollectionUtil.isEmpty(detectStrikeSequences)) {
+            return new DetectStrikeSequence();
+        }
+
+        return detectStrikeSequences.get(0);
+    }
+
+    @Override
+    public List<Integer> getDetectStrikeRounds(long id) {
+        List<Integer> rounds = new ArrayList<>();
+
+        Map<String, RFile> files = readFileInReplayFiles(id, false, f ->
+                StringUtils.startsWith(f, "AssessmentData-Round"));
+        for (String key : files.keySet()) {
+            String name = FilenameUtils.getBaseName(key);
+            String[] splits = StringUtils.split(name, "-");
+            if (splits.length > 2) {
+                rounds.add(Integer.parseInt(splits[2]));
+            }
+        }
+
+        return rounds;
     }
 
     @Override
@@ -1175,8 +1188,15 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
         builder.getListFormat().setListLevelNumber(0);
 
         for (int i = 0; i < ids.size(); i++) {
-            List<DetectStrikeDataDeserializer.Event> events = getDetectStrikeEvents(ids.get(i));
-            writeDetectStrikeEventTable(events, i + 1, document, builder, list);
+            List<List<DetectStrikeDataDeserializer.Event>> batches = getDetectStrikeEventBatches(ids.get(i), null);
+            for (int j = 0; j < batches.size(); j++) {
+                List<DetectStrikeDataDeserializer.Event> events = batches.get(j);
+                int round = 1;
+                if (CollectionUtil.isNotEmpty(events)) {
+                    round = events.get(0).getRound();
+                }
+                writeDetectStrikeEventTable(events, i + 1, round, document, builder, list);
+            }
         }
 
         if (org.apache.commons.lang3.StringUtils.equalsAnyIgnoreCase(format, "docx")) {
@@ -1190,17 +1210,19 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
 
     public static void writeDetectStrikeEventTable(List<DetectStrikeDataDeserializer.Event> events,
                                                    int idx,
+                                                   int round,
                                                    Document document, DocumentBuilder builder,
                                                    com.aspose.words.List list) throws Exception {
         if (org.apache.commons.collections4.CollectionUtils.isEmpty(events)) {
             return;
         }
 
+        String title = "侦打事件-轮次（" + round + "）-样本（" + idx + "）";
         builder.getParagraphFormat().setStyle(document.getStyles().get("Heading 1"));
         builder.getParagraphFormat().setLineSpacingRule(LineSpacingRule.MULTIPLE);
         builder.getParagraphFormat().setLineSpacing(12);
         builder.getListFormat().setList(list);
-        builder.write("侦打事件-样本(" + idx + ")");
+        builder.write(title);
         builder.insertParagraph();
         builder.getParagraphFormat().clearFormatting();
 
@@ -1284,7 +1306,7 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
 
         table.autoFit(AutoFitBehavior.FIXED_COLUMN_WIDTHS);
         table.setAlignment(TableAlignment.CENTER);
-        table.setTitle("侦打事件-样本(" + idx + ")");
+        table.setTitle(title);
 
         builder.endTable();
         builder.getParagraphFormat().clearFormatting();
@@ -1297,18 +1319,54 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
         return str;
     }
 
-    private List<DetectStrikeDataDeserializer.Event> getDetectStrikeEvents(long id) {
-        byte[] data = readFileInReplayFiles(id, "detect_strike_sequence.txt");
-        List<DetectStrikeDataDeserializer.Event> events;
-        if (data == null) {
-            return new ArrayList<>();
+    private List<List<DetectStrikeDataDeserializer.Event>> getDetectStrikeEventBatches(long id, Long round) {
+        Map<String, RFile> result = readFileInReplayFiles(id, true, f -> {
+            if (round == null) {
+                return StringUtils.startsWith(f, "AssessmentData-Round");
+            } else {
+                return StringUtils.equals(f, "AssessmentData-Round-" + round + ".txt");
+            }
+        });
+
+        List<List<DetectStrikeDataDeserializer.Event>> eventBatches = new ArrayList<>();
+        for (String key : result.keySet()) {
+            byte[] data = result.getOrDefault(key, new RFile()).getData();
+            if (data == null) {
+                continue;
+            }
+            try {
+                List<DetectStrikeDataDeserializer.Event> events =
+                        DetectStrikeDataDeserializer.deserialize(key, new ByteArrayInputStream(data));
+                eventBatches.add(events);
+
+                Map<String, Double> killedTime = new HashMap<>();
+                double maxEndTime = 0;
+                for (DetectStrikeDataDeserializer.Event event : events) {
+                    maxEndTime = Math.max(Math.max(event.getBeginTime(), event.getEndTime()), maxEndTime);
+
+                    if (StringUtils.equals(event.getAction(), "武器打击") &&
+                            StringUtils.equals(event.getStrikeResult(), "KILLED")) {
+                        killedTime.put(event.getTarget(), event.getBeginTime());
+                    }
+                }
+
+                for (DetectStrikeDataDeserializer.Event event : events) {
+                    Double targetKilledTime = killedTime.get(event.getTarget());
+                    if (event.getEndTime() == 0) {
+                        if (targetKilledTime != null) {
+                            event.setEndTime(targetKilledTime);
+                        } else {
+                            event.setEndTime(maxEndTime);
+                        }
+                    }
+                }
+            } catch (IOException e) {
+                log.error("回放{}: 侦察打击数据反序列化失败", id, e);
+                throw new ServiceException("侦察打击数据反序列化失败");
+            }
         }
-        try {
-            return DetectStrikeDataDeserializer.deserialize(new ByteArrayInputStream(data));
-        } catch (IOException e) {
-            log.error("回放{}: 侦察打击数据反序列化失败", id, e);
-            throw new ServiceException("侦察打击数据反序列化失败");
-        }
+
+        return eventBatches;
     }
 
     private DetectStrikeSequence convertEventsToSequences(List<DetectStrikeDataDeserializer.Event> events) {
@@ -1330,11 +1388,13 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
         return targetSequence;
     }
 
-    private byte[] readFileInReplayFiles(long id, String name) {
-        if (StringUtils.isEmpty(name)) {
-            throw new ServiceException("文件名称不可为空");
-        }
+    @Data
+    private static class RFile {
+        private String name;
+        private byte[] data;
+    }
 
+    private Map<String, RFile> readFileInReplayFiles(long id, boolean withData, Function<String, Boolean> filter) {
         ReplayRecord replayRecord = getById(id);
         if (Objects.isNull(replayRecord)) {
             throw new ServiceException("回放记录不存在");
@@ -1342,27 +1402,32 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
 
         List<ReplayFileInfoDto> replayFiles = JSON.parseArray(replayRecord.getFileList(), ReplayFileInfoDto.class);
 
-        long configFileId = -1;
+        Map<String, RFile> files = new HashMap<>();
         for (ReplayFileInfoDto replayFile : replayFiles) {
             for (ReplayFileInfoDto.FileInfo file : replayFile.getFiles()) {
-                if (name.equals(file.getFileName())) {
-                    configFileId = file.getFileId();
+                if (filter.apply(file.getFileName())) {
+                    RFile rFile = new RFile();
+                    rFile.setName(file.getFileName());
+                    if (!withData) {
+                        files.put(file.getFileName(), rFile);
+                        continue;
+                    }
+
+                    long configFileId = file.getFileId();
+                    InputStream is = minioFeignClient.downloadFile(configFileId);
+                    try {
+                        byte[] data = IOUtils.toByteArray(is);
+                        rFile.setData(data);
+                        files.put(file.getFileName(), rFile);
+                    } catch (Exception e) {
+                        log.error("读取文件{}失败", configFileId, e);
+                        throw new ServiceException("读取文件[" + configFileId + "]失败");
+                    }
                 }
             }
         }
 
-        if (configFileId == -1) {
-            log.info("文件{}不存在", name);
-            return null;
-        }
-
-        InputStream is = minioFeignClient.downloadFile(configFileId);
-        try {
-            return IOUtils.toByteArray(is);
-        } catch (Exception e) {
-            log.error("读取文件{}失败", name, e);
-            throw new ServiceException("读取文件[" + name + "]失败");
-        }
+        return files;
     }
 
 }

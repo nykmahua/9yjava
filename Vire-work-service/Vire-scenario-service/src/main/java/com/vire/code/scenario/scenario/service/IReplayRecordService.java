@@ -81,7 +81,9 @@ public interface IReplayRecordService extends IService<ReplayRecord> {
 
     ReplayConfig getReplayConfig(long id);
 
-    DetectStrikeSequence getDetectStrikeSequence(long id);
+    DetectStrikeSequence getDetectStrikeSequence(long id, Long round);
+
+    List<Integer> getDetectStrikeRounds(long id);
 
     void genDetectStrikeSequence(List<Long> ids, String format, OutputStream out) throws Exception;
 

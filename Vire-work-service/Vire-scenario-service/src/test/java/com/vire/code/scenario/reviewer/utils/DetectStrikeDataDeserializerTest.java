@@ -12,7 +12,7 @@ class DetectStrikeDataDeserializerTest {
     @Test
     void deserialize() throws IOException {
         try (InputStream input = getClass().getClassLoader().getResourceAsStream("testData/detect_and_strike_data.txt")) {
-            List<DetectStrikeDataDeserializer.Event> events = DetectStrikeDataDeserializer.deserialize(input);
+            List<DetectStrikeDataDeserializer.Event> events = DetectStrikeDataDeserializer.deserialize(null, input);
             Assertions.assertNotNull(events);
             Assertions.assertEquals(5, events.size());
         }

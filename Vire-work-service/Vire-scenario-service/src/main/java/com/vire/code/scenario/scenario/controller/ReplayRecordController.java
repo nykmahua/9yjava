@@ -290,9 +290,17 @@ public class ReplayRecordController {
 
     @ApiOperation(value = "获取探测打击数据")
     @GetMapping("/detect-strike-sequences")
-    public Result<DetectStrikeSequence> getDetectStrikeData(@ApiParam("回放记录ID") @RequestParam Long id) {
-        DetectStrikeSequence detectStrikeSequence = replayRecordService.getDetectStrikeSequence(id);
+    public Result<DetectStrikeSequence> getDetectStrikeData(@ApiParam("回放记录ID") @RequestParam Long id,
+                                                                  @ApiParam(value = "轮次号") @RequestParam(required = true) Long round) {
+        DetectStrikeSequence detectStrikeSequence = replayRecordService.getDetectStrikeSequence(id, round);
         return Result.success(detectStrikeSequence);
+    }
+
+    @ApiOperation(value = "获取探测打击轮次")
+    @GetMapping("/detect-strike-rounds")
+    public Result<List<Integer>> getDetectStrikeRounds(@ApiParam("回放记录ID") @RequestParam Long id) {
+        List<Integer> detectStrikeRounds = replayRecordService.getDetectStrikeRounds(id);
+        return Result.success(detectStrikeRounds);
     }
 
     @ApiOperation(value = "生成探测打击报告")
