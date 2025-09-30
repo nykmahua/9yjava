@@ -416,9 +416,13 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
         if (variableFileNode != null) {
             String variableFile = variableFileNode.asText();
             variableFile = StringUtils.replace(variableFile, ".txt", "");
-            String[] splits = StringUtils.split(variableFile, "_");
-            if (splits.length > 3) {
-                sequence = Integer.parseInt(splits[4]);
+            String[] paths = StringUtils.split(variableFile, "/");
+            if (paths != null && paths.length > 0) {
+                String lastPath = paths[paths.length - 1];
+                String[] splits = StringUtils.split(lastPath, "_");
+                if (splits.length > 3) {
+                    sequence = Integer.parseInt(splits[3]);
+                }
             }
         }
         return sequence;
