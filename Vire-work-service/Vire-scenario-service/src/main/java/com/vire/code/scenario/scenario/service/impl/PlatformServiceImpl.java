@@ -169,7 +169,9 @@ public class PlatformServiceImpl implements IPlatformService {
             }
             ParaModule module = moduleMap.get(vo.getPlatType());
             if (module != null) {
-                vo.setSide(module.getSide());
+                if (StringUtils.isBlank(vo.getSide())) {
+                    vo.setSide(module.getSide());
+                }
                 vo.setState(module.getState());
                 vo.setSymbol(module.getSymbol());
                 try {
