@@ -124,5 +124,11 @@ public class ExperimentFactorController {
         return Result.success(list);
     }
 
+    @ApiOperation(value = "修改水平值数据")
+    @PostMapping("/updateFactorDesignByData")
+    public Result<String> updateFactorDesignByData(@Validated @RequestBody GenerateUpdateDataPara para) {
+        factorService.updateFactorDesignByData(para);
+        return Result.success("成功");
+    }
 
 }
