@@ -17,11 +17,9 @@ import com.vire.code.scenario.common.utils.TreeBuilder;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -108,12 +106,32 @@ public class ResourceLayerGroupServiceImpl extends ServiceImpl<ResourceLayerGrou
         baseMapper.updateById(group);
     }
 
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public void remove(long id) {
-        // TODO: 检测有无子数据
-        baseMapper.deleteById(id);
+        Set<Long> groupIds = getChildGroupIds(id);
+        groupIds.add(id);
+
+        for (Long groupId : groupIds) {
+            resourceLayerMapper.delete(Wrappers.<ResourceLayer>lambdaQuery().eq(ResourceLayer::getGroupId, groupId));
+            baseMapper.deleteById(id);
+        }
     }
 
+    private Set<Long> getChildGroupIds(long id) {
+        Set<Long> groupIds = new LinkedHashSet<>();
+
+        List<ResourceLayerGroup> groups = baseMapper.selectList(Wrappers.<ResourceLayerGroup>lambdaQuery()
+                .select(ResourceLayerGroup::getId, ResourceLayerGroup::getParentId)
+                .eq(ResourceLayerGroup::getParentId, id));
+
+        for (ResourceLayerGroup group : groups) {
+            Set<Long> childGroupIds = getChildGroupIds(group.getId());
+            groupIds.addAll(childGroupIds);
+        }
+
+        return groupIds;
+    }
 }
 
 
