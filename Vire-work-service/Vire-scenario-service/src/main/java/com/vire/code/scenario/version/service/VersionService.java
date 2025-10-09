@@ -18,11 +18,11 @@ public interface VersionService extends IService<Version> {
 
     Version getVersion(Integer type, Long businessId, String versionNumber);
 
-    void createScenarioVersion(long scenarioId, ScenarioVersionCreateRequest request);
+    long createScenarioVersion(long scenarioId, ScenarioVersionCreateRequest request);
 
     void switchScenarioVersion(long scenarioId, ScenarioVersionSwitchRequest request);
 
-    void createVersion(Version version);
+    long createVersion(Version version);
 
     void removeScenarioVersion(long id);
 

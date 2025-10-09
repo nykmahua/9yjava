@@ -10,16 +10,15 @@ import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
 import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.base.utils.ResultHandleUtil;
 import com.vire.code.exception.ServiceException;
+import com.vire.code.scenario.scenario.entity.model.Scenario;
+import com.vire.code.scenario.scenario.mapper.ScenarioMapper;
 import com.vire.code.scenario.version.constant.VersionConstant;
 import com.vire.code.scenario.version.entity.form.ScenarioVersionCreateRequest;
 import com.vire.code.scenario.version.entity.form.ScenarioVersionSwitchRequest;
 import com.vire.code.scenario.version.entity.model.Version;
-import com.vire.code.scenario.version.entity.vo.ScenarioVersionGetResp;
 import com.vire.code.scenario.version.entity.vo.VersionVo;
-import com.vire.code.scenario.version.service.VersionService;
 import com.vire.code.scenario.version.mapper.VersionMapper;
-import com.vire.code.scenario.scenario.entity.model.Scenario;
-import com.vire.code.scenario.scenario.mapper.ScenarioMapper;
+import com.vire.code.scenario.version.service.VersionService;
 import com.vire.code.utils.StringUtils;
 import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -123,7 +122,7 @@ public class VersionServiceImpl extends ServiceImpl<VersionMapper, Version> impl
     }
 
     @Override
-    public void createScenarioVersion(long scenarioId, ScenarioVersionCreateRequest request) {
+    public long createScenarioVersion(long scenarioId, ScenarioVersionCreateRequest request) {
         Scenario scenario = scenarioMapper.selectById(scenarioId);
         if (scenario == null) {
             throw new ServiceException("想定不存在");
@@ -147,7 +146,7 @@ public class VersionServiceImpl extends ServiceImpl<VersionMapper, Version> impl
         version.setBusinessId(scenarioId);
 
 
-        createVersion(version);
+        return createVersion(version);
     }
 
     @Override
@@ -181,8 +180,9 @@ public class VersionServiceImpl extends ServiceImpl<VersionMapper, Version> impl
     }
 
     @Override
-    public void createVersion(Version version) {
+    public long createVersion(Version version) {
         baseMapper.insert(version);
+        return version.getId();
     }
 
     @Override

@@ -109,6 +109,7 @@ import java.net.URLEncoder;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
+import java.nio.file.FileSystem;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
@@ -1092,9 +1093,16 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
             // 不再次检查名称是否重复
             long scenarioId = saveScenario(addForm, userId, needCheckDuplicate, false);
+
+            // 关联版本
+            long versionId = createVersion(scenarioId);
+            Scenario scenarioPara = new Scenario();
+            scenarioPara.setId(scenarioId);
+            scenarioPara.setVersionId(versionId);
+            baseMapper.updateById(scenarioPara);
+
             Scenario scenario = getById(scenarioId);
             ScenarioVo scenarioVo = BeanUtil.copyProperties(scenario, ScenarioVo.class);
-            createVersion(scenarioId);
 
             Result<String> proxyUrl = minioFeignClient.getProxyUrl(fullPath);
             if (proxyUrl.isSuccess() && StringUtils.isNotBlank(scenarioVo.getCoverUrl())) {
@@ -1106,11 +1114,11 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
     }
 
-    private void createVersion(long scenarioId) {
+    private long createVersion(long scenarioId) {
         ScenarioVersionCreateRequest request = new ScenarioVersionCreateRequest();
         request.setVersionNumber("1.0.0");
         request.setChangelog("初始化版本");
-        versionService.createScenarioVersion(scenarioId, request);
+        return versionService.createScenarioVersion(scenarioId, request);
     }
 
     @Transactional(rollbackFor = Exception.class)
