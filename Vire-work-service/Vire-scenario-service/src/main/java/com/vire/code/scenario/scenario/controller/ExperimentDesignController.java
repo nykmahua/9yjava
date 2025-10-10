@@ -15,7 +15,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.*;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -114,8 +117,10 @@ public class ExperimentDesignController {
 
     @ApiOperation(value = "查询实验方案列表")
     @GetMapping("/listToLc")
-    public Result<List<ExperimentDesignVoToLc>> listToLc(@RequestParam(required = false) String searchKey) {
-        List<ExperimentDesignVoToLc> list = experimentDesignService.listToLc(searchKey);
+    public Result<List<ExperimentDesignVoToLc>> listToLc(
+            @RequestParam(required = false) Long scenarioId,
+            @RequestParam(required = false) String searchKey) {
+        List<ExperimentDesignVoToLc> list = experimentDesignService.listToLc(scenarioId, searchKey);
         return Result.success(list);
     }
 }

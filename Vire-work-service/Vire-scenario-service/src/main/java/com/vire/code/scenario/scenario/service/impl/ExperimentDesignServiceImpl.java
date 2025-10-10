@@ -1,6 +1,7 @@
 package com.vire.code.scenario.scenario.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.exception.ServiceException;
@@ -240,13 +241,18 @@ public class ExperimentDesignServiceImpl implements IExperimentDesignService {
     }
 
     @Override
-    public List<ExperimentDesignVoToLc> listToLc(String searchKey) {
-        List<ExperimentDesign> list = designProvider.lambdaQuery()
+    public List<ExperimentDesignVoToLc> listToLc(Long scenarioId, String searchKey) {
+        LambdaQueryChainWrapper<ExperimentDesign> query = designProvider.lambdaQuery()
                 .eq(ExperimentDesign::getIsDelete, CommonConstants.FALSE)
-                .eq(ExperimentDesign::getUserId,LoginUtil.currentUserId())
+                .eq(ExperimentDesign::getUserId, LoginUtil.currentUserId())
                 .like(StringUtils.isNoneBlank(searchKey), ExperimentDesign::getName, searchKey)
-                .orderByAsc(ExperimentDesign::getId)
-                .list();
+                .orderByAsc(ExperimentDesign::getId);
+        if (scenarioId != null) {
+            query = query.eq(ExperimentDesign::getScenarioId, scenarioId).or()
+                    .isNull(ExperimentDesign::getScenarioId);
+        }
+
+        List<ExperimentDesign> list = query.list();
         return BeanUtil.copyToList(list, ExperimentDesignVoToLc.class);
     }
 

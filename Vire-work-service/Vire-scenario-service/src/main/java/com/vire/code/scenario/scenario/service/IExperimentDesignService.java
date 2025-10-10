@@ -40,5 +40,5 @@ public interface IExperimentDesignService {
 
     void copyDesignToLc(CopyExperimentDesignParaToLc para);
 
-    List<ExperimentDesignVoToLc> listToLc(String searchKey);
+    List<ExperimentDesignVoToLc> listToLc(Long scenarioId, String searchKey);
 }
