@@ -1208,11 +1208,11 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
         }
     }
 
-    public static void writeDetectStrikeEventTable(List<DetectStrikeDataDeserializer.Event> events,
-                                                   int idx,
-                                                   int round,
-                                                   Document document, DocumentBuilder builder,
-                                                   com.aspose.words.List list) throws Exception {
+    private void writeDetectStrikeEventTable(List<DetectStrikeDataDeserializer.Event> events,
+                                             int idx,
+                                             int round,
+                                             Document document, DocumentBuilder builder,
+                                             com.aspose.words.List list) throws Exception {
         if (org.apache.commons.collections4.CollectionUtils.isEmpty(events)) {
             return;
         }
@@ -1310,6 +1310,54 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
 
         builder.endTable();
         builder.getParagraphFormat().clearFormatting();
+    }
+
+    public List<DetectStrikeInterval> getDetectStrikeIntervalData(Long id, Long round) {
+        List<List<DetectStrikeDataDeserializer.Event>> eventBatches = getDetectStrikeEventBatches(id, round);
+
+        Set<String> targets = new LinkedHashSet<>();
+        Map<String, Double> detectBeginTimeMap = new HashMap<>();
+        Map<String, Double> strikeEndTimeMap = new HashMap<>();
+        for (List<DetectStrikeDataDeserializer.Event> eventBatch : eventBatches) {
+            for (DetectStrikeDataDeserializer.Event event : eventBatch) {
+                String action = event.getAction();
+                String target = event.getTarget();
+                targets.add(target);
+
+                switch (action) {
+                    case "武器打击":
+                        String strikeResult = event.getStrikeResult();
+                        if ("KILLED".equals(strikeResult)) {
+                            strikeEndTimeMap.put(target, event.getEndTime());
+                        }
+                        break;
+                    case "传感器探测":
+                        double beginTime = event.getBeginTime();
+                        if (!detectBeginTimeMap.containsKey(target)) {
+                            detectBeginTimeMap.put(target, beginTime);
+                        }
+                        break;
+                }
+            }
+        }
+
+        List<DetectStrikeInterval> intervals = new ArrayList<>();
+        for (String target : targets) {
+            Double detectBeginTime = detectBeginTimeMap.get(target);
+            Double strikeEndTime = strikeEndTimeMap.get(target);
+
+            if (detectBeginTime == null || strikeEndTime == null) {
+                continue;
+            }
+
+            DetectStrikeInterval interval = new DetectStrikeInterval();
+            interval.setTarget(target);
+            interval.setInterval(strikeEndTime - detectBeginTime);
+
+            intervals.add(interval);
+        }
+
+        return intervals;
     }
 
     private static String ensureNotNull(String str) {

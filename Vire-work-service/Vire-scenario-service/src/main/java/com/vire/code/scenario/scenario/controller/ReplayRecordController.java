@@ -6,6 +6,7 @@ import com.vire.code.base.entity.vo.ResultPage;
 import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
+import com.vire.code.scenario.scenario.entity.dto.DetectStrikeInterval;
 import com.vire.code.scenario.scenario.entity.dto.DetectStrikeSequence;
 import com.vire.code.scenario.scenario.entity.dto.ReplayConfig;
 import com.vire.code.scenario.scenario.entity.form.*;
@@ -291,9 +292,17 @@ public class ReplayRecordController {
     @ApiOperation(value = "获取探测打击数据")
     @GetMapping("/detect-strike-sequences")
     public Result<DetectStrikeSequence> getDetectStrikeData(@ApiParam("回放记录ID") @RequestParam Long id,
-                                                                  @ApiParam(value = "轮次号") @RequestParam(required = true) Long round) {
+                                                            @ApiParam(value = "轮次号") @RequestParam(required = true) Long round) {
         DetectStrikeSequence detectStrikeSequence = replayRecordService.getDetectStrikeSequence(id, round);
         return Result.success(detectStrikeSequence);
+    }
+
+    @ApiOperation(value = "获取探测打击间隔数据")
+    @GetMapping("/detect-strike-interval")
+    public Result<List<DetectStrikeInterval>> getDetectStrikeIntervalData(@ApiParam("回放记录ID") @RequestParam Long id,
+                                                                          @ApiParam(value = "轮次号") @RequestParam(required = true) Long round) {
+        List<DetectStrikeInterval> intervals = replayRecordService.getDetectStrikeIntervalData(id, round);
+        return Result.success(intervals);
     }
 
     @ApiOperation(value = "获取探测打击轮次")

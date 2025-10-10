@@ -2,6 +2,7 @@ package com.vire.code.scenario.scenario.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.vire.code.base.entity.vo.ResultPage;
+import com.vire.code.scenario.scenario.entity.dto.DetectStrikeInterval;
 import com.vire.code.scenario.scenario.entity.dto.DetectStrikeSequence;
 import com.vire.code.scenario.scenario.entity.dto.ReplayConfig;
 import com.vire.code.scenario.scenario.entity.dto.ReplayRecordDto;
@@ -87,4 +88,5 @@ public interface IReplayRecordService extends IService<ReplayRecord> {
 
     void genDetectStrikeSequence(List<Long> ids, String format, OutputStream out) throws Exception;
 
+    List<DetectStrikeInterval> getDetectStrikeIntervalData(Long id, Long round);
 }
