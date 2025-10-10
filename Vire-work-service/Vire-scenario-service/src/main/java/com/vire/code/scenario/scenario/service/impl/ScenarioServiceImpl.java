@@ -485,6 +485,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         if (Objects.isNull(scenario.getUserId())) {
             scenario.setUserId(userId);
         }
+        scenario.setScenarioFormat(scenarioAddForm.getFormat() != null ? scenarioAddForm.getFormat() : "txt");
         scenario.setCreatedBy(userId.toString());
         scenario.setUpdatedBy(userId.toString());
         this.save(scenario);
@@ -674,6 +675,8 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
                     throw new ServiceException("标签不能超过50个");
                 }
                 scenario.setTags(JacksonUtil.toJsonStr(tags));
+                String type = filterType(scenario.getTags());
+                scenario.setScenarioFormat(type);
             } catch (ServiceException e) {
                 throw e;
             } catch (Exception e) {
@@ -1090,7 +1093,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
                 tagList.add(type);
             }
             addForm.setTags(JacksonUtil.toJsonStr(tagList));
-
+            addForm.setFormat(type);
             // 不再次检查名称是否重复
             long scenarioId = saveScenario(addForm, userId, needCheckDuplicate, false);
 
@@ -3196,7 +3199,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         List<String> tagList = new ArrayList<>();
         tagList.add(type);
         scenarioAddForm.setTags(JacksonUtil.toJsonStr(tagList));
-
+        scenarioAddForm.setFormat(type);
         ScenarioVo scenarioVo = saveScenario(scenarioAddForm, LoginUtil.currentUserId());
         // 打开新建想定获取缓存ID
         return open(scenarioVo.getId(), scenarioVo.getUsedStartTxt(), null);

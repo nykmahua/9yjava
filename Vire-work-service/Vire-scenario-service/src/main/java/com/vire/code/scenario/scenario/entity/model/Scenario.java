@@ -142,4 +142,7 @@ public class Scenario implements Serializable {
 
     @TableField(value = "AUTHOR")
     private String author;
+
+    @TableField(value = "SCENARIO_FORMAT")
+    private String scenarioFormat;
 }
