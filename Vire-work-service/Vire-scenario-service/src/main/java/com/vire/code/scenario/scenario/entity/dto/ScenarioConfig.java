@@ -26,6 +26,9 @@ public class ScenarioConfig {
     @ApiModelProperty(value = "部队编制/实体")
     private List<FormationAndEntity> organizations;
 
+    @ApiModelProperty(value = "数据采集方案")
+    private List<DataCollectScheme> dataCollectSchemes;
+
     @Data
     public static class DisplayConfig {
 
@@ -167,6 +170,23 @@ public class ScenarioConfig {
 
         @ApiModelProperty("子节点")
         private List<FormationAndEntity> children;
+
+    }
+
+    @Data
+    public static class DataCollectScheme {
+
+        @ApiModelProperty(value = "名称")
+        private String name;
+
+        @ApiModelProperty(value = "文件名称")
+        private String fileName;
+
+        @ApiModelProperty(value = "启动文件路径")
+        private String startupFilePath;
+
+        @ApiModelProperty(value = "启用的指标")
+        private List<String> enabledIndexes;
 
     }
 

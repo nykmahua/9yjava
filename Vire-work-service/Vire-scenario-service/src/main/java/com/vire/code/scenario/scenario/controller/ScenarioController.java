@@ -14,7 +14,6 @@ import com.vire.code.scenario.scenario.consts.Constants;
 import com.vire.code.scenario.scenario.entity.dto.ScenarioConfig;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.Scenario;
-import com.vire.code.scenario.scenario.entity.form.ScenarioRatingSaveRequest;
 import com.vire.code.scenario.scenario.entity.vo.*;
 import com.vire.code.scenario.scenario.service.IScenarioService;
 import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
@@ -34,7 +33,7 @@ import javax.annotation.security.PermitAll;
 import javax.servlet.ServletOutputStream;
 import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
-import java.io.*;
+import java.io.IOException;
 import java.util.*;
 
 /**
@@ -579,4 +578,12 @@ public class ScenarioController {
         scenarioService.scenarioMerge2(scenarioMergePara);
         return Result.success("想定合并成功");
     }
+
+    @ApiOperation(value = "设置想定采集方案")
+    @PostMapping("/data-collect-scheme")
+    public Result<?> setDataCollectScheme(@RequestBody @Validated DataCollectSchemeSetRequest request) throws IOException {
+        scenarioService.setDataCollectScheme(request);
+        return Result.success();
+    }
+
 }

@@ -201,4 +201,6 @@ public interface IScenarioService extends IService<Scenario> {
     ScenarioVo scenarioMerge(ScenarioMergePara scenarioMergePara);
 
     void scenarioMerge2(ScenarioMergePara scenarioMergePara);
+
+    void setDataCollectScheme(DataCollectSchemeSetRequest request) throws IOException;
 }

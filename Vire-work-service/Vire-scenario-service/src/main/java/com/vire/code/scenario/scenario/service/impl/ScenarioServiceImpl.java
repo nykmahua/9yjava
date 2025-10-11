@@ -60,6 +60,7 @@ import com.vire.code.scenario.module.mapper.ModelLibraryVersionMapper;
 import com.vire.code.scenario.module.service.IModelLibraryService;
 import com.vire.code.scenario.module.service.IParaModuleService;
 import com.vire.code.scenario.module.service.VcsService;
+import com.vire.code.scenario.module.utils.JsonObjectUtil;
 import com.vire.code.scenario.module.utils.LocalCacheUtil;
 import com.vire.code.scenario.scenario.config.ScenarioModeConfig;
 import com.vire.code.scenario.scenario.consts.Constants;
@@ -84,6 +85,7 @@ import com.vire.code.scenario.version.service.VersionService;
 import com.vire.code.utils.BaseUtils;
 import com.vire.code.utils.SpringContextUtils;
 import lombok.SneakyThrows;
+import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.ArrayUtils;
@@ -220,6 +222,9 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
     @Autowired
     private IPlatformService iPlatformService;
+
+    @Autowired
+    private IDataCollectSchemeService dataCollectSchemeService;
 
     @Value("${scenario.terrain}")
     private String terrain;
@@ -2703,6 +2708,11 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     }
 
     private void setScenarioConfigInCache(ScenarioConfigSetRequest request) {
+        com.vire.code.scenario.scenario.entity.dto.ScenarioConfig config = request.getConfig();
+        if (config == null) {
+            return;
+        }
+
         String localPath = ScenarioCacheUtil.getScenarioLocalCache(request.getScenarioEditId());
         if (log.isDebugEnabled()) {
             log.debug("localPath: " + localPath);
@@ -2719,7 +2729,8 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
 
         try {
-            JSON.writeJSONString(Files.newOutputStream(configFile.toPath()), request.getConfig());
+            ObjectMapper mapper = JsonObjectUtil.getObjectMapper();
+            mapper.writeValue(Files.newOutputStream(configFile.toPath()), config);
         } catch (IOException e) {
             log.error("写入配置文件失败", e);
             throw new ServiceException("写入配置文件失败");
@@ -2768,7 +2779,11 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
 
         try (InputStream is = Files.newInputStream(configFile.toPath())) {
-            return JSON.parseObject(is, com.vire.code.scenario.scenario.entity.dto.ScenarioConfig.class);
+            if (is.available() == 0) {
+                return new com.vire.code.scenario.scenario.entity.dto.ScenarioConfig();
+            }
+            ObjectMapper mapper = JsonObjectUtil.getObjectMapper();
+            return mapper.readValue(is, com.vire.code.scenario.scenario.entity.dto.ScenarioConfig.class);
         } catch (Exception e) {
             log.error("读取想定配置文件失败", e);
             throw new ServiceException("读取想定配置文件失败");
@@ -3226,5 +3241,105 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         LibResultUtil.validate(s);
     }
 
+
+    @Override
+    public void setDataCollectScheme(DataCollectSchemeSetRequest request) throws IOException {
+        String scenarioEditId = request.getScenarioEditId();
+
+        String scenarioPath = ScenarioCacheUtil.getScenarioLocalCache(scenarioEditId);
+        String startUpFilePath = ScenarioCacheUtil.getStartUpCache(scenarioEditId);
+
+        com.vire.code.scenario.scenario.entity.dto.ScenarioConfig config = getScenarioConfigInCache(scenarioEditId);
+
+        List<com.vire.code.scenario.scenario.entity.dto.ScenarioConfig.DataCollectScheme> oriSchemes = config.getDataCollectSchemes();
+        removeOriDataCollectSchemes(scenarioPath, startUpFilePath, oriSchemes);
+
+        List<com.vire.code.scenario.scenario.entity.dto.ScenarioConfig.DataCollectScheme> schemes = request.getSchemes();
+        if (schemes == null) {
+            return;
+        }
+
+        schemes.removeIf(s -> {
+            List<String> enabledIndexes = s.getEnabledIndexes();
+            return enabledIndexes == null || enabledIndexes.isEmpty();
+        });
+
+        for (com.vire.code.scenario.scenario.entity.dto.ScenarioConfig.DataCollectScheme scheme : schemes) {
+            String fileName = "data_collect_script/" + scheme.getName() + ".txt";
+            scheme.setFileName(fileName);
+            scheme.setStartupFilePath(startUpFilePath);
+        }
+        writeDataCollectSchemes(scenarioPath, startUpFilePath, schemes);
+
+        config.setDataCollectSchemes(schemes);
+        ScenarioConfigSetRequest scenarioConfigSetRequest = new ScenarioConfigSetRequest();
+        scenarioConfigSetRequest.setScenarioEditId(scenarioEditId);
+        scenarioConfigSetRequest.setConfig(config);
+        setScenarioConfigInCache(scenarioConfigSetRequest);
+    }
+
+    private void removeOriDataCollectSchemes(
+            String scenarioPath,
+            String startUpFilePath,
+            List<com.vire.code.scenario.scenario.entity.dto.ScenarioConfig.DataCollectScheme> schemes) throws IOException {
+        if (CollectionUtils.isEmpty(schemes)) {
+            return;
+        }
+        List<com.vire.code.scenario.scenario.entity.dto.ScenarioConfig.DataCollectScheme> startupSchemes = new ArrayList<>();
+        for (com.vire.code.scenario.scenario.entity.dto.ScenarioConfig.DataCollectScheme scheme : schemes) {
+            if (StringUtils.equals(startUpFilePath, scheme.getStartupFilePath())) {
+                startupSchemes.add(scheme);
+            }
+        }
+        if (CollectionUtils.isEmpty(startupSchemes)) {
+            return;
+        }
+
+        File startupFile = Paths.get(scenarioPath, startUpFilePath).toFile();
+        String startUpFileContent = IOUtils.toString(startupFile.toURI(), StandardCharsets.UTF_8);
+        for (com.vire.code.scenario.scenario.entity.dto.ScenarioConfig.DataCollectScheme scheme : startupSchemes) {
+            FileUtils.deleteQuietly(Paths.get(scenarioPath, scheme.getFileName()).toFile());
+            startUpFileContent = StringUtils.replace(startUpFileContent, "include_once " + scheme.getFileName() + "\n", "", -1);
+        }
+        if (startUpFileContent.charAt(startUpFileContent.length() - 1) != '\n') {
+            startUpFileContent += '\n';
+        }
+
+        FileUtils.writeStringToFile(startupFile, startUpFileContent, StandardCharsets.UTF_8);
+    }
+
+    private void writeDataCollectSchemes(
+            String scenarioPath,
+            String startUpFilePath,
+            List<com.vire.code.scenario.scenario.entity.dto.ScenarioConfig.DataCollectScheme> schemes
+    ) throws IOException {
+        List<com.vire.code.scenario.scenario.entity.dto.ScenarioConfig.DataCollectScheme> startupSchemes = new ArrayList<>();
+        for (com.vire.code.scenario.scenario.entity.dto.ScenarioConfig.DataCollectScheme scheme : schemes) {
+            if (StringUtils.equals(startUpFilePath, scheme.getStartupFilePath())) {
+                startupSchemes.add(scheme);
+            }
+        }
+        if (CollectionUtils.isEmpty(startupSchemes)) {
+            return;
+        }
+
+        File startupFile = Paths.get(scenarioPath, startUpFilePath).toFile();
+
+        for (com.vire.code.scenario.scenario.entity.dto.ScenarioConfig.DataCollectScheme scheme : startupSchemes) {
+            String fileName = scheme.getFileName();
+            FileUtils.writeStringToFile(startupFile, "include_once " + fileName + "\n", StandardCharsets.UTF_8, true);
+
+            File scriptFile = Paths.get(scenarioPath, fileName).toFile();
+            File parentFile = scriptFile.getParentFile();
+            if (!parentFile.exists()) {
+                parentFile.mkdirs();
+            }
+
+            String template = dataCollectSchemeService.getTemplateByName(scheme.getName());
+            String script = dataCollectSchemeService.replaceVarValue(template, scheme.getEnabledIndexes());
+
+            FileUtils.writeStringToFile(scriptFile, script, StandardCharsets.UTF_8);
+        }
+    }
 
 }
