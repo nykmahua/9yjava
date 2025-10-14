@@ -265,13 +265,13 @@ public class LeafTreeNode extends CalcTreeNode {
         //执行自定义算子
         List<CallResult> resList = new ArrayList<>(entryList.size());
 
-        if(type==OperatorType.CUSTOM) {
+        if (type == OperatorType.CUSTOM) {
             entryList.forEach(entry -> {
                 double res = Formula.calc(indicatorFormula, entry.getValue());
                 CallResult result = new CallResult(entry.getKey(), res);
                 resList.add(result);
             });
-        }else if(type==OperatorType.SCRIPT) {
+        } else if (type == OperatorType.SCRIPT) {
             entryList.forEach(entry -> {
                 double res = Formula.calcPython(indicatorScript, entry.getValue());
                 CallResult result = new CallResult(entry.getKey(), res);
@@ -303,7 +303,8 @@ public class LeafTreeNode extends CalcTreeNode {
      */
     private double normalize(double ori) {
         //直接取0-1之间的数据，超出后截断
-        return Math.min(Math.max(0, ori), 1);
+        return ori;
+//        return Math.min(Math.max(0, ori), 1);
 //        double min = nodePropertiesDto.getMin().doubleValue();
 //        double max = nodePropertiesDto.getMax().doubleValue();
 //

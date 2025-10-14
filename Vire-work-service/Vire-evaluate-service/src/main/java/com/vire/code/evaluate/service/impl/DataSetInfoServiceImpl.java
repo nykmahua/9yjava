@@ -5,10 +5,14 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.IORuntimeException;
+import cn.hutool.core.text.csv.CsvData;
 import cn.hutool.core.text.csv.CsvReadConfig;
+import cn.hutool.core.text.csv.CsvRow;
 import cn.hutool.core.text.csv.CsvUtil;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.vire.code.base.feign.ScenarioFeignClient;
 import com.vire.code.base.utils.CommonUtil;
 import com.vire.code.base.utils.ParallelUtil;
@@ -39,6 +43,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -190,6 +195,7 @@ public class DataSetInfoServiceImpl extends ServiceImpl<DataSetInfoMapper, DataS
         }
     }
 
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public void saveSimulationData(JsonNode simulationData) {
         Long scenarioId = simulationData.get("scenarioId").asLong();
@@ -219,6 +225,66 @@ public class DataSetInfoServiceImpl extends ServiceImpl<DataSetInfoMapper, DataS
 
         //写入数据
         evaluationDataService.saveBatch(evaluationDataList);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public void saveSimulationData(SaveSimulationDataCsvZipPara para) throws IOException {
+        MultipartFile zipFile = para.getFile();
+        if (zipFile.isEmpty()) {
+            log.info("上传的压缩文件是空文件，已忽略请求");
+            return;
+        }
+
+        Path tmpPath = TmpUtil.getEvaluateUuidDir().resolve(Optional.ofNullable(para.getFile().getOriginalFilename()).orElse("file.zip"));
+        Files.createDirectories(tmpPath.getParent());
+        para.getFile().transferTo(tmpPath.toFile());
+        File unzipDir;
+        try {
+            unzipDir = ParallelUtil.unzip(tmpPath.toFile(), TmpUtil.getEvaluateUuidDir().toFile(), Charset.defaultCharset());
+        } finally {
+            FileUtil.del(tmpPath);
+        }
+
+        try {
+            ArrayList<File> files = new ArrayList<>();
+            FileUtil.walkFiles(unzipDir, f -> {
+                String suffix = FileUtil.getSuffix(f).toUpperCase();
+                boolean match = Arrays.stream(FileDataTypeEnum.values()).anyMatch(e -> e.name().equalsIgnoreCase(suffix));
+                if (match) {
+                    FileDataTypeEnum.valueOf(suffix);
+                    files.add(f);
+                } else {
+                    if (log.isDebugEnabled()) {
+                        log.debug("文件格式错误，忽略上传的文件:{}", f);
+                    }
+                }
+            });
+
+            //创建数据集
+            DataSetInfo dataSetInfo = getDataSetInfo(para.getScenarioId(), para.getStartTime(), para.getEndTime());
+            CsvReadConfig csvReadConfig = CsvReadConfig.defaultConfig().setHeaderLineNo(0);
+
+            ArrayList<EvaluationData> evaluationDataList = new ArrayList<>();
+            ObjectMapper mapper = new ObjectMapper();
+            for (File file : files) {
+                CsvData csvData = CsvUtil.getReader(csvReadConfig).read(file, StandardCharsets.UTF_8);
+                List<CsvRow> rows = csvData.getRows();
+                for (CsvRow row : rows) {
+                    ObjectNode node = mapper.createObjectNode();
+                    node.put(row.get(0), row.get(2));
+                    addEvaluateData(evaluationDataList, "", node, 0, dataSetInfo.getId(), DataInfoSourceType.PLATFORM);
+                }
+            }
+            //写入数据
+            evaluationDataService.saveBatch(evaluationDataList);
+        } finally {
+            try {
+                FileUtil.del(unzipDir);
+            } catch (IORuntimeException e) {
+                log.error("删除仿真采集数据CSV文件失败", e);
+            }
+        }
     }
 
     @SneakyThrows
@@ -314,22 +380,21 @@ public class DataSetInfoServiceImpl extends ServiceImpl<DataSetInfoMapper, DataS
     private EvaluationDataInfo getEvaluateInfoByName(String englishName, String modulePath, Integer dataSetId, int sourceType) {
         String key = englishName + "_" + modulePath + "_" + dataSetId + "_" + sourceType;
         return evaluateInfoCache.get(key, true, () -> {
-            Map<String, DataItemInfo> idMap = getItemNameIdMap();
+            Map<String, DataItemInfo> nameIdMap = getItemNameIdMap();
+            DataItemInfo dataItemInfo = nameIdMap.get(englishName);
+            if (dataItemInfo == null) {
+                LOGGER.warn("已忽略未识别的参数：{}", englishName);
+                return null;
+            }
+
             EvaluationDataInfo dataInfo = evaluationDataInfoService.lambdaQuery()
-                    .eq(idMap.get(englishName) != null, EvaluationDataInfo::getDataItemId,
-                            idMap.get(englishName) == null ? null : idMap.get(englishName).getId())
+                    .eq(EvaluationDataInfo::getDataItemId, dataItemInfo.getId())
                     .eq(EvaluationDataInfo::getModulePath, modulePath)
                     .eq(EvaluationDataInfo::getDataSetId, dataSetId)
                     .eq(EvaluationDataInfo::getSourceType, sourceType)
                     .one();
             if (dataInfo != null) {
                 return dataInfo;
-            }
-            Map<String, DataItemInfo> nameIdMap = getItemNameIdMap();
-            DataItemInfo dataItemInfo = nameIdMap.get(englishName);
-            if (dataItemInfo == null) {
-                LOGGER.warn("已忽略未识别的参数：{}", englishName);
-                return null;
             }
 
             EvaluationDataInfo info = new EvaluationDataInfo();

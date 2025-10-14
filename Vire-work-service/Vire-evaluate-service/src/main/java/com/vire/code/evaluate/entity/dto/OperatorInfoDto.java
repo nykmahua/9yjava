@@ -1,5 +1,6 @@
 package com.vire.code.evaluate.entity.dto;
 
+import com.vire.code.evaluate.entity.model.IndicatorInfo;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
@@ -29,6 +30,9 @@ public class OperatorInfoDto {
      */
     @ApiModelProperty("0基础类型、1自定义类型")
     private Integer type;
+
+
+    private IndicatorInfo.DataBinding dataBinding;
 
     /**
      * 算子数据，暂定json

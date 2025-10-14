@@ -7,6 +7,7 @@ import com.vire.code.evaluate.entity.vo.DataSetInfoVo;
 import com.vire.code.evaluate.entity.vo.TroopTreeVo;
 import com.vire.code.evaluate.entity.model.DataSetInfo;
 
+import java.io.IOException;
 import java.util.List;
 
 /**
@@ -30,6 +31,8 @@ public interface IDataSetInfoService extends IService<DataSetInfo> {
      * 保存数据到数据集
      */
     void saveSimulationData(JsonNode simulationData);
+
+    void saveSimulationData(SaveSimulationDataCsvZipPara para) throws IOException;
 
     /**
      * 保存仿真数据，通过压缩的csv文件

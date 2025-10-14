@@ -22,8 +22,10 @@ import com.vire.code.base.constants.RecycleEnum;
 import com.vire.code.base.entity.form.TaskVo;
 import com.vire.code.base.entity.req.RecycleAddForm;
 import com.vire.code.base.entity.vo.ResultPage;
+import com.vire.code.base.feign.EvaluateFeignClient;
 import com.vire.code.base.feign.MinioFeignClient;
 import com.vire.code.base.feign.TaskFeignClient;
+import com.vire.code.base.feign.entity.para.SaveSimulationDataCsvZipRequest;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
 import com.vire.code.base.utils.JacksonUtil;
 import com.vire.code.base.utils.PicUtil;
@@ -55,6 +57,11 @@ import com.vire.code.scenario.scenario.service.provider.ExperimentSimpleSetProvi
 import com.vire.code.utils.StringUtils;
 import lombok.Data;
 import lombok.SneakyThrows;
+import org.apache.commons.compress.archivers.ArchiveEntry;
+import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
+import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
+import org.apache.commons.csv.CSVFormat;
+import org.apache.commons.csv.CSVPrinter;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.poi.util.BoundedInputStream;
@@ -63,6 +70,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
@@ -123,6 +131,9 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
 
     @Autowired
     private ExperimentSimpleSetProvider simpleSetProvider;
+
+    @Autowired
+    private EvaluateFeignClient evaluateFeignClient;
 
     @Override
     public List<String> checkCanAdd(ReplayRecordCheckReq req) {
@@ -369,6 +380,8 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
         if (dto.getName().contains("BatchSimulation_")) {
             updateSampleReplayRecordId(id, req.getUniqueId());
         }
+
+        createEvaluateDataset(req.getSourceId(), id, "test.txt", new Date().getTime() / 1000, 0L, fileMap);
         return id;
     }
 
@@ -1476,6 +1489,111 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
         }
 
         return files;
+    }
+
+    private static final String[] EVALUATE_CSV_HEADER = new String[]{"数据项", "时间", "值"};
+
+    private void createEvaluateDataset(
+            Long scenarioId,
+            Long recordId,
+            String startupFile,
+            Long startTime,
+            Long endTime,
+            Map<String, ReplayFileInfoDto> fileMap) throws IOException {
+
+        for (ReplayFileInfoDto fileGroup : fileMap.values()) {
+            List<ReplayFileInfoDto.FileInfo> files = fileGroup.getFiles();
+            if (files == null) {
+                continue;
+            }
+            for (ReplayFileInfoDto.FileInfo file : files) {
+                Long fileId = file.getFileId();
+                String fileName = file.getFileName();
+                System.out.println(fileName);
+
+                if (org.apache.commons.lang3.StringUtils.contains(fileName, "AssessmentData-Round-")) {
+                    List<List<DetectStrikeDataDeserializer.Event>> eventBatches =
+                            getDetectStrikeEventBatches(recordId, null);
+
+                    List<DetectStrikeDataDeserializer.Event> events = new ArrayList<>();
+                    if (!eventBatches.isEmpty()) {
+                        events = eventBatches.get(0);
+                    }
+
+                    Map<String, Double> detectBeginTimeMap = new HashMap<>();
+                    Map<String, Double> strikeEndTimeMap = new HashMap<>();
+                    for (DetectStrikeDataDeserializer.Event event : events) {
+                        String action = event.getAction();
+                        String target = event.getTarget();
+
+                        switch (action) {
+                            case "武器打击":
+                                String strikeResult = event.getStrikeResult();
+                                if ("KILLED".equals(strikeResult)) {
+                                    strikeEndTimeMap.put(target, event.getEndTime());
+                                }
+                                break;
+                            case "传感器探测":
+                                double beginTime = event.getBeginTime();
+                                if (!detectBeginTimeMap.containsKey(target)) {
+                                    detectBeginTimeMap.put(target, beginTime);
+                                }
+                                break;
+                        }
+                    }
+
+                    ByteArrayOutputStream fos = new ByteArrayOutputStream();
+                    OutputStreamWriter osw = new OutputStreamWriter(fos);
+                    fos.write(new byte[]{(byte) 0xef, (byte) 0xbb, (byte) 0xbf}); // utf-8 bom
+
+                    CSVFormat format = CSVFormat.DEFAULT.withHeader(EVALUATE_CSV_HEADER);
+                    CSVPrinter printer = new CSVPrinter(osw, format);
+                    for (String target : detectBeginTimeMap.keySet()) {
+                        Double value = detectBeginTimeMap.get(target);
+                        String index = target + "_侦察开始时间";
+                        printer.printRecord(index, 0, value);
+                    }
+
+                    for (String target : detectBeginTimeMap.keySet()) {
+                        Double value = strikeEndTimeMap.get(target);
+                        if (value == null) {
+                            value = 9999999999.0;
+                        }
+                        String index = target + "_打击结束时间";
+                        printer.printRecord(index, 0, value);
+                    }
+
+                    printer.flush();
+                    printer.close();
+
+                    SaveSimulationDataCsvZipRequest request = new SaveSimulationDataCsvZipRequest();
+                    request.setScenarioId(scenarioId);
+                    request.setStartupFile(startupFile);
+                    request.setStartTime(startTime);
+                    request.setEndTime(endTime);
+
+                    ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                    ZipArchiveOutputStream zOut = new ZipArchiveOutputStream(baos);
+                    ArchiveEntry entry = new ZipArchiveEntry("评估数据.csv");
+                    zOut.putArchiveEntry(entry);
+                    zOut.write(fos.toByteArray());
+                    zOut.closeArchiveEntry();
+                    zOut.close();
+
+                    MultipartFile f = new MockMultipartFile("file", "test.zip", "application/zip", baos.toByteArray());
+                    request.setFile(f);
+
+                    SaveSimulationDataCsvZipRequest saveSimulationDataCsvZipRequest = new SaveSimulationDataCsvZipRequest();
+                    saveSimulationDataCsvZipRequest.setScenarioId(scenarioId);
+                    saveSimulationDataCsvZipRequest.setStartupFile(startupFile);
+                    saveSimulationDataCsvZipRequest.setStartTime(startTime);
+                    saveSimulationDataCsvZipRequest.setEndTime(endTime);
+                    saveSimulationDataCsvZipRequest.setFile(f);
+                    evaluateFeignClient.saveSimulationDataCsvZip2(request);
+
+                }
+            }
+        }
     }
 
 }

@@ -1,6 +1,9 @@
 package com.vire.code.evaluate.utils;
 
 import cn.hutool.core.util.ReUtil;
+import com.vire.code.evaluate.consts.OperatorType;
+import com.vire.code.evaluate.entity.dto.OperatorInfoDto;
+import com.vire.code.evaluate.entity.model.IndicatorInfo;
 import com.vire.code.evaluate.exceptionhandler.EeServiceException;
 
 import java.util.ArrayList;
@@ -22,7 +25,6 @@ public class OperatorUtil {
      * 无效变量名正则
      */
     public static final String invalidNameRegex = "^(?![A-Z-z_$])|\\W";
-
 
 
     public static String getFormula(Map<String, Object> data) {
@@ -67,11 +69,26 @@ public class OperatorUtil {
      * 获取所有变量名称
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    public static List<Integer> getItemIds(Map<String, Object> data) {
-        List<Map> dataVariables = (List<Map>) data.getOrDefault("dataVariables", new ArrayList<>());
-        return dataVariables.stream()
-                .map(m -> Integer.parseInt(m.get("dataItemId").toString()))
-                .collect(Collectors.toList());
+    public static List<Integer> getItemIds(OperatorInfoDto dto) {
+        Integer type = dto.getType();
+        if (type == OperatorType.SCRIPT) {
+            IndicatorInfo.DataBinding dataBinding = dto.getDataBinding();
+            if (dataBinding == null) {
+                return new ArrayList<>();
+            }
+            List<IndicatorInfo.DataBinding.Binding> bindings = dataBinding.getBindings();
+            if (bindings == null) {
+                return new ArrayList<>();
+            }
+            return bindings.stream().map(IndicatorInfo.DataBinding.Binding::getDataItemId).collect(Collectors.toList());
+        } else {
+            Map<String, Object> data = dto.getData();
+            List<Map> dataVariables = (List<Map>) data.getOrDefault("dataVariables", new ArrayList<>());
+            return dataVariables.stream()
+                    .map(m -> Integer.parseInt(m.get("dataItemId").toString()))
+                    .collect(Collectors.toList());
+        }
+
     }
 
     /**

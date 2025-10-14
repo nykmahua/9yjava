@@ -3,7 +3,6 @@ package com.vire.code.evaluate.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson.JSON;
-import com.alibaba.spring.util.BeanUtils;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -42,7 +41,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import javax.annotation.Resource;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.*;
@@ -567,14 +565,16 @@ public class IndicatorSystemNodeServiceImpl extends ServiceImpl<IndicatorSystemN
         Map<Integer, OperatorInfoDto> dtoMap = BeanUtil.copyToList(operatorInfos, OperatorInfoDto.class).stream()
                 .collect(Collectors.toMap(OperatorInfoDto::getId, e -> e));
         //inId-opId
-        Map<Integer, Integer> map = indicatorInfoList.stream()
-                .collect(Collectors.toMap(IndicatorInfo::getId, IndicatorInfo::getIndicatorOperatorId));
+        Map<Integer, IndicatorInfo> map = indicatorInfoList.stream()
+                .collect(Collectors.toMap(IndicatorInfo::getId, e -> e));
         //node
         return nodeList.stream()
                 .collect(Collectors.toMap(IndicatorSystemNode::getId, node -> {
                     Integer indicatorId = node.getIndicatorId();
-                    Integer opId = map.get(indicatorId);
-                    return dtoMap.get(opId);
+                    IndicatorInfo indicatorInfo = map.get(indicatorId);
+                    OperatorInfoDto operatorInfoDto = dtoMap.get(indicatorInfo.getIndicatorOperatorId());
+                    operatorInfoDto.setDataBinding(indicatorInfo.getDataBinding());
+                    return operatorInfoDto;
                 }));
     }
 
@@ -591,7 +591,7 @@ public class IndicatorSystemNodeServiceImpl extends ServiceImpl<IndicatorSystemN
     @Override
     public List<DataItemInfoVo> getOperatorDataItems(Integer nodeId) {
         OperatorInfoDto dto = getNodeIndicatorOperator(nodeId);
-        List<Integer> itemIds = OperatorUtil.getItemIds(dto.getData());
+        List<Integer> itemIds = OperatorUtil.getItemIds(dto);
         if (itemIds.isEmpty()) {
             return new ArrayList<>();
         }

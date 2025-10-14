@@ -1,0 +1,19 @@
+package com.vire.code.base.feign;
+
+import com.vire.code.base.config.FeignInterceptor;
+import com.vire.code.base.feign.entity.para.SaveSimulationDataCsvZipRequest;
+import com.vire.code.base.feign.fallback.EvaluateFeignClientFallback;
+import com.vire.code.entity.vo.Result;
+import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.PostMapping;
+
+@FeignClient(value = "evaluate-service",
+        fallback = EvaluateFeignClientFallback.class,
+        configuration = FeignInterceptor.class)
+public interface EvaluateFeignClient {
+
+    @PostMapping(value = "/dataSet/saveSimulationDataCsvZip2", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    Result<String> saveSimulationDataCsvZip2(SaveSimulationDataCsvZipRequest request);
+
+}

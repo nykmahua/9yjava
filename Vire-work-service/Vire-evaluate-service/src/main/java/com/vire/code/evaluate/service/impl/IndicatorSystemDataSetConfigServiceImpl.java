@@ -4,6 +4,7 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.date.DateUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.common.ResultPage;
 import com.vire.code.base.feign.ScenarioFeignClient;
@@ -17,7 +18,7 @@ import com.vire.code.evaluate.entity.dto.IndicatorSystemNodeFullDto;
 import com.vire.code.evaluate.entity.form.IndicatorSystemDataSetConfigSaveForm;
 import com.vire.code.evaluate.entity.model.*;
 import com.vire.code.evaluate.entity.vo.IndicatorSystemDataSetConfigVo;
-import com.vire.code.evaluate.entity.vo.WeightAllocationVo;
+import com.vire.code.evaluate.entity.vo.IndicatorSystemNodeVo;
 import com.vire.code.evaluate.evaluatecalc.CalcTreeNode;
 import com.vire.code.evaluate.evaluatecalc.LeafTreeNode;
 import com.vire.code.evaluate.evaluatecalc.WeightTreeNode;
@@ -26,7 +27,6 @@ import com.vire.code.evaluate.mapper.IndicatorSystemDataSetConfigMapper;
 import com.vire.code.evaluate.service.*;
 import com.vire.code.evaluate.utils.TreeNodeUtil;
 import com.vire.code.exception.ServiceException;
-import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -38,7 +38,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 import java.util.*;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
 /**
@@ -72,6 +71,8 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
     private IEvaluationDataInfoService evaluationDataInfoService;
     @Autowired
     private IEvaluationDataService evaluationDataService;
+    @Autowired
+    private IIndicatorSystemNodeService nodeService;
 
     @Override
     public void runConfigTaskAfter(Integer configId) {
@@ -144,12 +145,6 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
             if (dataSetInfo == null) {
                 throw new EeServiceException("数据源不存在");
             }
-            DataSetInfo saveDataSetInfo = new DataSetInfo();
-            BeanUtil.copyProperties(dataSetInfo, saveDataSetInfo);
-            saveDataSetInfo.setId(null);
-            saveDataSetInfo.setTaskName(form.getTaskName());
-            dataSetInfoService.save(saveDataSetInfo);
-            dataSetInfo = saveDataSetInfo;
         }
 
         IndicatorSystemDataSetConfig config = new IndicatorSystemDataSetConfig();
@@ -170,6 +165,33 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
                     throw new ServiceException("处理Excel数据异常");
                 }
             }
+        } else {
+            List<Integer> nodeIds = nodeService.nodeVosBySystemId(config.getIndicatorSystemId(), Collections.singletonList(3))
+                    .stream().map(IndicatorSystemNodeVo::getId).collect(Collectors.toList());
+
+            LambdaQueryWrapper<EvaluationDataInfo> query = Wrappers.<EvaluationDataInfo>lambdaQuery()
+                    .eq(EvaluationDataInfo::getDataSetId, dataSetInfo.getId()).select(EvaluationDataInfo::getId);
+
+            List<Integer> dataInfoIds = evaluationDataInfoService.list(query).stream()
+                    .map(EvaluationDataInfo::getId).collect(Collectors.toList());
+
+            if (CollectionUtils.isEmpty(nodeIds) || CollectionUtils.isEmpty(dataInfoIds)) {
+                return;
+            }
+
+            List<IndicatorDataRelation> relations = new ArrayList<>();
+            for (Integer nodeId : nodeIds) {
+                for (Integer dataInfoId : dataInfoIds) {
+                    IndicatorDataRelation relation = new IndicatorDataRelation();
+                    relation.setDataId(dataInfoId);
+                    relation.setConfigId(config.getId());
+                    relation.setIndicatorNodeId(nodeId);
+                    relations.add(relation);
+
+                }
+            }
+
+            relationService.saveBatch(relations);
         }
     }
 
@@ -333,7 +355,7 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
 
         for (IndicatorSystemDataSetConfig config : configs) {
             for (Integer dataSetId : dataSetInfoMap.keySet()) {
-                if(Objects.equals(config.getDataSetId(), dataSetId)){
+                if (Objects.equals(config.getDataSetId(), dataSetId)) {
                     dataSetInfoMap.get(dataSetId).setTaskName(config.getTaskName());
                 }
             }

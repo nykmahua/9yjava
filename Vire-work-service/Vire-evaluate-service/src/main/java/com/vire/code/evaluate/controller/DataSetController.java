@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import javax.validation.Valid;
+import java.io.IOException;
 import java.util.List;
 
 /**
@@ -55,6 +56,14 @@ public class DataSetController {
     @NoLogin
     public Result<String> saveSimulationDataCsvZip(@Valid SaveSimulationDataCsvZipPara para) {
         dataSetInfoService.saveSimulationDataCsvZip(para);
+        return Result.success("保存成功");
+    }
+
+    @ApiOperation("保存仿真数据，通过压缩的csv文件(内部接口)")
+    @PostMapping("/saveSimulationDataCsvZip2")
+    @NoLogin
+    public Result<String> saveSimulationDataCsvZip2(@Valid SaveSimulationDataCsvZipPara para) throws IOException {
+        dataSetInfoService.saveSimulationData(para);
         return Result.success("保存成功");
     }
 
