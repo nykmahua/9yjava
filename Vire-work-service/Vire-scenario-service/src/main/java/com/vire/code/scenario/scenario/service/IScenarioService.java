@@ -6,7 +6,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.vire.code.scenario.scenario.entity.dto.ScenarioConfig;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.Scenario;
-import com.vire.code.scenario.scenario.entity.form.ScenarioRatingSaveRequest;
 import com.vire.code.scenario.scenario.entity.vo.*;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -203,4 +202,6 @@ public interface IScenarioService extends IService<Scenario> {
     void scenarioMerge2(ScenarioMergePara scenarioMergePara);
 
     void setDataCollectScheme(DataCollectSchemeSetRequest request) throws IOException;
+
+    PlatAndTypeListVo getPlatformAndTypes(Long id, String startupFile);
 }

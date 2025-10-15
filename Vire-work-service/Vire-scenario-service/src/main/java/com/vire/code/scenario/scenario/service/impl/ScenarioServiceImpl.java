@@ -3278,6 +3278,46 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         setScenarioConfigInCache(scenarioConfigSetRequest);
     }
 
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public PlatAndTypeListVo getPlatformAndTypes(Long id, String startupFile) {
+        String scenarioEditId = open(id, startupFile, null);
+        String platformsJson = ScenarioNativeUtil.getInstance().GetPlatforms(ScenarioCacheUtil.getNativeId(scenarioEditId));
+        List<PlatformVo> platforms = LibResultUtil.handleList(platformsJson, PlatformVo.class);
+
+        PlatAndTypeListVo vo = new PlatAndTypeListVo();
+        String res = ScenarioNativeUtil.getInstance().GetPlatformTypes(ScenarioCacheUtil.getNativeId(scenarioEditId));
+        List<PlatformTypeVo> platformTypes = LibResultUtil.handleList(res, PlatformTypeVo.class);
+
+        List<PlatAndTypeListVo.Platform> platformVos = new ArrayList<>();
+        if (platforms != null) {
+            for (PlatformVo platform : platforms) {
+                PlatAndTypeListVo.Platform platformVo = new PlatAndTypeListVo.Platform();
+                platformVo.setName(platform.getName());
+                platformVo.setSide(platform.getSide());
+                platformVos.add(platformVo);
+            }
+        }
+
+        List<PlatAndTypeListVo.Platform> platformTypeVos = new ArrayList<>();
+        if (platformTypes != null) {
+            TreeUtil.walk(platformTypes, PlatformTypeVo::getChildren, (platformType) -> {
+                String name = platformType.getName();
+                if (!StringUtils.equals(name, "WSF_PLATFORM")) {
+                    PlatAndTypeListVo.Platform platformVo = new PlatAndTypeListVo.Platform();
+                    platformVo.setName(platformType.getName());
+                    platformVo.setSide(platformType.getSide());
+                    platformTypeVos.add(platformVo);
+                }
+            });
+        }
+
+        vo.setPlatforms(platformVos);
+        vo.setPlatformTypes(platformTypeVos);
+
+        return vo;
+    }
+
     private void removeOriDataCollectSchemes(
             String scenarioPath,
             String startUpFilePath,

@@ -490,6 +490,16 @@ public class ScenarioController {
         return Result.success(scenarioService.canViewScenarioIdCollection(LoginUtil.currentUserId()));
     }
 
+    @ApiOperation("获取平台和平台类型")
+    @GetMapping("/plat-and-types")
+    public Result<PlatAndTypeListVo> getPlatAndTypes(
+            @ApiParam(value = "想定ID") @RequestParam long scenarioId,
+            @ApiParam(value = "启动文件") @RequestParam String startupFile
+    ) {
+        PlatAndTypeListVo resp = scenarioService.getPlatformAndTypes(scenarioId, startupFile);
+        return Result.success(resp);
+    }
+
     @ApiOperation(value = "保存想定配置")
     @PostMapping("/config")
     public Result<Void> setReplayConfig(@RequestBody ScenarioConfigSetRequest request) throws IOException {

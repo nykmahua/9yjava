@@ -6,8 +6,12 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
 import org.springframework.util.CollectionUtils;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.function.BiFunction;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -29,6 +33,20 @@ public class TreeUtil {
         List<T> children = getChildren.apply(root);
         for (T child : children) {
             treeToList(child, res, getChildren);
+        }
+    }
+
+    public static <T> void walk(List<T> roots, Function<T, List<T>> getChildren, Consumer<T> consumer) {
+        for (T root : roots) {
+            walk(root, getChildren, consumer);
+        }
+    }
+
+    public static <T> void walk(T root, Function<T, List<T>> getChildren, Consumer<T> consumer) {
+        consumer.accept(root);
+        List<T> children = getChildren.apply(root);
+        for (T child : children) {
+            walk(child, getChildren, consumer);
         }
     }
 
