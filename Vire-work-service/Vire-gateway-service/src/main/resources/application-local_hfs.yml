@@ -69,6 +69,19 @@ spring:
           filters:
             - StripPrefix=1
 
+        - id: runner-service-8125
+          uri: http://127.0.0.1:8125
+          predicates:
+            - Path=/runner-service-8125/**
+          filters:
+            - StripPrefix=1
+        - id: runner-service-websocket-8125
+          uri: ws://127.0.0.1:8125/ws
+          predicates:
+            - Path=/runner-service-8125/ws/**
+          filters:
+            - StripPrefix=1
+
         # c++仿真回放服务
         - id: reviewer-service-websocket
           uri: ws://127.0.0.1:6888/ws
