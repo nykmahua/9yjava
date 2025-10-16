@@ -3335,17 +3335,35 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             return;
         }
 
-        File startupFile = Paths.get(scenarioPath, startUpFilePath).toFile();
-        String startUpFileContent = IOUtils.toString(startupFile.toURI(), StandardCharsets.UTF_8);
         for (com.vire.code.scenario.scenario.entity.dto.ScenarioConfig.DataCollectScheme scheme : startupSchemes) {
             FileUtils.deleteQuietly(Paths.get(scenarioPath, scheme.getFileName()).toFile());
-            startUpFileContent = StringUtils.replace(startUpFileContent, "include_once " + scheme.getFileName() + "\n", "", -1);
         }
+
+        Path startupFilePath = Paths.get(scenarioPath, startUpFilePath);
+        BufferedReader reader = IOUtils.toBufferedReader(new InputStreamReader(Files.newInputStream(startupFilePath)));
+        StringBuilder sb = new StringBuilder();
+        String line;
+        while ((line = reader.readLine()) != null) {
+            if (StringUtils.startsWith(line, "include_once ")) {
+                for (com.vire.code.scenario.scenario.entity.dto.ScenarioConfig.DataCollectScheme scheme : startupSchemes) {
+                    String includeStr = "include_once " + scheme.getFileName();
+                    if (StringUtils.startsWith(line, includeStr)) {
+                        line = StringUtils.replace(line, includeStr, "", -1);
+                    }
+                }
+                if (StringUtils.isBlank(line)) {
+                    continue;
+                }
+            }
+            sb.append(line).append("\n");
+        }
+
+        String startUpFileContent = sb.toString();
         if (startUpFileContent.charAt(startUpFileContent.length() - 1) != '\n') {
             startUpFileContent += '\n';
         }
 
-        FileUtils.writeStringToFile(startupFile, startUpFileContent, StandardCharsets.UTF_8);
+        FileUtils.writeStringToFile(startupFilePath.toFile(), startUpFileContent, StandardCharsets.UTF_8);
     }
 
     private void writeDataCollectSchemes(
