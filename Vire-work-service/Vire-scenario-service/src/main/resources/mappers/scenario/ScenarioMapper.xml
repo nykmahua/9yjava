@@ -9,7 +9,7 @@
         where is_delete = 0
         and group_id = #{groupId}
         <if test="searchKey != null and searchKey != ''">
-            and ( scenario_name like #{searchKey} or tags like #{searchKey} )
+            and ( scenario_name like #{searchKey} or tags like #{searchKey} or scenario_format like #{searchKey})
         </if>
         <if test="tagName != null and tagName != ''">
             and tags @> #{tagName}

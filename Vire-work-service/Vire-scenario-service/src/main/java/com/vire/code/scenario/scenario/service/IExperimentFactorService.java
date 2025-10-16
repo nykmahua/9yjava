@@ -58,4 +58,6 @@ public interface IExperimentFactorService {
     void addAllFactorInDesignToLc(AddAllExperimentFactorParaToLc para);
 
     List<TreeUtil.Node<Object>> getParamTreeToLc();
+
+    void updateFactorDesignByData(GenerateUpdateDataPara para);
 }

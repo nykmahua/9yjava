@@ -108,5 +108,6 @@ public class ScenarioAddForm implements Serializable {
         @ApiModelProperty(value = "模型库版本id",notes = "为空时，表示追踪最新版")
         private Long versionId;
     }
-
+    @ApiModelProperty(value = "想定文件格式")
+    private String format;
 }
