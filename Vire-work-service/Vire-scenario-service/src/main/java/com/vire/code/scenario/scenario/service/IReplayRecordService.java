@@ -8,6 +8,7 @@ import com.vire.code.scenario.scenario.entity.dto.ReplayConfig;
 import com.vire.code.scenario.scenario.entity.dto.ReplayRecordDto;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.ReplayRecord;
+import com.vire.code.scenario.scenario.entity.vo.CollectDataGetResponse;
 import com.vire.code.scenario.scenario.entity.vo.ReplayRecordSourceInfoVo;
 import com.vire.code.scenario.scenario.entity.vo.ReplayRecordVo;
 
@@ -89,4 +90,9 @@ public interface IReplayRecordService extends IService<ReplayRecord> {
     void genDetectStrikeSequence(List<Long> ids, String format, OutputStream out) throws Exception;
 
     List<DetectStrikeInterval> getDetectStrikeIntervalData(Long id, Long round);
+
+    List<String> getCollectDataSets(Long id);
+
+    CollectDataGetResponse getCollectData(Long id, String name, int page, int pageSize);
+
 }

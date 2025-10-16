@@ -43,6 +43,7 @@ import com.vire.code.scenario.scenario.entity.convert.IReplayRecordConvert;
 import com.vire.code.scenario.scenario.entity.dto.*;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.*;
+import com.vire.code.scenario.scenario.entity.vo.CollectDataGetResponse;
 import com.vire.code.scenario.scenario.entity.vo.ExperimentDesignVo;
 import com.vire.code.scenario.scenario.entity.vo.ReplayRecordSourceInfoVo;
 import com.vire.code.scenario.scenario.entity.vo.ReplayRecordVo;
@@ -54,6 +55,7 @@ import com.vire.code.scenario.scenario.service.IReplayRecordService;
 import com.vire.code.scenario.scenario.service.IScenarioService;
 import com.vire.code.scenario.scenario.service.provider.ExperimentDesignProvider;
 import com.vire.code.scenario.scenario.service.provider.ExperimentSimpleSetProvider;
+import com.vire.code.scenario.scenario.utils.PageableCsvReader;
 import com.vire.code.utils.StringUtils;
 import lombok.Data;
 import lombok.SneakyThrows;
@@ -1371,6 +1373,46 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
         }
 
         return intervals;
+    }
+
+    @Override
+    public List<String> getCollectDataSets(Long id) {
+        Map<String, RFile> fileMap = readFileInReplayFiles(id, false,
+                f -> f.startsWith("collect_") && f.endsWith(".csv")
+        );
+        List<String> names = new ArrayList<>();
+        fileMap.forEach((k, v) -> {
+            k = k.replace(".csv", "");
+            names.add(k);
+        });
+        return names;
+    }
+
+    @Override
+    public CollectDataGetResponse getCollectData(Long id, String name, int page, int pageSize) {
+        Map<String, RFile> fileMap = readFileInReplayFiles(id, true,
+                f -> f.equals(name + ".csv")
+        );
+        RFile file = fileMap.get(name + ".csv");
+        CollectDataGetResponse response = new CollectDataGetResponse();
+
+        ByteArrayInputStream bInput = new ByteArrayInputStream(file.getData());
+        InputStreamReader sReader = new InputStreamReader(bInput);
+        try {
+            PageableCsvReader reader = new PageableCsvReader(sReader);
+
+            int dataSize = reader.getDataSize();
+            List<String> headers = reader.getHeaders();
+            List<List<String>> data = reader.getData(page, pageSize);
+
+            response.setHeaders(headers);
+            response.setData(data);
+            response.setTotalSize(dataSize);
+        } catch (IOException e) {
+            throw new ServiceException("CSV文件解析失败");
+        }
+
+        return response;
     }
 
     private static String ensureNotNull(String str) {

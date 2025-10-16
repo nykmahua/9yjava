@@ -10,6 +10,7 @@ import com.vire.code.scenario.scenario.entity.dto.DetectStrikeInterval;
 import com.vire.code.scenario.scenario.entity.dto.DetectStrikeSequence;
 import com.vire.code.scenario.scenario.entity.dto.ReplayConfig;
 import com.vire.code.scenario.scenario.entity.form.*;
+import com.vire.code.scenario.scenario.entity.vo.CollectDataGetResponse;
 import com.vire.code.scenario.scenario.entity.vo.ReplayRecordSourceInfoVo;
 import com.vire.code.scenario.scenario.entity.vo.ReplayRecordVo;
 import com.vire.code.scenario.scenario.service.IReplayRecordService;
@@ -328,6 +329,27 @@ public class ReplayRecordController {
         response.setHeader("Content-Type", "application/octet-stream");
 
         replayRecordService.genDetectStrikeSequence(request.getIds(), format, out);
+    }
+
+    @ApiOperation(value = "获取采集数据集")
+    @GetMapping("/collect-data-sets")
+    public Result<List<String>> getCollectDataSets(
+            @ApiParam("回放记录ID") @RequestParam Long id
+    ) {
+        List<String> dataSets = replayRecordService.getCollectDataSets(id);
+        return Result.success(dataSets);
+    }
+
+    @ApiOperation(value = "获取采集数据")
+    @GetMapping("/collect-data")
+    public Result<CollectDataGetResponse> getCollectData(
+            @ApiParam("回放记录ID") @RequestParam Long id,
+            @ApiParam("数据集名称") @RequestParam String dataSet,
+            @ApiParam("页码") @RequestParam(defaultValue = "1") Integer page,
+            @ApiParam("每页条数") @RequestParam(defaultValue = "10") Integer pageSize
+    ) {
+        CollectDataGetResponse response = replayRecordService.getCollectData(id, dataSet, page, pageSize);
+        return Result.success(response);
     }
 
 }
