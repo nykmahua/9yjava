@@ -38,15 +38,13 @@ import com.vire.code.scenario.config.FileConfig;
 import com.vire.code.scenario.module.utils.JsonObjectUtil;
 import com.vire.code.scenario.module.utils.LocalCacheUtil;
 import com.vire.code.scenario.reviewer.utils.DetectStrikeDataDeserializer;
+import com.vire.code.scenario.reviewer.utils.csv.CsvDeserializer;
 import com.vire.code.scenario.scenario.consts.Constants;
 import com.vire.code.scenario.scenario.entity.convert.IReplayRecordConvert;
 import com.vire.code.scenario.scenario.entity.dto.*;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.*;
-import com.vire.code.scenario.scenario.entity.vo.CollectDataGetResponse;
-import com.vire.code.scenario.scenario.entity.vo.ExperimentDesignVo;
-import com.vire.code.scenario.scenario.entity.vo.ReplayRecordSourceInfoVo;
-import com.vire.code.scenario.scenario.entity.vo.ReplayRecordVo;
+import com.vire.code.scenario.scenario.entity.vo.*;
 import com.vire.code.scenario.scenario.enums.ReplayRecordStateEnum;
 import com.vire.code.scenario.scenario.mapper.ReplayRecordMapper;
 import com.vire.code.scenario.scenario.service.IGroupService;
@@ -1413,6 +1411,66 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
         }
 
         return response;
+    }
+
+    @Override
+    public List<Integer> getSimulationRounds(long id) {
+        List<Integer> rounds = new ArrayList<>();
+
+        Map<String, RFile> files = readFileInReplayFiles(id, true, f ->
+                StringUtils.equals(f, ".run_rounds"));
+        RFile roundsFile = files.get(".run_rounds");
+        if (roundsFile == null) {
+            return rounds;
+        }
+
+        byte[] data = roundsFile.getData();
+        if (data == null) {
+            return rounds;
+        }
+
+        String roundStr = new String(data);
+        String[] roundNumberStrings = roundStr.split("\\r?\\n");
+
+        for (String roundNumberString : roundNumberStrings) {
+            rounds.add(Integer.parseInt(roundNumberString));
+        }
+
+        return rounds;
+    }
+
+    @Override
+    public List<NetworkTypology> getNetworkTypologyData(Long id, Long round) throws IOException {
+        String fileName = "Round_" + round + "_NetworkData.txt";
+        Map<String, RFile> files = readFileInReplayFiles(id, true, f ->
+                StringUtils.equals(f, fileName));
+        RFile networkDataFile = files.get(fileName);
+        if (networkDataFile == null) {
+            return null;
+        }
+
+        Reader reader = new InputStreamReader(new ByteArrayInputStream(networkDataFile.getData()));
+        CsvDeserializer deserializer = new CsvDeserializer(reader);
+
+        List<NetworkTypology> typologyList = deserializer.deserialize(NetworkTypology.class);
+        return typologyList;
+    }
+
+    @Override
+    public List<NetworkComm> getNetworkCommunicateData(Long id, Long round) throws IOException {
+        String fileName = "Round_" + round + "_CommData.txt";
+        Map<String, RFile> files = readFileInReplayFiles(id, true, f ->
+                StringUtils.equals(f, fileName));
+        RFile networkDataFile = files.get(fileName);
+        if (networkDataFile == null) {
+            return null;
+        }
+
+        Reader reader = new InputStreamReader(new ByteArrayInputStream(networkDataFile.getData()));
+        CsvDeserializer deserializer = new CsvDeserializer(reader);
+
+        List<NetworkComm> commList = deserializer.deserialize(NetworkComm.class);
+        return commList;
     }
 
     private static String ensureNotNull(String str) {

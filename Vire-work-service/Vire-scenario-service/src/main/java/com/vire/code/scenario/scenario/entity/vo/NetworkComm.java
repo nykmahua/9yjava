@@ -1,0 +1,20 @@
+package com.vire.code.scenario.scenario.entity.vo;
+
+import com.vire.code.scenario.reviewer.utils.csv.Column;
+import lombok.Data;
+
+@Data
+public class NetworkComm {
+    @Column(value = "时间")
+    private String time;
+    @Column(value = "发射平台")
+    private String sourcePlatform;
+    @Column(value = "发射通信设备")
+    private String sourceDevice;
+    @Column(value = "接收平台")
+    private String targetPlatform;
+    @Column(value = "接收通信设备")
+    private String targetDevice;
+    @Column(value = "是否可通")
+    private String connectable;
+}

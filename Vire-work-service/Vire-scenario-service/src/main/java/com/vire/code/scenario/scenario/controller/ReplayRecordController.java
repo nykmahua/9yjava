@@ -10,9 +10,7 @@ import com.vire.code.scenario.scenario.entity.dto.DetectStrikeInterval;
 import com.vire.code.scenario.scenario.entity.dto.DetectStrikeSequence;
 import com.vire.code.scenario.scenario.entity.dto.ReplayConfig;
 import com.vire.code.scenario.scenario.entity.form.*;
-import com.vire.code.scenario.scenario.entity.vo.CollectDataGetResponse;
-import com.vire.code.scenario.scenario.entity.vo.ReplayRecordSourceInfoVo;
-import com.vire.code.scenario.scenario.entity.vo.ReplayRecordVo;
+import com.vire.code.scenario.scenario.entity.vo.*;
 import com.vire.code.scenario.scenario.service.IReplayRecordService;
 import com.vire.code.user_auth_starter.annotation.NoLogin;
 import com.vire.code.utils.StringUtils;
@@ -350,6 +348,33 @@ public class ReplayRecordController {
     ) {
         CollectDataGetResponse response = replayRecordService.getCollectData(id, dataSet, page, pageSize);
         return Result.success(response);
+    }
+
+    @ApiOperation(value = "获取仿真轮次")
+    @GetMapping("/simulation-rounds")
+    public Result<List<Integer>> getSimulationRounds(@ApiParam("回放记录ID") @RequestParam Long id) {
+        List<Integer> rounds = replayRecordService.getSimulationRounds(id);
+        return Result.success(rounds);
+    }
+
+    @ApiOperation(value = "获取网络拓扑数据")
+    @GetMapping("/network-typology-data")
+    public Result<List<NetworkTypology>> getNetworkTypologyData(
+            @ApiParam("回放记录ID") @RequestParam Long id,
+            @ApiParam(value = "轮次号") @RequestParam(required = true) Long round
+    ) throws IOException {
+        List<NetworkTypology> typologies = replayRecordService.getNetworkTypologyData(id, round);
+        return Result.success(typologies);
+    }
+
+    @ApiOperation(value = "获取网络通信数据")
+    @GetMapping("/network-communication-data")
+    public Result<List<NetworkComm>> getNetworkCommunicationData(
+            @ApiParam("回放记录ID") @RequestParam Long id,
+            @ApiParam(value = "轮次号") @RequestParam(required = true) Long round
+    ) throws IOException {
+        List<NetworkComm> comms = replayRecordService.getNetworkCommunicateData(id, round);
+        return Result.success(comms);
     }
 
 }

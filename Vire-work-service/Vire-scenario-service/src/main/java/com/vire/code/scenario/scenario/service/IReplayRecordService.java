@@ -8,11 +8,10 @@ import com.vire.code.scenario.scenario.entity.dto.ReplayConfig;
 import com.vire.code.scenario.scenario.entity.dto.ReplayRecordDto;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.ReplayRecord;
-import com.vire.code.scenario.scenario.entity.vo.CollectDataGetResponse;
-import com.vire.code.scenario.scenario.entity.vo.ReplayRecordSourceInfoVo;
-import com.vire.code.scenario.scenario.entity.vo.ReplayRecordVo;
+import com.vire.code.scenario.scenario.entity.vo.*;
 
 import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.List;
@@ -94,5 +93,11 @@ public interface IReplayRecordService extends IService<ReplayRecord> {
     List<String> getCollectDataSets(Long id);
 
     CollectDataGetResponse getCollectData(Long id, String name, int page, int pageSize);
+
+    List<Integer> getSimulationRounds(long id);
+
+    List<NetworkTypology> getNetworkTypologyData(Long id, Long round) throws IOException;
+
+    List<NetworkComm> getNetworkCommunicateData(Long id, Long round) throws IOException;
 
 }
