@@ -314,4 +314,19 @@ public class PlatformController {
         List<JsonNode> node = platformService.GetScenarioXmtrPosWithTimelineList(para);
         return Result.success(node);
     }
+
+    @ApiOperation(value = "创建等效平台模型", notes = "创建等效平台模型")
+    @PostMapping("/create-equivalent-platform")
+    public Result<?> createEquivalentPlatform(@Valid @RequestBody EquivalentPlatformCreateRequest request) {
+        platformService.createEquivalentPlatform(request);
+        return Result.success();
+    }
+
+    @ApiOperation(value = "删除等效平台模型", notes = "删除等效平台模型")
+    @PostMapping("/remove-equivalent-platform")
+    public Result<?> removeEquivalentPlatform(@Valid @RequestBody EquivalentPlatformRemoveRequest request) {
+        platformService.removeEquivalentPlatform(request);
+        return Result.success();
+    }
+
 }

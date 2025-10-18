@@ -19,6 +19,7 @@ import com.vire.code.scenario.scenario.entity.vo.PlatformTypeVo;
 import com.vire.code.scenario.scenario.entity.vo.PlatformVo;
 import com.vire.code.scenario.scenario.mapper.ScenarioLibraryLinkMapper;
 import com.vire.code.scenario.scenario.service.IPlatformService;
+import com.vire.code.scenario.scenario.utils.EquivalentPlatformHelper;
 import com.vire.code.scenario.scenario.utils.LibResultUtil;
 import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
 import com.vire.code.scenario.scenario.utils.ScenarioNativeUtil;
@@ -27,6 +28,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.io.IOException;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -316,6 +318,44 @@ public class PlatformServiceImpl implements IPlatformService {
                 .GetScenarioXmtrPosWithTimelineList(nativeId, para.getHasRcvr(), para.getInterval(), platformListJson);
 
         return LibResultUtil.handleList(string, JsonNode.class);
+    }
+
+    @Override
+    public void createEquivalentPlatform(EquivalentPlatformCreateRequest request) {
+        String scenarioEditId = request.getScenarioEditId();
+        ScenarioCacheUtil.OpenScenarioInfo info = ScenarioCacheUtil.getCacheInfo(scenarioEditId);
+        if (info == null) {
+            return;
+        }
+
+        String name = request.getName();
+        if (StringUtils.isBlank(name)) {
+            request.setName("pro");
+        }
+        String side = request.getSide();
+        if (StringUtils.isBlank(side)) {
+            request.setSide("red");
+        }
+
+        try {
+            EquivalentPlatformHelper.create(info.getLocalPath(), info.getStartUpFile(), request);
+        } catch (IOException e) {
+            throw new ServiceException("生成等效模型脚本失败");
+        }
+    }
+
+    @Override
+    public void removeEquivalentPlatform(EquivalentPlatformRemoveRequest request) {
+        String scenarioEditId = request.getScenarioEditId();
+        ScenarioCacheUtil.OpenScenarioInfo info = ScenarioCacheUtil.getCacheInfo(scenarioEditId);
+        if (info == null) {
+            return;
+        }
+        try {
+            EquivalentPlatformHelper.remove(info.getLocalPath(), info.getStartUpFile());
+        } catch (IOException e) {
+            throw new ServiceException("删除等效模型脚本失败");
+        }
     }
 
 }

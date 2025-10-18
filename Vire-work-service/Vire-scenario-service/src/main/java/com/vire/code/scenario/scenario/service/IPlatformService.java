@@ -97,4 +97,8 @@ public interface IPlatformService {
      * 获取辐射源轨迹
      */
     List<JsonNode> GetScenarioXmtrPosWithTimelineList(GetScenarioXmtrPosWithTimelineListPara para);
+
+    void createEquivalentPlatform(EquivalentPlatformCreateRequest request);
+
+    void removeEquivalentPlatform(EquivalentPlatformRemoveRequest request);
 }
