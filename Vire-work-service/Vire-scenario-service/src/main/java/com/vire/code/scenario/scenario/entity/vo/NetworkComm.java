@@ -1,11 +1,13 @@
 package com.vire.code.scenario.scenario.entity.vo;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.vire.code.scenario.reviewer.utils.csv.Column;
 import lombok.Data;
 
 @Data
 public class NetworkComm {
     @Column(value = "时间")
+    @JsonIgnore
     private String time;
     @Column(value = "发射平台")
     private String sourcePlatform;
