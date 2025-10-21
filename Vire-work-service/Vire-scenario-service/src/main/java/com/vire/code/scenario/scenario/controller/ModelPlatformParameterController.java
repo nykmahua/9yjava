@@ -41,7 +41,7 @@ public class ModelPlatformParameterController {
     }
 
     @ApiOperation(value = "删除平台模型参数", notes = "删除平台模型参数")
-    @DeleteMapping("/edit-model-platform")
+    @DeleteMapping("/delete-model-platform")
     public Result<?> deleteModelPlatformParameter(@RequestBody EquivalentPlatformCreateRequest request) {
         modelPlatformParameterService.deleteModelPlatformParameter(request);
         return Result.success();
