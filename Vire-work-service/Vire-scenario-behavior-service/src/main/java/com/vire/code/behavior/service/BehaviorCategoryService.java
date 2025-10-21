@@ -2,7 +2,6 @@ package com.vire.code.behavior.service;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
-import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.ZipUtil;
 import com.alibaba.fastjson.JSON;
@@ -15,7 +14,6 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.feign.MinioFeignClient;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
-import com.vire.code.base.utils.MinioUtil;
 import com.vire.code.base.utils.ParallelUtil;
 import com.vire.code.base.utils.ResultHandleUtil;
 import com.vire.code.behavior.config.MinioConfig;
@@ -38,13 +36,8 @@ import com.vire.code.behavior.service.master.MAtomicActionService;
 import com.vire.code.behavior.utils.*;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
-import io.fabric8.kubernetes.client.Watch;
-import io.fabric8.kubernetes.client.Watcher;
-import io.minio.GetObjectArgs;
 import io.minio.MinioClient;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.io.IOUtils;
-import org.apache.commons.lang3.LocaleUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -247,6 +240,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             mAtomicActionScheme.setSchemeJson(addForm.getSchemaJson());
             mAtomicActionScheme.setDesc(addForm.getDesc());
             mAtomicActionScheme.setType("4");
+            mAtomicActionScheme.setSchemeType(addForm.getSchemeType());
             mAtomicActionScheme.setName(addForm.getName());
             mAtomicActionScheme.setId(behaviorCategory.getId());
             if (StringUtils.isBlank(mAtomicActionScheme.getName())) throw new ServiceException("名称不能为空");
@@ -391,7 +385,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
     //没有路径修改一下名字，有路径上传文件
     @Transactional(rollbackFor = Exception.class)
     public void editBehaviorTreeAndName(BehaviorTreeScriptEditNameForm form) {
-        if(StringUtils.isBlank(form.getMinioPath())){
+        if (StringUtils.isBlank(form.getMinioPath())) {
             BehaviorCategoryEditForm categoryEditform = new BehaviorCategoryEditForm();
             categoryEditform.setId(form.getId());
             categoryEditform.setName(form.getName());

@@ -2,8 +2,8 @@ package com.vire.code.behavior.entity.form;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.vire.code.behavior.enums.BehaviorCategoryNodeTypeEnum;
 import com.vire.code.behavior.enums.BehaviorCategoryDataTypeEnum;
+import com.vire.code.behavior.enums.BehaviorCategoryNodeTypeEnum;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 import org.hibernate.validator.constraints.Length;
@@ -57,6 +57,9 @@ public class BehaviorCategoryAddForm {
      */
     @ApiModelProperty(hidden = true)
     private String type;
+
+    @ApiModelProperty(value = "方案类型(1.决策树 2.活动图 3.状态机 4.行为树)")
+    private int schemeType;
 
     // 行为节点参数
     @ApiModelProperty(value = "添加行为树节点时传入")
