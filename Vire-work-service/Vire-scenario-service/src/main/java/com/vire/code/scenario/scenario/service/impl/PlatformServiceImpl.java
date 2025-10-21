@@ -351,16 +351,8 @@ public class PlatformServiceImpl implements IPlatformService {
         } catch (IOException e) {
             throw new ServiceException("生成等效模型脚本失败");
         }
-        // 保存参数
-        saveOrUpdatePlatformParameter(request,info.getScenarioId());
     }
 
-    private void saveOrUpdatePlatformParameter(EquivalentPlatformCreateRequest request, Long scenarioId) {
-        modelPlatformParameterService.validateNameExist(request.getName(),scenarioId,null);
-        ModelPlatformParameter platformParameter = BeanUtil.toBean(request, ModelPlatformParameter.class);
-        platformParameter.setScenarioId(scenarioId);
-        modelPlatformParameterService.save(platformParameter);
-    }
 
     @Override
     public void removeEquivalentPlatform(EquivalentPlatformRemoveRequest request) {

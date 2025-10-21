@@ -1,6 +1,7 @@
 package com.vire.code.scenario.scenario.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.vire.code.scenario.scenario.entity.form.AddModelPlatformParameter;
 import com.vire.code.scenario.scenario.entity.form.EditModelPlatformParameter;
 import com.vire.code.scenario.scenario.entity.form.EquivalentPlatformCreateRequest;
 import com.vire.code.scenario.scenario.entity.form.ModelPlatformParameterForm;
@@ -30,18 +31,24 @@ public interface IModelPlatformParameterService extends IService<ModelPlatformPa
      * 编辑平台参数
      * @param request
      */
-    void editModelPlatformParameter(EquivalentPlatformCreateRequest request);
+    void editModelPlatformParameter(EditModelPlatformParameter request);
 
     /**
      * 校验名称是否存在
      * @param name
-     * @param scenarioId
+     * @param id
      */
-    void validateNameExist(String name, Long scenarioId,Long id);
+    void validateNameExist(String name,Long id);
 
     /**
      * 删除平台参数
+     * @param id
+     */
+    void deleteModelPlatformParameter(Long id);
+
+    /**
+     * 保存平台参数
      * @param request
      */
-    void deleteModelPlatformParameter(EquivalentPlatformCreateRequest request);
+    void saveModelPlatformParameter(AddModelPlatformParameter request);
 }

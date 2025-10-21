@@ -91,10 +91,4 @@ public class ModelPlatformParameter implements Serializable {
      */
     @TableField("RECOGNITION_PROBABILITY")
     private BigDecimal recognitionProbability;
-
-    /**
-     * 想定ID
-     */
-    @TableField("SCENARIO_ID")
-    private Long scenarioId;
 }

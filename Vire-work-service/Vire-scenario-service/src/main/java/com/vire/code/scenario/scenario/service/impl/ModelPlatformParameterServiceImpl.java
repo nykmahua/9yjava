@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.exception.ServiceException;
+import com.vire.code.scenario.scenario.entity.form.AddModelPlatformParameter;
 import com.vire.code.scenario.scenario.entity.form.EditModelPlatformParameter;
 import com.vire.code.scenario.scenario.entity.form.EquivalentPlatformCreateRequest;
 import com.vire.code.scenario.scenario.entity.form.ModelPlatformParameterForm;
@@ -19,6 +20,7 @@ import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.validation.constraints.NotNull;
 import java.io.IOException;
 import java.util.List;
 import java.util.Objects;
@@ -42,30 +44,24 @@ public class ModelPlatformParameterServiceImpl extends ServiceImpl<ModelPlatform
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void editModelPlatformParameter(EquivalentPlatformCreateRequest request) {
-        String scenarioEditId = request.getScenarioEditId();
-        ScenarioCacheUtil.OpenScenarioInfo info = ScenarioCacheUtil.getCacheInfo(scenarioEditId);
-        if (info == null) {
-            return;
-        }
-        try {
-            EquivalentPlatformHelper.create(info.getLocalPath(),info.getStartUpFile(),request);
-        } catch (IOException e) {
-            throw new ServiceException("生成等效模型脚本失败");
-        }
-        // 修改参数
-        if (ObjectUtil.isNull(request.getId())) {
-            throw new ServiceException("ID为空");
-        }
+    public void editModelPlatformParameter(EditModelPlatformParameter request) {
+        validateExist(request.getId());
+        validateNameExist(request.getName(),request.getId());
         ModelPlatformParameter platformParameter = BeanUtil.toBean(request, ModelPlatformParameter.class);
         updateById(platformParameter);
     }
 
+    private void validateExist(Long id) {
+        ModelPlatformParameter platformParameter = getById(id);
+        if (ObjectUtil.isNull(platformParameter)) {
+            throw new ServiceException("平台为空");
+        }
+    }
+
     @Override
-    public void validateNameExist(String name, Long scenarioId,Long id) {
+    public void validateNameExist(String name,Long id) {
         LambdaQueryWrapper<ModelPlatformParameter> queryWrapper = Wrappers.lambdaQuery(ModelPlatformParameter.class)
                 .eq(ModelPlatformParameter::getName, name)
-                .eq(ModelPlatformParameter::getScenarioId, scenarioId)
                 .ne(ObjectUtil.isNotNull(id), ModelPlatformParameter::getId, id);
         int count = count(queryWrapper);
         if (count > 0) {
@@ -74,7 +70,15 @@ public class ModelPlatformParameterServiceImpl extends ServiceImpl<ModelPlatform
     }
 
     @Override
-    public void deleteModelPlatformParameter(EquivalentPlatformCreateRequest request) {
-        removeById(request.getId());
+    public void deleteModelPlatformParameter(Long id) {
+        removeById(id);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void saveModelPlatformParameter(AddModelPlatformParameter request) {
+        validateNameExist(request.getName(),null);
+        ModelPlatformParameter platformParameter = BeanUtil.toBean(request, ModelPlatformParameter.class);
+        save(platformParameter);
     }
 }

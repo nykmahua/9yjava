@@ -3,13 +3,12 @@ package com.vire.code.scenario.scenario.entity.form;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
+import javax.validation.constraints.NotNull;
+
 @Data
 public class EditModelPlatformParameter {
-
-    @ApiModelProperty(value = "想定编辑ID")
-    private String scenarioEditId;
-
     @ApiModelProperty(value = "ID")
+    @NotNull(message = "ID不能为空")
     private Long id;
     @ApiModelProperty(value = "模型名称")
     private String name;
