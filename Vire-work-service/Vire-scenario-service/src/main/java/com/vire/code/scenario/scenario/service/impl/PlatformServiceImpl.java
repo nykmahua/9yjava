@@ -1,5 +1,8 @@
 package com.vire.code.scenario.scenario.service.impl;
 
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.ObjectUtil;
 import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -13,11 +16,14 @@ import com.vire.code.scenario.module.enums.ParaModuleIsDeletedEnum;
 import com.vire.code.scenario.module.service.IParaModuleService;
 import com.vire.code.scenario.module.utils.JsonObjectUtil;
 import com.vire.code.scenario.scenario.entity.form.*;
+import com.vire.code.scenario.scenario.entity.model.ModelPlatformParameter;
 import com.vire.code.scenario.scenario.entity.model.ScenarioLibraryLink;
+import com.vire.code.scenario.scenario.entity.vo.ModelPlatformParameterVO;
 import com.vire.code.scenario.scenario.entity.vo.PlatformDetailVo;
 import com.vire.code.scenario.scenario.entity.vo.PlatformTypeVo;
 import com.vire.code.scenario.scenario.entity.vo.PlatformVo;
 import com.vire.code.scenario.scenario.mapper.ScenarioLibraryLinkMapper;
+import com.vire.code.scenario.scenario.service.IModelPlatformParameterService;
 import com.vire.code.scenario.scenario.service.IPlatformService;
 import com.vire.code.scenario.scenario.utils.EquivalentPlatformHelper;
 import com.vire.code.scenario.scenario.utils.LibResultUtil;
@@ -49,6 +55,9 @@ public class PlatformServiceImpl implements IPlatformService {
 
     @Autowired
     private ScenarioLibraryLinkMapper scenarioLibraryLinkMapper;
+
+    @Autowired
+    private IModelPlatformParameterService modelPlatformParameterService;
 
     @Override
     public void savePlatform(PlatformAddForm data) {
@@ -342,6 +351,15 @@ public class PlatformServiceImpl implements IPlatformService {
         } catch (IOException e) {
             throw new ServiceException("生成等效模型脚本失败");
         }
+        // 保存参数
+        saveOrUpdatePlatformParameter(request,info.getScenarioId());
+    }
+
+    private void saveOrUpdatePlatformParameter(EquivalentPlatformCreateRequest request, Long scenarioId) {
+        modelPlatformParameterService.validateNameExist(request.getName(),scenarioId,null);
+        ModelPlatformParameter platformParameter = BeanUtil.toBean(request, ModelPlatformParameter.class);
+        platformParameter.setScenarioId(scenarioId);
+        modelPlatformParameterService.save(platformParameter);
     }
 
     @Override
@@ -357,5 +375,4 @@ public class PlatformServiceImpl implements IPlatformService {
             throw new ServiceException("删除等效模型脚本失败");
         }
     }
-
 }

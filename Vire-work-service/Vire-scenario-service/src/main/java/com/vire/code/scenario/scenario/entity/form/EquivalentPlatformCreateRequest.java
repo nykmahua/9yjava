@@ -25,4 +25,12 @@ public class EquivalentPlatformCreateRequest {
     private String detectRangeUnit;
     @ApiModelProperty(value = "探测概率", required = true)
     private double detectProbability;
+
+    @ApiModelProperty(value = "探测频率")
+    private double detectFrequency;
+
+    @ApiModelProperty(value = "识别概率")
+    private double recognitionProbability;
+
+    private Long id;
 }

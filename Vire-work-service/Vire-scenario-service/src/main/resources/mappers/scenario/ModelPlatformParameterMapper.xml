@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.vire.code.scenario.scenario.mapper.ModelPlatformParameterMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.vire.code.scenario.scenario.entity.model.ModelPlatformParameter">
+        <id column="ID" property="id"/>
+        <result column="NAME" property="name"/>
+        <result column="SIDE" property="side"/>
+        <result column="LONGITUDE" property="longitude"/>
+        <result column="LATITUDE" property="latitude"/>
+        <result column="ALTITUDE" property="altitude"/>
+        <result column="ALTITUDE_UNIT" property="altitudeUnit"/>
+        <result column="DETECT_RANGE" property="detectRange"/>
+        <result column="DETECT_RANGE_UNIT" property="detectRangeUnit"/>
+        <result column="DETECT_PROBABILITY" property="detectProbability"/>
+        <result column="DETECT_FREQUENCY" property="detectFrequency"/>
+        <result column="RECOGNITION_PROBABILITY" property="recognitionProbability"/>
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        ID, NAME, SIDE, LONGITUDE, LATITUDE, ALTITUDE, ALTITUDE_UNIT, DETECT_RANGE, DETECT_RANGE_UNIT, DETECT_PROBABILITY, DETECT_FREQUENCY, RECOGNITION_PROBABILITY
+    </sql>
+
+</mapper>

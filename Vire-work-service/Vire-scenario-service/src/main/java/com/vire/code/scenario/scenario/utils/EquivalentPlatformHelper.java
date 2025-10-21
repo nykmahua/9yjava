@@ -27,6 +27,7 @@ public class EquivalentPlatformHelper {
             "\n" +
             "   script_variables\n" +
             "      double detection_rate = @var(detection_rate);\n" +
+            "      double identify_rate = @var(identify_rate);\n" +
             "   end_script_variables\n" +
             "   \n" +
             "   sensor radar WSF_GEOMETRIC_SENSOR\n" +
@@ -129,6 +130,8 @@ public class EquivalentPlatformHelper {
                 case "altitude_unit":
                     value = request.getAltitudeUnit();
                     break;
+                case "identify_rate":
+                    value = String.valueOf(request.getRecognitionProbability());
             }
             matcher.appendReplacement(sb, value == null ? "" : value);
         }
