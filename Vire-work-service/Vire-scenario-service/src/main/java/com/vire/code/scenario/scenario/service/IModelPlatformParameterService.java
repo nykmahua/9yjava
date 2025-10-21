@@ -25,7 +25,7 @@ public interface IModelPlatformParameterService extends IService<ModelPlatformPa
      * @param request
      * @return
      */
-    List<ModelPlatformParameterVO> getModelPlatformParameter(ModelPlatformParameterForm request);
+    List<ModelPlatformParameterVO> getModelPlatformParameterList(ModelPlatformParameterForm request);
 
     /**
      * 编辑平台参数
@@ -51,4 +51,11 @@ public interface IModelPlatformParameterService extends IService<ModelPlatformPa
      * @param request
      */
     void saveModelPlatformParameter(AddModelPlatformParameter request);
+
+    /**
+     * 获取等效模型数据
+     * @param id
+     * @return
+     */
+    ModelPlatformParameterVO getModelPlatformParameter(Long id);
 }

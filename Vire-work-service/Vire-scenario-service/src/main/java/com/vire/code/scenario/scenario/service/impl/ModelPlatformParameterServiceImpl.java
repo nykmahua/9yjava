@@ -37,7 +37,7 @@ import java.util.Objects;
 public class ModelPlatformParameterServiceImpl extends ServiceImpl<ModelPlatformParameterMapper, ModelPlatformParameter> implements IModelPlatformParameterService {
 
     @Override
-    public List<ModelPlatformParameterVO> getModelPlatformParameter(ModelPlatformParameterForm request) {
+    public List<ModelPlatformParameterVO> getModelPlatformParameterList(ModelPlatformParameterForm request) {
         List<ModelPlatformParameter> modelPlatformParameterList = list(Wrappers.emptyWrapper());
         return CollUtil.isEmpty(modelPlatformParameterList) ? null : BeanUtil.copyToList(modelPlatformParameterList, ModelPlatformParameterVO.class);
     }
@@ -51,11 +51,12 @@ public class ModelPlatformParameterServiceImpl extends ServiceImpl<ModelPlatform
         updateById(platformParameter);
     }
 
-    private void validateExist(Long id) {
+    private ModelPlatformParameter validateExist(Long id) {
         ModelPlatformParameter platformParameter = getById(id);
         if (ObjectUtil.isNull(platformParameter)) {
-            throw new ServiceException("平台为空");
+            throw new ServiceException("等效模型为空");
         }
+        return platformParameter;
     }
 
     @Override
@@ -80,5 +81,11 @@ public class ModelPlatformParameterServiceImpl extends ServiceImpl<ModelPlatform
         validateNameExist(request.getName(),null);
         ModelPlatformParameter platformParameter = BeanUtil.toBean(request, ModelPlatformParameter.class);
         save(platformParameter);
+    }
+
+    @Override
+    public ModelPlatformParameterVO getModelPlatformParameter(Long id) {
+        ModelPlatformParameter modelPlatformParameter = validateExist(id);
+        return BeanUtil.toBean(modelPlatformParameter, ModelPlatformParameterVO.class);
     }
 }

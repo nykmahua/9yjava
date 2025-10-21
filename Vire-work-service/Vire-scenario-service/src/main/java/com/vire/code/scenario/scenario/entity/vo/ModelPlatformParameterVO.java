@@ -7,6 +7,8 @@ import lombok.Data;
 @Data
 public class ModelPlatformParameterVO {
 
+    private Long id;
+
     @ApiModelProperty(value = "模型名称")
     private String name;
     @ApiModelProperty(value = "阵营")
