@@ -32,7 +32,7 @@ public class EquivalentPlatformHelper {
             "   \n" +
             "   sensor radar WSF_GEOMETRIC_SENSOR\n" +
             "      on\n" +
-            "      frame_time 10 s\n" +
+            "      frame_time @var(frame_time) @var(frame_time_unit)\n" +
             "      maximum_range @var(detect_range) @var(detect_range_unit)\n" +
             "      internal_link proc\n" +
             "      check_terrain_masking false\n" +
@@ -132,6 +132,13 @@ public class EquivalentPlatformHelper {
                     break;
                 case "identify_rate":
                     value = String.valueOf(request.getRecognitionProbability());
+                    break;
+                case "frame_time" :
+                    value = String.valueOf(request.getDetectFrequency());
+                    break;
+                case "frame_time_unit" :
+                    value = request.getFrameTimeUnit();
+                    break;
             }
             matcher.appendReplacement(sb, value == null ? "" : value);
         }

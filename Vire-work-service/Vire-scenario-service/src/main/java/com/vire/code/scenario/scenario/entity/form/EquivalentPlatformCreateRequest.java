@@ -29,4 +29,7 @@ public class EquivalentPlatformCreateRequest {
     private double detectFrequency;
     @ApiModelProperty(value = "识别概率")
     private double recognitionProbability;
+
+    @ApiModelProperty(value = "频率单位")
+    private String frameTimeUnit;
 }
