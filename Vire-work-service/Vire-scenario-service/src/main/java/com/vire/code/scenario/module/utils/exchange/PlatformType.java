@@ -11,13 +11,17 @@ public class PlatformType {
     private String displayName;
     private String template;
     private Long image;
+    @Deprecated
     private String categoryLevel1;
+    @Deprecated
     private String categoryLevel2;
+    @Deprecated
     private String categoryLevel3;
     private String state;
     private String symbol;
     private String description;
     private String author;
+    private Long categoryId;
     private Long parentId;
     private List<PlatformTypeParam> params;
     private List<PlatformTypeComponent> components;

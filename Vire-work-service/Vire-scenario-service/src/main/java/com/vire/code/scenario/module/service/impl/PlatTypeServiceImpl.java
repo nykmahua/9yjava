@@ -1,40 +1,61 @@
 package com.vire.code.scenario.module.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.exception.ServiceException;
+import com.vire.code.scenario.common.utils.TreeBuilder;
+import com.vire.code.scenario.module.entity.form.PlatTypeCreateFromTplRequest;
 import com.vire.code.scenario.module.entity.form.PlatTypeCreateRequest;
 import com.vire.code.scenario.module.entity.form.PlatTypeModifyRequest;
-import com.vire.code.scenario.module.entity.model.PlatParam;
-import com.vire.code.scenario.module.entity.model.PlatType;
-import com.vire.code.scenario.module.entity.vo.PlatTypeVo;
-import com.vire.code.scenario.module.mapper.PlatParamMapper;
+import com.vire.code.scenario.module.entity.model.*;
+import com.vire.code.scenario.module.entity.vo.*;
+import com.vire.code.scenario.module.mapper.*;
+import com.vire.code.scenario.module.service.IPlatComponentService;
 import com.vire.code.scenario.module.service.IPlatTypeService;
-import com.vire.code.scenario.module.mapper.PlatTypeMapper;
+import com.vire.code.scenario.module.service.IResourceService;
 import com.vire.code.scenario.module.utils.script.ScriptUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
 public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
         implements IPlatTypeService {
 
-    @Autowired
-    private PlatParamMapper platParamMapper;
+    private final PlatParamMapper platParamMapper;
+
+    private final PlatComponentMapper platComponentMapper;
+
+    private final PlatComponentParamMapper platComponentParamMapper;
+
+    private final PlatCategoryMapper platCategoryMapper;
+
+    private final IPlatComponentService platComponentService;
+
+    private final IResourceService resourceService;
+
+    public PlatTypeServiceImpl(PlatParamMapper platParamMapper,
+                               PlatComponentMapper platComponentMapper,
+                               PlatComponentParamMapper platComponentParamMapper,
+                               PlatCategoryMapper platCategoryMapper,
+                               IPlatComponentService platComponentService, IResourceService resourceService) {
+        this.platParamMapper = platParamMapper;
+        this.platComponentMapper = platComponentMapper;
+        this.platComponentParamMapper = platComponentParamMapper;
+        this.platCategoryMapper = platCategoryMapper;
+        this.platComponentService = platComponentService;
+        this.resourceService = resourceService;
+    }
 
     @Override
     public List<PlatTypeVo> getList(String categoryLevel1, String categoryLevel2, String keyword) {
-        LambdaQueryWrapper<PlatType> query = Wrappers.lambdaQuery();
+        LambdaQueryWrapper<PlatType> query = Wrappers.<PlatType>lambdaQuery().eq(PlatType::isTemplateType, true);
         if (StringUtils.isNotBlank(keyword)) {
             query = query.like(PlatType::getName, keyword);
         }
@@ -54,11 +75,148 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
     }
 
     @Override
-    public PlatTypeVo get(Long id) {
+    public List<String> getAllSides() {
+        QueryWrapper<PlatType> query = Wrappers.<PlatType>query().select("DISTINCT side")
+                .isNotNull("side").ne("side", "");
+        List<PlatType> platTypes = baseMapper.selectList(query);
+        List<String> sides = new ArrayList<>();
+        for (PlatType platType : platTypes) {
+            sides.add(platType.getSide());
+        }
+        return sides;
+    }
+
+    @Override
+    public List<PlatTypeTreeVo> getTree(String side, String keyword) {
+        Map<Long, List<PlatTypeTreeVo>> platformTypes = getPlatformTypes(side, keyword);
+        List<PlatTypeTreeVo> categoryTree = getCategoryTree();
+
+        TreeBuilder.walk(categoryTree, node -> {
+            if (node.getType() != PlatTypeTreeVo.Type.CATEGORY) {
+                return;
+            }
+            List<PlatTypeTreeVo> platTypes = platformTypes.get(node.getId());
+            if (node.getChildren() == null) {
+                node.setChildren(platTypes);
+            }
+        });
+
+        return categoryTree;
+    }
+
+    private Map<Long, List<PlatTypeTreeVo>> getPlatformTypes(String side, String keyword) {
+        LambdaQueryWrapper<PlatType> query = Wrappers.<PlatType>lambdaQuery().eq(PlatType::isTemplateType, false);
+        if (StringUtils.isNotBlank(keyword)) {
+            query = query.like(PlatType::getName, keyword);
+        }
+        if (StringUtils.isNotBlank(side)) {
+            query = query.like(PlatType::getSide, side);
+        }
+        List<PlatTypeVo> platformTypes = baseMapper.selectList(query).stream().map(e -> {
+            PlatTypeVo vo = new PlatTypeVo();
+            BeanUtils.copyProperties(e, vo);
+            return vo;
+        }).collect(Collectors.toList());
+
+        Map<Long, List<PlatTypeTreeVo>> pMap = new HashMap<>();
+        for (PlatTypeVo p : platformTypes) {
+            PlatTypeTreeVo tPlat = new PlatTypeTreeVo();
+            tPlat.setId(p.getId());
+            tPlat.setName(p.getName());
+            tPlat.setState(p.getState());
+            tPlat.setSide(p.getSide());
+            tPlat.setType(PlatTypeTreeVo.Type.PLATFORM_TYPE);
+            tPlat.setParentId(p.getParentId());
+            tPlat.setUniqueId(PlatTypeTreeVo.Type.PLATFORM_TYPE + "_" + p.getId());
+
+            Long categoryId = p.getCategoryId();
+            if (categoryId == null) {
+                categoryId = -1L;
+            }
+
+            List<PlatTypeTreeVo> pList = pMap.getOrDefault(categoryId, new ArrayList<>());
+            pList.add(tPlat);
+            pMap.put(categoryId, pList);
+        }
+
+        return pMap;
+    }
+
+    private List<PlatTypeTreeVo> getCategoryTree() {
+        LambdaQueryWrapper<PlatCategory> query = Wrappers.lambdaQuery();
+        List<PlatCategory> categories = platCategoryMapper.selectList(query);
+
+        Long platCategoryId = null;
+        for (PlatCategory category : categories) {
+            if ("平台模型".equals(category.getName())) {
+                platCategoryId = category.getId();
+            }
+        }
+
+        List<PlatTypeTreeVo> tCategories = new ArrayList<>();
+        PlatTypeTreeVo unclassifiedNode = new PlatTypeTreeVo();
+        unclassifiedNode.setId(-1L);
+        unclassifiedNode.setName("未分类");
+        unclassifiedNode.setType(PlatTypeTreeVo.Type.CATEGORY);
+        unclassifiedNode.setUniqueId(PlatTypeTreeVo.Type.CATEGORY + "_-1");
+        unclassifiedNode.setParentId(platCategoryId);
+        tCategories.add(unclassifiedNode);
+
+        for (PlatCategory category : categories) {
+            if (!category.isVisible()) {
+                continue;
+            }
+
+            PlatTypeTreeVo tCategory = new PlatTypeTreeVo();
+            tCategory.setId(category.getId());
+            tCategory.setType(PlatTypeTreeVo.Type.CATEGORY);
+            tCategory.setName(category.getName());
+            tCategory.setIcon(category.getIcon());
+            tCategory.setParentId(category.getParentId());
+            tCategory.setUniqueId(PlatTypeTreeVo.Type.CATEGORY + "_" + category.getId());
+            tCategories.add(tCategory);
+        }
+
+        List<PlatTypeTreeVo> tree = TreeBuilder.build(tCategories);
+        if (!tree.isEmpty()) {
+            return tree.get(0).getChildren();
+        }
+
+        return tCategories;
+    }
+
+    @Override
+    public PlatTypeVo get(Long id, boolean withTemplate) {
         PlatType platType = baseMapper.selectById(id);
         PlatTypeVo platTypeVo = new PlatTypeVo();
         BeanUtils.copyProperties(platType, platTypeVo);
+
+        Long model3dId = platTypeVo.getModel3d();
+        if (model3dId != null) {
+            Resource resource = resourceService.getById(model3dId);
+            platTypeVo.setModel3dName(resource.getName());
+            platTypeVo.setModel3dFile(resource.getFileId());
+        }
+
+        if (!withTemplate) {
+            platTypeVo.setTemplate(null);
+        }
+
+        List<PlatComponentVo> components = platComponentService.getList(id, null);
+        List<PlatParamVo> params = getPlatParams(id);
+        platTypeVo.setComponents(components);
+        platTypeVo.setParams(params);
         return platTypeVo;
+    }
+
+    public List<PlatParamVo> getPlatParams(Long platTypeId) {
+        LambdaQueryWrapper<PlatParam> query = Wrappers.<PlatParam>lambdaQuery().eq(PlatParam::getPlatTypeId, platTypeId);
+        List<PlatParamVo> platParams = platParamMapper.selectList(query).stream().map(e -> {
+            PlatParamVo vo = new PlatParamVo();
+            BeanUtils.copyProperties(e, vo);
+            return vo;
+        }).collect(Collectors.toList());
+        return platParams;
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -69,6 +227,12 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
         baseMapper.insert(platType);
         createParams(request.getTemplate(), platType.getId());
         return platType.getId();
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public long createFromTemplate(PlatTypeCreateFromTplRequest request) {
+        return copy(request.getTemplateId(), request.getCategoryId(), request.getName());
     }
 
     private void createParams(String template, long platTypeId) {
@@ -113,6 +277,54 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
         baseMapper.updateById(newPlatType);
 
         createParams(request.getTemplate(), platType.getId());
+    }
+
+    private long copy(Long id, Long categoryId, String name) {
+        PlatTypeVo originPlatType = get(id, true);
+
+        PlatType platType = new PlatType();
+        BeanUtils.copyProperties(originPlatType, platType);
+        platType.setId(null);
+        platType.setName(name);
+        platType.setCategoryId(categoryId);
+        platType.setTemplateId(id);
+        baseMapper.insert(platType);
+        Long newPlatTypeId = platType.getId();
+
+        List<PlatParamVo> params = originPlatType.getParams();
+        if (params != null) {
+            for (PlatParamVo param : params) {
+                PlatParam platParam = new PlatParam();
+                param.setId(null);
+                param.setPlatTypeId(newPlatTypeId);
+                platParamMapper.insert(platParam);
+            }
+        }
+
+        List<PlatComponentVo> components = originPlatType.getComponents();
+        if (components != null) {
+            for (PlatComponentVo component : components) {
+                PlatComponent platComponent = new PlatComponent();
+                BeanUtils.copyProperties(component, platComponent);
+                platComponent.setId(null);
+                platComponent.setPlatTypeId(newPlatTypeId);
+                platComponentMapper.insert(platComponent);
+                long newPlatComponentId = platComponent.getId();
+
+                List<PlatComponentParamVo> cParams = component.getParams();
+                if (cParams != null) {
+                    for (PlatComponentParamVo param : cParams) {
+                        PlatComponentParam newParam = new PlatComponentParam();
+                        BeanUtils.copyProperties(param, newParam);
+                        newParam.setId(null);
+                        newParam.setComponentId(newPlatComponentId);
+                        platComponentParamMapper.insert(newParam);
+                    }
+                }
+            }
+        }
+
+        return newPlatTypeId;
     }
 
     @Override

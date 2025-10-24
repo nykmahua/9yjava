@@ -1,10 +1,9 @@
 package com.vire.code.scenario.module.entity.model;
 
-import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableId;
-import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
+
+import java.util.Date;
 
 @TableName(value = "MM_PLAT_TYPE")
 @Data
@@ -42,18 +41,21 @@ public class PlatType {
     /**
      * 一级分类
      */
+    @Deprecated
     @TableField(value = "CATEGORY_LEVEL1")
     private String categoryLevel1;
 
     /**
      * 二级分类
      */
+    @Deprecated
     @TableField(value = "CATEGORY_LEVEL2")
     private String categoryLevel2;
 
     /**
      * 三级分类
      */
+    @Deprecated
     @TableField(value = "CATEGORY_LEVEL3")
     private String categoryLevel3;
 
@@ -62,6 +64,18 @@ public class PlatType {
      */
     @TableField(value = "STATE")
     private String state;
+
+    /**
+     * 阵营
+     */
+    @TableField(value = "SIDE")
+    private String side;
+
+    /**
+     * 三维模型
+     */
+    @TableField(value = "MODEL_3D")
+    private Long model3d;
 
     /**
      * 标号
@@ -82,9 +96,30 @@ public class PlatType {
     private String author;
 
     /**
+     * 分类ID
+     */
+    @TableField(value = "CATEGORY_ID")
+    private Long categoryId;
+
+    /**
      * 父级ID
      */
     @TableField(value = "PARENT_ID")
     private Long parentId;
+
+    /**
+     * 模板ID
+     */
+    @TableField(value = "TEMPLATE_ID")
+    private Long templateId;
+
+    /**
+     * 是否为模板
+     */
+    @TableField(value = "IS_TEMPLATE_TYPE")
+    private boolean templateType;
+
+    @TableField(value = "CREATE_TIME", fill = FieldFill.INSERT)
+    private Date createTime;
 
 }

@@ -2,11 +2,13 @@ package com.vire.code.scenario.module.controller;
 
 import cn.hutool.core.util.URLUtil;
 import com.vire.code.entity.vo.Result;
+import com.vire.code.scenario.module.entity.form.ModelCreateFromTplRequest;
 import com.vire.code.scenario.module.entity.form.ModelCreateRequest;
 import com.vire.code.scenario.module.entity.form.ModelModifyRequest;
 import com.vire.code.scenario.module.entity.vo.ModelVo;
 import com.vire.code.scenario.module.service.IModelService;
 import com.vire.code.scenario.module.service.IScriptGenerateService;
+import com.vire.code.scenario.scenario.entity.vo.ModelTreeVo;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import io.swagger.annotations.ApiParam;
@@ -24,7 +26,7 @@ import java.io.IOException;
 import java.util.List;
 
 @RestController
-@Api(tags = "模型管理（新）-模型", value = "模型管理（新）-模型")
+@Api(tags = "模型管理（新）-组件模型", value = "模型管理（新）-组件模型")
 @RequestMapping("/model")
 public class ModelController {
 
@@ -34,7 +36,7 @@ public class ModelController {
     @Resource
     private IScriptGenerateService scriptGenerateService;
 
-    @ApiOperation("获取模型列表")
+    @ApiOperation("获取组件模型列表")
     @GetMapping
     public Result<List<ModelVo>> getList(
             @ApiParam(name = "modelTypeId", value = "模型类型ID") @RequestParam(value = "modelTypeId", required = false) Long modelTypeId,
@@ -43,14 +45,29 @@ public class ModelController {
         return Result.success(models);
     }
 
-    @ApiOperation("新增模型")
+    @ApiOperation("获取组件模型树")
+    @GetMapping("/tree")
+    public Result<List<ModelTreeVo>> geTree(
+            @ApiParam(value = "搜索关键字") @RequestParam(required = false) String keyword) {
+        List<ModelTreeVo> models = modelService.getTree(keyword);
+        return Result.success(models);
+    }
+
+    @ApiOperation("新增组件模型")
     @PostMapping()
     public Result<Long> create(@RequestBody @Validated ModelCreateRequest request) {
         long id = modelService.create(request);
         return Result.success(id);
     }
 
-    @ApiOperation("更新模型")
+    @ApiOperation("新增组件模型(从模板创建)")
+    @PostMapping("/create-from-template")
+    public Result<Long> createFromTemplate(@RequestBody @Validated ModelCreateFromTplRequest request) {
+        long id = modelService.createFromTemplate(request);
+        return Result.success(id);
+    }
+
+    @ApiOperation("更新组件模型")
     @PutMapping("/{id}")
     public Result<Void> modify(
             @ApiParam(name = "id", value = "模型ID", required = true) @PathVariable Long id,
@@ -59,7 +76,7 @@ public class ModelController {
         return Result.success();
     }
 
-    @ApiOperation("删除模型")
+    @ApiOperation("删除组件模型")
     @DeleteMapping("/{id}")
     public Result<Void> delete(
             @ApiParam(name = "id", value = "模型ID", required = true) @PathVariable Long id) {
@@ -67,7 +84,7 @@ public class ModelController {
         return Result.success();
     }
 
-    @ApiOperation("生成模型脚本")
+    @ApiOperation("生成组件模型脚本")
     @GetMapping("/{id}/generate-script")
     public Result<String> generateScript(
             @ApiParam(name = "id", value = "模型ID", required = true) @PathVariable Long id) {
@@ -75,7 +92,7 @@ public class ModelController {
         return Result.success(script);
     }
 
-    @ApiOperation("下载模型脚本")
+    @ApiOperation("下载组件模型脚本")
     @GetMapping("/{id}/download-script")
     public void downloadScript(
             @ApiParam(name = "id", value = "模型ID", required = true) @PathVariable Long id,
@@ -94,7 +111,7 @@ public class ModelController {
         output.write(bOut.toByteArray());
     }
 
-    @ApiOperation("校验模型脚本")
+    @ApiOperation("校验组件模型脚本")
     @PostMapping("/{id}/validate")
     public Result<String> validate(
             @ApiParam(name = "id", value = "模型ID", required = true) @PathVariable Long id

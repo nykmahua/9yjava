@@ -4,6 +4,8 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
+import java.util.List;
+
 
 @Data
 public class PlatComponentVo {
@@ -18,13 +20,19 @@ public class PlatComponentVo {
     @ApiModelProperty("组件ID")
     private Long componentId;
 
-    @ApiModelProperty("类型")
+    @ApiModelProperty("WSF类型")
     private String type;
+
+    @ApiModelProperty(value = "组件分类ID")
+    private Long cmpCategoryId;
 
     @ApiModelProperty("名称")
     private String name;
 
     @ApiModelProperty("显示名称")
     private String displayName;
+
+    @ApiModelProperty(value = "平台组件参数")
+    private List<PlatComponentParamVo> params;
 
 }

@@ -48,4 +48,16 @@ public class Model {
     @TableField(value = "DESCRIPTION")
     private String description;
 
+    /**
+     * 模板ID
+     */
+    @TableField(value = "TEMPLATE_ID")
+    private Long templateId;
+
+    /**
+     * 是否为模板
+     */
+    @TableField(value = "IS_TEMPLATE_TYPE")
+    private boolean templateType;
+
 }

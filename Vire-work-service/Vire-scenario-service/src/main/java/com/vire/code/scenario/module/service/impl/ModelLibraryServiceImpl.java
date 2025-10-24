@@ -85,6 +85,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
@@ -149,6 +150,12 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
 
     @Autowired
     private ModelLibraryMapper modelLibraryMapper;
+
+    @Autowired
+    private ParaModuleMapper paraModuleMapper;
+
+    @Autowired
+    private ParaModuleJsonMapper paraModuleJsonMapper;
 
     @Override
     @Lock4j(name = CustomerLockExecutor.MODEL_LIBRARY_LOCK, keys = {"#libraryId"}, acquireTimeout = 2000L)
@@ -1100,10 +1107,71 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
         modelLibraryVersion.setCommitHash(commitHash);
         modelLibraryVersionMapper.insert(modelLibraryVersion);
 
+
+        try {
+            dumpData(library.getId());
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+
         // 更新想定的数据
         updateScenarioLibraryLink(library.getId(), Objects.nonNull(lastVersion) ? lastVersion.getId() : null, modelLibraryVersion.getId());
     }
 
+    private void dumpData(long libraryId) throws IOException {
+        String localPath = getModuleLibraryLocalPath(libraryId);
+
+        Path dumpPath = Paths.get(localPath, "dump");
+        if (!Files.exists(dumpPath)) {
+            Files.createDirectory(dumpPath);
+        }
+
+        dumpTable(() -> paraModuleMapper.selectList(Wrappers.emptyWrapper()),
+                dumpPath.normalize().toAbsolutePath().toString(),
+                "EP_PARA_MODULE");
+
+        dumpTable(() -> paraModuleJsonMapper.selectList(Wrappers.emptyWrapper()),
+                dumpPath.normalize().toAbsolutePath().toString(),
+                "EP_PARA_MODULE_JSON");
+    }
+
+    private void restoreData(long libraryId) throws IOException {
+        String localPath = getModuleLibraryLocalPath(libraryId);
+
+        Path dumpPath = Paths.get(localPath, "dump");
+        if (!Files.exists(dumpPath)) {
+            return;
+        }
+
+        paraModuleMapper.delete(Wrappers.emptyWrapper());
+        restoreTable((Consumer<List<ParaModule>>) objs -> paraModuleService.saveBatch(objs),
+                dumpPath.normalize().toAbsolutePath().toString(), "EP_PARA_MODULE");
+
+        paraModuleJsonMapper.delete(Wrappers.emptyWrapper());
+        restoreTable((Consumer<List<ParaModuleJson>>) objs -> paraModuleJsonService.saveBatch(objs),
+                dumpPath.normalize().toAbsolutePath().toString(), "EP_PARA_MODULE_JSON");
+
+    }
+
+    private <T> void dumpTable(Supplier<T> supplier, String parentPath, String tableName) throws IOException {
+        ObjectMapper mapper = JsonObjectUtil.getObjectMapper();
+        Path paraModulePath = Paths.get(parentPath, tableName + ".json");
+        if (!Files.exists(paraModulePath)) {
+            Files.createFile(paraModulePath);
+        }
+        mapper.writeValue(paraModulePath.toFile(), supplier.get());
+    }
+
+    private <T> void restoreTable(Consumer<List<T>> consumer, String parentPath, String tableName) throws IOException {
+        ObjectMapper mapper = JsonObjectUtil.getObjectMapper();
+        Path paraModulePath = Paths.get(parentPath, tableName + ".json");
+        if (!Files.exists(paraModulePath)) {
+            return;
+        }
+        List<T> data = mapper.readValue(paraModulePath.toFile(), new TypeReference<List<T>>() {
+        });
+        consumer.accept(data);
+    }
 
     /**
      * 更新想定的关联模型库

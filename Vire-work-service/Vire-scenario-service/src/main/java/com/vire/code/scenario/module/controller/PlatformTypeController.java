@@ -2,9 +2,10 @@ package com.vire.code.scenario.module.controller;
 
 import cn.hutool.core.util.URLUtil;
 import com.vire.code.entity.vo.Result;
-import com.vire.code.scenario.module.entity.form.PlatTypeCreateRequest;
-import com.vire.code.scenario.module.entity.form.PlatTypeModifyRequest;
+import com.vire.code.scenario.module.entity.form.*;
+import com.vire.code.scenario.module.entity.vo.PlatTypeTreeVo;
 import com.vire.code.scenario.module.entity.vo.PlatTypeVo;
+import com.vire.code.scenario.module.service.IPlatComponentService;
 import com.vire.code.scenario.module.service.IPlatTypeService;
 import com.vire.code.scenario.module.service.IScriptGenerateService;
 import com.vire.code.scenario.module.utils.script.ScriptTreeNode;
@@ -35,6 +36,9 @@ public class PlatformTypeController {
     @Resource
     private IScriptGenerateService scriptGenerateService;
 
+    @Resource
+    private IPlatComponentService platComponentService;
+
     @ApiOperation("获取平台类型列表")
     @GetMapping
     public Result<List<PlatTypeVo>> getList(
@@ -46,10 +50,44 @@ public class PlatformTypeController {
         return Result.success(platTypes);
     }
 
+    @ApiOperation("获取平台类型树")
+    @GetMapping("/tree")
+    public Result<List<PlatTypeTreeVo>> getTree(
+            @ApiParam(value = "阵营") @RequestParam(required = false) String side,
+            @ApiParam(value = "搜索关键字") @RequestParam(required = false) String keyword
+    ) {
+        List<PlatTypeTreeVo> platTypes = platTypeService.getTree(side, keyword);
+        return Result.success(platTypes);
+    }
+
+    @ApiOperation("获取平台类型")
+    @GetMapping("/{id}")
+    public Result<PlatTypeVo> get(
+            @ApiParam(value = "平台类型ID", required = true) @PathVariable Long id,
+            @ApiParam(value = "是否获取模板", required = false) @RequestParam(defaultValue = "true") boolean withTemplate
+    ) {
+        PlatTypeVo platType = platTypeService.get(id, withTemplate);
+        return Result.success(platType);
+    }
+
+    @ApiOperation("获取全部阵营")
+    @GetMapping("/all-sides")
+    public Result<List<String>> getAllSides() {
+        List<String> sides = platTypeService.getAllSides();
+        return Result.success(sides);
+    }
+
     @ApiOperation("新增平台类型")
     @PostMapping()
     public Result<Long> create(@RequestBody @Validated PlatTypeCreateRequest request) {
         long id = platTypeService.create(request);
+        return Result.success(id);
+    }
+
+    @ApiOperation("新增平台类型(从模板创建)")
+    @PostMapping("/create-from-template")
+    public Result<Long> createFromTemplate(@RequestBody @Validated PlatTypeCreateFromTplRequest request) {
+        long id = platTypeService.createFromTemplate(request);
         return Result.success(id);
     }
 
@@ -67,6 +105,36 @@ public class PlatformTypeController {
     public Result<Void> delete(
             @ApiParam(name = "id", value = "平台类型ID", required = true) @PathVariable Long id) {
         platTypeService.remove(id);
+        return Result.success();
+    }
+
+    @ApiOperation("新增组件")
+    @PostMapping("/{id}/component")
+    public Result<Long> createComponent(
+            @ApiParam(name = "id", value = "平台类型ID", required = true) @PathVariable Long id,
+            @RequestBody @Validated PlatComponentCreateRequest request) {
+        request.setPlatTypeId(id);
+        long componentId = platComponentService.create(request);
+        return Result.success(componentId);
+    }
+
+    @ApiOperation("修改组件")
+    @PutMapping("/{id}/component/{componentId}")
+    public Result<?> modifyComponent(
+            @ApiParam(value = "平台类型ID", required = true) @PathVariable Long id,
+            @ApiParam(value = "平台组件ID", required = true) @PathVariable Long componentId,
+            @RequestBody @Validated PlatComponentModifyRequest request) {
+        platComponentService.modify(componentId, request);
+        return Result.success();
+    }
+
+    @ApiOperation("删除组件")
+    @DeleteMapping("/{id}/component/{componentId}")
+    public Result<Void> removeComponent(
+            @ApiParam(value = "平台类型ID", required = true) @PathVariable Long id,
+            @ApiParam(value = "平台组件ID", required = true) @PathVariable Long componentId
+    ) {
+        platComponentService.remove(componentId);
         return Result.success();
     }
 

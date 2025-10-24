@@ -10,18 +10,20 @@ import com.vire.code.scenario.module.entity.model.Model;
 import com.vire.code.scenario.module.entity.model.ModelParam;
 import com.vire.code.scenario.module.entity.model.PlatComponent;
 import com.vire.code.scenario.module.entity.model.PlatComponentParam;
+import com.vire.code.scenario.module.entity.vo.PlatComponentParamVo;
 import com.vire.code.scenario.module.entity.vo.PlatComponentVo;
 import com.vire.code.scenario.module.mapper.ModelMapper;
 import com.vire.code.scenario.module.mapper.ModelParamMapper;
+import com.vire.code.scenario.module.mapper.PlatComponentMapper;
 import com.vire.code.scenario.module.mapper.PlatComponentParamMapper;
 import com.vire.code.scenario.module.service.IPlatComponentService;
-import com.vire.code.scenario.module.mapper.PlatComponentMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -54,14 +56,50 @@ public class PlatComponentServiceImpl extends ServiceImpl<PlatComponentMapper, P
             return vo;
         }).collect(Collectors.toList());
 
-        List<Long> componentIds = platComponents.stream().
-                map(PlatComponentVo::getComponentId).
-                distinct().
-                collect(Collectors.toList());
-        Map<Long, String> typeMap = getTypeMap(componentIds);
-        platComponents.forEach(p -> p.setType(typeMap.get(p.getComponentId())));
+        List<Long> componentIds = new ArrayList<>();
+        List<Long> platComponentIds = new ArrayList<>();
+        for (PlatComponentVo platComponent : platComponents) {
+            platComponentIds.add(platComponent.getId());
+            componentIds.add(platComponent.getComponentId());
+        }
+
+        Map<Long, Long> cmpCategoryIdMap = getComponentCategoryId(componentIds);
+        Map<Long, String> wsfTypeMap = getWsfTypeMap(componentIds);
+        Map<Long, List<PlatComponentParamVo>> paramsMap = getParamsMap(platComponentIds);
+
+        for (PlatComponentVo p : platComponents) {
+            p.setCmpCategoryId(cmpCategoryIdMap.get(p.getComponentId()));
+            p.setType(wsfTypeMap.get(p.getComponentId()));
+            p.setParams(paramsMap.get(p.getId()));
+        }
 
         return platComponents;
+    }
+
+    private Map<Long, List<PlatComponentParamVo>> getParamsMap(List<Long> componentIds) {
+        if (componentIds == null || componentIds.isEmpty()) {
+            return new HashMap<>();
+        }
+
+        LambdaQueryWrapper<PlatComponentParam> query = Wrappers.<PlatComponentParam>lambdaQuery().
+                in(PlatComponentParam::getComponentId, componentIds);
+
+        List<PlatComponentParamVo> params = platComponentParamMapper.selectList(query)
+                .stream().map(e -> {
+                    PlatComponentParamVo vo = new PlatComponentParamVo();
+                    BeanUtils.copyProperties(e, vo);
+                    return vo;
+                }).collect(Collectors.toList());
+
+        Map<Long, List<PlatComponentParamVo>> paramMap = new HashMap<>();
+        for (PlatComponentParamVo param : params) {
+            Long componentId = param.getComponentId();
+            List<PlatComponentParamVo> cParams = paramMap.getOrDefault(componentId, new ArrayList<>());
+            cParams.add(param);
+            paramMap.put(componentId, cParams);
+        }
+
+        return paramMap;
     }
 
     @Override
@@ -81,7 +119,17 @@ public class PlatComponentServiceImpl extends ServiceImpl<PlatComponentMapper, P
         return platComponentVo;
     }
 
-    public Map<Long, String> getTypeMap(List<Long> componentIds) {
+    public Map<Long, Long> getComponentCategoryId(List<Long> componentIds) {
+        if (componentIds == null || componentIds.isEmpty()) {
+            return new HashMap<>();
+        }
+        return modelMapper.selectList(Wrappers.<Model>lambdaQuery()
+                        .in(Model::getId, componentIds)
+                        .select(Model::getId, Model::getTypeId))
+                .stream().collect(Collectors.toMap(Model::getId, Model::getTypeId));
+    }
+
+    private Map<Long, String> getWsfTypeMap(List<Long> componentIds) {
         if (componentIds == null || componentIds.isEmpty()) {
             return new HashMap<>();
         }

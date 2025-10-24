@@ -4,15 +4,21 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.exception.ServiceException;
+import com.vire.code.scenario.common.utils.TreeBuilder;
+import com.vire.code.scenario.module.entity.form.ModelCreateFromTplRequest;
 import com.vire.code.scenario.module.entity.form.ModelCreateRequest;
 import com.vire.code.scenario.module.entity.form.ModelModifyRequest;
 import com.vire.code.scenario.module.entity.model.Model;
 import com.vire.code.scenario.module.entity.model.ModelParam;
+import com.vire.code.scenario.module.entity.model.ModelType;
+import com.vire.code.scenario.module.entity.vo.ModelParamVo;
 import com.vire.code.scenario.module.entity.vo.ModelVo;
-import com.vire.code.scenario.module.mapper.ModelParamMapper;
-import com.vire.code.scenario.module.service.IModelService;
 import com.vire.code.scenario.module.mapper.ModelMapper;
+import com.vire.code.scenario.module.mapper.ModelParamMapper;
+import com.vire.code.scenario.module.mapper.ModelTypeMapper;
+import com.vire.code.scenario.module.service.IModelService;
 import com.vire.code.scenario.module.utils.script.ScriptUtil;
+import com.vire.code.scenario.scenario.entity.vo.ModelTreeVo;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +34,9 @@ public class ModelServiceImpl extends ServiceImpl<ModelMapper, Model>
 
     @Autowired
     private ModelParamMapper modelParamMapper;
+
+    @Autowired
+    private ModelTypeMapper modelTypeMapper;
 
     @Override
     public List<ModelVo> getList(Long modelTypeId, String keyword) {
@@ -48,11 +57,95 @@ public class ModelServiceImpl extends ServiceImpl<ModelMapper, Model>
     }
 
     @Override
+    public List<ModelTreeVo> getTree(String keyword) {
+        LambdaQueryWrapper<Model> query = Wrappers.lambdaQuery();
+        if (StringUtils.isNotBlank(keyword)) {
+            query = query.like(Model::getName, keyword);
+        }
+        List<Model> models = baseMapper.selectList(query);
+        List<ModelType> categories = modelTypeMapper.selectList(Wrappers.emptyWrapper());
+
+        List<ModelTreeVo> tCategories = getCategories(categories);
+        List<ModelTreeVo> tTypes = getTypes(models);
+        List<ModelTreeVo> tComponents = getComponents(models);
+
+        List<ModelTreeVo> treeNodes = new ArrayList<>();
+        treeNodes.addAll(tCategories);
+        treeNodes.addAll(tTypes);
+        treeNodes.addAll(tComponents);
+
+        return TreeBuilder.build(treeNodes,
+                ModelTreeVo::getUniqueId,
+                ModelTreeVo::getParent,
+                ModelTreeVo::getChildren,
+                ModelTreeVo::setChildren);
+    }
+
+
+    private List<ModelTreeVo> getCategories(List<ModelType> categories) {
+        List<ModelTreeVo> modelTreeVos = new ArrayList<>();
+        for (ModelType category : categories) {
+            ModelTreeVo modelTreeVo = new ModelTreeVo();
+            modelTreeVo.setId(category.getId());
+            modelTreeVo.setName(category.getName());
+            modelTreeVo.setType(ModelTreeVo.Type.CATEGORY);
+            modelTreeVo.setUniqueId(ModelTreeVo.Type.CATEGORY + "_" + category.getId());
+            modelTreeVos.add(modelTreeVo);
+        }
+        return modelTreeVos;
+    }
+
+
+    private List<ModelTreeVo> getTypes(List<Model> models) {
+        List<ModelTreeVo> modelTreeVos = new ArrayList<>();
+        for (Model model : models) {
+            String type = model.getType();
+            ModelTreeVo modelTreeVo = new ModelTreeVo();
+            modelTreeVo.setId(null);
+            modelTreeVo.setName(type);
+            modelTreeVo.setType(ModelTreeVo.Type.WSF_TYPE);
+            modelTreeVo.setUniqueId(ModelTreeVo.Type.WSF_TYPE + "_" + model.getTypeId() + "_" + type);
+            modelTreeVo.setParent(ModelTreeVo.Type.CATEGORY + "_" + model.getTypeId());
+            modelTreeVos.add(modelTreeVo);
+        }
+        return modelTreeVos;
+    }
+
+    private List<ModelTreeVo> getComponents(List<Model> models) {
+        List<ModelTreeVo> modelTreeVos = new ArrayList<>();
+        for (Model model : models) {
+            ModelTreeVo modelTreeVo = new ModelTreeVo();
+            modelTreeVo.setId(model.getId());
+            modelTreeVo.setName(model.getName());
+            modelTreeVo.setType(ModelTreeVo.Type.COMPONENT);
+            modelTreeVo.setParent(ModelTreeVo.Type.WSF_TYPE + "_" + model.getTypeId() + "_" + model.getType());
+            modelTreeVo.setUniqueId(ModelTreeVo.Type.COMPONENT + "_" + model.getId());
+            modelTreeVos.add(modelTreeVo);
+        }
+        return modelTreeVos;
+    }
+
+    @Override
     public ModelVo get(Long id) {
         Model model = baseMapper.selectById(id);
+        if (model == null) {
+            throw new ServiceException("模型不存在");
+        }
         ModelVo modelVo = new ModelVo();
         BeanUtils.copyProperties(model, modelVo);
+        List<ModelParamVo> params = getParams(id);
+        modelVo.setParams(params);
         return modelVo;
+    }
+
+    private List<ModelParamVo> getParams(Long modelId) {
+        LambdaQueryWrapper<ModelParam> query = Wrappers.<ModelParam>lambdaQuery().eq(ModelParam::getModelId, modelId);
+        List<ModelParamVo> modelParams = modelParamMapper.selectList(query).stream().map(e -> {
+            ModelParamVo vo = new ModelParamVo();
+            BeanUtils.copyProperties(e, vo);
+            return vo;
+        }).collect(Collectors.toList());
+        return modelParams;
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -89,6 +182,36 @@ public class ModelServiceImpl extends ServiceImpl<ModelMapper, Model>
             }
             return null;
         }).filter(Objects::nonNull).forEach(p -> modelParamMapper.insert(p));
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public long createFromTemplate(ModelCreateFromTplRequest request) {
+        return copy(request.getTemplateId(), request.getName(), request.getType());
+    }
+
+    private long copy(Long id, String name, String type) {
+        ModelVo oriModel = get(id);
+
+        Model model = new Model();
+        BeanUtils.copyProperties(oriModel, model);
+        model.setId(null);
+        model.setName(name);
+        model.setType(type);
+        model.setTemplateId(id);
+        baseMapper.insert(model);
+        Long newModelId = model.getId();
+
+        List<ModelParamVo> oriParams = oriModel.getParams();
+        for (ModelParamVo oriParam : oriParams) {
+            ModelParam newParam = new ModelParam();
+            BeanUtils.copyProperties(oriParam, newParam);
+            newParam.setId(null);
+            newParam.setModelId(newModelId);
+            modelParamMapper.insert(newParam);
+        }
+
+        return newModelId;
     }
 
     @Override

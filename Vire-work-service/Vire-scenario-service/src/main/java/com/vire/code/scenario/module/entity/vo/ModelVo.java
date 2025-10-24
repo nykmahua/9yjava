@@ -1,8 +1,10 @@
 package com.vire.code.scenario.module.entity.vo;
 
-import com.baomidou.mybatisplus.annotation.TableField;
+import com.vire.code.scenario.module.entity.model.ModelParam;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
+
+import java.util.List;
 
 @Data
 public class ModelVo {
@@ -24,5 +26,8 @@ public class ModelVo {
 
     @ApiModelProperty("描述")
     private String description;
+
+    @ApiModelProperty("参数")
+    private List<ModelParamVo> params;
 
 }
