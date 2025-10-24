@@ -44,7 +44,10 @@ import com.vire.code.scenario.scenario.entity.convert.IReplayRecordConvert;
 import com.vire.code.scenario.scenario.entity.dto.*;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.*;
-import com.vire.code.scenario.scenario.entity.vo.*;
+import com.vire.code.scenario.scenario.entity.vo.CollectDataGetResponse;
+import com.vire.code.scenario.scenario.entity.vo.ExperimentDesignVo;
+import com.vire.code.scenario.scenario.entity.vo.ReplayRecordSourceInfoVo;
+import com.vire.code.scenario.scenario.entity.vo.ReplayRecordVo;
 import com.vire.code.scenario.scenario.enums.ReplayRecordStateEnum;
 import com.vire.code.scenario.scenario.mapper.ReplayRecordMapper;
 import com.vire.code.scenario.scenario.service.IGroupService;
@@ -54,6 +57,9 @@ import com.vire.code.scenario.scenario.service.IScenarioService;
 import com.vire.code.scenario.scenario.service.provider.ExperimentDesignProvider;
 import com.vire.code.scenario.scenario.service.provider.ExperimentSimpleSetProvider;
 import com.vire.code.scenario.scenario.utils.PageableCsvReader;
+import com.vire.code.scenario.scenario.utils.networkreplay.NetworkComm;
+import com.vire.code.scenario.scenario.utils.networkreplay.NetworkData;
+import com.vire.code.scenario.scenario.utils.networkreplay.NetworkTypology;
 import com.vire.code.utils.StringUtils;
 import lombok.Data;
 import lombok.SneakyThrows;
@@ -1471,6 +1477,23 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
 
         List<NetworkComm> commList = deserializer.deserialize(NetworkComm.class);
         return commList;
+    }
+
+    @Override
+    public List<NetworkData> getNetworkData(Long id, Long round) throws IOException {
+        String fileName = "Round_" + round + "_NetworkData.csv";
+        Map<String, RFile> files = readFileInReplayFiles(id, true, f ->
+                StringUtils.equals(f, fileName));
+        RFile networkDataFile = files.get(fileName);
+        if (networkDataFile == null) {
+            return null;
+        }
+
+        Reader reader = new InputStreamReader(new ByteArrayInputStream(networkDataFile.getData()));
+        CsvDeserializer deserializer = new CsvDeserializer(reader);
+
+        List<NetworkData> networkData = deserializer.deserialize(NetworkData.class);
+        return networkData;
     }
 
     private static String ensureNotNull(String str) {

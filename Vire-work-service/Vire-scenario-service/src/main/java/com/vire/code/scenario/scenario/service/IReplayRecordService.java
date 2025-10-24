@@ -9,6 +9,9 @@ import com.vire.code.scenario.scenario.entity.dto.ReplayRecordDto;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.ReplayRecord;
 import com.vire.code.scenario.scenario.entity.vo.*;
+import com.vire.code.scenario.scenario.utils.networkreplay.NetworkComm;
+import com.vire.code.scenario.scenario.utils.networkreplay.NetworkData;
+import com.vire.code.scenario.scenario.utils.networkreplay.NetworkTypology;
 
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -100,4 +103,5 @@ public interface IReplayRecordService extends IService<ReplayRecord> {
 
     List<NetworkComm> getNetworkCommunicateData(Long id, Long round) throws IOException;
 
+    List<NetworkData> getNetworkData(Long id, Long round) throws IOException;
 }

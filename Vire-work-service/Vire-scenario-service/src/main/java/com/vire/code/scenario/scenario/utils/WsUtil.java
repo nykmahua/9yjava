@@ -1,5 +1,7 @@
 package com.vire.code.scenario.scenario.utils;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.vire.code.scenario.module.utils.JsonObjectUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
@@ -16,6 +18,8 @@ import java.util.Map;
 @Slf4j
 public class WsUtil {
 
+    private static ObjectMapper MAPPER = JsonObjectUtil.getObjectMapper();
+
     public static void sendMessageAsync(Session session, String msg) {
         session.getAsyncRemote().sendText(msg);
     }
@@ -23,6 +27,9 @@ public class WsUtil {
     @SuppressWarnings("SynchronizationOnLocalVariableOrMethodParameter")
     public static void sendMessage(Session session, String msg) {
         try {
+            if (session == null) {
+                return;
+            }
             synchronized (session) {
                 session.getBasicRemote().sendText(msg);
             }
@@ -31,6 +38,19 @@ public class WsUtil {
         }
     }
 
+    @SuppressWarnings("SynchronizationOnLocalVariableOrMethodParameter")
+    public static void sendMessage(Session session, Object obj) {
+        try {
+            if (session == null) {
+                return;
+            }
+            synchronized (session) {
+                session.getBasicRemote().sendText(MAPPER.writeValueAsString(obj));
+            }
+        } catch (IOException e) {
+            log.error("消息发送失败", e);
+        }
+    }
 
     public static Long getLongQueryParam(Session session, String paramName, boolean required) {
         String param = getStringQueryParam(session, paramName, required);

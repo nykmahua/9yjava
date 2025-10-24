@@ -78,7 +78,34 @@ public class CsvDeserializer {
             Integer index = mHeaders.get(key);
             if (index != null) {
                 String value = record.get(index);
-                field.set(obj, value);
+                Class<?> fieldType = field.getType();
+                switch (field.getType().getSimpleName()) {
+                    case "String":
+                        field.set(obj, value);
+                        break;
+                    case "Boolean":
+                    case "boolean":
+                        field.set(obj, Boolean.valueOf(value));
+                        break;
+                    case "Integer":
+                    case "int":
+                        field.set(obj, Integer.valueOf(value));
+                        break;
+                    case "Double":
+                    case "double":
+                        field.set(obj, Double.valueOf(value));
+                        break;
+                    case "Float":
+                    case "float":
+                        field.set(obj, Float.valueOf(value));
+                        break;
+                    case "Long":
+                    case "long":
+                        field.set(obj, Long.valueOf(value));
+                        break;
+                    default:
+                        field.set(obj, value);
+                }
             }
         }
         return obj;

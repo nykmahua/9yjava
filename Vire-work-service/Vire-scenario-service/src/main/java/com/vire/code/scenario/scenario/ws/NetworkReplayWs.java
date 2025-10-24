@@ -1,14 +1,13 @@
 package com.vire.code.scenario.scenario.ws;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vire.code.base.components.ApplicationContext;
 import com.vire.code.scenario.module.utils.JsonObjectUtil;
-import com.vire.code.scenario.scenario.entity.vo.NetworkComm;
-import com.vire.code.scenario.scenario.entity.vo.NetworkTypology;
 import com.vire.code.scenario.scenario.entity.vo.WSNetworkMessage;
 import com.vire.code.scenario.scenario.service.IReplayRecordService;
 import com.vire.code.scenario.scenario.utils.WsUtil;
-import lombok.experimental.ExtensionMethod;
+import com.vire.code.scenario.scenario.utils.networkreplay.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -20,44 +19,53 @@ import java.util.Collections;
 import java.util.List;
 
 @Slf4j
-@ExtensionMethod(WsUtil.class)
 @ServerEndpoint("/ws/network-replay")
 @Component
 public class NetworkReplayWs {
 
+    private final WsSessionManager sessionManager;
+
+    private final NetworkReplayManager networkReplayManager;
+
+    private final ObjectMapper objectMapper = JsonObjectUtil.getObjectMapper();
+
+    public NetworkReplayWs() {
+        this.sessionManager = new WsSessionManager();
+        this.networkReplayManager = new NetworkReplayManager();
+    }
+
     @OnOpen
     public void onOpen(Session session) throws IOException {
-        List<WSNetworkMessage<?>> messages = getMessages(session);
-        ObjectMapper mapper = JsonObjectUtil.getObjectMapper();
-        new Thread(() -> {
-            try {
-                long baseTime = 0;
-                for (WSNetworkMessage<?> message : messages) {
-                    long time = message.getTime();
-                    long delay = time - baseTime;
-                    Thread.sleep(delay);
-                    if (session.isOpen()) {
-                        message.setTime(time);
-                        String str = mapper.writeValueAsString(message);
-                        session.sendMessage(str);
-                    }
-                    baseTime = time;
-                }
-                if (session.isOpen()) {
-                    session.close();
-                }
-            } catch (Exception e) {
-                throw new RuntimeException(e);
-            }
-        }).start();
+        initReplayTask(session);
     }
 
     @OnMessage
     public void onMessage(Session session, String message) {
+        String id = WsUtil.getStringQueryParam(session, "taskId", true);
+
+        NetworkReplayCommand cmd;
+        try {
+            cmd = objectMapper.readValue(message, NetworkReplayCommand.class);
+        } catch (JsonProcessingException e) {
+            WSNetworkMessage<String> errMsg = new WSNetworkMessage<>("error-msg", 0, "无效的控制指令");
+            WsUtil.sendMessage(session, errMsg);
+            return;
+        }
+
+        if (cmd != null) {
+            networkReplayManager.control(id, cmd);
+        }
     }
 
     @OnClose
     public void onClose(Session session, CloseReason closeReason) {
+        String id = WsUtil.getStringQueryParam(session, "taskId", true);
+        networkReplayManager.removeTask(id);
+        try {
+            sessionManager.removeSession(id);
+        } catch (IOException e) {
+            log.error("Task {} session remove error", id, e);
+        }
     }
 
     @OnError
@@ -70,9 +78,25 @@ public class NetworkReplayWs {
         }
     }
 
+    private void initReplayTask(Session session) throws IOException {
+        String id = WsUtil.getStringQueryParam(session, "taskId", true);
+        sessionManager.addSession(id, session);
+
+        List<WSNetworkMessage<?>> messages = getMessagesV2(session);
+        if (messages != null) {
+            NetworkReplayTask task = new NetworkReplayTask(id, messages, sessionManager);
+            networkReplayManager.addTask(id, task);
+        } else {
+            WSNetworkMessage<String> errMsg = new WSNetworkMessage<>("error-msg", 0, "无回放数据");
+            WsUtil.sendMessage(session, errMsg);
+            return;
+        }
+
+    }
+
     private List<WSNetworkMessage<?>> getMessages(Session session) throws IOException {
-        Long recordId = session.getLongQueryParam("recordId", true);
-        Long round = session.getLongQueryParam("round", true);
+        Long recordId = WsUtil.getLongQueryParam(session, "recordId", true);
+        Long round = WsUtil.getLongQueryParam(session, "round", true);
 
         IReplayRecordService replayRecordService = ApplicationContext.getBean(IReplayRecordService.class);
 
@@ -97,6 +121,72 @@ public class NetworkReplayWs {
         }
 
         Collections.sort(messages);
+
+        return messages;
+    }
+
+
+    private List<WSNetworkMessage<?>> getMessagesV2(Session session) throws IOException {
+        Long recordId = WsUtil.getLongQueryParam(session, "recordId", true);
+        Long round = WsUtil.getLongQueryParam(session, "round", true);
+
+        IReplayRecordService replayRecordService = ApplicationContext.getBean(IReplayRecordService.class);
+        List<NetworkData> networkData = replayRecordService.getNetworkData(recordId, round);
+        if (networkData == null || networkData.isEmpty()) {
+            return null;
+        }
+
+        List<WSNetworkMessage<?>> messages = new ArrayList<>();
+        for (NetworkData networkDatum : networkData) {
+            double time = networkDatum.getTime();
+            String type = networkDatum.getType();
+            String net = networkDatum.getNet();
+            String srcPlat = networkDatum.getSrcPlat();
+            double srcPlatLat = networkDatum.getSrcPlatLat();
+            double srcPlatLon = networkDatum.getSrcPlatLon();
+            String srcComm = networkDatum.getSrcComm();
+            String tgtPlat = networkDatum.getTgtPlat();
+            double tgtPlatLat = networkDatum.getTgtPlatLat();
+            double tgtPlatLon = networkDatum.getTgtPlatLon();
+            String tgtComm = networkDatum.getTgtComm();
+            double messageTime = (time * 1000);
+
+            if (type.equals("ADD_CONN") || type.equals("REMOVE_CONN")) {
+                NetworkTypology typology = new NetworkTypology();
+                typology.setTime(Double.toString(time));
+                if (type.equals("ADD_CONN")) {
+                    typology.setAction("ADD");
+                } else {
+                    typology.setAction("REMOVE");
+                }
+                typology.setSourcePlatform(srcPlat);
+                typology.setSourcePlatformLat(srcPlatLat);
+                typology.setSourcePlatformLon(srcPlatLon);
+                typology.setSourceDevice(srcComm);
+                typology.setTargetPlatform(tgtPlat);
+                typology.setTargetPlatformLat(tgtPlatLat);
+                typology.setTargetPlatformLon(tgtPlatLon);
+                typology.setTargetDevice(tgtComm);
+                typology.setNetwork(net);
+
+                WSNetworkMessage<NetworkTypology> message =
+                        new WSNetworkMessage<>("network-typology", messageTime, typology);
+                messages.add(message);
+            } else if (type.equals("MSG_ROUTING")) {
+                NetworkComm networkComm = new NetworkComm();
+                networkComm.setTime(Double.toString(time));
+                networkComm.setSourcePlatform(srcPlat);
+                networkComm.setSourceDevice(srcComm);
+                networkComm.setTargetPlatform(tgtPlat);
+                networkComm.setTargetDevice(tgtComm);
+                networkComm.setNetwork(net);
+                networkComm.setConnectable("1");
+
+                WSNetworkMessage<NetworkComm> message =
+                        new WSNetworkMessage<>("network-comm", messageTime, networkComm);
+                messages.add(message);
+            }
+        }
 
         return messages;
     }

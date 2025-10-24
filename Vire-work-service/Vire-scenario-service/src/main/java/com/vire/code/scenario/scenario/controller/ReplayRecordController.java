@@ -12,6 +12,8 @@ import com.vire.code.scenario.scenario.entity.dto.ReplayConfig;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.vo.*;
 import com.vire.code.scenario.scenario.service.IReplayRecordService;
+import com.vire.code.scenario.scenario.utils.networkreplay.NetworkComm;
+import com.vire.code.scenario.scenario.utils.networkreplay.NetworkTypology;
 import com.vire.code.user_auth_starter.annotation.NoLogin;
 import com.vire.code.utils.StringUtils;
 import io.swagger.annotations.Api;

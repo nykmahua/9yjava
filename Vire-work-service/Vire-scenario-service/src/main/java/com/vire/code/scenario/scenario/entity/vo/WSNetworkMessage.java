@@ -9,12 +9,12 @@ import org.jetbrains.annotations.NotNull;
 @AllArgsConstructor
 public class WSNetworkMessage<T> implements Comparable<WSNetworkMessage<?>> {
     private String type;
-    private long time;
+    private double time;
     private T data;
 
     @Override
     public int compareTo(@NotNull WSNetworkMessage<?> o) {
-        long t2 = o.getTime();
+        double t2 = o.getTime();
         if (time > t2) {
             return 1;
         } else if (time < t2) {
