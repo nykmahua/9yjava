@@ -2,13 +2,16 @@ package com.vire.code.scenario.scenario.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.vire.code.base.entity.vo.ResultPage;
+import com.vire.code.scenario.module.entity.vo.KillChainList;
 import com.vire.code.scenario.scenario.entity.dto.DetectStrikeInterval;
 import com.vire.code.scenario.scenario.entity.dto.DetectStrikeSequence;
 import com.vire.code.scenario.scenario.entity.dto.ReplayConfig;
 import com.vire.code.scenario.scenario.entity.dto.ReplayRecordDto;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.ReplayRecord;
-import com.vire.code.scenario.scenario.entity.vo.*;
+import com.vire.code.scenario.scenario.entity.vo.CollectDataGetResponse;
+import com.vire.code.scenario.scenario.entity.vo.ReplayRecordSourceInfoVo;
+import com.vire.code.scenario.scenario.entity.vo.ReplayRecordVo;
 import com.vire.code.scenario.scenario.utils.networkreplay.NetworkComm;
 import com.vire.code.scenario.scenario.utils.networkreplay.NetworkData;
 import com.vire.code.scenario.scenario.utils.networkreplay.NetworkTypology;
@@ -104,4 +107,6 @@ public interface IReplayRecordService extends IService<ReplayRecord> {
     List<NetworkComm> getNetworkCommunicateData(Long id, Long round) throws IOException;
 
     List<NetworkData> getNetworkData(Long id, Long round) throws IOException;
+
+    KillChainList getKillChainData(Long id);
 }

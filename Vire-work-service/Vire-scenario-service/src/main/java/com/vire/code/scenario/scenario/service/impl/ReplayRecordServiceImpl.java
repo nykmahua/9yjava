@@ -35,6 +35,8 @@ import com.vire.code.enums.SystemErrorType;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.common.service.IRecycleService;
 import com.vire.code.scenario.config.FileConfig;
+import com.vire.code.scenario.module.entity.vo.KillChain;
+import com.vire.code.scenario.module.entity.vo.KillChainList;
 import com.vire.code.scenario.module.utils.JsonObjectUtil;
 import com.vire.code.scenario.module.utils.LocalCacheUtil;
 import com.vire.code.scenario.reviewer.utils.DetectStrikeDataDeserializer;
@@ -90,6 +92,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.text.DecimalFormat;
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.List;
 import java.util.concurrent.*;
@@ -1494,6 +1497,45 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
 
         List<NetworkData> networkData = deserializer.deserialize(NetworkData.class);
         return networkData;
+    }
+
+    @Override
+    public KillChainList getKillChainData(Long id) {
+        KillChainList chains = new KillChainList();
+
+        LocalDateTime now = LocalDateTime.now();
+
+        KillChain c1 = new KillChain();
+        c1.setSteps(Arrays.asList("A", "B", "C", "目标"));
+        c1.setStartTime(now.minusDays(1));
+        c1.setDuration(50.44);
+        chains.addChain(c1);
+
+        KillChain c2 = new KillChain();
+        c2.setStartTime(now.minusDays(2));
+        c2.setSteps(Arrays.asList("D", "E", "F", "目标"));
+        c2.setDuration(21);
+        chains.addChain(c2);
+
+        KillChain c3 = new KillChain();
+        c3.setStartTime(now.minusDays(3));
+        c3.setSteps(Arrays.asList("G", "H", "I", "目标"));
+        c3.setDuration(23);
+        chains.addChain(c3);
+
+        KillChain c4 = new KillChain();
+        c4.setStartTime(now.minusDays(4));
+        c4.setSteps(Arrays.asList("J", "K", "L", "目标"));
+        c4.setDuration(19);
+        chains.addChain(c4);
+
+        KillChain c5 = new KillChain();
+        c5.setStartTime(now.minusDays(5));
+        c5.setSteps(Arrays.asList("M", "N", "O", "目标"));
+        c5.setDuration(12);
+        chains.addChain(c5);
+
+        return chains;
     }
 
     private static String ensureNotNull(String str) {

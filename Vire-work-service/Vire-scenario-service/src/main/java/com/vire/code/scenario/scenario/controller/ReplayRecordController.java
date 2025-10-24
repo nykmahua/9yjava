@@ -6,11 +6,14 @@ import com.vire.code.base.entity.vo.ResultPage;
 import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
+import com.vire.code.scenario.module.entity.vo.KillChainList;
 import com.vire.code.scenario.scenario.entity.dto.DetectStrikeInterval;
 import com.vire.code.scenario.scenario.entity.dto.DetectStrikeSequence;
 import com.vire.code.scenario.scenario.entity.dto.ReplayConfig;
 import com.vire.code.scenario.scenario.entity.form.*;
-import com.vire.code.scenario.scenario.entity.vo.*;
+import com.vire.code.scenario.scenario.entity.vo.CollectDataGetResponse;
+import com.vire.code.scenario.scenario.entity.vo.ReplayRecordSourceInfoVo;
+import com.vire.code.scenario.scenario.entity.vo.ReplayRecordVo;
 import com.vire.code.scenario.scenario.service.IReplayRecordService;
 import com.vire.code.scenario.scenario.utils.networkreplay.NetworkComm;
 import com.vire.code.scenario.scenario.utils.networkreplay.NetworkTypology;
@@ -294,7 +297,18 @@ public class ReplayRecordController {
     @GetMapping("/detect-strike-sequences")
     public Result<DetectStrikeSequence> getDetectStrikeData(@ApiParam("回放记录ID") @RequestParam Long id,
                                                             @ApiParam(value = "轮次号") @RequestParam(required = true) Long round) {
-        DetectStrikeSequence detectStrikeSequence = replayRecordService.getDetectStrikeSequence(id, round);
+        DetectStrikeSequence detectStrikeSequence = new DetectStrikeSequence();
+        String target = "机动雷达2";
+        detectStrikeSequence.addSequence(target, "卫星侦察", "发现", 0, 5);
+        detectStrikeSequence.addSequence(target, "卫星侦察", "定位", 5, 8);
+        detectStrikeSequence.addSequence(target, "无人侦察机 WZ10", "发现", 2, 7);
+        detectStrikeSequence.addSequence(target, "无人侦察机 WZ10", "定位", 7, 8);
+        detectStrikeSequence.addSequence(target, "无人侦察机 WZ10", "识别", 8, 15);
+        detectStrikeSequence.addSequence(target, "指挥/任务分配中心", "决策", 10, 13);
+        detectStrikeSequence.addSequence(target, "攻击无人机 GJ2", "打击", 13, 17);
+        detectStrikeSequence.addSequence(target, "评估无人机", "评估", 17, 22);
+        detectStrikeSequence.sortSources();
+
         return Result.success(detectStrikeSequence);
     }
 
@@ -377,6 +391,13 @@ public class ReplayRecordController {
     ) throws IOException {
         List<NetworkComm> comms = replayRecordService.getNetworkCommunicateData(id, round);
         return Result.success(comms);
+    }
+
+    @ApiOperation(value = "获取杀伤链数据")
+    @GetMapping("/kill-chain-data")
+    public Result<KillChainList> getKillChainData(@ApiParam("回放记录ID") @RequestParam Long id) {
+        KillChainList killChainList = replayRecordService.getKillChainData(id);
+        return Result.success(killChainList);
     }
 
 }
