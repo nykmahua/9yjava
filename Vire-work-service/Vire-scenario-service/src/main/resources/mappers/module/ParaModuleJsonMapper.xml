@@ -17,6 +17,7 @@
           and m.LIBRARY_ID = #{libraryId}
           and m.module = #{componentName}
           and m.type = #{componentType}
+          and j.IS_DELETED = 0
     </select>
     <select id="selectAllByLibraryId" resultType="java.lang.Long">
         select j.ID
