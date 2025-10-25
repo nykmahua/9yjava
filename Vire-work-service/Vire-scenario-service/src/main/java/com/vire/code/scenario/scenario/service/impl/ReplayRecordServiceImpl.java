@@ -1426,23 +1426,13 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
     public List<Integer> getSimulationRounds(long id) {
         List<Integer> rounds = new ArrayList<>();
 
-        Map<String, RFile> files = readFileInReplayFiles(id, true, f ->
-                StringUtils.equals(f, ".run_rounds"));
-        RFile roundsFile = files.get(".run_rounds");
-        if (roundsFile == null) {
-            return rounds;
-        }
-
-        byte[] data = roundsFile.getData();
-        if (data == null) {
-            return rounds;
-        }
-
-        String roundStr = new String(data);
-        String[] roundNumberStrings = roundStr.split("\\r?\\n");
-
-        for (String roundNumberString : roundNumberStrings) {
-            rounds.add(Integer.parseInt(roundNumberString));
+        Map<String, RFile> files = readFileInReplayFiles(id, false, f ->
+                StringUtils.startsWith(f, ".Round_"));
+        for (String key : files.keySet()) {
+            String[] splits = StringUtils.split(key, "_");
+            if (splits.length > 1) {
+                rounds.add(Integer.parseInt(splits[1]));
+            }
         }
 
         return rounds;

@@ -14,9 +14,7 @@ import org.springframework.stereotype.Component;
 import javax.websocket.*;
 import javax.websocket.server.ServerEndpoint;
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
+import java.util.*;
 
 @Slf4j
 @ServerEndpoint("/ws/network-replay")
@@ -82,7 +80,7 @@ public class NetworkReplayWs {
         String id = WsUtil.getStringQueryParam(session, "taskId", true);
         sessionManager.addSession(id, session);
 
-        List<WSNetworkMessage<?>> messages = getMessagesV2(session);
+        List<WSNetworkMessage<?>> messages = getMessages(session);
         if (messages != null) {
             NetworkReplayTask task = new NetworkReplayTask(id, messages, sessionManager);
             networkReplayManager.addTask(id, task);
@@ -102,9 +100,43 @@ public class NetworkReplayWs {
 
         List<WSNetworkMessage<?>> messages = new ArrayList<>();
 
+        class Position {
+            final double lat;
+            final double lon;
+
+            public Position(double lat, double lon) {
+                this.lat = lat;
+                this.lon = lon;
+            }
+        }
+
         List<NetworkTypology> typologies = replayRecordService.getNetworkTypologyData(recordId, round);
         if (typologies != null) {
+            // 特殊处理，获取平台最终位置
+            Map<String, Position> platFinalPos = new HashMap<>();
             for (NetworkTypology typology : typologies) {
+                String src = typology.getSourcePlatform();
+                double srcLat = typology.getSourcePlatformLat();
+                double srcLon = typology.getSourcePlatformLon();
+                String tgt = typology.getTargetPlatform();
+                double tgtLat = typology.getTargetPlatformLat();
+                double tgtLon = typology.getTargetPlatformLon();
+
+                platFinalPos.put(src, new Position(srcLat, srcLon));
+                platFinalPos.put(tgt, new Position(tgtLat, tgtLon));
+            }
+
+            for (NetworkTypology typology : typologies) {
+                Position srcPos = platFinalPos.get(typology.getSourcePlatform());
+                if (srcPos != null) {
+                    typology.setSourcePlatformLat(srcPos.lat);
+                    typology.setSourcePlatformLon(srcPos.lon);
+                }
+                Position tgtPos = platFinalPos.get(typology.getTargetPlatform());
+                if (tgtPos != null) {
+                    typology.setTargetPlatformLat(tgtPos.lat);
+                }
+
                 long time = toMillis(typology.getTime());
                 WSNetworkMessage<NetworkTypology> message = new WSNetworkMessage<>("network-typology", time, typology);
                 messages.add(message);
@@ -120,11 +152,14 @@ public class NetworkReplayWs {
             }
         }
 
+        if (messages.isEmpty()) {
+            messages = getMessagesV2(session);
+        }
+
         Collections.sort(messages);
 
         return messages;
     }
-
 
     private List<WSNetworkMessage<?>> getMessagesV2(Session session) throws IOException {
         Long recordId = WsUtil.getLongQueryParam(session, "recordId", true);
@@ -132,11 +167,12 @@ public class NetworkReplayWs {
 
         IReplayRecordService replayRecordService = ApplicationContext.getBean(IReplayRecordService.class);
         List<NetworkData> networkData = replayRecordService.getNetworkData(recordId, round);
+        List<WSNetworkMessage<?>> messages = new ArrayList<>();
+
         if (networkData == null || networkData.isEmpty()) {
-            return null;
+            return messages;
         }
 
-        List<WSNetworkMessage<?>> messages = new ArrayList<>();
         for (NetworkData networkDatum : networkData) {
             double time = networkDatum.getTime();
             String type = networkDatum.getType();

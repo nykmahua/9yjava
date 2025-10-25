@@ -19,6 +19,6 @@ public class NetworkComm {
     private String targetDevice;
     @Column(value = "是否可通")
     private String connectable;
-    @Column(value = "网络")
+    @Column(value = "网络名称")
     private String network;
 }
