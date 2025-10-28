@@ -1,12 +1,14 @@
 package com.vire.code.scenario.scenario.controller;
 
 import com.vire.code.base.utils.LoginUtil;
-import com.vire.code.scenario.scenario.consts.Constants;
 import com.vire.code.entity.vo.Result;
-import com.vire.code.scenario.scenario.entity.vo.ScenarioVo;
 import com.vire.code.exception.ServiceException;
+import com.vire.code.scenario.scenario.consts.Constants;
+import com.vire.code.scenario.scenario.entity.vo.ScenarioVo;
 import com.vire.code.scenario.scenario.service.IScenarioService;
-import io.swagger.annotations.*;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiImplicitParam;
+import io.swagger.annotations.ApiOperation;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;

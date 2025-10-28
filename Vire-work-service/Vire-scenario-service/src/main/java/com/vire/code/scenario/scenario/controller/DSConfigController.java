@@ -5,6 +5,7 @@ import com.vire.code.scenario.scenario.entity.form.DSConfigModifyRequest;
 import com.vire.code.scenario.scenario.entity.form.DSNodeCreateRequest;
 import com.vire.code.scenario.scenario.entity.form.DSNodeModifyRequest;
 import com.vire.code.scenario.scenario.entity.vo.DSConfigVo;
+import com.vire.code.scenario.scenario.entity.vo.DSNodeVo;
 import com.vire.code.scenario.scenario.service.IDistributedSimulationConfigService;
 import com.vire.code.scenario.scenario.service.IDistributedSimulationNodeService;
 import io.swagger.annotations.Api;
@@ -99,6 +100,15 @@ public class DSConfigController {
     ) {
         String engineUrl = dsConfigService.getEngineUrl(scenarioId);
         return Result.success(engineUrl);
+    }
+
+    @PostMapping("/node")
+    @ApiOperation(value = "获取节点信息")
+    public Result<DSNodeVo> getNode(
+            @ApiParam(value = "想定ID") @RequestParam long scenarioId
+    ) {
+        DSNodeVo node = dsConfigService.getNode(scenarioId);
+        return Result.success(node);
     }
 
 }

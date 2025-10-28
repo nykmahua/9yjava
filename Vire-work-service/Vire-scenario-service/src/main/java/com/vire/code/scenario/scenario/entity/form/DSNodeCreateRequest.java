@@ -4,7 +4,6 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
 import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.NotNull;
 import java.util.List;
 
 @Data
@@ -20,6 +19,9 @@ public class DSNodeCreateRequest {
     @ApiModelProperty(value = "引擎地址", required = true)
     @NotBlank(message = "节点名称不可为空")
     private String engineUrl;
+
+    @ApiModelProperty(value = "是否允许控制其他节点")
+    private boolean allowControlOthers;
 
     @ApiModelProperty(value = "实体列表")
     private List<String> entities;

@@ -143,6 +143,12 @@ public class DistributedSimulationConfigServiceImpl extends ServiceImpl<Distribu
 
     @Override
     public String getEngineUrl(Long scenarioId) {
+        DSNodeVo node = getNode(scenarioId);
+        return node != null ? node.getEngineUrl() : null;
+    }
+
+    @Override
+    public DSNodeVo getNode(Long scenarioId) {
         Long userId = LoginUtil.currentUserId();
         LambdaQueryWrapper<DistributedSimulationNode> query = Wrappers.<DistributedSimulationNode>lambdaQuery()
                 .eq(DistributedSimulationNode::getScenarioId, scenarioId)
@@ -151,7 +157,7 @@ public class DistributedSimulationConfigServiceImpl extends ServiceImpl<Distribu
         if (node == null) {
             return null;
         }
-        return node.getEngineUrl();
+        return dsNodeConvert.toVo(node);
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -284,6 +290,14 @@ public class DistributedSimulationConfigServiceImpl extends ServiceImpl<Distribu
                 }
             }
         }
+
+        if (entities == null && types == null && platforms != null) {
+            for (PlatAndTypeListVo.Platform platform : platforms) {
+                String name = platform.getName();
+                sb.append("   name ").append(name).append(" availability 0").append("\n");
+            }
+        }
+
         sb.append("end_platform_availability\n\n");
 
         String name = "v_distributed_simulation.txt";

@@ -17,6 +17,9 @@ public class DSNodeModifyRequest {
     @ApiModelProperty(value = "引擎地址")
     private String engineUrl;
 
+    @ApiModelProperty(value = "是否允许控制其他节点")
+    private boolean allowControlOthers;
+
     @ApiModelProperty(value = "实体列表")
     private List<String> entities;
 

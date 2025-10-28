@@ -37,6 +37,12 @@ public class DistributedSimulationNode {
     private String engineUrl;
 
     /**
+     * 是否允许控制其他节点
+     */
+    @TableField(value = "ALLOW_CONTROL_OTHERS")
+    private boolean allowControlOthers;
+
+    /**
      * 实体列表
      */
     @TableField(value = "ENTITIES", typeHandler = ListTypeHandler.class)

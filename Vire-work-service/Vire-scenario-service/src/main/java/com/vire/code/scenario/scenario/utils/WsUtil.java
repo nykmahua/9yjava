@@ -78,6 +78,19 @@ public class WsUtil {
         }
     }
 
+    public static Double getDoubleQueryParam(Session session, String paramName, boolean required) {
+        String param = getStringQueryParam(session, paramName, required);
+        if (StringUtils.isEmpty(param) && !required) {
+            return null;
+        }
+        try {
+            return Double.parseDouble(param);
+        } catch (NumberFormatException e) {
+            sendMessage(session, paramName + "(" + param + ")不能转为Double类型");
+            throw e;
+        }
+    }
+
     public static Boolean getBoolQueryParam(Session session, String paramName, boolean required) {
         String param = getStringQueryParam(session, paramName, required);
         if (StringUtils.isEmpty(param) && !required) {
