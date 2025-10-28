@@ -38,7 +38,8 @@ public class EquivalentPlatformHelper {
             "      check_terrain_masking false\n" +
             "      script bool OnSensorDetectionAttempt(WsfPlatform aTarget, WsfSensorInteraction aInteraction)\n" +
             "         double num = WsfRandom.Uniform();\n" +
-            "         if(num <= detection_rate) return true;\n" +
+            "         if(detection_rate_num <= detection_rate) \n" +
+            "            if(identify_rate_num <= identify_rate) return true;\n" +
             "         return false;\n" +
             "      end_script\n" +
             "      hits_to_establish_track 3 3\n" +
