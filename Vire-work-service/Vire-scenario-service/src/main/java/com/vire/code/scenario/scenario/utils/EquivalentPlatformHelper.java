@@ -28,6 +28,7 @@ public class EquivalentPlatformHelper {
             "   script_variables\n" +
             "      double detection_rate = @var(detection_rate);\n" +
             "      double identify_rate = @var(identify_rate);\n" +
+            "      Map<string, int> detection = Map<string, int>();\n" +
             "   end_script_variables\n" +
             "   \n" +
             "   sensor radar WSF_GEOMETRIC_SENSOR\n" +
@@ -37,9 +38,27 @@ public class EquivalentPlatformHelper {
             "      internal_link proc\n" +
             "      check_terrain_masking false\n" +
             "      script bool OnSensorDetectionAttempt(WsfPlatform aTarget, WsfSensorInteraction aInteraction)\n" +
-            "         double num = WsfRandom.Uniform();\n" +
-            "         if(detection_rate_num <= detection_rate) \n" +
-            "            if(identify_rate_num <= identify_rate) return true;\n" +
+            "         double detection_num = WsfRandom.Uniform();\n" +
+            "         double identify_num = WsfRandom.Uniform();\n" +
+            "         if(detection_num <= detection_rate) \n" +
+            "         {\n" +
+            "            if(detection.Exists(aTarget.Name()) && detection[aTarget.Name()] == 2)\n" +
+            "            {\n" +
+            "               detection.Erase(aTarget.Name());\n" +
+            "               if(identify_num <= identify_rate) return true;\n" +
+            "               return false;\n" +
+            "            }\n" +
+            "            else if(!detection.Exists(aTarget.Name()))\n" +
+            "            {\n" +
+            "               detection.Set(aTarget.Name(), 1);\n" +
+            "               return true;\n" +
+            "            }\n" +
+            "            else\n" +
+            "            {\n" +
+            "               detection[aTarget.Name()] = detection[aTarget.Name()] + 1;\n" +
+            "               return true;\n" +
+            "            }\n" +
+            "         }           \n" +
             "         return false;\n" +
             "      end_script\n" +
             "      hits_to_establish_track 3 3\n" +
