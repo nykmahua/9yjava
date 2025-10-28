@@ -60,13 +60,15 @@ public interface IReplayRecordService extends IService<ReplayRecord> {
      */
     void delete(Long replayFileId, Long userId);
 
-    void download(Long id, HttpServletResponse response);
+    void download(Long id, HttpServletResponse response) throws IOException;
 
     void downloadReplayFile(Long id, String fileName, HttpServletResponse response);
 
     void downloadReplayFiles(Long id, String fileIds, HttpServletResponse response);
 
     InputStream downloadEvtFile(long id);
+
+    String getLocalOutputDir(long id);
 
     /**
      * 物理删除

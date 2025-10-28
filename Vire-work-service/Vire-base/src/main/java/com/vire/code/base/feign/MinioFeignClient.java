@@ -205,6 +205,9 @@ public interface MinioFeignClient {
     @GetMapping(value = "/minio-file-common/downloadFile/{id}", consumes = MediaType.APPLICATION_OCTET_STREAM_VALUE)
     Response downloadFileResponse(@PathVariable Long id);
 
+    @GetMapping(value = "/minio-file-common//download-batch", consumes = MediaType.APPLICATION_OCTET_STREAM_VALUE)
+    Response downloadBatch(@RequestParam String ids, @RequestParam String name);
+
     /**
      * 批量id查询文件信息
      */

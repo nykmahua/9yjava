@@ -243,12 +243,20 @@ public class ReplayRecordController {
     @ApiOperation(value = "导出指定回放记录")
     @GetMapping("/download")
     @NoLogin
-    public void download(@RequestParam("id") Long id) {
+    public void download(@RequestParam("id") Long id) throws IOException {
         ServletRequestAttributes servletRequest = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
         if (Objects.isNull(servletRequest)) {
             throw new ServiceException("未获取到当前请求");
         }
         replayRecordService.download(id, servletRequest.getResponse());
+    }
+
+    @ApiOperation(value = "获取本地输出目录")
+    @GetMapping("/local-output-dir")
+    @NoLogin
+    public Result<String> getLocalOutputDir(@RequestParam("id") Long id) {
+        String localOutputDir = replayRecordService.getLocalOutputDir(id);
+        return Result.success(localOutputDir);
     }
 
     @ApiOperation("下载指定的回放文件")

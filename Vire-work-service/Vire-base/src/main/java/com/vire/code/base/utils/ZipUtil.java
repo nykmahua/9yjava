@@ -6,13 +6,24 @@ import cn.hutool.core.util.CharsetUtil;
 import com.vire.code.exception.ServiceException;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
+import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
 
 import java.io.File;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.ByteBuffer;
+import java.nio.channels.Channels;
+import java.nio.channels.FileChannel;
+import java.nio.channels.ReadableByteChannel;
+import java.nio.channels.WritableByteChannel;
 import java.nio.charset.Charset;
+import java.nio.file.StandardOpenOption;
 import java.util.List;
 import java.util.function.Function;
+import java.util.zip.Deflater;
+import java.util.zip.ZipEntry;
 
 /**
  * @author luohuanran@vire.cn
@@ -23,8 +34,8 @@ public class ZipUtil {
 
     public static <T> void serialFileToZip(OutputStream outputStream, List<T> originDataList, Function<T, List<FileInfo>> consumer) {
         try (
-            // ZipWriter的close会确保输出流finish和close
-            final ZipWriter zipWriter = new ZipWriter(cn.hutool.core.util.ZipUtil.getZipOutputStream(outputStream, CharsetUtil.defaultCharset()))) {
+                // ZipWriter的close会确保输出流finish和close
+                final ZipWriter zipWriter = new ZipWriter(cn.hutool.core.util.ZipUtil.getZipOutputStream(outputStream, CharsetUtil.defaultCharset()))) {
             for (T originData : originDataList) {
                 try {
                     List<FileInfo> applys = consumer.apply(originData);
@@ -69,6 +80,46 @@ public class ZipUtil {
             } else {
                 throw e;
             }
+        }
+    }
+
+    public static void zip(File zipFile, OutputStream out) throws IOException {
+        try (ZipArchiveOutputStream zos = new ZipArchiveOutputStream(out)) {
+            zos.setLevel(Deflater.NO_COMPRESSION);
+            zipRecursive(zipFile, zipFile.getName(), zos);
+            zos.finish();
+        }
+    }
+
+    private static void zipRecursive(File zipFile, String entryName, ZipArchiveOutputStream zos) throws IOException {
+        if (zipFile.isDirectory()) {
+            if (!entryName.endsWith("/")) entryName = entryName + "/";
+
+            ZipArchiveEntry entry = new ZipArchiveEntry(entryName);
+            zos.putArchiveEntry(entry);
+            zos.closeArchiveEntry();
+
+            File[] children = zipFile.listFiles();
+            if (children != null) {
+                for (File child : children) {
+                    zipRecursive(child, entryName + child.getName(), zos);
+                }
+            }
+        } else {
+            ZipArchiveEntry entry = new ZipArchiveEntry(entryName);
+            entry.setMethod(ZipEntry.DEFLATED);
+            entry.setSize(zipFile.length());
+            zos.putArchiveEntry(entry);
+            try (ReadableByteChannel in = FileChannel.open(zipFile.toPath(), StandardOpenOption.READ)) {
+                ByteBuffer buffer = ByteBuffer.allocateDirect(1024 * 1024 * 8);
+                while (in.read(buffer) != -1) {
+                    buffer.flip();
+                    WritableByteChannel out = Channels.newChannel(zos);
+                    out.write(buffer);
+                    buffer.clear();
+                }
+            }
+            zos.closeArchiveEntry();
         }
     }
 }

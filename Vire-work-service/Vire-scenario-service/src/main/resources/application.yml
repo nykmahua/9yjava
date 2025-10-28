@@ -48,7 +48,8 @@ feign:
     config:
       default:
         # feign连接超时时间30s
-        connect-timeout: 30000
+        connect-timeout: 3600000
+        read-timeout: 3600000
 
 rmiRegistryPort: 31099
 

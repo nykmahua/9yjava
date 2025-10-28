@@ -51,7 +51,7 @@ public class MinioFeignClientCallback implements MinioFeignClient {
 
     @Override
     public Result<MinioFileCommonVo> copy(MinioFileCopyRequest request) {
-        throw  new ServiceException("远程调用失败");
+        throw new ServiceException("远程调用失败");
     }
 
     /**
@@ -78,6 +78,11 @@ public class MinioFeignClientCallback implements MinioFeignClient {
 
     @Override
     public Response downloadFileResponse(Long id) {
+        throw new ServiceException("远程调用失败");
+    }
+
+    @Override
+    public Response downloadBatch(String ids, String name) {
         throw new ServiceException("远程调用失败");
     }
 

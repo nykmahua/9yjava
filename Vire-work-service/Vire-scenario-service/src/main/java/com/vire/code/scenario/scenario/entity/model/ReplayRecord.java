@@ -97,4 +97,10 @@ public class ReplayRecord {
      */
     @TableField(value = "EXPERIMENT_BATCH_ID")
     private String experimentBatchId;
+
+    /**
+     * 本地输出路径
+     */
+    @TableField(value = "LOCAL_OUTPUT_DIR")
+    private String localOutputDir;
 }

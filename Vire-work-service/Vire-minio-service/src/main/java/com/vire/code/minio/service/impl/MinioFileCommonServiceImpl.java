@@ -8,6 +8,7 @@ import cn.hutool.core.lang.UUID;
 import cn.hutool.core.util.ZipUtil;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.google.common.io.ByteStreams;
+import com.vire.code.base.timelog.TimeLog;
 import com.vire.code.base.utils.CommonUtil;
 import com.vire.code.config.MinioConfig;
 import com.vire.code.exception.ServiceException;
@@ -21,9 +22,12 @@ import com.vire.code.utils.MinioUtils;
 import com.vire.code.utils.RegexUtils;
 import com.vire.code.utils.StringUtils;
 import io.minio.*;
-import io.minio.errors.*;
+import io.minio.errors.InvalidResponseException;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.Headers;
+import org.apache.catalina.connector.ClientAbortException;
+import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
+import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
@@ -37,7 +41,12 @@ import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URLEncoder;
+import java.nio.ByteBuffer;
+import java.nio.channels.Channels;
+import java.nio.channels.ReadableByteChannel;
+import java.nio.channels.WritableByteChannel;
 import java.util.*;
+import java.util.zip.Deflater;
 
 /**
  * @author limeijin@vire.cn
@@ -338,4 +347,53 @@ public class MinioFileCommonServiceImpl extends ServiceImpl<MinioFileCommonMappe
         ZipUtil.zip(outputStream, names.toArray(new String[ids.size()]), inputStreams.toArray(new InputStream[ids.size()]));
 
     }
+
+    @TimeLog
+    @Override
+    public void downloadBatch(List<Long> ids, String name, HttpServletResponse response) throws IOException {
+        if (ids == null || ids.isEmpty()) {
+            return;
+        }
+
+        ServletOutputStream os = response.getOutputStream();
+        response.setHeader("Content-Disposition", "attachment;filename=" + URLEncoder.encode(name, "UTF-8"));
+        response.setContentType("application/zip");
+        response.setHeader("Transfer-Encoding", "chunked");
+
+        List<MinioFileCommon> minioFiles = baseMapper.selectBatchIds(ids);
+        try (ZipArchiveOutputStream zos = new ZipArchiveOutputStream(os)) {
+            zos.setLevel(Deflater.NO_COMPRESSION);
+            for (MinioFileCommon minioFile : minioFiles) {
+                String originalName = minioFile.getOriginalName();
+                String bucketName = minioFile.getBucketName();
+                String minioPath = minioFile.getMinioPath();
+
+                GetObjectArgs arg = GetObjectArgs.builder().bucket(bucketName).object(minioPath).build();
+                GetObjectResponse obj = minioClient.getObject(arg);
+
+                ZipArchiveEntry entry = new ZipArchiveEntry(originalName);
+                entry.setMethod(ZipArchiveEntry.DEFLATED);
+                entry.setSize(obj.available());
+                zos.putArchiveEntry(entry);
+                try (ReadableByteChannel in = Channels.newChannel(obj)) {
+                    ByteBuffer buffer = ByteBuffer.allocate(1024 * 1024 * 8);
+                    while (in.read(buffer) != -1) {
+                        buffer.flip();
+                        WritableByteChannel out = Channels.newChannel(zos);
+                        out.write(buffer);
+                        buffer.clear();
+                    }
+                }
+                zos.closeArchiveEntry();
+            }
+        } catch (Exception e) {
+            if (e instanceof ClientAbortException) {
+                log.info("文件[{}]下载取消", StringUtils.join(ids));
+            } else {
+                log.error("文件[{}]下载失败", StringUtils.join(ids), e);
+                throw new ServiceException("文件下载失败");
+            }
+        }
+    }
+
 }

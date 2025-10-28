@@ -50,4 +50,7 @@ public class ReplayRecordAddReq {
 
     @ApiModelProperty(value = "试验样本批次ID，标识同一批次的回放文件")
     private String experimentBatchId;
+
+    @ApiModelProperty(value = "本地output输出路径")
+    private String outputLocalPath;
 }

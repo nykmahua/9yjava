@@ -171,6 +171,7 @@ public class QuickSimulationWs {
 
         Long scenarioId = session.getLongQueryParam("scenarioId", true);
         Long userId = session.getLongQueryParam("userId", true);
+        Boolean saveToMinio = session.getBoolQueryParam("saveToMinio", false);
 
         //上传回放文件
         String outPutDir = getOutPutDir(session);
@@ -190,17 +191,21 @@ public class QuickSimulationWs {
                 //设置一个空的回放文件状态
                 replayRecordService.emptyAddReplayRecord(emptyAddReq, 0L);
 
-                // 上传回放文件的逻辑
-                File zipFile = new File(cachePath, "output-" + UUID.fastUUID().toString(true) + ".zip");
-                log.info("压缩回放文件:{}", zipFile);
-                ZipUtil.zip(outputDir.getAbsolutePath(), zipFile.getAbsolutePath(), false);
+                ReplayRecordAddReq req = new ReplayRecordAddReq();
+                if (saveToMinio == null || saveToMinio) {
+                    // 上传回放文件的逻辑
+                    File zipFile = new File(cachePath, "output-" + UUID.fastUUID().toString(true) + ".zip");
+                    log.info("压缩回放文件:{}", zipFile);
+                    ZipUtil.zip(outputDir.getAbsolutePath(), zipFile.getAbsolutePath(), false);
+                    req.setFile(Collections.singletonList(new InputStreamMultipartFile("file", zipFile)));
+                } else {
+                    req.setOutputLocalPath(outputDir.getAbsolutePath());
+                }
 
                 //上传回放文件
-                ReplayRecordAddReq req = new ReplayRecordAddReq();
                 req.setName(name);
                 req.setSourceId(scenarioId);
                 req.setDescribed("");
-                req.setFile(Collections.singletonList(new InputStreamMultipartFile("file", zipFile)));
                 req.setUserId(userId);
                 replayRecordService.addReplayFileForScenario(req, 0L);
             } catch (Exception e) {
@@ -209,7 +214,9 @@ public class QuickSimulationWs {
         }
         // 清除缓存目录
         try {
-            ScenarioCacheUtil.safeCleanCache(cachePath);
+            if (saveToMinio == null || saveToMinio) {
+                ScenarioCacheUtil.safeCleanCache(cachePath);
+            }
         } catch (Exception e) {
             log.warn("清除快速仿真缓存目录失败", e);
         }
@@ -379,8 +386,6 @@ public class QuickSimulationWs {
                 stop = true;
                 log.error("心跳线程中断异常");
             }
-
-
         }
     }
 

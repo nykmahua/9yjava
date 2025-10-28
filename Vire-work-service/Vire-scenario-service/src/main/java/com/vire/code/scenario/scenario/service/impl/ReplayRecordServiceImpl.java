@@ -27,6 +27,7 @@ import com.vire.code.base.feign.MinioFeignClient;
 import com.vire.code.base.feign.TaskFeignClient;
 import com.vire.code.base.feign.entity.para.SaveSimulationDataCsvZipRequest;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
+import com.vire.code.base.timelog.TimeLog;
 import com.vire.code.base.utils.JacksonUtil;
 import com.vire.code.base.utils.PicUtil;
 import com.vire.code.base.utils.ResultHandleUtil;
@@ -63,8 +64,10 @@ import com.vire.code.scenario.scenario.utils.networkreplay.NetworkComm;
 import com.vire.code.scenario.scenario.utils.networkreplay.NetworkData;
 import com.vire.code.scenario.scenario.utils.networkreplay.NetworkTypology;
 import com.vire.code.utils.StringUtils;
+import feign.Response;
 import lombok.Data;
 import lombok.SneakyThrows;
+import org.apache.catalina.connector.ClientAbortException;
 import org.apache.commons.compress.archivers.ArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
@@ -84,6 +87,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.servlet.ServletOutputStream;
 import javax.servlet.http.HttpServletResponse;
 import java.io.*;
 import java.net.URLEncoder;
@@ -195,9 +199,10 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
      */
     @Override
     public Long addReplayFileForScenario(ReplayRecordAddReq req, Long userId) {
-        Map<String, ReplayFileInfoDto> fileMap;
+        Map<String, ReplayFileInfoDto> fileMap = Collections.emptyMap();
         if (fileConfig.isLocalModel()) {
             fileMap = dealFileStorageByLocalLMode(req);
+        } else if (req.getOutputLocalPath() != null) {
         } else {
             if (CollectionUtil.isEmpty(req.getFile())) {
                 throw new ServiceException("文件不能为空");
@@ -383,6 +388,7 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
         dto.setUniqueId(req.getUniqueId());
         dto.setGroupId(req.getGroupId());
         dto.setExperimentBatchId(req.getExperimentBatchId());
+        dto.setLocalOutputDir(req.getOutputLocalPath());
 
         Long id = addReplayFile(dto);
 
@@ -579,6 +585,7 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
         }
         replayRecord.setUpdatedBy(replayRecord.getCreatedBy());
         replayRecord.setState(ReplayRecordStateEnum.UPLOADED.getCode());
+        replayRecord.setLocalOutputDir(replayRecordDto.getLocalOutputDir());
 
         // 做名称校验
         LambdaQueryWrapper<ReplayRecord> queryWrapper = new LambdaQueryWrapper<>();
@@ -834,49 +841,80 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
         recycleService.add(formInner);
     }
 
+    @TimeLog
     @Override
-    public void download(Long id, HttpServletResponse response) {
-        ReplayRecord replayLog = getById(id);
-        if (Objects.isNull(replayLog) || Objects.equals(replayLog.getIsDelete(), CommonConstants.TRUE)) {
+    public void download(Long id, HttpServletResponse response) throws IOException {
+        ReplayRecord record = getById(id);
+        if (Objects.isNull(record) || Objects.equals(record.getIsDelete(), CommonConstants.TRUE)) {
             throw new ServiceException("未找到指定回放记录");
         }
-        List<ReplayFileInfoDto> fileList = JSON.parseArray(replayLog.getFileList(), ReplayFileInfoDto.class);
-        if (CollectionUtil.isEmpty(fileList)) {
-            throw new ServiceException("回放记录无可下载的文件");
-        }
-        Long sourceId = replayLog.getSourceId();
+
+        Long sourceId = record.getSourceId();
         Scenario scenario = scenarioService.getById(sourceId);
         String name;
         if (Objects.isNull(scenario)) {
-            name = replayLog.getName() + ".zip";
+            name = record.getName() + ".zip";
         } else {
             name = scenario.getScenarioName() + "_回放文件.zip";
         }
 
+        ServletOutputStream output = response.getOutputStream();
+        response.setHeader("Content-Disposition", "attachment;filename=" + URLEncoder.encode(name, "UTF-8"));
+        response.setContentType("application/zip");
+        response.setHeader("Transfer-Encoding", "chunked");
+
+        String localOutputDir = record.getLocalOutputDir();
+        if (localOutputDir == null || localOutputDir.isEmpty()) {
+            downloadFromMinIO(record, name, output);
+        } else {
+            downloadFromLocal(record, output);
+        }
+    }
+
+    private void downloadFromLocal(ReplayRecord record, OutputStream output) {
+        String localOutputDir = record.getLocalOutputDir();
+        File zipFile = new File(localOutputDir);
+        if (!zipFile.exists()) {
+            log.error("压缩目录{}不存在", localOutputDir);
+            throw new ServiceException("目录不存在");
+        }
+        try {
+            ZipUtil.zip(zipFile, output);
+        } catch (IOException e) {
+            if (e instanceof ClientAbortException) {
+                log.info("文件[{}]下载取消", localOutputDir);
+            } else {
+                log.error("文件[{}]压缩失败", localOutputDir, e);
+            }
+        }
+    }
+
+    private void downloadFromMinIO(ReplayRecord replayLog, String name, OutputStream output) {
+        List<ReplayFileInfoDto> fileList = JSON.parseArray(replayLog.getFileList(), ReplayFileInfoDto.class);
+        if (CollectionUtil.isEmpty(fileList)) {
+            throw new ServiceException("回放记录无可下载的文件");
+        }
+
+        Set<Long> fileIds = new HashSet<>();
         fileList.forEach(it -> {
-            if (Objects.nonNull(it.getFileId())) {
-                it.setFiles(new ArrayList<>());
-                it.getFiles().add(new ReplayFileInfoDto.FileInfo(null, it.getFileId()));
+            List<ReplayFileInfoDto.FileInfo> files = it.getFiles();
+            if (files == null || files.isEmpty()) {
+                return;
+            }
+            for (ReplayFileInfoDto.FileInfo file : files) {
+                Long fileId = file.getFileId();
+                if (fileId != null) {
+                    fileIds.add(file.getFileId());
+                }
             }
         });
-        try {
-            response.setHeader("Content-Disposition", "attachment;filename=" + URLEncoder.encode(name, "UTF-8"));
-            OutputStream outputStream = response.getOutputStream();
-            ZipUtil.serialFileToZip(outputStream, fileList, infoDto -> {
-                List<ReplayFileInfoDto.FileInfo> files = infoDto.getFiles();
-                return files.stream().map(file -> {
-                    try {
-                        Long fileId = file.getFileId();
-                        InputStream inputStream = minioFeignClient.downloadFile(fileId);
-                        return new ZipUtil.FileInfo(inputStream, file.getFileName());
-                    } catch (Exception e) {
-                        log.error(String.format("获取文件异常, fileId:%s", infoDto.getFileId()), e);
-                        throw new ServiceException("获取文件异常");
-                    }
-                }).collect(Collectors.toList());
-            });
+
+        String fileIdStr = StringUtils.join(fileIds, ",");
+        try (Response resp = minioFeignClient.downloadBatch(fileIdStr, name)) {
+            IOUtils.copy(resp.body().asInputStream(), output);
         } catch (Exception e) {
-            throw new ServiceException("获取输出流异常");
+            log.error("文件下载失败", e);
+            throw new ServiceException("文件下载失败");
         }
     }
 
@@ -999,6 +1037,15 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
         Long fileId = evtFileInfo.getFiles().get(0).getFileId();
 
         return minioFeignClient.downloadFile(fileId);
+    }
+
+    @Override
+    public String getLocalOutputDir(long id) {
+        ReplayRecord replayRecord = getById(id);
+        if (Objects.isNull(replayRecord)) {
+            throw new ServiceException("回放记录不存在");
+        }
+        return replayRecord.getLocalOutputDir();
     }
 
     @Override

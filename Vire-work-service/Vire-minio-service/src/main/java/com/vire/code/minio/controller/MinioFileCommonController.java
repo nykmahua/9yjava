@@ -22,7 +22,6 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -124,6 +123,22 @@ public class MinioFileCommonController {
         }
 
         fileCommonService.downloadZipFileByIds(idsList, request, response);
+    }
+
+    /**
+     * 批量下载文件
+     */
+    @ApiOperation(value = "批量下载文件")
+    @GetMapping(value = "/download-batch")
+    public void downloadBatch(@RequestParam String ids, @RequestParam String name, HttpServletResponse response) throws IOException {
+        String[] idsArr = ids.split(",");
+        List<Long> idsList;
+        try {
+            idsList = Arrays.stream(idsArr).map(Long::parseLong).collect(Collectors.toList());
+        } catch (Exception e) {
+            throw new ServiceException("ids格式错误");
+        }
+        fileCommonService.downloadBatch(idsList, name, response);
     }
 
     /**

@@ -1,6 +1,5 @@
 package com.vire.code.scenario.scenario.entity.dto;
 
-import com.baomidou.mybatisplus.annotation.TableField;
 import lombok.Data;
 
 import java.util.List;
@@ -47,4 +46,6 @@ public class ReplayRecordDto {
     private Long groupId;
 
     private String experimentBatchId;
+
+    private String localOutputDir;
 }

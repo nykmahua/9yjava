@@ -1,8 +1,8 @@
 package com.vire.code.minio.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.vire.code.minio.entity.vo.MinioFileCommonVo;
 import com.vire.code.minio.entity.model.MinioFileCommon;
+import com.vire.code.minio.entity.vo.MinioFileCommonVo;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletRequest;
@@ -56,4 +56,6 @@ public interface IMinioFileCommonService extends IService<MinioFileCommon> {
     void downloadFile(String bucketName, String filePath, String newFileName, HttpServletRequest request, HttpServletResponse response) throws IOException;
 
     void downloadZipFileByIds(List<Long> ids, HttpServletRequest request, HttpServletResponse response) throws IOException;
+
+    void downloadBatch(List<Long> ids, String name, HttpServletResponse response) throws IOException;
 }
