@@ -8,6 +8,7 @@ import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -687,7 +688,12 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
         behaviorCategoryAddForm.setActionJson(actionJson);
         behaviorCategoryAddForm.setLabel(label);
         if (editMode) {
+            MAtomicActionSchemeDo scheme = mAtomicActionSchemeService.getOne(
+                    Wrappers.<MAtomicActionSchemeDo>lambdaQuery()
+                            .select(MAtomicActionSchemeDo::getSchemeType)
+                            .eq(MAtomicActionSchemeDo::getId, id));
             behaviorCategoryAddForm.setId(id);
+            behaviorCategoryAddForm.setSchemeType(scheme.getSchemeType());
         }
         if (!StringUtils.isEmpty(zipPath)) {
             behaviorCategoryAddForm.setZipPath(zipPath);
