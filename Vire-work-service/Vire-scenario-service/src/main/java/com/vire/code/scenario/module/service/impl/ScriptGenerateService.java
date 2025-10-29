@@ -13,7 +13,10 @@ import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.io.OutputStream;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 @Slf4j
 @Service
@@ -182,6 +185,9 @@ public class ScriptGenerateService implements IScriptGenerateService {
         List<PlatformTypeComponent> rComponents = new ArrayList<>();
         for (PlatComponent platComponent : platComponents) {
             Component component = getComponent(platComponent.getComponentId());
+            if (component == null) {
+                continue;
+            }
 
             PlatformTypeComponent rComponent = new PlatformTypeComponent();
             rComponent.setName(platComponent.getName());
