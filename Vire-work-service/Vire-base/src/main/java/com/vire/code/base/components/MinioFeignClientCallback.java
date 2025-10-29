@@ -12,6 +12,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.InputStream;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -91,6 +92,11 @@ public class MinioFeignClientCallback implements MinioFeignClient {
      */
     @Override
     public Result<JsonNode> infos(String ids) {
+        throw new ServiceException("远程调用失败");
+    }
+
+    @Override
+    public Result<List<MinioFileCommonVo>> infos2(String ids) {
         throw new ServiceException("远程调用失败");
     }
 

@@ -1,7 +1,7 @@
 package com.vire.code.scenario.scenario.entity.vo;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
-import com.vire.code.scenario.scenario.entity.dto.ReplayFileInfoDto;
+import com.vire.code.scenario.module.entity.vo.ReplayFileInfo;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
@@ -34,7 +34,7 @@ public class ReplayRecordVo {
     private Date actionTime;
 
     @ApiModelProperty(value = "文件列表")
-    private List<ReplayFileInfoDto> fileList;
+    private List<ReplayFileInfo> fileList;
 
     private Integer state;
 

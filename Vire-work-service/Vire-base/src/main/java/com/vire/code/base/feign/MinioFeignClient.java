@@ -35,6 +35,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.rmi.ServerException;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
@@ -213,6 +214,12 @@ public interface MinioFeignClient {
      */
     @GetMapping(value = "/minio-file-common/infos")
     Result<JsonNode> infos(@RequestParam String ids);
+
+    /**
+     * 批量id查询文件信息
+     */
+    @GetMapping(value = "/minio-file-common/infos")
+    Result<List<MinioFileCommonVo>> infos2(@RequestParam String ids);
 
     /**
      * 批量根据id获取url
