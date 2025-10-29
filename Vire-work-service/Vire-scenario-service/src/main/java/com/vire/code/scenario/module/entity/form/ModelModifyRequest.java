@@ -3,9 +3,6 @@ package com.vire.code.scenario.module.entity.form;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
-import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.NotNull;
-
 @Data
 public class ModelModifyRequest {
 
@@ -17,6 +14,9 @@ public class ModelModifyRequest {
 
     @ApiModelProperty(value = "模板")
     private String template;
+
+    @ApiModelProperty(value = "作者")
+    private String author;
 
     @ApiModelProperty("描述")
     private String description;

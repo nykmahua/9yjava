@@ -55,6 +55,14 @@ public class ModelController {
         return Result.success(models);
     }
 
+    @ApiOperation("获取组件模型")
+    @GetMapping("/{id}")
+    public Result<ModelVo> get(
+            @ApiParam(name = "id", value = "模型ID", required = true) @PathVariable Long id) {
+        ModelVo model = modelService.get(id);
+        return Result.success(model);
+    }
+
     @ApiOperation("新增组件模型")
     @PostMapping()
     public Result<Long> create(@RequestBody @Validated ModelCreateRequest request) {

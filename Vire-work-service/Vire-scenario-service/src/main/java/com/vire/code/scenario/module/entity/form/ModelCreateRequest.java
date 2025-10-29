@@ -21,6 +21,9 @@ public class ModelCreateRequest {
     @NotBlank(message = "模板不可为空")
     private String template;
 
+    @ApiModelProperty(value = "作者")
+    private String author;
+
     @ApiModelProperty("描述")
     private String description;
 

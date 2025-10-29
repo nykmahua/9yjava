@@ -1,10 +1,9 @@
 package com.vire.code.scenario.module.entity.model;
 
-import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableId;
-import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
+
+import java.util.Date;
 
 /**
  * 模型
@@ -43,10 +42,22 @@ public class Model {
     private Long typeId;
 
     /**
+     * 作者
+     */
+    @TableField(value = "AUTHOR")
+    private String author;
+
+    /**
      * 描述
      */
     @TableField(value = "DESCRIPTION")
     private String description;
+
+    /**
+     * 创建时间
+     */
+    @TableField(value = "CREATE_TIME", fill = FieldFill.INSERT)
+    private Date createTime;
 
     /**
      * 模板ID
