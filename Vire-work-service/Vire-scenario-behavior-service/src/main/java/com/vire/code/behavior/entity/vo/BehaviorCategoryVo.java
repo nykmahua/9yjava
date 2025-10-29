@@ -57,4 +57,7 @@ public class BehaviorCategoryVo {
      * 传入c++的json
      */
     private String actionJson;
+
+    @ApiModelProperty(value = "方案类型(1.决策树 2.活动图 3.状态机 4.行为树)")
+    private int schemeType;
 }

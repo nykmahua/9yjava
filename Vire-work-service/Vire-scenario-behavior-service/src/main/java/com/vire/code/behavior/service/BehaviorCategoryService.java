@@ -150,6 +150,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
                     behaviorCategoryVo.setFileUrl(mAtomicActionSchemeDo.getFileUrl());
                     behaviorCategoryVo.setSchemeJson(mAtomicActionSchemeDo.getSchemeJson());
                     behaviorCategoryVo.setActionJson(mAtomicActionSchemeDo.getActionJson());
+                    behaviorCategoryVo.setSchemeType(mAtomicActionSchemeDo.getSchemeType());
                 }
             }
             return behaviorCategoryVo;
