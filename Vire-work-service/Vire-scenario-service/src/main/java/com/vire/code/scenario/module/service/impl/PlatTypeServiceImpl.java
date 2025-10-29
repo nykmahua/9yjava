@@ -224,6 +224,7 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
     public long create(PlatTypeCreateRequest request) {
         PlatType platType = new PlatType();
         BeanUtils.copyProperties(request, platType);
+        platType.setTemplateType(true);
         baseMapper.insert(platType);
         createParams(request.getTemplate(), platType.getId());
         return platType.getId();

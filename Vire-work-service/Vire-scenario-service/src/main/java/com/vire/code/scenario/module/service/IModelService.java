@@ -16,7 +16,7 @@ import java.util.List;
 
 public interface IModelService extends IService<Model> {
 
-    List<ModelVo> getList(Long modelTypeId, String keyword);
+    List<ModelVo> getList(Long modelTypeId, String type, Boolean templateType, String keyword);
 
     List<ModelTreeVo> getTree(String keyword);
 

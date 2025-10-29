@@ -39,13 +39,19 @@ public class ModelServiceImpl extends ServiceImpl<ModelMapper, Model>
     private ModelTypeMapper modelTypeMapper;
 
     @Override
-    public List<ModelVo> getList(Long modelTypeId, String keyword) {
+    public List<ModelVo> getList(Long modelTypeId, String type, Boolean templateType, String keyword) {
         LambdaQueryWrapper<Model> query = Wrappers.lambdaQuery();
         if (modelTypeId != null) {
             query = query.eq(Model::getTypeId, modelTypeId);
         }
         if (StringUtils.isNotBlank(keyword)) {
             query = query.like(Model::getName, keyword);
+        }
+        if (StringUtils.isNotBlank(type)) {
+            query = query.eq(Model::getType, type);
+        }
+        if (templateType != null) {
+            query = query.eq(Model::isTemplateType, templateType);
         }
 
         List<ModelVo> models = baseMapper.selectList(query).stream().map(e -> {
@@ -58,7 +64,7 @@ public class ModelServiceImpl extends ServiceImpl<ModelMapper, Model>
 
     @Override
     public List<ModelTreeVo> getTree(String keyword) {
-        LambdaQueryWrapper<Model> query = Wrappers.lambdaQuery();
+        LambdaQueryWrapper<Model> query = Wrappers.<Model>lambdaQuery().eq(Model::isTemplateType, false);
         if (StringUtils.isNotBlank(keyword)) {
             query = query.like(Model::getName, keyword);
         }
@@ -97,9 +103,15 @@ public class ModelServiceImpl extends ServiceImpl<ModelMapper, Model>
 
 
     private List<ModelTreeVo> getTypes(List<Model> models) {
+        Map<String, Boolean> exsitingTypeMap = new HashMap<>();
         List<ModelTreeVo> modelTreeVos = new ArrayList<>();
         for (Model model : models) {
             String type = model.getType();
+            if (exsitingTypeMap.containsKey(type)) {
+                continue;
+            }
+            exsitingTypeMap.put(type, true);
+
             ModelTreeVo modelTreeVo = new ModelTreeVo();
             modelTreeVo.setId(null);
             modelTreeVo.setName(type);
@@ -153,6 +165,7 @@ public class ModelServiceImpl extends ServiceImpl<ModelMapper, Model>
     public long create(ModelCreateRequest request) {
         Model model = new Model();
         BeanUtils.copyProperties(request, model);
+        model.setTemplateType(true);
         baseMapper.insert(model);
         createParams(request.getTemplate(), model.getId());
         return model.getId();
@@ -187,10 +200,10 @@ public class ModelServiceImpl extends ServiceImpl<ModelMapper, Model>
     @Transactional(rollbackFor = Exception.class)
     @Override
     public long createFromTemplate(ModelCreateFromTplRequest request) {
-        return copy(request.getTemplateId(), request.getName(), request.getType());
-    }
+        Long id = request.getTemplateId();
+        String name = request.getName();
+        String type = request.getType();
 
-    private long copy(Long id, String name, String type) {
         ModelVo oriModel = get(id);
 
         Model model = new Model();
@@ -198,6 +211,7 @@ public class ModelServiceImpl extends ServiceImpl<ModelMapper, Model>
         model.setId(null);
         model.setName(name);
         model.setType(type);
+        model.setTemplateType(false);
         model.setTemplateId(id);
         baseMapper.insert(model);
         Long newModelId = model.getId();

@@ -40,8 +40,10 @@ public class ModelController {
     @GetMapping
     public Result<List<ModelVo>> getList(
             @ApiParam(name = "modelTypeId", value = "模型类型ID") @RequestParam(value = "modelTypeId", required = false) Long modelTypeId,
+            @ApiParam(name = "type", value = "类型") @RequestParam(value = "type", required = false) String type,
+            @ApiParam(name = "templateType") @RequestParam(value = "templateType", required = false) Boolean templateType,
             @ApiParam(name = "keyword", value = "搜索关键字") @RequestParam(value = "keyword", required = false) String keyword) {
-        List<ModelVo> models = modelService.getList(modelTypeId, keyword);
+        List<ModelVo> models = modelService.getList(modelTypeId, type, templateType, keyword);
         return Result.success(models);
     }
 

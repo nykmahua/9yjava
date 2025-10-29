@@ -63,13 +63,18 @@ public class PlatComponentServiceImpl extends ServiceImpl<PlatComponentMapper, P
             componentIds.add(platComponent.getComponentId());
         }
 
-        Map<Long, Long> cmpCategoryIdMap = getComponentCategoryId(componentIds);
-        Map<Long, String> wsfTypeMap = getWsfTypeMap(componentIds);
+        Map<Long, Model> parentCmpMap = getParentCmpMap(componentIds);
         Map<Long, List<PlatComponentParamVo>> paramsMap = getParamsMap(platComponentIds);
 
         for (PlatComponentVo p : platComponents) {
-            p.setCmpCategoryId(cmpCategoryIdMap.get(p.getComponentId()));
-            p.setType(wsfTypeMap.get(p.getComponentId()));
+            if (parentCmpMap != null) {
+                Model parentCmp = parentCmpMap.get(p.getComponentId());
+                if (parentCmp != null) {
+                    p.setCmpCategoryId(parentCmp.getTypeId());
+                    p.setType(parentCmp.getType());
+                    p.setParentName(parentCmp.getName());
+                }
+            }
             p.setParams(paramsMap.get(p.getId()));
         }
 
@@ -119,24 +124,18 @@ public class PlatComponentServiceImpl extends ServiceImpl<PlatComponentMapper, P
         return platComponentVo;
     }
 
-    public Map<Long, Long> getComponentCategoryId(List<Long> componentIds) {
+    private Map<Long, Model> getParentCmpMap(List<Long> componentIds) {
         if (componentIds == null || componentIds.isEmpty()) {
-            return new HashMap<>();
+            return null;
         }
-        return modelMapper.selectList(Wrappers.<Model>lambdaQuery()
-                        .in(Model::getId, componentIds)
-                        .select(Model::getId, Model::getTypeId))
-                .stream().collect(Collectors.toMap(Model::getId, Model::getTypeId));
-    }
-
-    private Map<Long, String> getWsfTypeMap(List<Long> componentIds) {
-        if (componentIds == null || componentIds.isEmpty()) {
-            return new HashMap<>();
+        List<Model> models = modelMapper.selectList(Wrappers.<Model>lambdaQuery()
+                .in(Model::getId, componentIds)
+                .select(Model::getId, Model::getType, Model::getTypeId, Model::getName));
+        Map<Long, Model> parentCmpMap = new HashMap<>();
+        for (Model model : models) {
+            parentCmpMap.put(model.getId(), model);
         }
-        return modelMapper.selectList(Wrappers.<Model>lambdaQuery()
-                        .in(Model::getId, componentIds)
-                        .select(Model::getId, Model::getType))
-                .stream().collect(Collectors.toMap(Model::getId, Model::getType));
+        return parentCmpMap;
     }
 
     @Override

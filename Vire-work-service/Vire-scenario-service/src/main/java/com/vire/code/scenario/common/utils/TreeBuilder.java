@@ -67,7 +67,7 @@ public class TreeBuilder {
             } else {
                 T parentNode = nodeMap.get(parentId);
                 if (parentNode != null) {
-                    List<T> children = Optional.ofNullable(getChildrenFunc.apply(node)).orElse(new ArrayList<>());
+                    List<T> children = Optional.ofNullable(getChildrenFunc.apply(parentNode)).orElse(new ArrayList<>());
                     children.add(node);
                     setChildrenFunc.accept(parentNode, children);
                 }

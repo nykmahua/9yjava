@@ -29,6 +29,9 @@ public class PlatComponentVo {
     @ApiModelProperty("名称")
     private String name;
 
+    @ApiModelProperty(value = "父类型名称")
+    private String parentName;
+
     @ApiModelProperty("显示名称")
     private String displayName;
 
