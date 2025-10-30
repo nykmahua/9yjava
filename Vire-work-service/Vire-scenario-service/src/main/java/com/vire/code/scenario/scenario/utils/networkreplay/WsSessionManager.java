@@ -25,10 +25,8 @@ public class WsSessionManager {
 
     public synchronized void sendMessage(String id, Object message) {
         Session session = sessions.get(id);
-        if (session != null) {
-            if (session.isOpen()) {
-                WsUtil.sendMessage(session, message);
-            }
+        if (session != null && session.isOpen()) {
+            WsUtil.sendMessage(session, message);
         }
     }
 

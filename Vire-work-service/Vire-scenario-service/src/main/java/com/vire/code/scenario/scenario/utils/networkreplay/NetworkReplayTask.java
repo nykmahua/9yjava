@@ -118,8 +118,7 @@ public class NetworkReplayTask extends Thread {
 
             // 循环播放
             if (msgIndex > messages.size() - 1) {
-                msgIndex = 0;
-                currentTime = 0;
+                loopPlayback();
             }
 
             advanceTime();
@@ -139,6 +138,13 @@ public class NetworkReplayTask extends Thread {
         } catch (InterruptedException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    private synchronized void loopPlayback() {
+        msgIndex = 0;
+        currentTime = 0;
+        WSNetworkMessage<String> loopMsg = new WSNetworkMessage<>("loop", 0, null);
+        sessionManager.sendMessage(this.taskId, loopMsg);
     }
 
 }
