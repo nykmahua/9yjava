@@ -3320,6 +3320,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
         vo.setPlatforms(platformVos);
         vo.setPlatformTypes(platformTypeVos);
+        close(scenarioEditId);
 
         return vo;
     }
