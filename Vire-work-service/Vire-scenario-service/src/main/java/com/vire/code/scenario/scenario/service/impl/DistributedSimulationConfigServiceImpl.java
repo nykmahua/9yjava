@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.components.ApplicationContext;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.feign.InnerUserFeign;
+import com.vire.code.base.feign.MinioFeignClient;
 import com.vire.code.base.utils.*;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.scenario.config.ScenarioModeConfig;
@@ -68,6 +69,9 @@ public class DistributedSimulationConfigServiceImpl extends ServiceImpl<Distribu
 
     @Autowired
     private InnerUserFeign userFeign;
+
+    @Autowired
+    private MinioFeignClient minioFeignClient;
 
     @Transactional(rollbackFor = Exception.class)
     @Override
@@ -181,6 +185,10 @@ public class DistributedSimulationConfigServiceImpl extends ServiceImpl<Distribu
             throw new ServiceException("想定不存在");
         }
 
+        // 获取想定文件
+        String scenarioPath = createTempScenario(scenario.getFileId());
+        String scenarioName = scenario.getScenarioName();
+
         int applicationId = 1;
         for (DistributedSimulationNode node : nodes) {
             // 删除绑定的旧想定
@@ -190,15 +198,20 @@ public class DistributedSimulationConfigServiceImpl extends ServiceImpl<Distribu
                 scenarioService.deleteByIds(Collections.singletonList(oldScenarioId), currentUserId);
             }
 
-            // 生成想定
-            String scenarioPath = createTempScenario(scenario.getFileId());
-            String scenarioName = scenario.getScenarioName();
+            // 生成启动文件
             String startupFile = createStartupScript(applicationId, scenarioPath, config, node);
+
+            // 压缩想定
+            Path tmpScenarioZipPath = CommonUtil.getTmpPath("scenario", UUID.fastUUID().toString(true),
+                    "dis_scenario.zip");
+            Files.createDirectories(tmpScenarioZipPath.getParent());
+            ParallelUtil.zip(scenarioPath, tmpScenarioZipPath.toString());
+            String scenarioZipPath = tmpScenarioZipPath.normalize().toAbsolutePath().toString();
 
             // 创建想定
             Group group = getOrCreateGroup(node.getUserId());
             String newScenarioName = scenarioName + "_" + node.getName();
-            Long scenarioId = createScenario(newScenarioName, scenarioPath, startupFile, group.getId());
+            Long scenarioId = createScenario(newScenarioName, scenarioZipPath, startupFile, group.getId());
 
             // 修改节点绑定的想定
             modifyNodeScenarioId(node.getId(), scenarioId);
@@ -353,15 +366,16 @@ public class DistributedSimulationConfigServiceImpl extends ServiceImpl<Distribu
     }
 
 
-    private Long createScenario(String scenarioName, String scenarioPath, String startupFile, Long groupId) throws IOException {
-        Path zipFilePath = CommonUtil.getTmpPath("scenario", UUID.fastUUID().toString(true),
-                "dis_scenario.zip");
-        Files.createDirectories(zipFilePath.getParent());
-        ParallelUtil.zip(scenarioPath, zipFilePath.toString());
+    private Long createScenario(String scenarioName, String scenarioZipPath, String startupFile, Long groupId) throws IOException {
+        File scenarioZipFile = Paths.get(scenarioZipPath).toFile();
+        if (!scenarioZipFile.exists()) {
+            log.error("想定文件{}不存在", scenarioZipFile);
+            throw new ServiceException("想定文件不存在");
+        }
 
         MultipartFile file = new MockMultipartFile(
                 "file", "dis_scenario.zip", "application/zip",
-                Files.newInputStream(zipFilePath));
+                Files.newInputStream(Paths.get(scenarioZipPath)));
         ScenarioVo scenarioVo = scenarioService.addByFile(groupId, scenarioName, file, Constants.IS_CASE_NO);
 
         Scenario scenario = new Scenario();
