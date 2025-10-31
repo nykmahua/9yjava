@@ -255,19 +255,22 @@ public class IndicatorDataRelationServiceImpl extends ServiceImpl<IndicatorDataR
      * 将指定file的数据项数据导入到指定dataSet里, 并与指定体系中的三级指标产生关联
      *
      * @param configId
-     * @param file
+     * @param is
      * @return
      * @throws Exception
      */
     @Override
-    public List<EvaluateDataImport> importEvaluateDataByExcel(Integer configId, MultipartFile file) throws Exception {
-        List<EvaluateDataImport> importList = ExcelUtil.importExcelToObject(file.getInputStream(), 0, 1, EvaluateDataImport.class);
+    public List<EvaluateDataImport> importEvaluateDataByExcel(Integer configId, Map<String, Integer> itemMap, InputStream is) throws Exception {
+        List<EvaluateDataImport> importList = ExcelUtil.importExcelToObject(is, 0, 1, EvaluateDataImport.class);
         //按数据项分组，方便写入数据
         Map<String, List<EvaluateDataImport>> itemNameGroup = importList.stream().collect(Collectors.groupingBy(EvaluateDataImport::getDataItemName));
 
-        //查询数据项
-        List<DataItemInfo> dataItemInfoList = itemInfoService.lambdaQuery().in(DataItemInfo::getName, itemNameGroup.keySet()).list();
-        Map<String, DataItemInfo> itemInfoMap = dataItemInfoList.stream().collect(Collectors.toMap(DataItemInfo::getName, e -> e));
+        Map<String, DataItemInfo> itemInfoMap = null;
+        if (itemMap == null) {
+            //查询数据项
+            List<DataItemInfo> dataItemInfoList = itemInfoService.lambdaQuery().in(DataItemInfo::getName, itemNameGroup.keySet()).list();
+            itemInfoMap = dataItemInfoList.stream().collect(Collectors.toMap(DataItemInfo::getName, e -> e));
+        }
 
         //查询到数据集
         IndicatorSystemDataSetConfig config = configService.getById(configId);
@@ -287,12 +290,25 @@ public class IndicatorDataRelationServiceImpl extends ServiceImpl<IndicatorDataR
             dataService.lambdaUpdate().in(EvaluationData::getEvaluationDataId, oldDataInfoIds).remove();
         }
 
-        itemNameGroup.forEach((itemName, data) -> {
+        for (String itemName : itemNameGroup.keySet()) {
             //向数据集中写入数据信息
             EvaluationDataInfo dataInfo = new EvaluationDataInfo();
             dataInfo.setName(itemName);
-            DataItemInfo info = itemInfoMap.get(itemName);
-            dataInfo.setDataItemId(info.getId());
+
+            if (itemInfoMap != null) {
+                DataItemInfo info = itemInfoMap.get(itemName);
+                if (info == null) {
+                    continue;
+                }
+                dataInfo.setDataItemId(info.getId());
+            } else {
+                Integer itemId = itemMap.get(itemName);
+                if (itemId == null) {
+                    continue;
+                }
+                dataInfo.setDataItemId(itemId);
+            }
+
             //导入数据，没有模型信息
 //            dataInfo.setModulePath();
             dataInfo.setSourceType(DataInfoSourceType.EXTERNAL);
@@ -310,6 +326,11 @@ public class IndicatorDataRelationServiceImpl extends ServiceImpl<IndicatorDataR
                 }
             }
 
+            List<EvaluateDataImport> data = itemNameGroup.get(itemName);
+            if (data == null || data.isEmpty()) {
+                continue;
+            }
+
             //写入数据表
             List<EvaluationData> dataList = data.stream().map(e -> {
                 EvaluationData evaluationData = new EvaluationData();
@@ -319,8 +340,7 @@ public class IndicatorDataRelationServiceImpl extends ServiceImpl<IndicatorDataR
                 return evaluationData;
             }).collect(Collectors.toList());
             dataService.saveBatch(dataList);
-        });
-
+        }
 
         return importList;
     }

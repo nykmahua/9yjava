@@ -1,11 +1,11 @@
 package com.vire.code.evaluate.controller;
 
+import com.vire.code.entity.vo.Result;
 import com.vire.code.evaluate.consts.Constants;
+import com.vire.code.evaluate.entity.dto.SystemNodePropertiesDto;
+import com.vire.code.evaluate.entity.form.IndicatorSystemNodeSaveForm;
 import com.vire.code.evaluate.entity.vo.DataItemInfoVo;
 import com.vire.code.evaluate.entity.vo.IndicatorSystemNodeVo;
-import com.vire.code.evaluate.entity.form.IndicatorSystemNodeSaveForm;
-import com.vire.code.evaluate.entity.dto.SystemNodePropertiesDto;
-import com.vire.code.entity.vo.Result;
 import com.vire.code.evaluate.service.IIndicatorSystemNodeService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiImplicitParam;
@@ -107,6 +107,13 @@ public class IndicatorSystemNodeController {
     public Result<String> parseExcel(@PathVariable Integer systemId, MultipartFile file) throws Exception {
         nodeService.parseExcel(systemId, file);
         return Result.success("ok");
+    }
+
+    @ApiOperation("获取指标体系元数据")
+    @GetMapping("/getSystemDataItems")
+    public Result<List<DataItemInfoVo>> getSystemDataItems(@RequestParam Integer systemId) {
+        List<DataItemInfoVo> dataItems = nodeService.getSystemDataItems(systemId);
+        return Result.success(dataItems);
     }
 
 }

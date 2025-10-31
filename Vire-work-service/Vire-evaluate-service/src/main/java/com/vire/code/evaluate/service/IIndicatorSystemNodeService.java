@@ -2,19 +2,17 @@ package com.vire.code.evaluate.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.vire.code.evaluate.entity.dto.IndicatorSystemNodeFullDto;
-import com.vire.code.evaluate.entity.model.EvaluationFileData;
-import com.vire.code.evaluate.entity.vo.DataItemInfoVo;
-import com.vire.code.evaluate.entity.vo.IndicatorSystemNodeVo;
 import com.vire.code.evaluate.entity.dto.OperatorInfoDto;
-import com.vire.code.evaluate.entity.form.IndicatorSystemNodeSaveForm;
 import com.vire.code.evaluate.entity.dto.SystemNodePropertiesDto;
+import com.vire.code.evaluate.entity.form.IndicatorSystemNodeSaveForm;
 import com.vire.code.evaluate.entity.model.EvaluationDataInfo;
+import com.vire.code.evaluate.entity.model.EvaluationFileData;
 import com.vire.code.evaluate.entity.model.IndicatorInfo;
 import com.vire.code.evaluate.entity.model.IndicatorSystemNode;
-import com.vire.code.evaluate.entity.vo.WeightAllocationVo;
+import com.vire.code.evaluate.entity.vo.DataItemInfoVo;
+import com.vire.code.evaluate.entity.vo.IndicatorSystemNodeVo;
 import org.springframework.web.multipart.MultipartFile;
 
-import javax.servlet.http.HttpServletResponse;
 import java.util.List;
 import java.util.Map;
 
@@ -151,5 +149,7 @@ public interface IIndicatorSystemNodeService extends IService<IndicatorSystemNod
     List<IndicatorSystemNode> getNodesByIndicatorId(Integer indicatorId);
 
     String etDataItemNameById(Integer operatorId);
+
+    List<DataItemInfoVo> getSystemDataItems(Integer systemId);
 
 }

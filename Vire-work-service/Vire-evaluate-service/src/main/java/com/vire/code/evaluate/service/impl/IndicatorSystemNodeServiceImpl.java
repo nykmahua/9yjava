@@ -581,9 +581,9 @@ public class IndicatorSystemNodeServiceImpl extends ServiceImpl<IndicatorSystemN
     @Override
     public OperatorInfoDto getNodeIndicatorOperator(Integer nodeId) {
         Map<Integer, OperatorInfoDto> map = getNodeIndicatorOperators(Collections.singletonList(nodeId));
-        if (map.size() == 0) {
+        if (map.isEmpty()) {
             LOGGER.warn("根据节点id({})查找指标算子失败", nodeId);
-            throw new EeServiceException("节点指标没有关联算子");
+            return null;
         }
         return (OperatorInfoDto) map.values().toArray()[0];
     }
@@ -591,6 +591,9 @@ public class IndicatorSystemNodeServiceImpl extends ServiceImpl<IndicatorSystemN
     @Override
     public List<DataItemInfoVo> getOperatorDataItems(Integer nodeId) {
         OperatorInfoDto dto = getNodeIndicatorOperator(nodeId);
+        if (dto == null) {
+            return Collections.emptyList();
+        }
         List<Integer> itemIds = OperatorUtil.getItemIds(dto);
         if (itemIds.isEmpty()) {
             return new ArrayList<>();
@@ -919,6 +922,22 @@ public class IndicatorSystemNodeServiceImpl extends ServiceImpl<IndicatorSystemN
             return "";
         }
 
+    }
+
+    @Override
+    public List<DataItemInfoVo> getSystemDataItems(Integer systemId) {
+        LambdaQueryWrapper<IndicatorSystemNode> query = new QueryWrapper<IndicatorSystemNode>()
+                .lambda()
+                .eq(IndicatorSystemNode::getIndicatorSystemId, systemId);
+        List<IndicatorSystemNode> systemNodes = list(query);
+
+        List<DataItemInfoVo> dataItems = new ArrayList<>();
+        for (IndicatorSystemNode systemNode : systemNodes) {
+            List<DataItemInfoVo> items = getOperatorDataItems(systemNode.getId());
+            dataItems.addAll(items);
+        }
+
+        return dataItems;
     }
 
 }

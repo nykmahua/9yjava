@@ -50,7 +50,7 @@ public class LeafTreeNode extends CalcTreeNode {
     /**
      * itemId - variableName
      */
-    Map<Integer, String> idNameMap;
+    Map<Integer, String> idNameMap = new HashMap<>();
 
     /**
      * 静态文件数据，itemId - [fileData]

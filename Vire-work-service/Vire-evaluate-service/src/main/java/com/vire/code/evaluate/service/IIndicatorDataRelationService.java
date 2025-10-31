@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.List;
+import java.util.Map;
 
 /**
  * <p>
@@ -46,7 +47,7 @@ public interface IIndicatorDataRelationService extends IService<IndicatorDataRel
      */
     List<EvaluateDataImport> importEvaluateDataByExcel(Integer configId, Integer nodeId, MultipartFile file) throws Exception;
 
-    List<EvaluateDataImport> importEvaluateDataByExcel(Integer configId, MultipartFile file) throws Exception;
+    List<EvaluateDataImport> importEvaluateDataByExcel(Integer configId, Map<String, Integer> itemMap, InputStream is) throws Exception;
 
     /**
      * 查询节点关联的外部数据

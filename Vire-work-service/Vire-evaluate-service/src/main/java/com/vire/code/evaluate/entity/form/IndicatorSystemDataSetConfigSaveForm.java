@@ -8,6 +8,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
+import java.util.Map;
 
 /**
  * <p>
@@ -64,6 +65,12 @@ public class IndicatorSystemDataSetConfigSaveForm implements Serializable {
 
     @ApiModelProperty(value = "外部数据时, 让其关联一个Excel表格")
     private MultipartFile file;
+
+    @ApiModelProperty(value = "文件ID")
+    private Long fileId;
+
+    @ApiModelProperty(value = "excel数据项与元数据映射")
+    private String itemMap;
 
     @ApiModelProperty(value = "任务id")
     private String taskName;

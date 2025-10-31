@@ -3,20 +3,22 @@ package com.vire.code.evaluate.controller;
 import cn.hutool.core.collection.CollectionUtil;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.vire.code.entity.vo.Result;
+import com.vire.code.evaluate.entity.form.ExcelDatasetUploadResponse;
 import com.vire.code.evaluate.entity.form.SaveSimulationDataCsvZipPara;
 import com.vire.code.evaluate.service.IDataSetInfoService;
+import com.vire.code.exception.ServiceException;
 import com.vire.code.user_auth_starter.annotation.NoLogin;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import javax.validation.Valid;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.List;
+import java.util.Set;
 
 /**
  * 数据集接口
@@ -65,6 +67,28 @@ public class DataSetController {
     public Result<String> saveSimulationDataCsvZip2(@Valid SaveSimulationDataCsvZipPara para) throws IOException {
         dataSetInfoService.saveSimulationData(para);
         return Result.success("保存成功");
+    }
+
+    @ApiOperation("获取数据集数据项名称")
+    @GetMapping("/{id}/data-item-names")
+    @NoLogin
+    public Result<Set<String>> getDataItemNames(@PathVariable Integer id) {
+        Set<String> itemNames = dataSetInfoService.getDataSetItemNames(id);
+        return Result.success(itemNames);
+    }
+
+    @ApiOperation("上传excel数据集")
+    @PostMapping("/upload-excel-dataset")
+    @NoLogin
+    public Result<ExcelDatasetUploadResponse> uploadExcelDataset(@RequestPart("file") MultipartFile file) {
+        ExcelDatasetUploadResponse response;
+        try (InputStream is = file.getInputStream()) {
+            response = dataSetInfoService.
+                    uploadExcelDataset(is, file.getOriginalFilename());
+        } catch (IOException e) {
+            throw new ServiceException("上传失败");
+        }
+        return Result.success(response);
     }
 
 }

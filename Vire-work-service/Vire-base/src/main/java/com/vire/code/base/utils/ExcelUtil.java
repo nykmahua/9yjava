@@ -14,7 +14,6 @@ import com.vire.code.base.annotation.ExcelTitle;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.utils.StringUtils;
 import org.apache.poi.hssf.usermodel.HSSFWorkbook;
-import org.apache.poi.ss.formula.functions.T;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -23,6 +22,7 @@ import org.slf4j.LoggerFactory;
 
 import java.io.*;
 import java.lang.reflect.Field;
+import java.nio.file.Files;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -46,6 +46,20 @@ public class ExcelUtil {
             try {
                 baIs.reset();
                 workbook = new HSSFWorkbook(baIs);
+            } catch (Exception e2) {
+                throw new ServiceException("文件无法解析");
+            }
+        }
+        return workbook;
+    }
+
+    public static Workbook parseWorkbook(File file) {
+        Workbook workbook;
+        try {
+            workbook = new XSSFWorkbook(file);
+        } catch (Exception e) {
+            try (InputStream is = Files.newInputStream(file.toPath())) {
+                workbook = new HSSFWorkbook(is);
             } catch (Exception e2) {
                 throw new ServiceException("文件无法解析");
             }
@@ -224,7 +238,7 @@ public class ExcelUtil {
                         if (name != null && !name.isEmpty()) {
                             Set<Integer> colSet = nameColMap.get(name);
                             if (CollectionUtil.isNotEmpty(colSet)) {
-                                if (colSet.size() == 1){
+                                if (colSet.size() == 1) {
                                     setValueByField(instance, f, rowData.get(colSet.toArray(new Integer[1])[0]));
                                 } else {
                                     String value = colSet.stream().map(rowData::get).filter(Objects::nonNull)

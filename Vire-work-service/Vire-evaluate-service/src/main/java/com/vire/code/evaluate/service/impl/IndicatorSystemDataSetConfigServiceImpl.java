@@ -6,7 +6,10 @@ import cn.hutool.core.date.DateUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.type.TypeFactory;
 import com.vire.code.base.common.ResultPage;
+import com.vire.code.base.feign.MinioFeignClient;
 import com.vire.code.base.feign.ScenarioFeignClient;
 import com.vire.code.base.feign.entity.para.ScenarioListByIdsPara;
 import com.vire.code.base.feign.entity.vo.ScenarioVo;
@@ -36,6 +39,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -73,6 +78,8 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
     private IEvaluationDataService evaluationDataService;
     @Autowired
     private IIndicatorSystemNodeService nodeService;
+    @Autowired
+    private MinioFeignClient minioFeignClient;
 
     @Override
     public void runConfigTaskAfter(Integer configId) {
@@ -156,14 +163,33 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
 
         // 进行默认的关联
         if (Objects.equals(form.getDataSource(), DataSetSourceType.EXTERNAL)) {
+            InputStream is;
+            Long fileId = form.getFileId();
             MultipartFile file = form.getFile();
-            if (Objects.nonNull(file)) {
+            if (fileId != null) {
+                is = minioFeignClient.downloadFile(fileId);
+            } else if (file != null) {
                 try {
-                    relationService.importEvaluateDataByExcel(config.getId(), file);
-                } catch (Exception e) {
-                    log.error("处理Excel数据异常", e);
-                    throw new ServiceException("处理Excel数据异常");
+                    is = file.getInputStream();
+                } catch (IOException e) {
+                    throw new ServiceException("文件获取失败");
                 }
+            } else {
+                throw new ServiceException("请上传文件");
+            }
+            try {
+                String itemMapStr = form.getItemMap();
+                Map<String, Integer> itemMap = null;
+                if (itemMapStr != null) {
+                    ObjectMapper mapper = new ObjectMapper();
+                    itemMap = mapper.readValue(itemMapStr,
+                            TypeFactory.defaultInstance().constructMapType(Map.class, String.class, Integer.class)
+                    );
+                }
+                relationService.importEvaluateDataByExcel(config.getId(), itemMap, is);
+            } catch (Exception e) {
+                log.error("处理Excel数据异常", e);
+                throw new ServiceException("处理Excel数据异常");
             }
         } else {
             List<Integer> nodeIds = nodeService.nodeVosBySystemId(config.getIndicatorSystemId(), Collections.singletonList(3))

@@ -9,17 +9,23 @@ import cn.hutool.core.text.csv.CsvData;
 import cn.hutool.core.text.csv.CsvReadConfig;
 import cn.hutool.core.text.csv.CsvRow;
 import cn.hutool.core.text.csv.CsvUtil;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.vire.code.base.feign.MinioFeignClient;
 import com.vire.code.base.feign.ScenarioFeignClient;
+import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
 import com.vire.code.base.utils.CommonUtil;
+import com.vire.code.base.utils.ExcelUtil;
 import com.vire.code.base.utils.ParallelUtil;
+import com.vire.code.base.utils.XResult;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.evaluate.consts.DataInfoSourceType;
 import com.vire.code.evaluate.consts.DataSetSourceType;
 import com.vire.code.evaluate.consts.enums.FileDataTypeEnum;
+import com.vire.code.evaluate.entity.form.ExcelDatasetUploadResponse;
 import com.vire.code.evaluate.entity.form.SaveSimulationDataCsvZipPara;
 import com.vire.code.evaluate.entity.model.*;
 import com.vire.code.evaluate.entity.vo.DataSetInfoVo;
@@ -34,16 +40,23 @@ import com.vire.code.evaluate.utils.TmpUtil;
 import com.vire.code.exception.ServiceException;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -92,6 +105,9 @@ public class DataSetInfoServiceImpl extends ServiceImpl<DataSetInfoMapper, DataS
     private IEvaluationDataInfoService evaluationDataInfoService;
     @Autowired
     private EvaluationFileDataMapper evaluationFileDataMapper;
+    @Qualifier("com.vire.code.base.feign.MinioFeignClient")
+    @Autowired
+    private MinioFeignClient minioFeignClient;
 
     @Override
     public List<TroopTreeVo> troopTree(Integer dataSetId) {
@@ -351,6 +367,65 @@ public class DataSetInfoServiceImpl extends ServiceImpl<DataSetInfoMapper, DataS
             }
         }
 
+    }
+
+    @Override
+    public Set<String> getDataSetItemNames(Integer dataSetId) {
+        QueryWrapper<EvaluationDataInfo> query = new QueryWrapper<>();
+        query.eq("DATA_SET_ID", dataSetId);
+        query.select("DISTINCT NAME");
+        List<EvaluationDataInfo> items = evaluationDataInfoService.list(query);
+        Set<String> itemNames = new HashSet<>();
+        for (EvaluationDataInfo item : items) {
+            itemNames.add(item.getName());
+        }
+        return itemNames;
+    }
+
+    @Override
+    public ExcelDatasetUploadResponse uploadExcelDataset(InputStream is, String filename) throws IOException {
+        Path filePath = saveToFile(is, filename);
+        Set<String> items = getItems(filePath);
+        MinioFileCommonVo minioFile = XResult.unwrap(
+                () -> minioFeignClient.addFileWithInputStream("temp", filePath.toFile()), "获取文件失败");
+        ExcelDatasetUploadResponse response = new ExcelDatasetUploadResponse();
+        response.setFileId(minioFile.getId());
+        response.setItems(items);
+        return response;
+    }
+
+    // 获取数据项
+    private Set<String> getItems(Path filePath) {
+        Workbook workbook = ExcelUtil.parseWorkbook(filePath.toFile());
+        Sheet sheet = workbook.getSheetAt(0);
+        if (sheet == null) {
+            return null;
+        }
+        int lastRowNum = sheet.getLastRowNum();
+        Set<String> items = new HashSet<>();
+        for (int i = 1; i <= lastRowNum; i++) {
+            Row row = sheet.getRow(i);
+            Cell cell = row.getCell(0);
+            if (cell == null) {
+                continue;
+            }
+            String item = cell.getStringCellValue();
+            items.add(item);
+        }
+        try {
+            workbook.close();
+        } catch (IOException e) {
+            log.error("文件{}关闭异常", filePath, e);
+            throw new ServiceException("文件关闭异常");
+        }
+        return items;
+    }
+
+    private Path saveToFile(InputStream is, String filename) throws IOException {
+        Path dir = Files.createTempDirectory("vire");
+        Path filePath = dir.resolve(filename);
+        IOUtils.copyLarge(is, Files.newOutputStream(filePath));
+        return filePath;
     }
 
     private void addEvaluateData(List<EvaluationData> evaluationDataList, String modulePath, JsonNode data, double time, Integer dataSetId, int sourceType) {

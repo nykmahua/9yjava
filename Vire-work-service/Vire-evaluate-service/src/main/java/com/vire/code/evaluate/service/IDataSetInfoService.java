@@ -2,13 +2,16 @@ package com.vire.code.evaluate.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.vire.code.evaluate.entity.form.ExcelDatasetUploadResponse;
 import com.vire.code.evaluate.entity.form.SaveSimulationDataCsvZipPara;
+import com.vire.code.evaluate.entity.model.DataSetInfo;
 import com.vire.code.evaluate.entity.vo.DataSetInfoVo;
 import com.vire.code.evaluate.entity.vo.TroopTreeVo;
-import com.vire.code.evaluate.entity.model.DataSetInfo;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.List;
+import java.util.Set;
 
 /**
  * <p>
@@ -38,4 +41,8 @@ public interface IDataSetInfoService extends IService<DataSetInfo> {
      * 保存仿真数据，通过压缩的csv文件
      */
     void saveSimulationDataCsvZip(SaveSimulationDataCsvZipPara para);
+
+    ExcelDatasetUploadResponse uploadExcelDataset(InputStream is, String filename) throws IOException;
+
+    Set<String> getDataSetItemNames(Integer dataSetId);
 }

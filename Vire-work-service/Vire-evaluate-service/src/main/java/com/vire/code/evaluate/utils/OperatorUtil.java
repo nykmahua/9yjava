@@ -71,8 +71,8 @@ public class OperatorUtil {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static List<Integer> getItemIds(OperatorInfoDto dto) {
         Integer type = dto.getType();
-        if (type == OperatorType.SCRIPT) {
-            IndicatorInfo.DataBinding dataBinding = dto.getDataBinding();
+        IndicatorInfo.DataBinding dataBinding = dto.getDataBinding();
+        if (type == OperatorType.SCRIPT || dataBinding != null) {
             if (dataBinding == null) {
                 return new ArrayList<>();
             }
