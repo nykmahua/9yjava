@@ -22,7 +22,7 @@ public class DistributedSimulationNodeServiceImpl extends ServiceImpl<Distribute
 
     @Override
     public long create(long configId, DSNodeCreateRequest request) {
-        if (request.isAllowControlOthers()) {
+        if (request.getAllowControlOthers()) {
             requireSingleMasterNode(configId, null);
         }
 
@@ -38,7 +38,7 @@ public class DistributedSimulationNodeServiceImpl extends ServiceImpl<Distribute
         if (node == null) {
             throw new ServiceException("仿真节点不存在");
         }
-        if (request.isAllowControlOthers()) {
+        if (request.getAllowControlOthers()) {
             requireSingleMasterNode(node.getConfigId(), id);
         }
 
@@ -49,7 +49,7 @@ public class DistributedSimulationNodeServiceImpl extends ServiceImpl<Distribute
 
     private void requireSingleMasterNode(long configId, Long nodeId) {
         LambdaQueryWrapper<DistributedSimulationNode> query = Wrappers.<DistributedSimulationNode>lambdaQuery().
-                eq(DistributedSimulationNode::isAllowControlOthers, true).
+                eq(DistributedSimulationNode::getAllowControlOthers, true).
                 eq(DistributedSimulationNode::getConfigId, configId);
         if (nodeId != null) {
             query = query.ne(DistributedSimulationNode::getId, nodeId);

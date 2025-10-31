@@ -18,7 +18,7 @@ public class DSNodeModifyRequest {
     private String engineUrl;
 
     @ApiModelProperty(value = "是否允许控制其他节点")
-    private boolean allowControlOthers;
+    private Boolean allowControlOthers;
 
     @ApiModelProperty(value = "实体列表")
     private List<String> entities;

@@ -40,7 +40,7 @@ public class DistributedSimulationNode {
      * 是否允许控制其他节点
      */
     @TableField(value = "ALLOW_CONTROL_OTHERS")
-    private boolean allowControlOthers;
+    private Boolean allowControlOthers;
 
     /**
      * 实体列表
