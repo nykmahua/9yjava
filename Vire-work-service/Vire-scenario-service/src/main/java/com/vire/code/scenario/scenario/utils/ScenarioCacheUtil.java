@@ -8,6 +8,8 @@ import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.lang.UUID;
 import cn.hutool.crypto.SecureUtil;
 import cn.hutool.extra.spring.SpringUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.vire.code.base.components.ApplicationContext;
 import com.vire.code.base.config.GlobalConst;
 import com.vire.code.base.utils.MinioUtil;
@@ -163,9 +165,12 @@ public class ScenarioCacheUtil {
      * @param scenarioId
      * @return
      */
-    public static ScenarioEditCache getCacheByScenarioId(Long scenarioId) {
+    public static ScenarioEditCache getCacheByScenarioId(Long scenarioId, String startupFile) {
         ScenarioEditCacheMapper bean = SpringUtil.getBean(ScenarioEditCacheMapper.class);
-        return bean.selectById(scenarioId);
+        LambdaQueryWrapper<ScenarioEditCache> query = Wrappers.<ScenarioEditCache>lambdaQuery()
+                .eq(ScenarioEditCache::getScenarioId, scenarioId)
+                .eq(ScenarioEditCache::getStartFileName, startupFile);
+        return bean.selectOne(query);
     }
 
     /**

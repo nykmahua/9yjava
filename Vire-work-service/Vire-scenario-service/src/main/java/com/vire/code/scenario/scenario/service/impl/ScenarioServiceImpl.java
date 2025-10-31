@@ -1385,14 +1385,17 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         String scenarioEditId;
 
         // 获取是否已存在打开的该想定缓存
-        ScenarioEditCache scenarioEditCache = ScenarioCacheUtil.getCacheByScenarioId(scenarioId);
+        ScenarioEditCache scenarioEditCache = ScenarioCacheUtil.getCacheByScenarioId(scenarioId, startUpFile);
         if (Objects.nonNull(scenarioEditCache)) {
             // 如果该想定已经被打开，直接获取该想定打开的缓存ID，页面后续直接使用该ID来进行交互
             scenarioEditId = scenarioEditCache.getScenarioEditId();
             ScenarioCacheUtil.OpenScenarioInfo cacheInfo = ScenarioCacheUtil.getCacheInfo(scenarioEditId);
             cacheInfo.addUser(LoginUtil.currentUserId());
         } else {
-            startUpFile = scenario.getUsedStartTxt();
+            if (StringUtils.isBlank(startUpFile)) {
+                startUpFile = scenario.getUsedStartTxt();
+                LOGGER.info("启动文件为空，使用想定设置启动文件{}", startUpFile);
+            }
             if (StringUtils.isBlank(startUpFile)) {
                 throw new ServiceException("该想定未设置启动文件, 请设置后再使用");
             }
