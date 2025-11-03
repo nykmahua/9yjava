@@ -15,6 +15,7 @@ import com.vire.code.scenario.scenario.entity.dto.ScenarioConfig;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.Scenario;
 import com.vire.code.scenario.scenario.entity.vo.*;
+import com.vire.code.scenario.scenario.service.IScenarioCreateService;
 import com.vire.code.scenario.scenario.service.IScenarioService;
 import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
 import com.vire.code.scenario.scenario.ws.ScenarioEditWs;
@@ -22,6 +23,7 @@ import com.vire.code.user_auth_starter.annotation.HasPermission;
 import com.vire.code.user_auth_starter.annotation.NoLogin;
 import com.vire.code.user_auth_starter.constants.PermissionConstants;
 import io.swagger.annotations.*;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -34,6 +36,7 @@ import javax.servlet.ServletOutputStream;
 import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.*;
 
 /**
@@ -44,6 +47,7 @@ import java.util.*;
  * @author vire
  * @date 2024-05-13 08:55:09
  */
+@Slf4j
 @RestController
 @Api(tags = "想定管理", value = "想定管理")
 @RequestMapping("/scenario")
@@ -51,6 +55,9 @@ public class ScenarioController {
 
     @Autowired
     private IScenarioService scenarioService;
+
+    @Autowired
+    private IScenarioCreateService scenarioCreateService;
 
     /**
      * 多个id查询想定
@@ -594,6 +601,22 @@ public class ScenarioController {
     public Result<?> setDataCollectScheme(@RequestBody @Validated DataCollectSchemeSetRequest request) throws IOException {
         scenarioService.setDataCollectScheme(request);
         return Result.success();
+    }
+
+    @ApiOperation(value = "从Excel创建想定")
+    @PostMapping("/create-from-excel")
+    public Result<?> createFromExcel(@RequestPart MultipartFile file) {
+        try (InputStream is = file.getInputStream()) {
+            Long id = scenarioCreateService.createFromExcel(is);
+            String filename = file.getOriginalFilename();
+            if (!StringUtils.endsWithAny(filename, ".xls", ".xlsx")) {
+                throw new ServiceException("仅支持xls和xlsx格式");
+            }
+            return Result.success(id);
+        } catch (Exception e) {
+            log.error("导入文件读取失败", e);
+            throw new ServiceException("导入文件读取失败");
+        }
     }
 
 }
