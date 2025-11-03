@@ -10,6 +10,7 @@ import com.vire.code.scenario.scenario.entity.dto.ReplayRecordDto;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.ReplayRecord;
 import com.vire.code.scenario.scenario.entity.vo.CollectDataGetResponse;
+import com.vire.code.scenario.scenario.entity.vo.DetectRateData;
 import com.vire.code.scenario.scenario.entity.vo.ReplayRecordSourceInfoVo;
 import com.vire.code.scenario.scenario.entity.vo.ReplayRecordVo;
 import com.vire.code.scenario.scenario.utils.networkreplay.NetworkComm;
@@ -107,6 +108,8 @@ public interface IReplayRecordService extends IService<ReplayRecord> {
     List<NetworkTypology> getNetworkTypologyData(Long id, Long round) throws IOException;
 
     List<NetworkComm> getNetworkCommunicateData(Long id, Long round) throws IOException;
+
+    List<DetectRateData> getDetectionRateData(Long id) throws IOException;
 
     List<NetworkData> getNetworkData(Long id, Long round) throws IOException;
 

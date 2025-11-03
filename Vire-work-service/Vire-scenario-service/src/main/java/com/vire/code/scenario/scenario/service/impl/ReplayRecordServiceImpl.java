@@ -47,10 +47,7 @@ import com.vire.code.scenario.scenario.entity.convert.IReplayRecordConvert;
 import com.vire.code.scenario.scenario.entity.dto.*;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.*;
-import com.vire.code.scenario.scenario.entity.vo.CollectDataGetResponse;
-import com.vire.code.scenario.scenario.entity.vo.ExperimentDesignVo;
-import com.vire.code.scenario.scenario.entity.vo.ReplayRecordSourceInfoVo;
-import com.vire.code.scenario.scenario.entity.vo.ReplayRecordVo;
+import com.vire.code.scenario.scenario.entity.vo.*;
 import com.vire.code.scenario.scenario.enums.ReplayRecordStateEnum;
 import com.vire.code.scenario.scenario.mapper.ReplayRecordMapper;
 import com.vire.code.scenario.scenario.service.IGroupService;
@@ -1627,6 +1624,23 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
     }
 
     @Override
+    public List<DetectRateData> getDetectionRateData(Long id) throws IOException {
+        String fileName = "detection_rate_data.csv";
+        Map<String, RFile> files = readFileInReplayFiles(id, true, f ->
+                StringUtils.equals(f, fileName));
+        RFile detectRateDataFile = files.get(fileName);
+        if (detectRateDataFile == null) {
+            return null;
+        }
+
+        Reader reader = new InputStreamReader(new ByteArrayInputStream(detectRateDataFile.getData()));
+        CsvDeserializer deserializer = new CsvDeserializer(reader);
+
+        List<DetectRateData> detectRateData = deserializer.deserialize(DetectRateData.class);
+        return detectRateData;
+    }
+
+    @Override
     public List<NetworkData> getNetworkData(Long id, Long round) throws IOException {
         String fileName = "Round_" + round + "_NetworkData.csv";
         Map<String, RFile> files = readFileInReplayFiles(id, true, f ->
@@ -1815,11 +1829,16 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
             if (files == null) {
                 continue;
             }
+
             for (ReplayFileInfoDto.FileInfo file : files) {
+                boolean upload = false;
                 Long fileId = file.getFileId();
                 String fileName = file.getFileName();
-                System.out.println(fileName);
 
+                ByteArrayOutputStream fos = new ByteArrayOutputStream();
+                OutputStreamWriter osw = new OutputStreamWriter(fos);
+                fos.write(new byte[]{(byte) 0xef, (byte) 0xbb, (byte) 0xbf}); // utf-8 bom
+                CSVFormat format = CSVFormat.DEFAULT.withHeader(EVALUATE_CSV_HEADER);
                 if (org.apache.commons.lang3.StringUtils.contains(fileName, "AssessmentData-Round-")) {
                     List<List<DetectStrikeDataDeserializer.Event>> eventBatches =
                             getDetectStrikeEventBatches(recordId, null);
@@ -1851,11 +1870,6 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
                         }
                     }
 
-                    ByteArrayOutputStream fos = new ByteArrayOutputStream();
-                    OutputStreamWriter osw = new OutputStreamWriter(fos);
-                    fos.write(new byte[]{(byte) 0xef, (byte) 0xbb, (byte) 0xbf}); // utf-8 bom
-
-                    CSVFormat format = CSVFormat.DEFAULT.withHeader(EVALUATE_CSV_HEADER);
                     CSVPrinter printer = new CSVPrinter(osw, format);
                     for (String target : detectBeginTimeMap.keySet()) {
                         Double value = detectBeginTimeMap.get(target);
@@ -1875,32 +1889,54 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
                     printer.flush();
                     printer.close();
 
-                    SaveSimulationDataCsvZipRequest request = new SaveSimulationDataCsvZipRequest();
-                    request.setScenarioId(scenarioId);
-                    request.setStartupFile(startupFile);
-                    request.setStartTime(startTime);
-                    request.setEndTime(endTime);
+                    upload = true;
+                } else if (StringUtils.startsWith(fileName, "detection_rate_data")) {
+                    int all = 86;
+                    List<DetectRateData> detectionRateData = getDetectionRateData(recordId);
 
-                    ByteArrayOutputStream baos = new ByteArrayOutputStream();
-                    ZipArchiveOutputStream zOut = new ZipArchiveOutputStream(baos);
-                    ArchiveEntry entry = new ZipArchiveEntry("评估数据.csv");
-                    zOut.putArchiveEntry(entry);
-                    zOut.write(fos.toByteArray());
-                    zOut.closeArchiveEntry();
-                    zOut.close();
+                    Set<String> platforms = new HashSet<>();
+                    for (DetectRateData d : detectionRateData) {
+                        platforms.add(d.getTargetPlatforms());
+                    }
 
-                    MultipartFile f = new MockMultipartFile("file", "test.zip", "application/zip", baos.toByteArray());
-                    request.setFile(f);
+                    CSVPrinter printer = new CSVPrinter(osw, format);
+                    printer.printRecord("平台总数量", 0, all);
+                    printer.printRecord("发现平台数量", 0, platforms.size());
 
-                    SaveSimulationDataCsvZipRequest saveSimulationDataCsvZipRequest = new SaveSimulationDataCsvZipRequest();
-                    saveSimulationDataCsvZipRequest.setScenarioId(scenarioId);
-                    saveSimulationDataCsvZipRequest.setStartupFile(startupFile);
-                    saveSimulationDataCsvZipRequest.setStartTime(startTime);
-                    saveSimulationDataCsvZipRequest.setEndTime(endTime);
-                    saveSimulationDataCsvZipRequest.setFile(f);
-                    evaluateFeignClient.saveSimulationDataCsvZip2(request);
+                    printer.flush();
+                    printer.close();
 
+                    upload = true;
                 }
+
+                if (!upload) {
+                    continue;
+                }
+
+                SaveSimulationDataCsvZipRequest request = new SaveSimulationDataCsvZipRequest();
+                request.setScenarioId(scenarioId);
+                request.setStartupFile(startupFile);
+                request.setStartTime(startTime);
+                request.setEndTime(endTime);
+
+                ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                ZipArchiveOutputStream zOut = new ZipArchiveOutputStream(baos);
+                ArchiveEntry entry = new ZipArchiveEntry("评估数据.csv");
+                zOut.putArchiveEntry(entry);
+                zOut.write(fos.toByteArray());
+                zOut.closeArchiveEntry();
+                zOut.close();
+
+                MultipartFile f = new MockMultipartFile("file", "test.zip", "application/zip", baos.toByteArray());
+                request.setFile(f);
+
+                SaveSimulationDataCsvZipRequest saveSimulationDataCsvZipRequest = new SaveSimulationDataCsvZipRequest();
+                saveSimulationDataCsvZipRequest.setScenarioId(scenarioId);
+                saveSimulationDataCsvZipRequest.setStartupFile(startupFile);
+                saveSimulationDataCsvZipRequest.setStartTime(startTime);
+                saveSimulationDataCsvZipRequest.setEndTime(endTime);
+                saveSimulationDataCsvZipRequest.setFile(f);
+                evaluateFeignClient.saveSimulationDataCsvZip2(request);
             }
         }
     }
