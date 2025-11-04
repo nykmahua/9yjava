@@ -33,35 +33,40 @@ public class EquivalentPlatformHelper {
             "   \n" +
             "   sensor radar WSF_GEOMETRIC_SENSOR\n" +
             "      on\n" +
+            "      ignore_same_side\n" +
             "      frame_time @var(frame_time) @var(frame_time_unit)\n" +
             "      maximum_range @var(detect_range) @var(detect_range_unit)\n" +
             "      internal_link proc\n" +
             "      check_terrain_masking false\n" +
             "      script bool OnSensorDetectionAttempt(WsfPlatform aTarget, WsfSensorInteraction aInteraction)\n" +
+            "         double time = TIME_NOW;\n" +
+            "         string name = aTarget.Name();\n" +
             "         double detection_num = WsfRandom.Uniform();\n" +
             "         double identify_num = WsfRandom.Uniform();\n" +
             "         if(detection_num <= detection_rate) \n" +
             "         {\n" +
             "            if(detection.Exists(aTarget.Name()) && detection[aTarget.Name()] == 2)\n" +
             "            {\n" +
-            "               detection.Erase(aTarget.Name());\n" +
             "               if(identify_num <= identify_rate) return true;\n" +
             "               return false;\n" +
             "            }\n" +
             "            else if(!detection.Exists(aTarget.Name()))\n" +
             "            {\n" +
             "               detection.Set(aTarget.Name(), 1);\n" +
-            "               return true;\n" +
+            "               return false;\n" +
             "            }\n" +
             "            else\n" +
             "            {\n" +
             "               detection[aTarget.Name()] = detection[aTarget.Name()] + 1;\n" +
-            "               return true;\n" +
+            "               return false;\n" +
             "            }\n" +
+            "         }\n" +
+            "         else\n" +
+            "         {\n" +
+            "            detection.Erase(aTarget.Name());\n" +
+            "            return false;\n" +
             "         }           \n" +
-            "         return false;\n" +
             "      end_script\n" +
-            "      hits_to_establish_track 3 3\n" +
             "      reports_location\n" +
             "      reports_velocity\n" +
             "      reports_iff\n" +
@@ -153,10 +158,10 @@ public class EquivalentPlatformHelper {
                 case "identify_rate":
                     value = String.valueOf(request.getRecognitionProbability());
                     break;
-                case "frame_time" :
+                case "frame_time":
                     value = String.valueOf(request.getDetectFrequency());
                     break;
-                case "frame_time_unit" :
+                case "frame_time_unit":
                     value = request.getFrameTimeUnit();
                     break;
             }
