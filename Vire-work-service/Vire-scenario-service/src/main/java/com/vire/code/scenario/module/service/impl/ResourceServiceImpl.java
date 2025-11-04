@@ -166,7 +166,8 @@ public class ResourceServiceImpl extends ServiceImpl<ResourceMapper, Resource>
     private Long dealResourceUpload(MultipartFile file, Integer resourceType) {
         String errorMessage = "调用文件服务上传文件失败";
         MinioFileCommonVo resultData;
-        if (ResourceTypeEnum.LITERATURE.getCode().equals(resourceType)) {
+        if (ResourceTypeEnum.LITERATURE.getCode().equals(resourceType) ||
+                ResourceTypeEnum.USER_UPLOADED_MATERIALS.getCode().equals(resourceType)) {
             // 文献类型，需要对文件进行加密
             resultData = ResultHandleUtil.handle(
                     () -> {
