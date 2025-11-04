@@ -3,6 +3,7 @@ package com.vire.code.scenario.common.controller;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.scenario.common.entity.form.GlobalConfigSetRequest;
 import com.vire.code.scenario.common.service.IGlobalConfigService;
+import com.vire.code.user_auth_starter.annotation.NoLogin;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import io.swagger.annotations.ApiParam;
@@ -26,6 +27,7 @@ public class GlobalConfigController {
     }
 
     @ApiOperation("获取配置")
+    @NoLogin
     @GetMapping
     public Result<String> getConfig(@ApiParam(name = "key", value = "配置项", required = true)
                                     @RequestParam("key") String key,
