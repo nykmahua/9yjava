@@ -35,8 +35,8 @@ import com.vire.code.scenario.scenario.entity.model.LcForceAttribute;
 import com.vire.code.scenario.scenario.entity.model.LcForceProgramming;
 import com.vire.code.scenario.scenario.entity.model.LcForceScenarioList;
 import com.vire.code.scenario.scenario.entity.vo.PlatformVo;
-import com.vire.code.scenario.scenario.enums.LcForceTypeEnum;
 import com.vire.code.scenario.scenario.enums.FormationEnum;
+import com.vire.code.scenario.scenario.enums.LcForceTypeEnum;
 import com.vire.code.scenario.scenario.mapper.LcForceAttributeMapper;
 import com.vire.code.scenario.scenario.mapper.LcForceProgrammingMapper;
 import com.vire.code.scenario.scenario.mapper.LcForceScenarioListMapper;
@@ -429,19 +429,20 @@ public class LcForceProgrammingServiceImpl implements ILcForceProgrammingService
         List<LcForceProgrammingListDTO> dtos = new ArrayList<>();
         findLastLevel(result, dtos);
 
+        List<PlatformVo> platformVos = iPlatformService.platformList(dto.getScenarioEditId(), null);
+        Set<String> platformNames = platformVos.stream().map(PlatformVo::getName).collect(Collectors.toSet());
+
         Map<String, String> map = new HashMap<>();
+        List<PlatformMultiAddForm.PlatformInfo> platformList = new ArrayList<>();
         for (LcForceProgrammingListDTO programmingListDTO : dtos) {
             List<String> listStr = new ArrayList<>();
 
             // 循环去根据兵力池数量生成相对平台数量
             Integer platformNum = programmingListDTO.getPlatformNum();
-            List<PlatformVo> platformVos = iPlatformService.platformList(dto.getScenarioEditId(), null);
-            Set<String> platformNames = platformVos.stream().map(PlatformVo::getName).collect(Collectors.toSet());
 
             // 生成平台名称不能重复，生成新的
             String genName = iPlatformService.getGenName(platformNames, programmingListDTO.getForceName());
             listStr.add(genName);
-            List<PlatformMultiAddForm.PlatformInfo> platformList = new ArrayList<>();
             for (int i = 0; i < platformNum; i++) {
                 PlatformAddForm platformAddForm = new PlatformAddForm();
                 platformAddForm.setAltitude(new BigDecimal(programmingListDTO.getAlt()));
@@ -459,13 +460,16 @@ public class LcForceProgrammingServiceImpl implements ILcForceProgrammingService
                 genName = programmingListDTO.getForceName().toLowerCase() + "_" + nameNum;
                 listStr.add(genName);
             }
-            batchAddPlatform(platformList, dto.getScenarioEditId());
             if (!CollectionUtils.isEmpty(listStr)) {
                 listStr.remove(listStr.size() - 1);
                 String sub = String.join(",", listStr);
                 map.put(dto.getScenarioId() + "-" + programmingListDTO.getForceId(), sub);
             }
         }
+        if (!platformList.isEmpty()) {
+            batchAddPlatform(platformList, dto.getScenarioEditId());
+        }
+
         LcForceScenarioList forceScenarioList = new LcForceScenarioList();
         BeanUtils.copyProperties(result, forceScenarioList);
         list.add(forceScenarioList);
