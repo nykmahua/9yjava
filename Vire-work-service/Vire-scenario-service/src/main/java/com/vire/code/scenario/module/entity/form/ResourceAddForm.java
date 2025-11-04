@@ -27,10 +27,10 @@ public class ResourceAddForm {
     @ApiModelProperty(value = "描述")
     private String described;
 
-    @ApiModelProperty(value = "资源类型, 1三维模型, 2二维图片, 3文献")
+    @ApiModelProperty(value = "资源类型, 1三维模型, 2二维图片, 3文献, 4用户上传材料")
     @NotNull(message = "资源类型不能为空")
     @Min(value = 1, message = "分类值不正确")
-    @Max(value = 3, message = "分类值不正确")
+    @Max(value = 4, message = "分类值不正确")
     private Integer type;
 
     @ApiModelProperty(value = "偏转角度")

@@ -14,6 +14,7 @@ public enum ResourceTypeEnum {
 
     TWO_DIMENSION_IMAGE(2, "二维资源"),
     LITERATURE(3, "文献"),
+    USER_UPLOADED_MATERIALS(4, "用户上传资料"),
 
     ;
 
@@ -38,6 +39,6 @@ public enum ResourceTypeEnum {
     }
 
     public static List<Integer> encryptResources() {
-        return Arrays.asList(LITERATURE.code);
+        return Arrays.asList(LITERATURE.code, USER_UPLOADED_MATERIALS.code);
     }
 }
