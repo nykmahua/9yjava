@@ -15,7 +15,10 @@ import org.springframework.stereotype.Service;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 @Service
 public class ICombatStatisticsServiceImpl implements ICombatStatisticsService {
@@ -50,7 +53,7 @@ public class ICombatStatisticsServiceImpl implements ICombatStatisticsService {
             String str = value2[1];
             if (str.contains("HIT")) {
                 dto.setResult("命中目标");
-            }else {
+            } else {
                 dto.setResult("空中引爆，未击中任何目标");
             }
             dto.setExtResult(value5[2]);
@@ -81,6 +84,11 @@ public class ICombatStatisticsServiceImpl implements ICombatStatisticsService {
                     }
                 }
             }
+
+            if (evtFileId == null) {
+                return map;
+            }
+
             // 整合evt文件里的内容
             StringBuilder sb = new StringBuilder();
             // 下载文件
@@ -145,10 +153,10 @@ public class ICombatStatisticsServiceImpl implements ICombatStatisticsService {
                         found = true;
                     }
                     if (found) {
-                        if (count ++ == 2) {
+                        if (count++ == 2) {
                             hitList.add(line);
                         }
-                        if (count1 ++ == 7) {
+                        if (count1++ == 7) {
                             hitList.add(line);
                             break;
                         }
