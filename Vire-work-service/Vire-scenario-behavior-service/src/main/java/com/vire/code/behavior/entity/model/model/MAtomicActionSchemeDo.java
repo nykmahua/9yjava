@@ -44,7 +44,7 @@ public class MAtomicActionSchemeDo extends BaseDo implements Serializable {
 	private String type;
 
 	@TableField(value = "SCHEME_TYPE")
-	private int schemeType;
+	private Integer schemeType;
 
 	/**
 	 * 业务流程描述

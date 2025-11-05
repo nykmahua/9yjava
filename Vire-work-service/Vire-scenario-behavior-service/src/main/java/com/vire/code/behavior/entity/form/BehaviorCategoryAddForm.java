@@ -59,7 +59,7 @@ public class BehaviorCategoryAddForm {
     private String type;
 
     @ApiModelProperty(value = "方案类型(1.决策树 2.活动图 3.状态机 4.行为树)")
-    private int schemeType;
+    private Integer schemeType;
 
     // 行为节点参数
     @ApiModelProperty(value = "添加行为树节点时传入")

@@ -68,5 +68,12 @@ public class VireConstant {
     public final static Integer TYPE_IN_MAP_TREE_EQUIP = 2;
     public final static String BEHAVIOR_ATOMIC_BUCKET = "behavior-atomic";
 
+    public final static Integer SCHEME_TYPE_DECISION_TREE = 1;
+
+    public final static Integer SCHEME_TYPE_ACTIVITY_DIAGRAM = 2;
+
+    public final static Integer SCHEME_TYPE_STATE_MACHINE = 3;
+
+    public final static Integer SCHEME_TYPE_BEHAVIOR_TREE = 4;
 
 }

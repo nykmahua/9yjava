@@ -18,6 +18,7 @@ import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
 import com.vire.code.base.utils.ParallelUtil;
 import com.vire.code.base.utils.ResultHandleUtil;
 import com.vire.code.behavior.config.MinioConfig;
+import com.vire.code.behavior.constant.VireConstant;
 import com.vire.code.behavior.entity.dto.ComponentInfo;
 import com.vire.code.behavior.entity.dto.ParaModuleInfo;
 import com.vire.code.behavior.entity.form.*;
@@ -151,7 +152,11 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
                     behaviorCategoryVo.setFileUrl(mAtomicActionSchemeDo.getFileUrl());
                     behaviorCategoryVo.setSchemeJson(mAtomicActionSchemeDo.getSchemeJson());
                     behaviorCategoryVo.setActionJson(mAtomicActionSchemeDo.getActionJson());
-                    behaviorCategoryVo.setSchemeType(mAtomicActionSchemeDo.getSchemeType());
+                    Integer schemeType = mAtomicActionSchemeDo.getSchemeType();
+                    if (schemeType == null) {
+                        schemeType = VireConstant.SCHEME_TYPE_BEHAVIOR_TREE;
+                    }
+                    behaviorCategoryVo.setSchemeType(schemeType);
                 }
             }
             return behaviorCategoryVo;
@@ -242,7 +247,11 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             mAtomicActionScheme.setSchemeJson(addForm.getSchemaJson());
             mAtomicActionScheme.setDesc(addForm.getDesc());
             mAtomicActionScheme.setType("4");
-            mAtomicActionScheme.setSchemeType(addForm.getSchemeType());
+            Integer schemeType = addForm.getSchemeType();
+            if (schemeType == null) {
+                schemeType = VireConstant.SCHEME_TYPE_BEHAVIOR_TREE;
+            }
+            mAtomicActionScheme.setSchemeType(schemeType);
             mAtomicActionScheme.setName(addForm.getName());
             mAtomicActionScheme.setId(behaviorCategory.getId());
             if (StringUtils.isBlank(mAtomicActionScheme.getName())) throw new ServiceException("名称不能为空");
@@ -693,7 +702,11 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
                             .select(MAtomicActionSchemeDo::getSchemeType)
                             .eq(MAtomicActionSchemeDo::getId, id));
             behaviorCategoryAddForm.setId(id);
-            behaviorCategoryAddForm.setSchemeType(scheme.getSchemeType());
+            Integer schemeType = scheme.getSchemeType();
+            if (schemeType == null) {
+                schemeType = VireConstant.SCHEME_TYPE_BEHAVIOR_TREE;
+            }
+            behaviorCategoryAddForm.setSchemeType(schemeType);
         }
         if (!StringUtils.isEmpty(zipPath)) {
             behaviorCategoryAddForm.setZipPath(zipPath);
