@@ -332,6 +332,7 @@ public class ModelCategoryFormServiceImpl extends ServiceImpl<ModelCategoryFormM
         ArrayList<ModelCategoryFormTreeVo> children = treeNode.getChildren();
         if (CollectionUtil.isNotEmpty(children)) {
             treeNode.getChildren().sort(ModelCategoryConstant.comparator);
+            treeNode.getChildren().sort(ModelCategoryConstant.categoryNameComparator);
         }
         return treeNode;
     }

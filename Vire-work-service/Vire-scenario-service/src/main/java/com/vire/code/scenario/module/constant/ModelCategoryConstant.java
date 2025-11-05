@@ -20,7 +20,7 @@ public interface ModelCategoryConstant {
     /**
      * 使用引擎用的分类进行排序
      */
-    Map<String, Integer> CATEGORY_SORT = new HashMap<String, Integer>(){
+    Map<String, Integer> CATEGORY_SORT = new HashMap<String, Integer>() {
         {
             put("空中平台", 1);
             put("水面平台", 2);
@@ -35,6 +35,19 @@ public interface ModelCategoryConstant {
             put("武器组件", 10);
             put("处理器组件", 11);
             put("其他组件", 12);
+        }
+    };
+
+    /**
+     * 使用分类名称排序
+     */
+    Map<String, Integer> CATEGORY_NAME_SORT = new HashMap<String, Integer>() {
+        {
+            put("侦察监视机", 1);
+            put("反潜机", 2);
+            put("预警机", 3);
+            put("巡逻机", 4);
+            put("电子战飞机", 5);
         }
     };
 
@@ -76,5 +89,45 @@ public interface ModelCategoryConstant {
         } else {
             return length1.length - length2.length;
         }
+    };
+
+
+    /**
+     * 根据分类名称自定义顺序排序
+     */
+    Comparator<ModelCategoryFormTreeVo> categoryNameComparator = (node1, node2) -> {
+        // 比较
+        String name1 = node1.getName();
+        String name2 = node2.getName();
+        if (StringUtils.isBlank(name1) && StringUtils.isBlank(name2)) {
+            return 0;
+        }
+        if (StringUtils.isBlank(name1)) {
+            return 1;
+        }
+        if (StringUtils.isBlank(name2)) {
+            return -1;
+        }
+
+        Integer node1Order = CATEGORY_NAME_SORT.get(name1);
+        Integer node2Order = CATEGORY_NAME_SORT.get(name2);
+
+        if (node1Order == null && node2Order == null) {
+            return 0;
+        }
+        if (node1Order == null) {
+            return 1;
+        }
+        if (node2Order == null) {
+            return -1;
+        }
+
+        if (node1Order > node2Order) {
+            return 1;
+        } else if (node1Order < node2Order) {
+            return -1;
+        }
+
+        return 0;
     };
 }
