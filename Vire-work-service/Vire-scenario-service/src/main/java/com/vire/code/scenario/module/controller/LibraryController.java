@@ -10,6 +10,7 @@ import com.vire.code.scenario.module.entity.form.ModelRollbackRequest;
 import com.vire.code.scenario.module.entity.form.ReleaseVersionAddForm;
 import com.vire.code.scenario.module.entity.form.ResetVersionAddForm;
 import com.vire.code.scenario.module.entity.form.para.ParaSaveModelLibrary;
+import com.vire.code.scenario.module.entity.vo.CategoryModelCount;
 import com.vire.code.scenario.module.entity.vo.ModelLibraryVersionAggVo;
 import com.vire.code.scenario.module.entity.vo.ModelLibraryVo;
 import com.vire.code.scenario.module.service.IModelLibraryService;
@@ -237,6 +238,15 @@ public class LibraryController {
                                @RequestBody ModelLibraryConfig config) {
         modelLibraryService.setConfig(id, config);
         return Result.success();
+    }
+
+    @ApiOperation(value = "获取分类下模型数量统计")
+    @GetMapping("/{id}/category-model-count")
+    public Result<List<CategoryModelCount>> getCategoryModelCount(@ApiParam(value = "模型库ID", required = true)
+                                                                  @NotNull(message = "模型库ID不可为空") @PathVariable Long id,
+                                                                  @ApiParam(value = "分类path") @RequestParam String path) {
+        List<CategoryModelCount> categoryModelCounts = modelLibraryService.getCategoryModelCount(id, path);
+        return Result.success(categoryModelCounts);
     }
 
 }

@@ -47,6 +47,8 @@ public interface IModelCategoryFormService extends IService<ModelCategoryForm> {
 
     ModelCategoryForm getClassificationByEngineClassification(String engineClassification, Long libraryId);
 
+    ModelCategoryForm getClassificationByShowPath(String showPath, Long libraryId);
+
     Map<String, String> showToEngineMap(Set<String> showClassificationSet, Long libraryId);
 
     Map<String, String> engineToShowMap(Set<String> engineClassificationSet, Long libraryId);

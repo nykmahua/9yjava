@@ -510,6 +510,19 @@ public class ModelCategoryFormServiceImpl extends ServiceImpl<ModelCategoryFormM
     }
 
     @Override
+    public ModelCategoryForm getClassificationByShowPath(String showPath, Long libraryId) {
+        LambdaQueryWrapper<ModelCategoryForm> wrapper = new LambdaQueryWrapper<ModelCategoryForm>()
+                .eq(ModelCategoryForm::getLibraryId, libraryId)
+                .eq(ModelCategoryForm::getIsDeleted, CommonConstants.FALSE)
+                .eq(ModelCategoryForm::getShowPath, showPath);
+        List<ModelCategoryForm> tmpList = list(wrapper);
+        if (CollectionUtil.isEmpty(tmpList)) {
+            throw new ServiceException("未找到模型分类");
+        }
+        return tmpList.get(0);
+    }
+
+    @Override
     public Map<String, String> showToEngineMap(Set<String> showClassificationSet, Long libraryId) {
         Map<String, String> showToEngineClassification = new HashMap<>();
         if (CollectionUtil.isNotEmpty(showClassificationSet)) {
@@ -1258,7 +1271,7 @@ public class ModelCategoryFormServiceImpl extends ServiceImpl<ModelCategoryFormM
                     nodeVo.setCreatedTime(paraModule.getCreatedTime());
                     nodeVo.setType(paraModule.getType());
                     paraNodeVos.add(nodeVo);
-                } else if (state.equals("其他")){
+                } else if (state.equals("其他")) {
                     if (paraModule.getState().equals("未定义") || paraModule.getState().isEmpty()) {
                         ModelCategoryFormTreeVo nodeVo = new ModelCategoryFormTreeVo();
 

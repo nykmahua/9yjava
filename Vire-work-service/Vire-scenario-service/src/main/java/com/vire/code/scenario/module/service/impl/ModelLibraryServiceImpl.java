@@ -2435,4 +2435,31 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
         }
     }
 
+    @Override
+    public List<CategoryModelCount> getCategoryModelCount(Long libraryId, String path) {
+        ModelCategoryForm currentCategory = modelCategoryFormService.getClassificationByShowPath(path, libraryId);
+        Long currentCategoryLevel = currentCategory.getCurrentLevel();
+
+        LambdaQueryWrapper<ModelCategoryForm> categoriesQuery = Wrappers.<ModelCategoryForm>lambdaQuery()
+                .eq(ModelCategoryForm::getLibraryId, libraryId)
+                .eq(ModelCategoryForm::getIsDeleted, CommonConstants.FALSE)
+                .eq(ModelCategoryForm::getCurrentLevel, currentCategoryLevel + 1)
+                .likeRight(ModelCategoryForm::getShowPath, path);
+        List<ModelCategoryForm> categories = modelCategoryFormService.list(categoriesQuery);
+
+        List<CategoryModelCount> categoryModelCounts = new ArrayList<>();
+        // TODO: 可以优化吗?
+        for (ModelCategoryForm category : categories) {
+            String categoryName = category.getCategoryName();
+            LambdaQueryWrapper<ParaModule> query = Wrappers.<ParaModule>lambdaQuery().
+                    eq(ParaModule::getIsDeleted, ParaModuleIsDeletedEnum.NO.getCode()).
+                    eq(ParaModule::getLibraryId, libraryId).
+                    likeRight(ParaModule::getClassification, path + "." + categoryName);
+            Integer count = paraModuleMapper.selectCount(query);
+            categoryModelCounts.add(new CategoryModelCount(categoryName, count));
+        }
+
+        return categoryModelCounts;
+    }
+
 }

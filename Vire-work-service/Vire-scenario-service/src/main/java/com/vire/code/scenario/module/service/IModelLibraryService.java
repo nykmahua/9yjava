@@ -9,6 +9,7 @@ import com.vire.code.scenario.module.entity.form.ResetVersionAddForm;
 import com.vire.code.scenario.module.entity.form.para.ParaSaveModelLibrary;
 import com.vire.code.scenario.module.entity.model.ModelLibrary;
 import com.vire.code.scenario.module.entity.model.ModelLibraryCommit;
+import com.vire.code.scenario.module.entity.vo.CategoryModelCount;
 import com.vire.code.scenario.module.entity.vo.ModelLibraryVersionAggVo;
 import com.vire.code.scenario.module.entity.vo.ModelLibraryVo;
 import com.vire.code.scenario.scenario.entity.dto.ModelLibraryConfig;
@@ -111,4 +112,6 @@ public interface IModelLibraryService extends IService<ModelLibrary> {
     ModelLibraryConfig getConfig(Long libraryId);
 
     void setConfig(Long libraryId, ModelLibraryConfig config);
+
+    List<CategoryModelCount> getCategoryModelCount(Long libraryId, String parentCategory);
 }
