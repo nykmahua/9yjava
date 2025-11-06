@@ -51,7 +51,7 @@ public class ModelServiceImpl extends ServiceImpl<ModelMapper, Model>
             query = query.eq(Model::getType, type);
         }
         if (templateType != null) {
-            query = query.eq(Model::isTemplateType, templateType);
+            query = query.eq(Model::getTemplateType, templateType);
         }
 
         List<ModelVo> models = baseMapper.selectList(query).stream().map(e -> {
@@ -64,7 +64,7 @@ public class ModelServiceImpl extends ServiceImpl<ModelMapper, Model>
 
     @Override
     public List<ModelTreeVo> getTree(String keyword) {
-        LambdaQueryWrapper<Model> query = Wrappers.<Model>lambdaQuery().eq(Model::isTemplateType, false);
+        LambdaQueryWrapper<Model> query = Wrappers.<Model>lambdaQuery().eq(Model::getTemplateType, false);
         if (StringUtils.isNotBlank(keyword)) {
             query = query.like(Model::getName, keyword);
         }

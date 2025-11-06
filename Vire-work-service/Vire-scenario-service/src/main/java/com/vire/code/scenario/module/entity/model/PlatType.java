@@ -117,7 +117,7 @@ public class PlatType {
      * 是否为模板
      */
     @TableField(value = "IS_TEMPLATE_TYPE")
-    private boolean templateType;
+    private Boolean templateType;
 
     @TableField(value = "CREATE_TIME", fill = FieldFill.INSERT)
     private Date createTime;

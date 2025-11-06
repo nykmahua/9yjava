@@ -69,6 +69,6 @@ public class Model {
      * 是否为模板
      */
     @TableField(value = "IS_TEMPLATE_TYPE")
-    private boolean templateType;
+    private Boolean templateType;
 
 }

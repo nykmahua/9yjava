@@ -55,7 +55,7 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
 
     @Override
     public List<PlatTypeVo> getList(String categoryLevel1, String categoryLevel2, String keyword) {
-        LambdaQueryWrapper<PlatType> query = Wrappers.<PlatType>lambdaQuery().eq(PlatType::isTemplateType, true);
+        LambdaQueryWrapper<PlatType> query = Wrappers.<PlatType>lambdaQuery().eq(PlatType::getTemplateType, true);
         if (StringUtils.isNotBlank(keyword)) {
             query = query.like(PlatType::getName, keyword);
         }
@@ -105,7 +105,7 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
     }
 
     private Map<Long, List<PlatTypeTreeVo>> getPlatformTypes(String side, String keyword) {
-        LambdaQueryWrapper<PlatType> query = Wrappers.<PlatType>lambdaQuery().eq(PlatType::isTemplateType, false);
+        LambdaQueryWrapper<PlatType> query = Wrappers.<PlatType>lambdaQuery().eq(PlatType::getTemplateType, false);
         if (StringUtils.isNotBlank(keyword)) {
             query = query.like(PlatType::getName, keyword);
         }
