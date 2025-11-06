@@ -825,6 +825,8 @@ public class LcForceProgrammingServiceImpl implements ILcForceProgrammingService
         // 根据用户查询数据
         List<LcForceProgramming> finalForce = lcForceProgrammingMapper.selectList(new LambdaQueryWrapper<LcForceProgramming>()
                 .eq(LcForceProgramming::getUserId, LoginUtil.currentUserId()));
+
+        // TODO: 为什么要这么写？
         if (CollectionUtils.isEmpty(finalForce)) {
             for (LcForceProgrammingImportDTO lcForceProgrammingImportDTO : importForceList) {
 
@@ -915,6 +917,14 @@ public class LcForceProgrammingServiceImpl implements ILcForceProgrammingService
             mergeDataList(mergedTree, finalForceProgrammings);
 
             for (LcForceProgramming finalForceProgramming : finalForceProgrammings) {
+                //经纬度转度分秒（如有excel里手动添加的经纬度进行转换，页面默认度分秒）
+                if (finalForceProgramming.getLon().contains(":")) {
+                    finalForceProgramming.setLon(EarthPositionCalculateUtil.dmsToDecimal(finalForceProgramming.getLon()));
+                }
+                if (finalForceProgramming.getLat().contains(":")) {
+                    finalForceProgramming.setLat(EarthPositionCalculateUtil.dmsToDecimal(finalForceProgramming.getLat()));
+                }
+
                 LcForceProgramming checkForce = lcForceProgrammingMapper.selectOne(new LambdaQueryWrapper<LcForceProgramming>()
                         .eq(LcForceProgramming::getForceId, finalForceProgramming.getForceId())
                         .eq(LcForceProgramming::getUserId, LoginUtil.currentUserId()));
