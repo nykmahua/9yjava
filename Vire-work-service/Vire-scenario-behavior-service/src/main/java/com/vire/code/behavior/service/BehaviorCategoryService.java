@@ -699,7 +699,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
         if (editMode) {
             MAtomicActionSchemeDo scheme = mAtomicActionSchemeService.getOne(
                     Wrappers.<MAtomicActionSchemeDo>lambdaQuery()
-                            .select(MAtomicActionSchemeDo::getSchemeType)
+                            .select(MAtomicActionSchemeDo::getId, MAtomicActionSchemeDo::getSchemeType)
                             .eq(MAtomicActionSchemeDo::getId, id));
             behaviorCategoryAddForm.setId(id);
             Integer schemeType = scheme.getSchemeType();
