@@ -9,11 +9,19 @@ import cn.hutool.core.text.csv.CsvData;
 import cn.hutool.core.text.csv.CsvReadConfig;
 import cn.hutool.core.text.csv.CsvRow;
 import cn.hutool.core.text.csv.CsvUtil;
+import com.alibaba.excel.EasyExcel;
+import com.alibaba.excel.context.AnalysisContext;
+import com.alibaba.excel.read.listener.ReadListener;
+import com.alibaba.excel.support.ExcelTypeEnum;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.vire.code.base.common.ResultPage;
 import com.vire.code.base.feign.MinioFeignClient;
 import com.vire.code.base.feign.ScenarioFeignClient;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
@@ -25,13 +33,20 @@ import com.vire.code.entity.vo.Result;
 import com.vire.code.evaluate.consts.DataInfoSourceType;
 import com.vire.code.evaluate.consts.DataSetSourceType;
 import com.vire.code.evaluate.consts.enums.FileDataTypeEnum;
-import com.vire.code.evaluate.entity.form.ExcelDatasetUploadResponse;
-import com.vire.code.evaluate.entity.form.SaveSimulationDataCsvZipPara;
+import com.vire.code.evaluate.entity.convert.DataSetInfoConvert;
+import com.vire.code.evaluate.entity.convert.EvaluationDataConvert;
+import com.vire.code.evaluate.entity.convert.EvaluationDataInfoConvert;
+import com.vire.code.evaluate.entity.excel.EvaluateDataImport;
+import com.vire.code.evaluate.entity.form.*;
 import com.vire.code.evaluate.entity.model.*;
 import com.vire.code.evaluate.entity.vo.DataSetInfoVo;
+import com.vire.code.evaluate.entity.vo.EvaluationDataInfoVo;
+import com.vire.code.evaluate.entity.vo.EvaluationDataVo;
 import com.vire.code.evaluate.entity.vo.TroopTreeVo;
 import com.vire.code.evaluate.mapper.DataSetInfoMapper;
 import com.vire.code.evaluate.mapper.EvaluationFileDataMapper;
+import com.vire.code.evaluate.mapper.EvalutionDataInfoMapper;
+import com.vire.code.evaluate.mapper.EvalutionDataMapper;
 import com.vire.code.evaluate.service.IDataItemInfoService;
 import com.vire.code.evaluate.service.IDataSetInfoService;
 import com.vire.code.evaluate.service.IEvaluationDataInfoService;
@@ -49,7 +64,6 @@ import org.apache.poi.ss.usermodel.Workbook;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -94,20 +108,32 @@ public class DataSetInfoServiceImpl extends ServiceImpl<DataSetInfoMapper, DataS
     //缓存数据项 englishName-itemInfo
     private volatile Map<String, DataItemInfo> itemNameIdMap;
 
-
     @Autowired
     private ScenarioFeignClient scenarioFeignClient;
+    @Autowired
+    private MinioFeignClient minioFeignClient;
+
     @Autowired
     private IDataItemInfoService dataItemInfoService;
     @Autowired
     private IEvaluationDataService evaluationDataService;
     @Autowired
     private IEvaluationDataInfoService evaluationDataInfoService;
+
     @Autowired
     private EvaluationFileDataMapper evaluationFileDataMapper;
-    @Qualifier("com.vire.code.base.feign.MinioFeignClient")
     @Autowired
-    private MinioFeignClient minioFeignClient;
+    private EvalutionDataInfoMapper evalutionDataInfoMapper;
+    @Autowired
+    private EvalutionDataMapper evalutionDataMapper;
+
+    @Autowired
+    private DataSetInfoConvert dataSetInfoConvert;
+    @Autowired
+    private EvaluationDataInfoConvert evaluationDataInfoConvert;
+    @Autowired
+    private EvaluationDataConvert evaluationDataConvert;
+
 
     @Override
     public List<TroopTreeVo> troopTree(Integer dataSetId) {
@@ -153,9 +179,151 @@ public class DataSetInfoServiceImpl extends ServiceImpl<DataSetInfoMapper, DataS
     }
 
     @Override
+    public ResultPage<DataSetInfoVo> query(DataSetQueryRequest request) {
+        String keyword = request.getKeyword();
+
+        LambdaQueryWrapper<DataSetInfo> query = Wrappers.lambdaQuery();
+        if (StringUtils.isNotBlank(keyword)) {
+            query.like(DataSetInfo::getName, keyword);
+        }
+
+        Page<DataSetInfo> dataSetInfoPage = baseMapper.selectPage(request.page(), query);
+        return ResultPage.fromPage(dataSetInfoPage,
+                dataSetInfo -> dataSetInfoConvert.toVo(dataSetInfo)
+        );
+    }
+
+    @Override
+    public List<EvaluationDataInfoVo> getEvaluationDataInfo(Integer dataSetId) {
+        LambdaQueryWrapper<EvaluationDataInfo> query = Wrappers.<EvaluationDataInfo>lambdaQuery()
+                .eq(EvaluationDataInfo::getDataSetId, dataSetId);
+        List<EvaluationDataInfo> evaluationDataInfoList = evalutionDataInfoMapper.selectList(query);
+        return evaluationDataInfoConvert.toVo(evaluationDataInfoList);
+    }
+
+    @Override
+    public ResultPage<EvaluationDataVo> getEvaluationData(Integer dataSetId, Integer dataInfoId, EvaluationDataQueryRequest request) {
+        LambdaQueryWrapper<EvaluationData> query = Wrappers.<EvaluationData>lambdaQuery()
+                .eq(EvaluationData::getEvaluationDataId, dataInfoId);
+        Page<EvaluationData> evaluationData = evalutionDataMapper.selectPage(request.page(), query);
+        return ResultPage.fromPage(evaluationData, data -> evaluationDataConvert.toVo(data));
+    }
+
+    @Override
     public List<DataSetInfoVo> getAll() {
-        List<DataSetInfo> list = lambdaQuery().eq(DataSetInfo::getDataSource, DataSetSourceType.SCENARIO).list();
+        List<DataSetInfo> list = lambdaQuery().list();
         return BeanUtil.copyToList(list, DataSetInfoVo.class);
+    }
+
+    @Override
+    public Integer create(DataSetInfoCreateRequest request) {
+        requireUniqueName(null, request.getName());
+
+        DataSetInfo dataSetInfo = dataSetInfoConvert.toEntity(request);
+        baseMapper.insert(dataSetInfo);
+        return dataSetInfo.getId();
+    }
+
+    @Override
+    public void modify(Integer id, DataSetInfoModifyRequest request) {
+        requireUniqueName(id, request.getName());
+
+        DataSetInfo dataSetInfo = dataSetInfoConvert.toEntity(request);
+        baseMapper.updateById(dataSetInfo);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public Integer importDataset(InputStream input, String name) {
+        requireUniqueName(null, name);
+
+        // 创建数据集
+        DataSetInfoCreateRequest dataSetInfoCreateRequest = new DataSetInfoCreateRequest();
+        dataSetInfoCreateRequest.setName(name);
+        Integer datasetId = create(dataSetInfoCreateRequest);
+
+        List<EvaluateDataImport> evaluateData = new ArrayList<>();
+        EasyExcel.read(input, EvaluateDataImport.class, new ReadListener<EvaluateDataImport>() {
+            @Override
+            public void invoke(EvaluateDataImport evaluateDataImport, AnalysisContext analysisContext) {
+                evaluateData.add(evaluateDataImport);
+            }
+
+            @Override
+            public void doAfterAllAnalysed(AnalysisContext analysisContext) {
+
+            }
+        }).excelType(ExcelTypeEnum.XLSX).sheet(0).doRead();
+
+        // 创建数据项
+        Map<String, Integer> itemMap = new HashMap<>();
+        for (EvaluateDataImport evaluateDatum : evaluateData) {
+            String itemName = evaluateDatum.getDataItemName();
+            if (itemMap.containsKey(itemName)) {
+                continue;
+            }
+
+            EvaluationDataInfo dataInfo = new EvaluationDataInfo();
+            dataInfo.setName(itemName);
+            dataInfo.setSourceType(DataInfoSourceType.EXTERNAL);
+            dataInfo.setDataSetId(datasetId);
+            evalutionDataInfoMapper.insert(dataInfo);
+
+            itemMap.put(evaluateDatum.getDataItemName(), dataInfo.getId());
+        }
+
+        List<EvaluationData> evaluationDataBatch = new ArrayList<>();
+        for (EvaluateDataImport evaluateDatum : evaluateData) {
+            String itemName = evaluateDatum.getDataItemName();
+            Double time = evaluateDatum.getTime();
+            Double value = evaluateDatum.getValue();
+            Integer itemId = itemMap.get(itemName);
+
+            EvaluationData eData = new EvaluationData();
+            eData.setEvaluationDataId(itemId);
+            eData.setTime(time);
+            eData.setData(value);
+
+            evaluationDataBatch.add(eData);
+        }
+
+        if (!evaluationDataBatch.isEmpty()) {
+            evaluationDataService.saveBatch(evaluationDataBatch);
+        }
+
+        return datasetId;
+    }
+
+    private void requireUniqueName(Integer id, String name) {
+        LambdaQueryWrapper<DataSetInfo> query = Wrappers.<DataSetInfo>lambdaQuery()
+                .eq(DataSetInfo::getName, name);
+        if (id != null) {
+            query = query.ne(DataSetInfo::getId, id);
+        }
+        Integer count = baseMapper.selectCount(query);
+        if (count > 0) {
+            throw new ServiceException("数据集名称[" + name + "]重复");
+        }
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public void remove(Integer id) {
+        LambdaQueryWrapper<EvaluationDataInfo> evaluationDataInfoQuery = Wrappers.<EvaluationDataInfo>lambdaQuery()
+                .eq(EvaluationDataInfo::getDataSetId, id);
+        List<EvaluationDataInfo> evaluationDataInfoList = evalutionDataInfoMapper.selectList(evaluationDataInfoQuery);
+        if (!evaluationDataInfoList.isEmpty()) {
+            Set<Integer> evaluationDataInfoIdSet = new HashSet<>();
+            for (EvaluationDataInfo evaluationDataInfo : evaluationDataInfoList) {
+                evaluationDataInfoIdSet.add(evaluationDataInfo.getId());
+            }
+            evalutionDataMapper.delete(
+                    Wrappers.<EvaluationData>lambdaQuery()
+                            .in(EvaluationData::getEvaluationDataId, evaluationDataInfoIdSet)
+            );
+            evalutionDataInfoMapper.deleteBatchIds(evaluationDataInfoIdSet);
+        }
+        baseMapper.deleteById(id);
     }
 
     private DataSetInfo getDataSetInfo(Long scenarioId, Long startTime, Long endTime) {
