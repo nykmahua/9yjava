@@ -5,6 +5,9 @@ import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.HexUtil;
 import com.alibaba.excel.EasyExcel;
 import com.alibaba.excel.ExcelWriter;
+import com.alibaba.excel.context.AnalysisContext;
+import com.alibaba.excel.read.listener.ReadListener;
+import com.alibaba.excel.support.ExcelTypeEnum;
 import com.alibaba.excel.write.metadata.WriteSheet;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
@@ -810,7 +813,17 @@ public class LcForceProgrammingServiceImpl implements ILcForceProgrammingService
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void importExcel2(MultipartFile file) {
-        List<LcForceProgrammingImportDTO> importForceList = ExcelUtil.importExcelToObject(file.getInputStream(), 0, 1, LcForceProgrammingImportDTO.class);
+        List<LcForceProgrammingImportDTO> importForceList = new ArrayList<>();
+        EasyExcel.read(file.getInputStream(), LcForceProgrammingImportDTO.class, new ReadListener<LcForceProgrammingImportDTO>() {
+            @Override
+            public void invoke(LcForceProgrammingImportDTO lcForceProgrammingImportDTO, AnalysisContext analysisContext) {
+                importForceList.add(lcForceProgrammingImportDTO);
+            }
+
+            @Override
+            public void doAfterAllAnalysed(AnalysisContext analysisContext) {
+            }
+        }).excelType(ExcelTypeEnum.CSV).sheet().doRead();
 
         ModelLibrary library = modelLibraryMapper.selectOne(new LambdaQueryWrapper<ModelLibrary>().eq(ModelLibrary::getIsDelete, CommonConstants.FALSE)
                 .eq(ModelLibrary::getName, "示例模型库"));
@@ -1195,11 +1208,10 @@ public class LcForceProgrammingServiceImpl implements ILcForceProgrammingService
 
             String fileName = "force_template";
             response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-            response.setContentType("application/vnd.ms-excel");
-            response.setHeader("Content-Disposition", "attachment;filename= " + fileName + UuidUtil.uuid() + ".xlsx");
+            response.setContentType("application/csv");
+            response.setHeader("Content-Disposition", "attachment;filename= " + fileName + UuidUtil.uuid() + ".csv");
 
-            ExcelWriter excelWriter = EasyExcel.write(response.getOutputStream()).build();
-
+            ExcelWriter excelWriter = EasyExcel.write(response.getOutputStream()).excelType(ExcelTypeEnum.CSV).build();
             WriteSheet writeSheet = EasyExcel.writerSheet("兵力编成").head(LcForceProgrammingReportDTO.class).build();
             excelWriter.write(reportDTOList, writeSheet);
 

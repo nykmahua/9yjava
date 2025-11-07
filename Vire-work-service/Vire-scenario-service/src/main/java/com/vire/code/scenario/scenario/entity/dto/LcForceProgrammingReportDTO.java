@@ -98,6 +98,7 @@ public class LcForceProgrammingReportDTO {
 //    private String forceGenId;
 
     @ExcelTitle(column = 15, name = "区域")
+    @ExcelIgnore
     private String shapeJson;
 
 }
