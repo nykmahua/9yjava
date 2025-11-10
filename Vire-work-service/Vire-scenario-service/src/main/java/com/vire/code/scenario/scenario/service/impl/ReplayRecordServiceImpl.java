@@ -69,7 +69,9 @@ import org.apache.commons.compress.archivers.ArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
 import org.apache.commons.csv.CSVFormat;
+import org.apache.commons.csv.CSVParser;
 import org.apache.commons.csv.CSVPrinter;
+import org.apache.commons.csv.CSVRecord;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.io.IOUtils;
@@ -1831,87 +1833,49 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
             }
 
             for (ReplayFileInfoDto.FileInfo file : files) {
-                boolean upload = false;
-                Long fileId = file.getFileId();
+                Long fileId = null;
                 String fileName = file.getFileName();
 
-                ByteArrayOutputStream fos = new ByteArrayOutputStream();
-                OutputStreamWriter osw = new OutputStreamWriter(fos);
-                fos.write(new byte[]{(byte) 0xef, (byte) 0xbb, (byte) 0xbf}); // utf-8 bom
-                CSVFormat format = CSVFormat.DEFAULT.withHeader(EVALUATE_CSV_HEADER);
-                if (org.apache.commons.lang3.StringUtils.contains(fileName, "AssessmentData-Round-")) {
-                    List<List<DetectStrikeDataDeserializer.Event>> eventBatches =
-                            getDetectStrikeEventBatches(recordId, null);
-
-                    List<DetectStrikeDataDeserializer.Event> events = new ArrayList<>();
-                    if (!eventBatches.isEmpty()) {
-                        events = eventBatches.get(0);
-                    }
-
-                    Map<String, Double> detectBeginTimeMap = new HashMap<>();
-                    Map<String, Double> strikeEndTimeMap = new HashMap<>();
-                    for (DetectStrikeDataDeserializer.Event event : events) {
-                        String action = event.getAction();
-                        String target = event.getTarget();
-
-                        switch (action) {
-                            case "武器打击":
-                                String strikeResult = event.getStrikeResult();
-                                if ("KILLED".equals(strikeResult)) {
-                                    strikeEndTimeMap.put(target, event.getEndTime());
-                                }
-                                break;
-                            case "传感器探测":
-                                double beginTime = event.getBeginTime();
-                                if (!detectBeginTimeMap.containsKey(target)) {
-                                    detectBeginTimeMap.put(target, beginTime);
-                                }
-                                break;
-                        }
-                    }
-
-                    CSVPrinter printer = new CSVPrinter(osw, format);
-                    for (String target : detectBeginTimeMap.keySet()) {
-                        Double value = detectBeginTimeMap.get(target);
-                        String index = target + "_侦察开始时间";
-                        printer.printRecord(index, 0, value);
-                    }
-
-                    for (String target : detectBeginTimeMap.keySet()) {
-                        Double value = strikeEndTimeMap.get(target);
-                        if (value == null) {
-                            value = 9999999999.0;
-                        }
-                        String index = target + "_打击结束时间";
-                        printer.printRecord(index, 0, value);
-                    }
-
-                    printer.flush();
-                    printer.close();
-
-                    upload = true;
-                } else if (StringUtils.startsWith(fileName, "detection_rate_data")) {
-                    int all = 86;
-                    List<DetectRateData> detectionRateData = getDetectionRateData(recordId);
-
-                    Set<String> platforms = new HashSet<>();
-                    for (DetectRateData d : detectionRateData) {
-                        platforms.add(d.getTargetPlatforms());
-                    }
-
-                    CSVPrinter printer = new CSVPrinter(osw, format);
-                    printer.printRecord("平台总数量", 0, all);
-                    printer.printRecord("发现平台数量", 0, platforms.size());
-
-                    printer.flush();
-                    printer.close();
-
-                    upload = true;
+                if (StringUtils.startsWith(fileName, "evaluate_") &&
+                        StringUtils.endsWith(fileName, ".csv")) {
+                    fileId = file.getFileId();
                 }
-
-                if (!upload) {
+                if (fileId == null) {
                     continue;
                 }
+
+                ByteArrayOutputStream fos = new ByteArrayOutputStream();
+                fos.write(new byte[]{(byte) 0xef, (byte) 0xbb, (byte) 0xbf});
+
+                OutputStreamWriter osw = new OutputStreamWriter(fos);
+                CSVFormat writeFormat = CSVFormat.DEFAULT.withHeader(EVALUATE_CSV_HEADER);
+                CSVPrinter printer = new CSVPrinter(osw, writeFormat);
+
+                InputStream is = minioFeignClient.downloadFile(file.getFileId());
+                CSVParser parser = CSVFormat.DEFAULT.parse(new InputStreamReader(is));
+
+                List<String> headers = new ArrayList<>();
+                boolean headerRead = false;
+                for (CSVRecord record : parser) {
+                    if (!headerRead) {
+                        record.forEach(headers::add);
+                        headerRead = true;
+                        continue;
+                    }
+
+                    String time = record.get(0);
+                    if (headers.isEmpty()) {
+                        continue;
+                    }
+
+                    for (int i = 1; i < headers.size(); i++) {
+                        String name = headers.get(i);
+                        String value = record.get(i);
+                        printer.printRecord(name, time, value);
+                    }
+                }
+                printer.flush();
+                printer.close();
 
                 SaveSimulationDataCsvZipRequest request = new SaveSimulationDataCsvZipRequest();
                 request.setScenarioId(scenarioId);
@@ -1921,13 +1885,13 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
 
                 ByteArrayOutputStream baos = new ByteArrayOutputStream();
                 ZipArchiveOutputStream zOut = new ZipArchiveOutputStream(baos);
-                ArchiveEntry entry = new ZipArchiveEntry("评估数据.csv");
+                ArchiveEntry entry = new ZipArchiveEntry("evaluate_data.csv");
                 zOut.putArchiveEntry(entry);
                 zOut.write(fos.toByteArray());
                 zOut.closeArchiveEntry();
                 zOut.close();
 
-                MultipartFile f = new MockMultipartFile("file", "test.zip", "application/zip", baos.toByteArray());
+                MultipartFile f = new MockMultipartFile("file", "evaluate_data.zip", "application/zip", baos.toByteArray());
                 request.setFile(f);
 
                 SaveSimulationDataCsvZipRequest saveSimulationDataCsvZipRequest = new SaveSimulationDataCsvZipRequest();

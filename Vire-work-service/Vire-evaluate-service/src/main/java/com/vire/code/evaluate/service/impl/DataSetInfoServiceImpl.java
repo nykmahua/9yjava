@@ -19,8 +19,6 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.vire.code.base.common.ResultPage;
 import com.vire.code.base.feign.MinioFeignClient;
 import com.vire.code.base.feign.ScenarioFeignClient;
@@ -445,19 +443,19 @@ public class DataSetInfoServiceImpl extends ServiceImpl<DataSetInfoMapper, DataS
                 }
             });
 
-            //创建数据集
+            // 创建数据集
             DataSetInfo dataSetInfo = getDataSetInfo(para.getScenarioId(), para.getStartTime(), para.getEndTime());
             CsvReadConfig csvReadConfig = CsvReadConfig.defaultConfig().setHeaderLineNo(0);
 
             ArrayList<EvaluationData> evaluationDataList = new ArrayList<>();
-            ObjectMapper mapper = new ObjectMapper();
             for (File file : files) {
                 CsvData csvData = CsvUtil.getReader(csvReadConfig).read(file, StandardCharsets.UTF_8);
                 List<CsvRow> rows = csvData.getRows();
                 for (CsvRow row : rows) {
-                    ObjectNode node = mapper.createObjectNode();
-                    node.put(row.get(0), row.get(2));
-                    addEvaluateData(evaluationDataList, "", node, 0, dataSetInfo.getId(), DataInfoSourceType.PLATFORM);
+                    String name = row.get(0);
+                    double time = Double.parseDouble(row.get(1));
+                    String value = row.get(2);
+                    createEvaluateData(evaluationDataList, name, time, value, dataSetInfo.getId());
                 }
             }
             //写入数据
@@ -646,6 +644,59 @@ public class DataSetInfoServiceImpl extends ServiceImpl<DataSetInfoMapper, DataS
             info.setDataSetId(dataSetId);
             info.setSourceType(sourceType);
             info.setModulePath(modulePath);
+            evaluationDataInfoService.save(info);
+            return info;
+        });
+    }
+
+
+    private void createEvaluateData(List<EvaluationData> aEvaluationData,
+                                    String aName, double aTime, String aValue, Integer aDataSetId) {
+        double value;
+        try {
+            value = Double.parseDouble(aValue);
+        } catch (NumberFormatException e) {
+            log.error("不支持的数据类型: {}", aValue);
+            return;
+        }
+
+        EvaluationDataInfo info = getOrCreateEvaluateInfoByName(aName, aDataSetId);
+        if (info == null) {
+            return;
+        }
+
+        EvaluationData evaluationData = new EvaluationData();
+        evaluationData.setEvaluationDataId(info.getId());
+        evaluationData.setData(value);
+        evaluationData.setTime(aTime);
+        aEvaluationData.add(evaluationData);
+    }
+
+    private EvaluationDataInfo getOrCreateEvaluateInfoByName(String name, Integer dataSetId) {
+        String key = name + "_" + dataSetId + "_" + DataInfoSourceType.EXTERNAL;
+        Map<String, DataItemInfo> nameIdMap = getItemNameIdMap();
+
+        return evaluateInfoCache.get(key, true, () -> {
+            Integer dataItemInfoId = null;
+            DataItemInfo dataItemInfo = nameIdMap.get(name);
+            if (dataItemInfo != null) {
+                dataItemInfoId = dataItemInfo.getId();
+            }
+
+            EvaluationDataInfo dataInfo = evaluationDataInfoService.lambdaQuery()
+                    .eq(EvaluationDataInfo::getDataSetId, dataSetId)
+                    .eq(EvaluationDataInfo::getName, name)
+                    .eq(EvaluationDataInfo::getSourceType, DataInfoSourceType.EXTERNAL)
+                    .one();
+            if (dataInfo != null) {
+                return dataInfo;
+            }
+
+            EvaluationDataInfo info = new EvaluationDataInfo();
+            info.setDataItemId(dataItemInfoId);
+            info.setName(name);
+            info.setDataSetId(dataSetId);
+            info.setSourceType(DataInfoSourceType.EXTERNAL);
             evaluationDataInfoService.save(info);
             return info;
         });
