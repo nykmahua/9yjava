@@ -289,16 +289,18 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
         platType.setName(name);
         platType.setCategoryId(categoryId);
         platType.setTemplateId(id);
+        platType.setTemplateType(false);
         baseMapper.insert(platType);
         Long newPlatTypeId = platType.getId();
 
         List<PlatParamVo> params = originPlatType.getParams();
         if (params != null) {
             for (PlatParamVo param : params) {
-                PlatParam platParam = new PlatParam();
-                param.setId(null);
-                param.setPlatTypeId(newPlatTypeId);
-                platParamMapper.insert(platParam);
+                PlatParam newParam = new PlatParam();
+                BeanUtils.copyProperties(param, newParam);
+                newParam.setId(null);
+                newParam.setPlatTypeId(newPlatTypeId);
+                platParamMapper.insert(newParam);
             }
         }
 
