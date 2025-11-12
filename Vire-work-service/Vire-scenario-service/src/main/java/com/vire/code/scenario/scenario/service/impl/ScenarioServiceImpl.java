@@ -85,6 +85,7 @@ import com.vire.code.scenario.version.service.VersionService;
 import com.vire.code.utils.BaseUtils;
 import com.vire.code.utils.SpringContextUtils;
 import lombok.SneakyThrows;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.io.IOUtils;
@@ -133,6 +134,7 @@ import static com.vire.code.scenario.common.constant.Constant.RATING_TYPE_SCENAR
  * @author vire
  * @date 2024-05-13 08:55:09
  */
+@Slf4j
 @Service
 public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> implements IScenarioService {
 
@@ -233,6 +235,9 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
      * 监听器刷新间隔
      */
     public static final int LISTENER_PERIOD = 10;
+
+    @Value("${init_script_dir:}")
+    private String initScriptDir;
 
     @PostConstruct
     private void init() {
@@ -510,7 +515,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         //生成想定文件
         File startUpFile = null;
         if (needInit) {
-            startUpFile = initFiles();
+            startUpFile = initFiles(scenarioAddForm.getWithInitScripts());
         }
         //关联模型库
         if (CollectionUtil.isNotEmpty(scenarioAddForm.getLibraryLink())) {
@@ -553,16 +558,51 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         return scenario.getId();
     }
 
-    private File initFiles() {
+    private File initFiles(Boolean withInitScripts) {
         String tmpDirPath = new File(FileUtil.getTmpDirPath(), UUID.fastUUID().toString(true)).getAbsolutePath();
         File projectDir = new File(tmpDirPath, "project");
         String startUpFileName = "startup.txt";
         File startUpFile = new File(projectDir.getAbsolutePath(), startUpFileName);
         LOGGER.info("创建启动文件");
         String fileContent = CommonUtil.readResourceFile("scenario/template/startup.tpl");
+
+        // 写入初始想定附加脚本
+        if (withInitScripts == null || withInitScripts) {
+            try {
+                fileContent = addExtraScripts(projectDir, fileContent);
+            } catch (IOException e) {
+                throw new ServiceException("新增额外脚本失败");
+            }
+        }
+
         //写入启动文件
         FileUtil.writeUtf8String(fileContent, startUpFile);
         return startUpFile;
+    }
+
+    private String addExtraScripts(File scenarioDir, String startupFile) throws IOException {
+        File scenarioInitScriptDir = scenarioDir.toPath().resolve("init_scripts").toFile();
+        FileUtils.forceMkdirParent(scenarioInitScriptDir);
+
+        Path scriptDir = new File(this.initScriptDir).toPath();
+        if (!scriptDir.toFile().exists()) {
+            log.info("初始脚本目录 {} 不存在,已跳过", scriptDir.toAbsolutePath());
+            return startupFile;
+        }
+
+        StringBuilder sb = new StringBuilder();
+        Files.walkFileTree(scriptDir, new SimpleFileVisitor<Path>() {
+            @Override
+            public @NotNull FileVisitResult visitFile(@NotNull Path file, @NotNull BasicFileAttributes attrs) throws IOException {
+                FileUtils.copyFileToDirectory(file.toFile(), scenarioInitScriptDir);
+                String scriptPath = scriptDir.relativize(file).toString();
+                scriptPath = scriptPath.replace("\\", "/");
+                sb.append("include_once ").append("init_scripts/").append(scriptPath).append("\n");
+                return FileVisitResult.CONTINUE;
+            }
+        });
+
+        return sb + startupFile;
     }
 
     private String getModelLibraryInclude() {

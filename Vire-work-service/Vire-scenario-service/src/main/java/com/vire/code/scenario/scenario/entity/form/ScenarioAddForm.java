@@ -87,6 +87,9 @@ public class ScenarioAddForm implements Serializable {
     @ApiModelProperty(value = "模型库子目录，非必填")
     private String subDir;
 
+    @ApiModelProperty(value = "是否附加初始化脚本")
+    private Boolean withInitScripts = true;
+
     public void setTags(String tags) {
         if (StringUtils.isEmpty(tags) || !JSONUtil.isTypeJSON(tags)) {
             return;
@@ -105,9 +108,10 @@ public class ScenarioAddForm implements Serializable {
         @ApiModelProperty(value = "模型库id", required = true)
         @NotNull(message = "模型库id不能为空")
         private Long libraryId;
-        @ApiModelProperty(value = "模型库版本id",notes = "为空时，表示追踪最新版")
+        @ApiModelProperty(value = "模型库版本id", notes = "为空时，表示追踪最新版")
         private Long versionId;
     }
+
     @ApiModelProperty(value = "想定文件格式")
     private String format;
 }
