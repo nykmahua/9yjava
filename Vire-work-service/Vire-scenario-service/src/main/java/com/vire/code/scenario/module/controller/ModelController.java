@@ -126,7 +126,7 @@ public class ModelController {
     public Result<String> validate(
             @ApiParam(name = "id", value = "模型ID", required = true) @PathVariable Long id
     ) {
-        String msg = scriptGenerateService.validatePlatformType(id);
+        String msg = scriptGenerateService.validateComponent(id);
         return Result.success(msg);
     }
 
