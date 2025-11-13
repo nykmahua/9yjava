@@ -1,6 +1,10 @@
 package com.vire.code.evaluate.service.impl;
 
 import cn.hutool.core.collection.CollectionUtil;
+import com.alibaba.excel.EasyExcel;
+import com.alibaba.excel.context.AnalysisContext;
+import com.alibaba.excel.read.listener.ReadListener;
+import com.alibaba.excel.support.ExcelTypeEnum;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -261,7 +265,19 @@ public class IndicatorDataRelationServiceImpl extends ServiceImpl<IndicatorDataR
      */
     @Override
     public List<EvaluateDataImport> importEvaluateDataByExcel(Integer configId, Map<String, Integer> itemMap, InputStream is) throws Exception {
-        List<EvaluateDataImport> importList = ExcelUtil.importExcelToObject(is, 0, 1, EvaluateDataImport.class);
+        List<EvaluateDataImport> importList = new ArrayList<>();
+        EasyExcel.read(is, EvaluateDataImport.class, new ReadListener<EvaluateDataImport>() {
+            @Override
+            public void invoke(EvaluateDataImport evaluateDataImport, AnalysisContext analysisContext) {
+                importList.add(evaluateDataImport);
+            }
+
+            @Override
+            public void doAfterAllAnalysed(AnalysisContext analysisContext) {
+
+            }
+        }).excelType(ExcelTypeEnum.XLSX).sheet(0).doRead();
+
         //按数据项分组，方便写入数据
         Map<String, List<EvaluateDataImport>> itemNameGroup = importList.stream().collect(Collectors.groupingBy(EvaluateDataImport::getDataItemName));
 

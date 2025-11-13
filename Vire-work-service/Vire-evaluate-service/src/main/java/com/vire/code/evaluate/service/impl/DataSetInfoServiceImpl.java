@@ -567,16 +567,19 @@ public class DataSetInfoServiceImpl extends ServiceImpl<DataSetInfoMapper, DataS
         if (sheet == null) {
             return null;
         }
-        int lastRowNum = sheet.getLastRowNum();
         Set<String> items = new HashSet<>();
-        for (int i = 1; i <= lastRowNum; i++) {
-            Row row = sheet.getRow(i);
+        for (Row row : sheet) {
+            if (row.getRowNum() == 0) {
+                continue;
+            }
             Cell cell = row.getCell(0);
             if (cell == null) {
                 continue;
             }
             String item = cell.getStringCellValue();
-            items.add(item);
+            if (!StringUtils.isBlank(item)) {
+                items.add(item);
+            }
         }
         try {
             workbook.close();
