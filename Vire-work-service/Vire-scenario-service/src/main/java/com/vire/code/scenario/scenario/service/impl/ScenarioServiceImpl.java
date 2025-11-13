@@ -46,6 +46,7 @@ import com.vire.code.scenario.common.core.sync.SyncRemoteRepositoryStatusEnum;
 import com.vire.code.scenario.common.core.sync.SyncRemoteRepositoryTypeEnum;
 import com.vire.code.scenario.common.entity.form.RatingSaveRequest;
 import com.vire.code.scenario.common.entity.vo.AvgRatingsGetResp;
+import com.vire.code.scenario.common.mapper.GlobalConfigMapper;
 import com.vire.code.scenario.common.service.IDownloadsCounterService;
 import com.vire.code.scenario.common.service.IRatingService;
 import com.vire.code.scenario.common.service.IRecycleService;
@@ -227,6 +228,9 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
     @Autowired
     private IDataCollectSchemeService dataCollectSchemeService;
+
+    @Autowired
+    private GlobalConfigMapper globalConfigMapper;
 
     @Value("${scenario.terrain}")
     private String terrain;
@@ -800,6 +804,9 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
         // 删除想定场景的最近记录
         recentAccessScenarioService.deleteScenarioAccess(userId, ids);
+
+        // 根据想定和网格类型删除配置信息
+        globalConfigMapper.delGlobalConfigByGrid(ids, "ZONE_GRID");
 
         // 添加进回收站
         List<RecycleAddForm> forms = ids.stream().map(id -> {

@@ -15,6 +15,7 @@ import com.alibaba.fastjson.TypeReference;
 import com.alibaba.fastjson.serializer.SerializerFeature;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.utils.ExcelUtil;
 import com.vire.code.base.utils.LoginUtil;
@@ -69,7 +70,7 @@ import java.util.stream.Collectors;
 @Service
 @Slf4j
 @Transactional(rollbackFor = Exception.class)
-public class LcForceProgrammingServiceImpl implements ILcForceProgrammingService {
+public class LcForceProgrammingServiceImpl extends ServiceImpl<LcForceProgrammingMapper, LcForceProgramming> implements ILcForceProgrammingService {
 
     @Autowired
     private LcForceProgrammingMapper lcForceProgrammingMapper;
@@ -190,18 +191,10 @@ public class LcForceProgrammingServiceImpl implements ILcForceProgrammingService
         } else {
             Set<Long> ids = new HashSet<>();
             getChildrenForceId(lcForceProgramming.getForceId(), ids);
-            for (Long pid : ids) {
-                lcForceProgrammingMapper.delete(new LambdaQueryWrapper<LcForceProgramming>()
-                        .eq(LcForceProgramming::getForceId, pid)
-                        .eq(LcForceProgramming::getUserId, LoginUtil.currentUserId()));
-            }
+            lcForceProgrammingMapper.deleteBatchForceIds(new ArrayList<>(ids));
             attributeDelIds.addAll(ids);
         }
-        for (Long attributeDelId : attributeDelIds) {
-            lcForceAttributeMapper.delete(new LambdaQueryWrapper<LcForceAttribute>()
-                    .eq(LcForceAttribute::getForceId, attributeDelId));
-
-        }
+        lcForceAttributeMapper.deleteBatchAttributeIds(new ArrayList<>(attributeDelIds));
         return attributeDelIds;
     }
 
@@ -288,9 +281,7 @@ public class LcForceProgrammingServiceImpl implements ILcForceProgrammingService
         lcForceProgramming.setUserId(LoginUtil.currentUserId());
         getChildrenCopy(copyDTO.getChildren(), uuid, list, attributes);
         list.add(lcForceProgramming);
-        for (LcForceProgramming forceProgramming : list) {
-            lcForceProgrammingMapper.insert(forceProgramming);
-        }
+        this.saveBatch(list);
         if (!CollectionUtils.isEmpty(attributes)) {
             for (LcForceAttribute attribute : attributes) {
                 lcForceAttributeMapper.insert(attribute);

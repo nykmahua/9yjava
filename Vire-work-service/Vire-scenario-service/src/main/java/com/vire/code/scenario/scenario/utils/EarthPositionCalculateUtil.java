@@ -50,6 +50,37 @@ public class EarthPositionCalculateUtil {
         return result;
     }
 
+    /**
+     * 网格坐标列表
+     *
+     * @param x
+     * @param y
+     * @param xCount
+     * @param yCount
+     * @return
+     */
+    public static List<List<Point3D>> pointListByGridNew(double x, double y, int xCount, int yCount) {
+        List<List<Point3D>> result = new ArrayList<>();
+        double deg = 1.0 / xCount;
+        for (int j = 0; j < yCount; j++) {
+            double leftTopY, rightTopY, leftBottomY, rightBottomY;
+            leftTopY = rightTopY = y - j * deg;
+            leftBottomY = rightBottomY = y - (j + 1) * deg;
+            for (int i = 0; i < xCount; i++) {
+                double leftTopX, leftBottomX, rightTopX, rightBottomX;
+                leftTopX = leftBottomX = x + i * deg;
+                rightTopX = rightBottomX = x + (i + 1) * deg;
+                result.add(Arrays.asList(
+                        new Point3D(leftTopX, leftTopY, 0),
+                        new Point3D(rightTopX, rightTopY, 0),
+                        new Point3D(rightBottomX, rightBottomY, 0),
+                        new Point3D(leftBottomX, leftBottomY, 0)
+                ));
+            }
+        }
+        return result;
+    }
+
     private static double[] ll2xy(double lon, double lat) {
         return converter4326.convert(lon, lat);
     }
@@ -197,19 +228,19 @@ public class EarthPositionCalculateUtil {
         }
     }
 
-    public static void main(String[] args) {
-        List<List<Point3D>> point3DS = pointListByGrid(97.18432584881607, 44.981337464453546, 800_000, 2, 2);
-        point3DS.forEach(a -> {
-            Point3D point3D = a.get(0);
-            System.out.printf("%-50s", point3D.getX() + "," + point3D.getY());
-            point3D = a.get(1);
-            System.out.printf("%-50s", point3D.getX() + "," + point3D.getY());
-            point3D = a.get(2);
-            System.out.printf("%-50s", point3D.getX() + "," + point3D.getY());
-            point3D = a.get(3);
-            System.out.printf("%-50s", point3D.getX() + "," + point3D.getY());
-            System.out.println();
-        });
-    }
+//    public static void main(String[] args) {
+//        List<List<Point3D>> point3DS = pointListByGrid(97.18432584881607, 44.981337464453546, 800_000, 2, 2);
+//        point3DS.forEach(a -> {
+//            Point3D point3D = a.get(0);
+//            System.out.printf("%-50s", point3D.getX() + "," + point3D.getY());
+//            point3D = a.get(1);
+//            System.out.printf("%-50s", point3D.getX() + "," + point3D.getY());
+//            point3D = a.get(2);
+//            System.out.printf("%-50s", point3D.getX() + "," + point3D.getY());
+//            point3D = a.get(3);
+//            System.out.printf("%-50s", point3D.getX() + "," + point3D.getY());
+//            System.out.println();
+//        });
+//    }
 
 }

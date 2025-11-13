@@ -106,4 +106,18 @@ public class ZoneController {
         zoneService.deleteZoneInfoBatch(scenarioEditId, deleteZoneParaBatch);
         return Result.success();
     }
+
+    /**
+     * 通过网格添加区域
+     *
+     * @param scenarioEditId
+     * @param addByGridReq    添加区域的参数, 数据格式如下
+     * @return
+     */
+    @ApiOperation(value = "按等级划分网格", notes = "按等级划分网格")
+    @PostMapping("/addGridInfo")
+    public Result<?> addGridInfo(@RequestParam String scenarioEditId, @RequestBody @Validated ZoneAddByGridReq addByGridReq) {
+        zoneService.addGridInfo(scenarioEditId, addByGridReq);
+        return Result.success();
+    }
 }

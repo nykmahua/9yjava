@@ -45,4 +45,6 @@ public interface IZoneService {
     void deleteZoneInfo(String scenarioEditId, ZoneDeleteReq deletePara);
 
     void deleteZoneInfoBatch(String scenarioEditId, List<ZoneDeleteReq> deleteParaBatch);
+
+    void addGridInfo(String scenarioEditId, ZoneAddByGridReq addByGridReq);
 }

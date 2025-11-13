@@ -581,12 +581,16 @@ public class ForceScenarioListServiceImpl implements IForceScenarioListService {
             List<String> nameList = Arrays.asList(forceScenarioList.getForceGenId().split(","));
             List<String> filterList = nameList.stream().filter(x -> x.equals(forceName)).collect(Collectors.toList());
 
-            for (String s : filterList) {
+      /*      for (String s : filterList) {
                 PlatformDeletePara platformDeletePara = new PlatformDeletePara();
                 platformDeletePara.setPlatformName(s);
                 platformDeletePara.setScenarioEditId(scenarioEditId);
                 iPlatformService.deleteByPlatformName(platformDeletePara);
-            }
+            }*/
+            PlatformDeleteBatchPara platformDeletePara = new PlatformDeleteBatchPara();
+            platformDeletePara.setScenarioEditId(scenarioEditId);
+            platformDeletePara.setPlatformNames(filterList);
+            iPlatformService.deletePlatformBatch(platformDeletePara);
 
             if (StringUtils.isBlank(forceScenarioList.getForceGenId()) || nameList.size() == 1) {
                 forceScenarioListMapper.delete(new LambdaQueryWrapper<ForceScenarioList>()

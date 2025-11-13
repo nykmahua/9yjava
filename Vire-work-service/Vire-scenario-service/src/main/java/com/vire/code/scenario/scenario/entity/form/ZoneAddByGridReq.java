@@ -43,4 +43,6 @@ public class ZoneAddByGridReq {
         private Double longitude;
         private Double latitude;
     }
+
+    private Long scenarioId;
 }
