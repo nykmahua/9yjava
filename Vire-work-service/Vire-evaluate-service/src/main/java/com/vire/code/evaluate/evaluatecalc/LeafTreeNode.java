@@ -271,6 +271,14 @@ public class LeafTreeNode extends CalcTreeNode {
                 CallResult result = new CallResult(entry.getKey(), res);
                 resList.add(result);
             });
+        } else if (type == OperatorType.BASIC) {
+            entryList.forEach(entry -> {
+                entry.getValue().forEach((k, v) -> {
+                    double res = (Double) v;
+                    CallResult result = new CallResult(entry.getKey(), res);
+                    resList.add(result);
+                });
+            });
         } else if (type == OperatorType.SCRIPT) {
             entryList.forEach(entry -> {
                 double res = Formula.calcPython(indicatorScript, entry.getValue());
@@ -450,8 +458,12 @@ public class LeafTreeNode extends CalcTreeNode {
         if (type == OperatorType.CUSTOM) {
             idNameMap = OperatorUtil.getIdNameMap(customOperatorMap);
             indicatorFormula = OperatorUtil.getFormula(customOperatorMap);
-        } else if (type == OperatorType.SCRIPT) {
-            indicatorScript = OperatorUtil.getScript(customOperatorMap);
+        } else if (type == OperatorType.SCRIPT || type == OperatorType.BASIC) {
+            if (type == OperatorType.SCRIPT) {
+                indicatorScript = OperatorUtil.getScript(customOperatorMap);
+            } else {
+                indicatorFormula = OperatorUtil.getFormula(customOperatorMap);
+            }
             IndicatorInfoDto indicatorInfoDto = dto.getIndicatorInfoDto();
             IndicatorInfo.DataBinding dataBinding = indicatorInfoDto.getDataBinding();
             if (dataBinding != null) {

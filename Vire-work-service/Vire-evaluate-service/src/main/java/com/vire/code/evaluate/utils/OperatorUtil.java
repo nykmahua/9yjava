@@ -58,13 +58,6 @@ public class OperatorUtil {
                         m -> (String) m.get("name")));
     }
 
-    public static Map<Integer, String> getIdNameMap2(Map<String, Object> data) {
-        List<Map> dataVariables = (List<Map>) data.getOrDefault("dataVariables", new ArrayList<>());
-        return dataVariables.stream()
-                .collect(Collectors.toMap(m -> Integer.parseInt(m.get("dataItemId").toString()),
-                        m -> (String) m.get("name")));
-    }
-
     /**
      * 获取所有变量名称
      */
