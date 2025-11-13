@@ -24,7 +24,7 @@ import com.vire.code.base.entity.vo.ResultPage;
 import com.vire.code.base.feign.EvaluateFeignClient;
 import com.vire.code.base.feign.MinioFeignClient;
 import com.vire.code.base.feign.TaskFeignClient;
-import com.vire.code.base.feign.entity.para.SaveSimulationDataCsvZipRequest;
+import com.vire.code.base.feign.entity.form.MultiOriginDataSetImportRequest;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
 import com.vire.code.base.timelog.TimeLog;
 import com.vire.code.base.utils.JacksonUtil;
@@ -65,13 +65,6 @@ import feign.Response;
 import lombok.Data;
 import lombok.SneakyThrows;
 import org.apache.catalina.connector.ClientAbortException;
-import org.apache.commons.compress.archivers.ArchiveEntry;
-import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
-import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
-import org.apache.commons.csv.CSVFormat;
-import org.apache.commons.csv.CSVParser;
-import org.apache.commons.csv.CSVPrinter;
-import org.apache.commons.csv.CSVRecord;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.io.IOUtils;
@@ -81,7 +74,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
@@ -392,7 +384,7 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
             updateSampleReplayRecordId(id, req.getUniqueId());
         }
 
-        createEvaluateDataset(req.getSourceId(), id, "test.txt", new Date().getTime() / 1000, 0L, fileMap);
+        createOriginDataset(fileMap);
         return id;
     }
 
@@ -1816,26 +1808,16 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
         return files;
     }
 
-    private static final String[] EVALUATE_CSV_HEADER = new String[]{"数据项", "时间", "值"};
-
-    private void createEvaluateDataset(
-            Long scenarioId,
-            Long recordId,
-            String startupFile,
-            Long startTime,
-            Long endTime,
-            Map<String, ReplayFileInfoDto> fileMap) throws IOException {
-
+    private void createOriginDataset(Map<String, ReplayFileInfoDto> fileMap) {
+        List<Long> fileIds = new ArrayList<>();
         for (ReplayFileInfoDto fileGroup : fileMap.values()) {
             List<ReplayFileInfoDto.FileInfo> files = fileGroup.getFiles();
             if (files == null) {
                 continue;
             }
-
             for (ReplayFileInfoDto.FileInfo file : files) {
                 Long fileId = null;
                 String fileName = file.getFileName();
-
                 if (StringUtils.startsWith(fileName, "evaluate_") &&
                         StringUtils.endsWith(fileName, ".csv")) {
                     fileId = file.getFileId();
@@ -1843,66 +1825,12 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
                 if (fileId == null) {
                     continue;
                 }
-
-                ByteArrayOutputStream fos = new ByteArrayOutputStream();
-                fos.write(new byte[]{(byte) 0xef, (byte) 0xbb, (byte) 0xbf});
-
-                OutputStreamWriter osw = new OutputStreamWriter(fos);
-                CSVFormat writeFormat = CSVFormat.DEFAULT.withHeader(EVALUATE_CSV_HEADER);
-                CSVPrinter printer = new CSVPrinter(osw, writeFormat);
-
-                InputStream is = minioFeignClient.downloadFile(file.getFileId());
-                CSVParser parser = CSVFormat.DEFAULT.parse(new InputStreamReader(is));
-
-                List<String> headers = new ArrayList<>();
-                boolean headerRead = false;
-                for (CSVRecord record : parser) {
-                    if (!headerRead) {
-                        record.forEach(headers::add);
-                        headerRead = true;
-                        continue;
-                    }
-
-                    String time = record.get(0);
-                    if (headers.isEmpty()) {
-                        continue;
-                    }
-
-                    for (int i = 1; i < headers.size(); i++) {
-                        String name = headers.get(i);
-                        String value = record.get(i);
-                        printer.printRecord(name, time, value);
-                    }
-                }
-                printer.flush();
-                printer.close();
-
-                SaveSimulationDataCsvZipRequest request = new SaveSimulationDataCsvZipRequest();
-                request.setScenarioId(scenarioId);
-                request.setStartupFile(startupFile);
-                request.setStartTime(startTime);
-                request.setEndTime(endTime);
-
-                ByteArrayOutputStream baos = new ByteArrayOutputStream();
-                ZipArchiveOutputStream zOut = new ZipArchiveOutputStream(baos);
-                ArchiveEntry entry = new ZipArchiveEntry("evaluate_data.csv");
-                zOut.putArchiveEntry(entry);
-                zOut.write(fos.toByteArray());
-                zOut.closeArchiveEntry();
-                zOut.close();
-
-                MultipartFile f = new MockMultipartFile("file", "evaluate_data.zip", "application/zip", baos.toByteArray());
-                request.setFile(f);
-
-                SaveSimulationDataCsvZipRequest saveSimulationDataCsvZipRequest = new SaveSimulationDataCsvZipRequest();
-                saveSimulationDataCsvZipRequest.setScenarioId(scenarioId);
-                saveSimulationDataCsvZipRequest.setStartupFile(startupFile);
-                saveSimulationDataCsvZipRequest.setStartTime(startTime);
-                saveSimulationDataCsvZipRequest.setEndTime(endTime);
-                saveSimulationDataCsvZipRequest.setFile(f);
-                evaluateFeignClient.saveSimulationDataCsvZip2(request);
+                fileIds.add(fileId);
             }
         }
+        MultiOriginDataSetImportRequest importRequest = new MultiOriginDataSetImportRequest();
+        importRequest.setFileIds(fileIds);
+        evaluateFeignClient.importMultiDataSets(importRequest);
     }
 
 }

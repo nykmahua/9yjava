@@ -6,6 +6,7 @@ import cn.hutool.core.date.DateUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.type.TypeFactory;
 import com.vire.code.base.common.ResultPage;
@@ -154,6 +155,19 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
             }
         }
 
+        String itemMapStr = form.getItemMap();
+        Map<String, Integer> itemMap = null;
+        if (itemMapStr != null) {
+            ObjectMapper mapper = new ObjectMapper();
+            try {
+                itemMap = mapper.readValue(itemMapStr,
+                        TypeFactory.defaultInstance().constructMapType(Map.class, String.class, Integer.class)
+                );
+            } catch (JsonProcessingException e) {
+                throw new ServiceException("itemMap 解析失败");
+            }
+        }
+
         IndicatorSystemDataSetConfig config = new IndicatorSystemDataSetConfig();
         config.setDataSetId(dataSetInfo.getId());
         config.setConfigType(form.getConfigType());
@@ -178,15 +192,9 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
                 throw new ServiceException("请上传文件");
             }
             try {
-                String itemMapStr = form.getItemMap();
-                Map<String, Integer> itemMap = null;
-                if (itemMapStr != null) {
-                    ObjectMapper mapper = new ObjectMapper();
-                    itemMap = mapper.readValue(itemMapStr,
-                            TypeFactory.defaultInstance().constructMapType(Map.class, String.class, Integer.class)
-                    );
+                if (itemMap != null) {
+                    relationService.importEvaluateDataByExcel(config.getId(), itemMap, is);
                 }
-                relationService.importEvaluateDataByExcel(config.getId(), itemMap, is);
             } catch (Exception e) {
                 log.error("处理Excel数据异常", e);
                 throw new ServiceException("处理Excel数据异常");
@@ -196,12 +204,21 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
                     .stream().map(IndicatorSystemNodeVo::getId).collect(Collectors.toList());
 
             LambdaQueryWrapper<EvaluationDataInfo> query = Wrappers.<EvaluationDataInfo>lambdaQuery()
-                    .eq(EvaluationDataInfo::getDataSetId, dataSetInfo.getId()).select(EvaluationDataInfo::getId);
+                    .eq(EvaluationDataInfo::getDataSetId, dataSetInfo.getId());
 
-            List<Integer> dataInfoIds = evaluationDataInfoService.list(query).stream()
-                    .map(EvaluationDataInfo::getId).collect(Collectors.toList());
+            List<EvaluationDataInfo> dataInfoList = evaluationDataInfoService.list(query);
+            List<Integer> dataInfoIds = new ArrayList<>();
+            for (EvaluationDataInfo evaluationDataInfo : dataInfoList) {
+                Integer dataInfoId = evaluationDataInfo.getId();
+                String dataInfoName = evaluationDataInfo.getName();
+                dataInfoIds.add(dataInfoId);
+                if (itemMap != null) {
+                    evaluationDataInfo.setDataItemId(itemMap.get(dataInfoName));
+                }
+                evaluationDataInfoService.updateById(evaluationDataInfo);
+            }
 
-            if (CollectionUtils.isEmpty(nodeIds) || CollectionUtils.isEmpty(dataInfoIds)) {
+            if (CollectionUtils.isEmpty(nodeIds) || CollectionUtils.isEmpty(dataInfoList)) {
                 return;
             }
 
@@ -213,7 +230,6 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
                     relation.setConfigId(config.getId());
                     relation.setIndicatorNodeId(nodeId);
                     relations.add(relation);
-
                 }
             }
 
@@ -464,6 +480,9 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
         List<Long> arrayList = new ArrayList<>(map.values()).stream().distinct().collect(Collectors.toList());
         ScenarioListByIdsPara para = new ScenarioListByIdsPara();
         para.setIds(arrayList);
+        if (arrayList.isEmpty()) {
+            return Collections.emptyMap();
+        }
         Map<Long, ScenarioVo> scenarioMap = scenarioFeignClient.listByIds(para)
                 .getData()
                 .stream()

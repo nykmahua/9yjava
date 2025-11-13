@@ -1,15 +1,13 @@
 package com.vire.code.evaluate.controller;
 
 import com.vire.code.base.common.ResultPage;
+import com.vire.code.base.entity.form.PageQuery;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.evaluate.entity.form.DataSetInfoCreateRequest;
 import com.vire.code.evaluate.entity.form.DataSetInfoModifyRequest;
 import com.vire.code.evaluate.entity.form.DataSetQueryRequest;
 import com.vire.code.evaluate.entity.form.EvaluationDataQueryRequest;
-import com.vire.code.evaluate.entity.vo.DataSetInfoVo;
-import com.vire.code.evaluate.entity.vo.EvaluationDataInfoVo;
-import com.vire.code.evaluate.entity.vo.EvaluationDataVo;
-import com.vire.code.evaluate.entity.vo.TroopTreeVo;
+import com.vire.code.evaluate.entity.vo.*;
 import com.vire.code.evaluate.service.IDataSetInfoService;
 import com.vire.code.exception.ServiceException;
 import io.swagger.annotations.Api;
@@ -59,6 +57,14 @@ public class DataSetInfoController {
     public Result<ResultPage<DataSetInfoVo>> query(DataSetQueryRequest request) {
         ResultPage<DataSetInfoVo> datasets = dataSetInfoService.query(request);
         return Result.success(datasets);
+    }
+
+    @GetMapping("/{id}/data")
+    @ApiOperation(value = "获取评估数据集数据", notes = "根据想定ID获取获取评估数据集数据")
+    public Result<EvaluationDataSetTableVo> getData(@ApiParam(value = "评估数据集ID") @PathVariable long id,
+                                                PageQuery pageQuery) {
+        EvaluationDataSetTableVo table = dataSetInfoService.getData(id, pageQuery);
+        return Result.success(table);
     }
 
     @GetMapping("/{id}/data-info")

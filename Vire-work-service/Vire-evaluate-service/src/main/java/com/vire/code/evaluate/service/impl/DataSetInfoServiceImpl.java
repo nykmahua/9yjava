@@ -20,6 +20,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.vire.code.base.common.ResultPage;
+import com.vire.code.base.entity.form.PageQuery;
 import com.vire.code.base.feign.MinioFeignClient;
 import com.vire.code.base.feign.ScenarioFeignClient;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
@@ -37,10 +38,7 @@ import com.vire.code.evaluate.entity.convert.EvaluationDataInfoConvert;
 import com.vire.code.evaluate.entity.excel.EvaluateDataImport;
 import com.vire.code.evaluate.entity.form.*;
 import com.vire.code.evaluate.entity.model.*;
-import com.vire.code.evaluate.entity.vo.DataSetInfoVo;
-import com.vire.code.evaluate.entity.vo.EvaluationDataInfoVo;
-import com.vire.code.evaluate.entity.vo.EvaluationDataVo;
-import com.vire.code.evaluate.entity.vo.TroopTreeVo;
+import com.vire.code.evaluate.entity.vo.*;
 import com.vire.code.evaluate.mapper.DataSetInfoMapper;
 import com.vire.code.evaluate.mapper.EvaluationFileDataMapper;
 import com.vire.code.evaluate.mapper.EvalutionDataInfoMapper;
@@ -51,6 +49,8 @@ import com.vire.code.evaluate.service.IEvaluationDataInfoService;
 import com.vire.code.evaluate.service.IEvaluationDataService;
 import com.vire.code.evaluate.utils.TmpUtil;
 import com.vire.code.exception.ServiceException;
+import lombok.AllArgsConstructor;
+import lombok.Data;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.IOUtils;
@@ -214,6 +214,90 @@ public class DataSetInfoServiceImpl extends ServiceImpl<DataSetInfoMapper, DataS
     }
 
     @Override
+    public EvaluationDataSetTableVo getData(long id, PageQuery pageQuery) {
+        List<TableHeader> headers = getHeaders(id);
+        List<String> headerNames = headers.stream().map(TableHeader::getName).collect(Collectors.toList());
+
+        List<List<Double>> rows = new ArrayList<>();
+        long total = 0;
+        boolean timeRowAdded = false;
+        for (TableHeader tableHeader : headers) {
+            Integer dataInfoId = tableHeader.getId();
+            TableRow row = getRow(dataInfoId, pageQuery);
+            if (row == null) {
+                continue;
+            }
+
+            if (!timeRowAdded) {
+                List<Double> timeRow = row.getTime();
+                if (timeRow == null) {
+                    continue;
+                }
+                rows.add(timeRow);
+                timeRowAdded = true;
+            }
+            rows.add(row.getValues());
+            total = row.getTotal();
+        }
+
+        EvaluationDataSetTableVo evaluationDataSetTableVo = new EvaluationDataSetTableVo();
+        evaluationDataSetTableVo.setHeaders(headerNames);
+        evaluationDataSetTableVo.setValues(rows);
+        evaluationDataSetTableVo.setTotal(total);
+
+        return evaluationDataSetTableVo;
+    }
+
+    @AllArgsConstructor
+    @Data
+    private static class TableHeader {
+        private Integer id;
+        private String name;
+    }
+
+    private List<TableHeader> getHeaders(Long id) {
+        LambdaQueryWrapper<EvaluationDataInfo> dataInfoQuery = Wrappers.<EvaluationDataInfo>lambdaQuery()
+                .eq(EvaluationDataInfo::getDataSetId, id)
+                .orderByAsc(EvaluationDataInfo::getId);
+        List<EvaluationDataInfo> dataInfoList = evalutionDataInfoMapper.selectList(dataInfoQuery);
+        List<TableHeader> headers = new ArrayList<>();
+        headers.add(new TableHeader(-1, "Time"));
+        for (EvaluationDataInfo originDataInfo : dataInfoList) {
+            headers.add(new TableHeader(originDataInfo.getId(), originDataInfo.getName()));
+        }
+        return headers;
+    }
+
+    @AllArgsConstructor
+    @Data
+    private static class TableRow {
+        private long total;
+        private List<Double> time;
+        private List<Double> values;
+    }
+
+    private TableRow getRow(Integer dataInfoId, PageQuery pageQuery) {
+        if (dataInfoId == -1) {
+            return null;
+        }
+
+        LambdaQueryWrapper<EvaluationData> dataQuery = Wrappers.<EvaluationData>lambdaQuery()
+                .eq(EvaluationData::getEvaluationDataId, dataInfoId)
+                .orderByAsc(EvaluationData::getId);
+        Page<EvaluationData> originData = evalutionDataMapper.selectPage(pageQuery.page(), dataQuery);
+
+        List<Double> time = new ArrayList<>();
+        List<Double> cols = new ArrayList<>();
+        for (EvaluationData datum : originData.getRecords()) {
+            time.add(datum.getTime());
+            cols.add(datum.getData());
+        }
+        long total = originData.getTotal();
+
+        return new TableRow(total, time, cols);
+    }
+
+    @Override
     public Integer create(DataSetInfoCreateRequest request) {
         requireUniqueName(null, request.getName());
 
@@ -233,13 +317,6 @@ public class DataSetInfoServiceImpl extends ServiceImpl<DataSetInfoMapper, DataS
     @Transactional(rollbackFor = Exception.class)
     @Override
     public Integer importDataset(InputStream input, String name) {
-        requireUniqueName(null, name);
-
-        // 创建数据集
-        DataSetInfoCreateRequest dataSetInfoCreateRequest = new DataSetInfoCreateRequest();
-        dataSetInfoCreateRequest.setName(name);
-        Integer datasetId = create(dataSetInfoCreateRequest);
-
         List<EvaluateDataImport> evaluateData = new ArrayList<>();
         EasyExcel.read(input, EvaluateDataImport.class, new ReadListener<EvaluateDataImport>() {
             @Override
@@ -252,6 +329,19 @@ public class DataSetInfoServiceImpl extends ServiceImpl<DataSetInfoMapper, DataS
 
             }
         }).excelType(ExcelTypeEnum.XLSX).sheet(0).doRead();
+
+        return importDataset(evaluateData, name);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public Integer importDataset(List<EvaluateDataImport> evaluateData, String name) {
+        requireUniqueName(null, name);
+
+        // 创建数据集
+        DataSetInfoCreateRequest dataSetInfoCreateRequest = new DataSetInfoCreateRequest();
+        dataSetInfoCreateRequest.setName(name);
+        Integer datasetId = create(dataSetInfoCreateRequest);
 
         // 创建数据项
         Map<String, Integer> itemMap = new HashMap<>();
