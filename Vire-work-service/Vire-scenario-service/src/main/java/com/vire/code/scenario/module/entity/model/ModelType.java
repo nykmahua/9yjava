@@ -16,6 +16,12 @@ public class ModelType {
     private Long id;
 
     /**
+     * 全局标识符
+     */
+    @TableField(value = "UUID")
+    private String uuid;
+
+    /**
      * 名称
      */
     @TableField(value = "NAME")

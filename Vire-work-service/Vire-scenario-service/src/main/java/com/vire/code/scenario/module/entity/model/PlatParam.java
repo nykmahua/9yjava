@@ -19,6 +19,12 @@ public class PlatParam {
     private Long id;
 
     /**
+     * 全局标识符
+     */
+    @TableField(value = "UUID")
+    private String uuid;
+
+    /**
      * 名称
      */
     @TableField(value = "NAME")
@@ -59,6 +65,12 @@ public class PlatParam {
      */
     @TableField(value = "PLAT_TYPE_ID")
     private Long platTypeId;
+
+    /**
+     * 平台类型全局唯一标识符
+     */
+    @TableField(value = "PLAT_TYPE_UUID")
+    private String platTypeUuid;
 
     /**
      * 描述

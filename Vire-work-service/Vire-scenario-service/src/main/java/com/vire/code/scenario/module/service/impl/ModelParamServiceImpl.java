@@ -4,12 +4,13 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.exception.ServiceException;
+import com.vire.code.scenario.common.utils.IdUtil;
 import com.vire.code.scenario.module.entity.form.ModelParamCreateRequest;
 import com.vire.code.scenario.module.entity.form.ModelParamModifyRequest;
 import com.vire.code.scenario.module.entity.model.ModelParam;
 import com.vire.code.scenario.module.entity.vo.ModelParamVo;
-import com.vire.code.scenario.module.service.IModelParamService;
 import com.vire.code.scenario.module.mapper.ModelParamMapper;
+import com.vire.code.scenario.module.service.IModelParamService;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
@@ -48,6 +49,7 @@ public class ModelParamServiceImpl extends ServiceImpl<ModelParamMapper, ModelPa
     public long create(ModelParamCreateRequest request) {
         ModelParam modelParam = new ModelParam();
         BeanUtils.copyProperties(request, modelParam);
+        modelParam.setModelUuId(IdUtil.uuid());
         baseMapper.insert(modelParam);
         return modelParam.getId();
     }

@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.exception.ServiceException;
+import com.vire.code.scenario.common.utils.IdUtil;
 import com.vire.code.scenario.common.utils.TreeBuilder;
 import com.vire.code.scenario.module.entity.form.ModelCreateFromTplRequest;
 import com.vire.code.scenario.module.entity.form.ModelCreateRequest;
@@ -64,7 +65,7 @@ public class ModelServiceImpl extends ServiceImpl<ModelMapper, Model>
 
     @Override
     public List<ModelTreeVo> getTree(String keyword) {
-        LambdaQueryWrapper<Model> query = Wrappers.<Model>lambdaQuery().eq(Model::getTemplateType, false);
+        LambdaQueryWrapper<Model> query = Wrappers.<Model>lambdaQuery();
         if (StringUtils.isNotBlank(keyword)) {
             query = query.like(Model::getName, keyword);
         }
@@ -163,15 +164,22 @@ public class ModelServiceImpl extends ServiceImpl<ModelMapper, Model>
     @Transactional(rollbackFor = Exception.class)
     @Override
     public long create(ModelCreateRequest request) {
+        ModelType modelType = modelTypeMapper.selectById(request.getTypeId());
+        if (modelType == null) {
+            throw new ServiceException("分组不存在");
+        }
+
         Model model = new Model();
         BeanUtils.copyProperties(request, model);
         model.setTemplateType(true);
+        model.setUuid(IdUtil.uuid());
+        model.setTypeUuid(modelType.getUuid());
         baseMapper.insert(model);
-        createParams(request.getTemplate(), model.getId());
+        createParams(request.getTemplate(), model.getId(), model.getUuid());
         return model.getId();
     }
 
-    private void createParams(String template, long modelId) {
+    private void createParams(String template, long modelId, String modelUuid) {
         if (StringUtils.isBlank(template)) {
             return;
         }
@@ -190,7 +198,9 @@ public class ModelServiceImpl extends ServiceImpl<ModelMapper, Model>
             if (!paramMap.containsKey(name)) {
                 ModelParam p = new ModelParam();
                 p.setName(name);
+                p.setUuid(IdUtil.uuid());
                 p.setModelId(modelId);
+                p.setModelUuId(modelUuid);
                 return p;
             }
             return null;
@@ -209,19 +219,24 @@ public class ModelServiceImpl extends ServiceImpl<ModelMapper, Model>
         Model model = new Model();
         BeanUtils.copyProperties(oriModel, model);
         model.setId(null);
+        model.setUuid(IdUtil.uuid());
         model.setName(name);
         model.setType(type);
         model.setTemplateType(false);
         model.setTemplateId(id);
+        model.setTemplateUuid(oriModel.getUuid());
         baseMapper.insert(model);
         Long newModelId = model.getId();
+        String newModelUuid = model.getUuid();
 
         List<ModelParamVo> oriParams = oriModel.getParams();
         for (ModelParamVo oriParam : oriParams) {
             ModelParam newParam = new ModelParam();
             BeanUtils.copyProperties(oriParam, newParam);
             newParam.setId(null);
+            newParam.setUuid(IdUtil.uuid());
             newParam.setModelId(newModelId);
+            newParam.setModelUuId(newModelUuid);
             modelParamMapper.insert(newParam);
         }
 
@@ -241,7 +256,7 @@ public class ModelServiceImpl extends ServiceImpl<ModelMapper, Model>
 
         baseMapper.updateById(newModel);
 
-        createParams(request.getTemplate(), model.getId());
+        createParams(request.getTemplate(), model.getId(), model.getUuid());
     }
 
     @Override

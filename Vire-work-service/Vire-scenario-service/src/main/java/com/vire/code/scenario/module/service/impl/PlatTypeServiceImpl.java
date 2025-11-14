@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.exception.ServiceException;
+import com.vire.code.scenario.common.utils.IdUtil;
 import com.vire.code.scenario.common.utils.TreeBuilder;
 import com.vire.code.scenario.module.entity.form.PlatTypeCreateFromTplRequest;
 import com.vire.code.scenario.module.entity.form.PlatTypeCreateRequest;
@@ -105,7 +106,7 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
     }
 
     private Map<Long, List<PlatTypeTreeVo>> getPlatformTypes(String side, String keyword) {
-        LambdaQueryWrapper<PlatType> query = Wrappers.<PlatType>lambdaQuery().eq(PlatType::getTemplateType, false);
+        LambdaQueryWrapper<PlatType> query = Wrappers.<PlatType>lambdaQuery();
         if (StringUtils.isNotBlank(keyword)) {
             query = query.like(PlatType::getName, keyword);
         }
@@ -179,6 +180,10 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
 
         List<PlatTypeTreeVo> tree = TreeBuilder.build(tCategories);
         if (!tree.isEmpty()) {
+            PlatTypeTreeVo topNode = tree.get(0);
+            if (topNode.getId() == -1) {
+                return Collections.singletonList(topNode);
+            }
             return tree.get(0).getChildren();
         }
 
@@ -222,11 +227,36 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
     @Transactional(rollbackFor = Exception.class)
     @Override
     public long create(PlatTypeCreateRequest request) {
+        Long parentId = request.getParentId();
+        Long categoryId = request.getCategoryId();
+        Long templateId = request.getTemplateId();
+
+        String parentUuid = null;
+        String categoryUuid = null;
+        String templateUuid = null;
+
+        if (parentId != null) {
+            PlatType parentPlatType = baseMapper.selectById(parentId);
+            parentUuid = parentPlatType.getParentUuid();
+        }
+        if (categoryId != null) {
+            PlatCategory platCategory = platCategoryMapper.selectById(categoryId);
+            categoryUuid = platCategory.getUuid();
+        }
+        if (templateId != null) {
+            PlatType templatePlatType = baseMapper.selectById(templateId);
+            templateUuid = templatePlatType.getUuid();
+        }
+
         PlatType platType = new PlatType();
         BeanUtils.copyProperties(request, platType);
+        platType.setUuid(IdUtil.uuid());
+        platType.setParentUuid(parentUuid);
+        platType.setCategoryUuid(categoryUuid);
+        platType.setTemplateUuid(templateUuid);
         platType.setTemplateType(true);
         baseMapper.insert(platType);
-        createParams(request.getTemplate(), platType.getId());
+        createParams(request.getTemplate(), platType.getId(), platType.getUuid());
         return platType.getId();
     }
 
@@ -236,7 +266,7 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
         return copy(request.getTemplateId(), request.getCategoryId(), request.getName());
     }
 
-    private void createParams(String template, long platTypeId) {
+    private void createParams(String template, long platTypeId, String platTypeUuid) {
         if (StringUtils.isBlank(template)) {
             return;
         }
@@ -255,8 +285,10 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
         ScriptUtil.extractParams(template).stream().map(name -> {
             if (!paramMap.containsKey(name)) {
                 PlatParam p = new PlatParam();
+                p.setUuid(IdUtil.uuid());
                 p.setName(name);
                 p.setPlatTypeId(platTypeId);
+                p.setPlatTypeUuid(platTypeUuid);
                 return p;
             }
             return null;
@@ -277,21 +309,31 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
 
         baseMapper.updateById(newPlatType);
 
-        createParams(request.getTemplate(), platType.getId());
+        createParams(request.getTemplate(), platType.getId(), platType.getUuid());
     }
 
     private long copy(Long id, Long categoryId, String name) {
         PlatTypeVo originPlatType = get(id, true);
 
+        String categoryUuid = null;
+        if (categoryId != null) {
+            PlatCategory platCategory = platCategoryMapper.selectById(categoryId);
+            categoryUuid = platCategory.getUuid();
+        }
+
         PlatType platType = new PlatType();
         BeanUtils.copyProperties(originPlatType, platType);
         platType.setId(null);
+        platType.setUuid(IdUtil.uuid());
         platType.setName(name);
         platType.setCategoryId(categoryId);
+        platType.setCategoryUuid(categoryUuid);
         platType.setTemplateId(id);
+        platType.setTemplateUuid(platType.getUuid());
         platType.setTemplateType(false);
         baseMapper.insert(platType);
         Long newPlatTypeId = platType.getId();
+        String newPlatTypeUuid = platType.getUuid();
 
         List<PlatParamVo> params = originPlatType.getParams();
         if (params != null) {
@@ -299,7 +341,9 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
                 PlatParam newParam = new PlatParam();
                 BeanUtils.copyProperties(param, newParam);
                 newParam.setId(null);
+                newParam.setUuid(IdUtil.uuid());
                 newParam.setPlatTypeId(newPlatTypeId);
+                newParam.setPlatTypeUuid(newPlatTypeUuid);
                 platParamMapper.insert(newParam);
             }
         }
@@ -310,9 +354,12 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
                 PlatComponent platComponent = new PlatComponent();
                 BeanUtils.copyProperties(component, platComponent);
                 platComponent.setId(null);
+                platComponent.setUuid(IdUtil.uuid());
                 platComponent.setPlatTypeId(newPlatTypeId);
+                platComponent.setPlatTypeUuid(newPlatTypeUuid);
                 platComponentMapper.insert(platComponent);
                 long newPlatComponentId = platComponent.getId();
+                String newPlatComponentUuid = platComponent.getUuid();
 
                 List<PlatComponentParamVo> cParams = component.getParams();
                 if (cParams != null) {
@@ -320,7 +367,9 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
                         PlatComponentParam newParam = new PlatComponentParam();
                         BeanUtils.copyProperties(param, newParam);
                         newParam.setId(null);
+                        newParam.setUuid(IdUtil.uuid());
                         newParam.setComponentId(newPlatComponentId);
+                        newParam.setComponentUuid(newPlatComponentUuid);
                         platComponentParamMapper.insert(newParam);
                     }
                 }

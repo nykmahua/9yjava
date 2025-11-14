@@ -16,6 +16,12 @@ public class PlatCategory {
     private Long id;
 
     /**
+     * 全局标识符
+     */
+    @TableField(value = "UUID")
+    private String uuid;
+
+    /**
      * 名称
      */
     @TableField(value = "NAME")
@@ -38,5 +44,11 @@ public class PlatCategory {
      */
     @TableField(value = "PARENT_ID")
     private Long parentId;
+
+    /**
+     * 全局父级ID
+     */
+    @TableField(value = "PARENT_UUID")
+    private String parentUuid;
 
 }
