@@ -194,10 +194,16 @@ public class ModelServiceImpl extends ServiceImpl<ModelMapper, Model>
             paramMap.put(param.getName(), true);
         }
 
-        ScriptUtil.extractParams(template).stream().map(name -> {
+        ScriptUtil.extractParams(template).stream().map(scriptParam -> {
+            String name = scriptParam.getName();
+            String defaultValue = scriptParam.getDefaultValue();
+            String defaultUnit = scriptParam.getDefaultUnit();
             if (!paramMap.containsKey(name)) {
                 ModelParam p = new ModelParam();
                 p.setName(name);
+                p.setValue(defaultValue);
+                p.setDefaultValue(defaultValue);
+                p.setUnit(defaultUnit);
                 p.setUuid(IdUtil.uuid());
                 p.setModelId(modelId);
                 p.setModelUuId(modelUuid);

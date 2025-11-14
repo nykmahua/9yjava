@@ -282,11 +282,17 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
             paramMap.put(param.getName(), true);
         }
 
-        ScriptUtil.extractParams(template).stream().map(name -> {
+        ScriptUtil.extractParams(template).stream().map(scriptParam -> {
+            String name = scriptParam.getName();
+            String defaultValue = scriptParam.getDefaultValue();
+            String defaultUnit = scriptParam.getDefaultUnit();
             if (!paramMap.containsKey(name)) {
                 PlatParam p = new PlatParam();
                 p.setUuid(IdUtil.uuid());
                 p.setName(name);
+                p.setDefaultValue(defaultValue);
+                p.setValue(defaultValue);
+                p.setUnit(defaultUnit);
                 p.setPlatTypeId(platTypeId);
                 p.setPlatTypeUuid(platTypeUuid);
                 return p;

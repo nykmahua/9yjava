@@ -136,7 +136,7 @@ public class ScriptGenerator {
             if (ignored.contains(paramName)) {
                 continue;
             }
-            script = StringUtils.replace(script, "$" + paramName + "$", params.get(paramName));
+            script = script.replaceAll("\\$" + paramName + ".*?\\$", params.get(paramName));
         }
         return script;
     }

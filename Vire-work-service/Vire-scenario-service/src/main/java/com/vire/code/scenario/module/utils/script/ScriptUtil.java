@@ -1,22 +1,63 @@
 package com.vire.code.scenario.module.utils.script;
 
-import java.util.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import org.apache.commons.lang3.StringUtils;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 
-import static com.vire.code.scenario.module.utils.script.Constant.*;
+import static com.vire.code.scenario.module.utils.script.Constant.PATTERN_PARAM;
+import static com.vire.code.scenario.module.utils.script.Constant.ignored;
 
 public class ScriptUtil {
 
-    public static List<String> extractParams(String template) {
-        List<String> params = new ArrayList<>();
+    @Data
+    @AllArgsConstructor
+    public static class ScriptParam {
+        private String name;
+        private String defaultValue;
+        private String defaultUnit;
+    }
+
+    public static List<ScriptParam> extractParams(String template) {
+        List<ScriptParam> params = new ArrayList<>();
         Matcher matcher = PATTERN_PARAM.matcher(template);
         while (matcher.find()) {
-            String param = matcher.group(1);
-            if (ignored.contains(param)) {
+            String matchedPart = matcher.group(1);
+            String name = null;
+            String defaultValue = null;
+            String defaultUnit = null;
+            matchedPart = StringUtils.trim(matchedPart);
+            if (matchedPart.contains("<")) {
+                int leftArrowIdx = matchedPart.indexOf("<");
+                int rightArrowIdx = matchedPart.indexOf(">");
+                name = matchedPart.substring(0, leftArrowIdx);
+
+                String valuePart = StringUtils.substring(matchedPart, leftArrowIdx + 1, rightArrowIdx);
+                valuePart = StringUtils.trim(valuePart);
+                if (valuePart.contains(" ")) {
+                    String[] valueParts = StringUtils.split(valuePart, ' ');
+                    if (valueParts.length > 0) {
+                        defaultValue = valueParts[0];
+                    }
+                    if (valueParts.length > 1) {
+                        defaultUnit = valueParts[valueParts.length - 1];
+                    }
+                } else {
+                    defaultValue = valuePart;
+                }
+            } else {
+                name = matchedPart;
+            }
+            if (ignored.contains(name) || StringUtils.isBlank(name)) {
                 continue;
             }
-            params.add(param);
+            params.add(new ScriptParam(name, defaultValue, defaultUnit));
         }
         return params;
     }
@@ -32,6 +73,9 @@ public class ScriptUtil {
             String value = getValueFunc.apply(param);
             String unit = getUnitFunc.apply(param);
             String defaultValue = getDefaultValueFunc.apply(param);
+            if (defaultValue == null) {
+                defaultValue = "";
+            }
 
             value = value == null ? defaultValue : value;
             unit = unit == null ? "" : unit;
