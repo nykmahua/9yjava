@@ -144,7 +144,7 @@ public class IndicatorInfoServiceImpl extends ServiceImpl<IndicatorInfoMapper, I
         }
 
         //更新所有引用的指标节点名称
-        if (!oldIndicator.getName().equals(para.getName())) {
+        if (para.getName() != null && !oldIndicator.getName().equals(para.getName())) {
             nodeService.lambdaUpdate().set(IndicatorSystemNode::getName, para.getName())
                     .eq(IndicatorSystemNode::getIndicatorId, oldIndicator.getId())
                     .update();
