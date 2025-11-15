@@ -98,25 +98,6 @@ public class LcForceProgrammingController {
         return Result.success(attributeDTOS);
     }
 
-    @ApiOperation(value = "导入兵力编成")
-    @PostMapping(value = "/importForceJson")
-    private Result<Boolean> importForceJson(@RequestPart("file") MultipartFile file,
-                                            @RequestParam("flag") Boolean flag,
-                                            @RequestParam("forceId") Long forceId) throws IOException {
-        String json = new String(file.getBytes());
-        lcForceProgrammingService.importForceJson(json, flag, forceId);
-        return Result.success(true);
-    }
-
-    @ApiOperation(value = "生成兵力编成")
-    @GetMapping(value = "/generateForceJson")
-    private Result<Boolean> generateForceJson(HttpServletResponse response,
-                                              @RequestParam("flag") Boolean flag,
-                                              @RequestParam("forceId") Long forceId) {
-        lcForceProgrammingService.generateForceJson(response, flag, forceId);
-        return Result.success(true);
-    }
-
     @ApiOperation(value = "部署兵力编成")
     @PostMapping(value = "/saveForcePlat")
     private Result<?> saveForcePlat(@RequestBody ForcePlatformListDTO dto) {
@@ -169,16 +150,6 @@ public class LcForceProgrammingController {
         return Result.success(deleteIds);
     }
 
-    @ApiOperation(value = "生成想定构设兵力编成")
-    @GetMapping(value = "/exportScenarioJson")
-    private Result<Boolean> exportScenarioJson(HttpServletResponse response,
-                                               @RequestParam("flag") Boolean flag,
-                                               @RequestParam("forceId") Long forceId,
-                                               @RequestParam("scenarioId") String scenarioId) {
-        lcForceProgrammingService.exportScenarioJson(response, flag, forceId, scenarioId);
-        return Result.success(true);
-    }
-
     @ApiOperation(value = "导入Excel兵力编成")
     @PostMapping(value = "/importExcel")
     private Result<Boolean> importExcel(@RequestPart("file") MultipartFile file) {
@@ -206,6 +177,13 @@ public class LcForceProgrammingController {
     @PostMapping(value = "/editPlatformLocation")
     private Result<Boolean> editPlatformLocation(@RequestBody EditPlatformLocationPara editPlatformLocationPara) {
         lcForceProgrammingService.editPlatformLocation(editPlatformLocationPara);
+        return Result.success(true);
+    }
+
+    @ApiOperation(value = "想定兵力池导出兵力编成")
+    @GetMapping(value = "/scenarioForceExport")
+    private Result<Boolean> scenarioForceExport(HttpServletResponse response, @RequestParam("scenarioId") String scenarioId) {
+        lcForceProgrammingService.scenarioForceExport(response, scenarioId);
         return Result.success(true);
     }
 

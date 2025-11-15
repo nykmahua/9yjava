@@ -75,4 +75,7 @@ public class LcForceScenarioList {
     @TableField(value = "FORCE_GEN_ID")
     private String forceGenId;
 
+    @TableField(value = "ADDRESS")
+    private String address;
+
 }

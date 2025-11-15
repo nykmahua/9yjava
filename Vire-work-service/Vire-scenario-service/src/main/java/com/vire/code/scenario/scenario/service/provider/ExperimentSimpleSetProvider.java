@@ -17,7 +17,6 @@ import org.springframework.util.CollectionUtils;
 
 import java.text.SimpleDateFormat;
 import java.util.*;
-import java.util.stream.Collectors;
 
 /**
  * @author limeijin@vire.cn
@@ -40,24 +39,6 @@ public class ExperimentSimpleSetProvider extends ServiceImpl<ExperimentSimpleSet
         ArrayList<Map<String, Object>> mapList = new ArrayList<>(stringList.size());
         for (int i = 0; i < stringList.size(); i++) {
             Map<String, Object> map = JacksonUtil.readMapValue(stringList.get(i));
-//            if (map.containsKey("replayRecordId")) {
-//                Integer replayRecordId = (Integer) map.get("replayRecordId");
-//                ReplayRecord replayRecord = replayRecordMapper.selectOne(new LambdaQueryWrapper<ReplayRecord>().eq(ReplayRecord::getId, replayRecordId));
-//                if (Objects.nonNull(replayRecord)) {
-//                    map.put("actionTime", new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(replayRecord.getCreatedTime()));
-//                    map.put("name", replayRecord.getName());
-//                }
-//            }
-//            Result<List<TaskMessageForm>> taskMessageResult = taskFeignClient.getTaskMDataBySimpleSetId(simpleSetId);
-//            List<TaskMessageForm> messageFormList = taskMessageResult.getData();
-//            if (!CollectionUtils.isEmpty(messageFormList)) {
-//                for (TaskMessageForm taskMessageForm : messageFormList) {
-//                    if (i == taskMessageForm.getIndex()) {
-//                        map.put("status", taskMessageForm.getStatus());
-//                        map.put("message", taskMessageForm.getMessage());
-//                    }
-//                }
-//            }
             map.put("__index__", i);
             mapList.add(map);
         }
