@@ -6,7 +6,7 @@
         delete from GLOBAL_CONFIG c
         where
         <if test="keys != null and keys.size() > 0">
-            c.FORCE_ID in
+            c.key in
             <foreach collection="keys" item="key" open="(" close=")" separator=",">
                 #{key}
             </foreach>
