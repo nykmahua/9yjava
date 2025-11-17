@@ -1801,11 +1801,10 @@ public class LcForceOrganizationServiceImpl implements ILcForceOrganizationServi
                 return "太空平台";
             case "2":
             case "3":
+            case "5":
                 return "地面平台";
             case "4":
                 return "水面平台";
-            case "5":
-                return "陆上平台";
             default:
                 return "空中平台";
         }
