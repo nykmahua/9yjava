@@ -18,12 +18,6 @@ public class Model {
     private Long id;
 
     /**
-     * 全局标识符
-     */
-    @TableField(value = "UUID")
-    private String uuid;
-
-    /**
      * 名称
      */
     @TableField(value = "NAME")
@@ -48,12 +42,6 @@ public class Model {
     private Long typeId;
 
     /**
-     * 类型全局唯一标识符
-     */
-    @TableField(value = "TYPE_UUID")
-    private String typeUuid;
-
-    /**
      * 作者
      */
     @TableField(value = "AUTHOR")
@@ -76,12 +64,6 @@ public class Model {
      */
     @TableField(value = "TEMPLATE_ID")
     private Long templateId;
-
-    /**
-     * 模板全局唯一标识符
-     */
-    @TableField(value = "TEMPLATE_UUID")
-    private String templateUuid;
 
     /**
      * 是否为模板

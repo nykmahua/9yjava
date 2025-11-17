@@ -19,12 +19,6 @@ public class PlatComponentParam {
     private Long id;
 
     /**
-     * 全局标识符
-     */
-    @TableField(value = "UUID")
-    private String uuid;
-
-    /**
      * 名称
      */
     @TableField(value = "NAME")
@@ -65,12 +59,6 @@ public class PlatComponentParam {
      */
     @TableField(value = "COMPONENT_ID")
     private Long componentId;
-
-    /**
-     * 平台组件全局唯一标识符
-     */
-    @TableField(value = "COMPONENT_UUID")
-    private String componentUuid;
 
     /**
      * 描述

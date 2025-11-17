@@ -4,7 +4,6 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.exception.ServiceException;
-import com.vire.code.scenario.common.utils.IdUtil;
 import com.vire.code.scenario.module.entity.form.ModelTypeCreateRequest;
 import com.vire.code.scenario.module.entity.form.ModelTypeModifyRequest;
 import com.vire.code.scenario.module.entity.model.Model;
@@ -84,7 +83,6 @@ public class ModelTypeServiceImpl extends ServiceImpl<ModelTypeMapper, ModelType
     public long create(ModelTypeCreateRequest request) {
         ModelType modelType = new ModelType();
         BeanUtils.copyProperties(request, modelType);
-        modelType.setUuid(IdUtil.uuid());
         baseMapper.insert(modelType);
         return modelType.getId();
     }

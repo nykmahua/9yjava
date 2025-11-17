@@ -1,7 +1,6 @@
 package com.vire.code.scenario.module.entity.vo;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
@@ -14,9 +13,6 @@ public class ModelVo {
     @ApiModelProperty("主键")
     private Long id;
 
-    @JsonIgnore
-    private String uuid;
-
     @ApiModelProperty("名称")
     private String name;
 
@@ -28,9 +24,6 @@ public class ModelVo {
 
     @ApiModelProperty("类型ID")
     private Long typeId;
-
-    @JsonIgnore
-    private String typeUuid;
 
     @ApiModelProperty(value = "作者")
     private String author;

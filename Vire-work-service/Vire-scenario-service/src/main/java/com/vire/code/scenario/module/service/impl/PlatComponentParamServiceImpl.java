@@ -4,18 +4,15 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.exception.ServiceException;
-import com.vire.code.scenario.common.utils.IdUtil;
 import com.vire.code.scenario.module.entity.form.PlatComponentParamCreateRequest;
 import com.vire.code.scenario.module.entity.form.PlatComponentParamModifyRequest;
-import com.vire.code.scenario.module.entity.model.PlatComponent;
+import com.vire.code.scenario.module.entity.model.PlatComponentParam;
 import com.vire.code.scenario.module.entity.model.PlatComponentParam;
 import com.vire.code.scenario.module.entity.vo.PlatComponentParamVo;
-import com.vire.code.scenario.module.mapper.PlatComponentMapper;
-import com.vire.code.scenario.module.mapper.PlatComponentParamMapper;
 import com.vire.code.scenario.module.service.IPlatComponentParamService;
+import com.vire.code.scenario.module.mapper.PlatComponentParamMapper;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -24,9 +21,6 @@ import java.util.stream.Collectors;
 @Service
 public class PlatComponentParamServiceImpl extends ServiceImpl<PlatComponentParamMapper, PlatComponentParam>
         implements IPlatComponentParamService {
-
-    @Autowired
-    private PlatComponentMapper platComponentMapper;
 
     @Override
     public List<PlatComponentParamVo> getList(Long componentId, String keyword) {
@@ -53,15 +47,8 @@ public class PlatComponentParamServiceImpl extends ServiceImpl<PlatComponentPara
 
     @Override
     public long create(PlatComponentParamCreateRequest request) {
-        PlatComponent platComponent = platComponentMapper.selectById(request.getComponentId());
-        if (platComponent == null) {
-            throw new ServiceException("平台组件不存在");
-        }
-
         PlatComponentParam platComponentParam = new PlatComponentParam();
         BeanUtils.copyProperties(request, platComponentParam);
-        platComponentParam.setUuid(IdUtil.uuid());
-        platComponentParam.setComponentUuid(platComponent.getUuid());
         baseMapper.insert(platComponentParam);
         return platComponentParam.getId();
     }

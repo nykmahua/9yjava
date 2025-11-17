@@ -15,12 +15,6 @@ public class PlatType {
     private Long id;
 
     /**
-     * 全局标识符
-     */
-    @TableField(value = "UUID")
-    private String uuid;
-
-    /**
      * 名称
      */
     @TableField(value = "NAME")
@@ -108,34 +102,16 @@ public class PlatType {
     private Long categoryId;
 
     /**
-     * 分类全局唯一标识符
-     */
-    @TableField(value = "CATEGORY_UUID")
-    private String categoryUuid;
-
-    /**
      * 父级ID
      */
     @TableField(value = "PARENT_ID")
     private Long parentId;
 
     /**
-     * 父级全局唯一标识符
-     */
-    @TableField(value = "PARENT_UUID")
-    private String parentUuid;
-
-    /**
      * 模板ID
      */
     @TableField(value = "TEMPLATE_ID")
     private Long templateId;
-
-    /**
-     * 模板全局唯一标识符
-     */
-    @TableField(value = "TEMPLATE_UUID")
-    private String templateUuid;
 
     /**
      * 是否为模板

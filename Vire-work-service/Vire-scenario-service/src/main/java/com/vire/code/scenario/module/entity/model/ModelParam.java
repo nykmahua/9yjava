@@ -22,12 +22,6 @@ public class ModelParam {
     private Long id;
 
     /**
-     * 全局标识符
-     */
-    @TableField(value = "UUID")
-    private String uuid;
-
-    /**
      * 名称
      */
     @TableField(value = "NAME")
@@ -85,11 +79,4 @@ public class ModelParam {
      */
     @TableField(value = "MODEL_ID")
     private Long modelId;
-
-    /**
-     * 模型全局标识符
-     */
-    @TableField(value = "MODEL_UUID")
-    private String modelUuId;
-
 }
