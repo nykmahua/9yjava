@@ -4,16 +4,23 @@ import cn.hutool.core.lang.Assert;
 import com.vire.code.exception.ServiceException;
 import org.apache.commons.compress.archivers.ArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
+import org.apache.commons.compress.archivers.zip.ZipArchiveInputStream;
 import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
 import org.apache.commons.compress.archivers.zip.ZipFile;
 import org.apache.commons.compress.utils.IOUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.*;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Enumeration;
+import java.util.List;
 
 /**
  * @author limeijin@vire.cn
@@ -69,6 +76,41 @@ public class ZipUtil {
         }
         LOGGER.info("尝试使用utf8编码进行解压");
         return unzip(src, outDir, StandardCharsets.UTF_8.name());
+    }
+
+    public static void unzip(InputStream source, File target) {
+        if (!target.isDirectory()) {
+            throw new ServiceException("解压目录为文件");
+        }
+        if (!target.exists()) {
+            boolean ok = target.mkdirs();
+            if (!ok) {
+                throw new ServiceException("创建解压目录失败");
+            }
+        }
+        try (ZipArchiveInputStream zis = new ZipArchiveInputStream(source)) {
+            ArchiveEntry entry;
+            while ((entry = zis.getNextEntry()) != null) {
+                File file = new File(target.getPath() + "/" + entry.getName());
+                if (entry.isDirectory() && !file.exists()) {
+                    file.mkdirs();
+                } else {
+                    File parent = new File(file.getParent());
+                    if (!parent.exists()) {
+                        parent.mkdirs();
+                    }
+                    if (file.exists()) {
+                        continue;
+                    }
+                    try (OutputStream fos = Files.newOutputStream(file.toPath())) {
+                        IOUtils.copy(zis, fos);
+                    }
+                }
+            }
+        } catch (IOException e) {
+            LOGGER.error("解压失败", e);
+            throw new ServiceException("解压失败");
+        }
     }
 
     public static void zipFile(File src, OutputStream os, boolean skipRoot) throws IOException {

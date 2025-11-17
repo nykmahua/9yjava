@@ -12,5 +12,7 @@ public class Component {
     private String type;
     private Long typeId;
     private String description;
+    private Long templateId;
+    private Boolean templateType;
     private List<ComponentParam> params;
 }

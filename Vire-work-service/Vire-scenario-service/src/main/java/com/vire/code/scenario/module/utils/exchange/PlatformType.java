@@ -18,11 +18,15 @@ public class PlatformType {
     @Deprecated
     private String categoryLevel3;
     private String state;
+    private String side;
+    private Long model3d;
     private String symbol;
     private String description;
     private String author;
     private Long categoryId;
     private Long parentId;
+    private Long templateId;
+    private Boolean templateType;
     private List<PlatformTypeParam> params;
     private List<PlatformTypeComponent> components;
 }
