@@ -13,15 +13,4 @@
         </if>
     </delete>
 
-    <delete id="deleteBatchForceIds" parameterType="java.util.List">
-        delete from LC_FORCE_ATTRIBUTE a
-        where
-        <if test="forceIds != null and forceIds.size() > 0">
-            a.FORCE_ID in
-            <foreach collection="forceIds" item="forceId" open="(" close=")" separator=",">
-                #{forceId}
-            </foreach>
-        </if>
-    </delete>
-
 </mapper>
