@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.vire.code.scenario.scenario.mapper.LcForceProgrammingMapper">
+
+    <delete id="deleteBatchForceIds" parameterType="java.util.List">
+        delete from LC_FORCE_PROGRAMMING p
+        where
+        <if test="forceIds != null and forceIds.size() > 0">
+            p.FORCE_ID in
+            <foreach collection="forceIds" item="forceId" open="(" close=")" separator=",">
+                #{forceId}
+            </foreach>
+        </if>
+    </delete>
+
+    <delete id="deleteBatchForceIds" parameterType="java.util.List">
+        delete from LC_FORCE_ATTRIBUTE a
+        where
+        <if test="forceIds != null and forceIds.size() > 0">
+            a.FORCE_ID in
+            <foreach collection="forceIds" item="forceId" open="(" close=")" separator=",">
+                #{forceId}
+            </foreach>
+        </if>
+    </delete>
+
+</mapper>

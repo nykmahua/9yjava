@@ -85,24 +85,6 @@ public interface ILcForceProgrammingService {
     List<LcForceAttributeDTO> detailAttribute(Long id);
 
     /**
-     * 兵力编成导入json文件
-     *
-     * @param json
-     * @param flag
-     * @param forceId
-     */
-    void importForceJson(String json, Boolean flag, Long forceId);
-
-    /**
-     * 兵力编成生成json文件
-     *
-     * @param response
-     * @param flag
-     * @param forceId
-     */
-    void generateForceJson(HttpServletResponse response, Boolean flag, Long forceId);
-
-    /**
      * 部署兵力编成
      *
      * @param dto
@@ -157,16 +139,6 @@ public interface ILcForceProgrammingService {
     Set<Long> delForcePlat(Long forceId, String forceName, String scenarioId, String scenarioEditId);
 
     /**
-     * 生成想定构设兵力编成导出json文件
-     *
-     * @param response
-     * @param flag
-     * @param forceId
-     * @param scenarioId
-     */
-    void exportScenarioJson(HttpServletResponse response, Boolean flag, Long forceId, String scenarioId);
-
-    /**
      * excel导入
      *
      * @param file
@@ -183,4 +155,6 @@ public interface ILcForceProgrammingService {
     void importExcel2(MultipartFile file);
 
     void editPlatformLocation(EditPlatformLocationPara editPlatformLocationPara);
+
+    void scenarioForceExport(HttpServletResponse response, String scenarioId);
 }

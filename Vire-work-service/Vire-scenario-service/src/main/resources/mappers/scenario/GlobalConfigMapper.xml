@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.vire.code.scenario.common.mapper.GlobalConfigMapper">
+
+    <delete id="delGlobalConfigByGrid">
+        delete from GLOBAL_CONFIG c
+        where
+        <if test="keys != null and keys.size() > 0">
+            c.key in
+            <foreach collection="keys" item="key" open="(" close=")" separator=",">
+                #{key}
+            </foreach>
+            and c.type = #{type}
+        </if>
+    </delete>
+
+</mapper>
