@@ -76,7 +76,7 @@ public class OptimismSelectUtil {
     public static void search(DemData demData, RadarSearchResult radar1, RadarSearchResult radar2) throws Exception {
         StopWatch stopWatch = new StopWatch();
         stopWatch.start("计算点位");
-        Coordinate rectangleLeftPoint = new Coordinate(demData.getPosition().getLongitude(), demData.getPosition().getLatitude());
+        Coordinate rectangleLeftPoint = new Coordinate(demData.getPositions().get(0).getLongitude(), demData.getPositions().get(0).getLatitude());
         LineOfSightAnalyzer lineOfSightAnalyzer = new LineOfSightAnalyzer(demData);
         searchOpt(rectangleLeftPoint, demData.getWidth(), demData.getHeight(), lineOfSightAnalyzer, radar1, radar2);
         stopWatch.stop();
@@ -498,7 +498,6 @@ public class OptimismSelectUtil {
 
     @Data
     public static class DemData {
-        private InnerCoordinate position;
         private int width;
         private int height;
         private int size;
