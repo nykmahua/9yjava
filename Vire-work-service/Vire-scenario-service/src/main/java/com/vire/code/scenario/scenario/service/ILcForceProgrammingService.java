@@ -157,4 +157,6 @@ public interface ILcForceProgrammingService {
     void editPlatformLocation(EditPlatformLocationPara editPlatformLocationPara);
 
     void scenarioForceExport(HttpServletResponse response, String scenarioId);
+
+    void exportTemp(HttpServletResponse response);
 }

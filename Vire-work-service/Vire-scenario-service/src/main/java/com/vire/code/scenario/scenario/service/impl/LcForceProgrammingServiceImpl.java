@@ -47,6 +47,8 @@ import com.vire.code.scenario.scenario.utils.*;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.csv.CSVFormat;
+import org.apache.commons.csv.CSVPrinter;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,7 +57,12 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.OutputStreamWriter;
 import java.math.BigDecimal;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -659,9 +666,13 @@ public class LcForceProgrammingServiceImpl extends ServiceImpl<LcForceProgrammin
             throw new ServiceException("示例模型库不存在");
         }
         Map<Long, Long> idMap = new HashMap<>();
-        for (LcForceProgrammingImportDTO dto : importForceList) {
-            idMap.put(Long.parseLong(dto.getForceId()), UuidUtil.uuid());
+        List<String> forceIds = importForceList.stream().map(LcForceProgrammingImportDTO::getForceId).collect(Collectors.toList());
+        for (String forceId : forceIds) {
+            idMap.put(Long.parseLong(forceId), UuidUtil.uuid());
         }
+        // 校验节点ID和父节点ID
+        List<String> parentIds = importForceList.stream().map(LcForceProgrammingImportDTO::getParentId).collect(Collectors.toList());
+        checkForceIdAndParentId(forceIds, parentIds);
 
         // 根据用户查询数据
         List<LcForceProgramming> finalForce = lcForceProgrammingMapper.selectList(new LambdaQueryWrapper<LcForceProgramming>()
@@ -853,6 +864,24 @@ public class LcForceProgrammingServiceImpl extends ServiceImpl<LcForceProgrammin
         }
 
 
+    }
+
+    @Override
+    @SneakyThrows
+    public void exportTemp(HttpServletResponse response) {
+        String fileName = "force_template";
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        response.setContentType("application/csv");
+        response.setHeader("Content-Disposition", "attachment;filename= " + fileName + ".csv");
+        try {
+            ExcelWriter excelWriter = EasyExcel.write(response.getOutputStream()).excelType(ExcelTypeEnum.CSV).build();
+            WriteSheet writeSheet = EasyExcel.writerSheet("兵力编成").head(LcForceScenarioListReportDTO.class).build();
+            excelWriter.write(new ArrayList<>(), writeSheet);
+            excelWriter.finish();
+            excelWriter.close();
+        } catch (Exception e) {
+           e.printStackTrace();
+        }
     }
 
     private List<TreeUtil.Node<LcForceProgramming>> compareAndUpdate(List<TreeUtil.Node<LcForceProgrammingImportDTO>> excelTree,
@@ -1982,6 +2011,25 @@ public class LcForceProgrammingServiceImpl extends ServiceImpl<LcForceProgrammin
             }
         }
         return null;
+    }
+
+    private void checkForceIdAndParentId(List<String> forceIds, List<String> parentIds){
+        for (String f : forceIds) {
+            Set<String> forceIdsSet = new HashSet<>(forceIds);
+            if (forceIdsSet.size() < forceIds.size()) {
+                throw new ServiceException(String.format("节点：%s，重复", f));
+            }
+
+        }
+        int idx = 2;
+        for (String p : parentIds) {
+            if (!p.equals("0")) {
+                if (!forceIds.contains(p)) {
+                    throw new ServiceException(String.format("父节点：%s，行数：%s，不存在", p, idx));
+                }
+            }
+            idx ++;
+        }
     }
 
 }

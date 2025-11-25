@@ -187,4 +187,11 @@ public class LcForceProgrammingController {
         return Result.success(true);
     }
 
+    @ApiOperation(value = "导出模版")
+    @PostMapping(value = "/exportTemp")
+    private Result<?> exportTemp(HttpServletResponse response) {
+        lcForceProgrammingService.exportTemp(response);
+        return Result.success();
+    }
+
 }
