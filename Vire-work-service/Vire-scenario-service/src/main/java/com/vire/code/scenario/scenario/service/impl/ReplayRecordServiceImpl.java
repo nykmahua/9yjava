@@ -65,6 +65,8 @@ import feign.Response;
 import lombok.Data;
 import lombok.SneakyThrows;
 import org.apache.catalina.connector.ClientAbortException;
+import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
+import org.apache.commons.compress.archivers.zip.ZipArchiveInputStream;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.io.IOUtils;
@@ -320,27 +322,27 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
             AtomicBoolean aerFileExists = new AtomicBoolean(false);
             // 解压压缩包
             try {
-                ZipInputStream zipInputStream = new ZipInputStream(inputStream);
-                cn.hutool.core.util.ZipUtil.read(zipInputStream, zipEntry -> {
-                    if (zipEntry.isDirectory()) {
-                        return;
+                ZipArchiveInputStream zipInputStream = new ZipArchiveInputStream(inputStream);
+                ZipArchiveEntry entry;
+                while ((entry = zipInputStream.getNextZipEntry()) != null) {
+                    if (entry.isDirectory()) {
+                        continue;
                     }
-                    String fileName = zipEntry.getName();
+                    String fileName = entry.getName();
                     if (fileName.endsWith(".aer")) {
                         aerFileExists.set(true);
                     }
                     try {
-                        BoundedInputStream innerInputStream = new BoundedInputStream(zipInputStream, zipEntry.getSize());
+                        BoundedInputStream innerInputStream = new BoundedInputStream(zipInputStream, entry.getSize());
                         innerInputStream.setPropagateClose(false);
-                        saveFileWithInputStream(fileMap, innerInputStream, zipEntry.getSize(), fileName);
-                        zipInputStream.closeEntry();
+                        saveFileWithInputStream(fileMap, innerInputStream, entry.getSize(), fileName);
                     } catch (ServiceException se) {
                         throw se;
                     } catch (Exception e) {
                         log.error("读取zip文件失败", e);
                         throw new ServiceException("读取zip文件失败");
                     }
-                });
+                }
             } catch (ServiceException se) {
                 throw se;
             } catch (Exception e) {
@@ -476,28 +478,28 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
             if (originalFilename.endsWith(".zip")) {
                 // 解压压缩包
                 try {
-                    ZipInputStream zipInputStream = new ZipInputStream(file.getInputStream());
-                    cn.hutool.core.util.ZipUtil.read(zipInputStream, zipEntry -> {
-                        if (zipEntry.isDirectory()) {
-                            return;
+                    ZipArchiveInputStream zis = new ZipArchiveInputStream(file.getInputStream());
+                    ZipArchiveEntry entry;
+                    while ((entry = zis.getNextZipEntry()) != null) {
+                        if (entry.isDirectory()) {
+                            continue;
                         }
-                        String fileName = zipEntry.getName();
+                        String fileName = entry.getName();
                         if (StringUtils.endsWith(fileName, ".aer")) {
                             aerFileExists.set(true);
                         }
                         try {
-                            BoundedInputStream inputStream = new BoundedInputStream(zipInputStream, zipEntry.getSize());
+                            BoundedInputStream inputStream = new BoundedInputStream(zis, entry.getSize());
                             inputStream.setPropagateClose(false);
-                            saveFileWithInputStream(fileMap, inputStream, zipEntry.getSize(), fileName);
+                            saveFileWithInputStream(fileMap, inputStream, entry.getSize(), fileName);
 //                            saveFile(fileMap, inputStream, fileName);
-                            zipInputStream.closeEntry();
                         } catch (ServiceException se) {
                             throw se;
                         } catch (Exception e) {
                             log.error("读取zip文件失败", e);
                             throw new ServiceException("读取zip文件失败");
                         }
-                    });
+                    }
                 } catch (ServiceException se) {
                     throw se;
                 } catch (Exception e) {
