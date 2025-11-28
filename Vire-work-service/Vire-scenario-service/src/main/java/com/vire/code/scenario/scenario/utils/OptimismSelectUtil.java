@@ -78,6 +78,7 @@ public class OptimismSelectUtil {
         stopWatch.start("计算点位");
         Coordinate rectangleLeftPoint = new Coordinate(demData.getPositions().get(0).getLongitude(), demData.getPositions().get(0).getLatitude());
         LineOfSightAnalyzer lineOfSightAnalyzer = new LineOfSightAnalyzer(demData);
+
         searchOpt(rectangleLeftPoint, demData.getWidth(), demData.getHeight(), lineOfSightAnalyzer, radar1, radar2);
         stopWatch.stop();
         stopWatch.start("计算凹陷");
@@ -525,15 +526,24 @@ public class OptimismSelectUtil {
         double perLength = length / size;
         double perWidth = width / size;
         for (int i = 0; i < size + 1; i++) {
-            Point3D tmpPoint3D = EarthPositionCalculateUtil.brokenLine(180, rectangle.x, rectangle.y, i * perWidth);
+            double bWidth = perWidth * i;
+            if (width > radar1.radius && bWidth < radar1.radius) {
+                continue;
+            }
+            Point3D tmpPoint3D = EarthPositionCalculateUtil.brokenLine(180, rectangle.x, rectangle.y, bWidth);
             for (int j = 0; j < size; j++) {
-                Point3D tmpPoint3D1 = EarthPositionCalculateUtil.brokenLine(90, tmpPoint3D.getX(), tmpPoint3D.getY(), j * perLength);
-                Coordinate[] circleCoordinates = coverWithBlock(new Coordinate(Math.toRadians(tmpPoint3D1.getX()), Math.toRadians(tmpPoint3D1.getY())), radar1.getRadius(), radar1.getHeight(), lineOfSightAnalyzer);
+                double bHeight = perLength * j;
+                if (length > radar1.radius && bHeight < radar1.radius) {
+                    continue;
+                }
+                Point3D tmpPoint3D1 = EarthPositionCalculateUtil.brokenLine(90, tmpPoint3D.getX(), tmpPoint3D.getY(), bHeight);
+                Coordinate[] circleCoordinates = coverWithBlock(new Coordinate(Math.toRadians(tmpPoint3D1.getX()), Math.toRadians(tmpPoint3D1.getY())), radar1.getRadius(), -1, lineOfSightAnalyzer);
                 double areaTmp = getArea(Collections.singletonList(circleCoordinates));
                 if (areaTmp >= area) {
                     area = areaTmp;
                     radar1.longitude = tmpPoint3D1.getX();
                     radar1.latitude = tmpPoint3D1.getY();
+                    radar1.height = lineOfSightAnalyzer.interpolator.getInterpolatedElevation(Math.toRadians(radar1.longitude), Math.toRadians(radar1.latitude));
                     radar1Polygon = new GeometryFactory().createPolygon(circleCoordinates);
                 }
             }
@@ -546,10 +556,18 @@ public class OptimismSelectUtil {
         radar2.latitude = radar1.latitude;
         double area2 = area;
         for (int i = 0; i < size + 1; i++) {
-            Point3D tmpPoint3D = EarthPositionCalculateUtil.brokenLine(180, rectangle.x, rectangle.y, i * perWidth);
+            double bWidth = perWidth * i;
+            if (width > radar2.radius && bWidth < radar2.radius) {
+                continue;
+            }
+            Point3D tmpPoint3D = EarthPositionCalculateUtil.brokenLine(180, rectangle.x, rectangle.y, bWidth);
             for (int j = 0; j < size; j++) {
-                Point3D tmpPoint3D1 = EarthPositionCalculateUtil.brokenLine(90, tmpPoint3D.getX(), tmpPoint3D.getY(), j * perLength);
-                Coordinate[] circleCoordinates = coverWithBlock(new Coordinate(Math.toRadians(tmpPoint3D1.getX()), Math.toRadians(tmpPoint3D1.getY())), radar2.getRadius(), radar2.getHeight(), lineOfSightAnalyzer);
+                double bHeight = perLength * j;
+                if (length > radar2.radius && bHeight < radar2.radius) {
+                    continue;
+                }
+                Point3D tmpPoint3D1 = EarthPositionCalculateUtil.brokenLine(90, tmpPoint3D.getX(), tmpPoint3D.getY(), bHeight);
+                Coordinate[] circleCoordinates = coverWithBlock(new Coordinate(Math.toRadians(tmpPoint3D1.getX()), Math.toRadians(tmpPoint3D1.getY())), radar2.getRadius(), -1, lineOfSightAnalyzer);
                 Geometry union;
                 try {
                     union = radar1Polygon.union(new GeometryFactory().createPolygon(circleCoordinates));
@@ -562,6 +580,7 @@ public class OptimismSelectUtil {
                     area2 = areaTmp;
                     radar2.longitude = tmpPoint3D1.getX();
                     radar2.latitude = tmpPoint3D1.getY();
+                    radar2.height = lineOfSightAnalyzer.interpolator.getInterpolatedElevation(Math.toRadians(radar2.longitude), Math.toRadians(radar2.latitude));
                 }
             }
         }

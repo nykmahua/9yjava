@@ -23,11 +23,11 @@ public class RadarLocationSearchController {
     @PostMapping("/location")
     public Result<RadarSearchVo> radarLocationSearch(@Validated @RequestBody RadarLocationSearchForm searchData) {
         OptimismSelectUtil.RadarSearchResult radar1 = new OptimismSelectUtil.RadarSearchResult();
-        radar1.setHeight(searchData.getRadar1Height());
+        radar1.setHeight(-1);
         radar1.setRadius(searchData.getRadar1Radius());
 
         OptimismSelectUtil.RadarSearchResult radar2 = new OptimismSelectUtil.RadarSearchResult();
-        radar2.setHeight(searchData.getRadar2Height());
+        radar2.setHeight(-1);
         radar2.setRadius(searchData.getRadar2Radius());
         try {
             OptimismSelectUtil.search(searchData.getDemData(), radar1, radar2);
