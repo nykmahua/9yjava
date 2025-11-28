@@ -11,7 +11,10 @@ import com.alibaba.fastjson.JSONObject;
 import com.vire.code.base.components.ApplicationContext;
 import com.vire.code.exception.ServiceException;
 import javafx.geometry.Point3D;
+import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
 import org.locationtech.jts.geom.*;
 import org.locationtech.proj4j.CoordinateTransform;
 import org.locationtech.proj4j.CoordinateTransformFactory;
@@ -21,6 +24,7 @@ import org.springframework.util.StringUtils;
 
 import java.nio.charset.Charset;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -33,6 +37,7 @@ public class OptimismSelectUtil {
     public static final double PI = 3.1415926535897932384626433832795D;
     // WGS84 -> UTM Zone 33N
     private static final CoordinateConverter converter = new CoordinateConverter("EPSG:4326", "EPSG:3857");
+    private static final Map<String, ElevationInterpolator> elevationServices = new ConcurrentHashMap<>();
 
     public static void main(String[] args) throws Exception {
         double radarLng = 120.88590;
@@ -77,7 +82,19 @@ public class OptimismSelectUtil {
         StopWatch stopWatch = new StopWatch();
         stopWatch.start("计算点位");
         Coordinate rectangleLeftPoint = new Coordinate(demData.getPositions().get(0).getLongitude(), demData.getPositions().get(0).getLatitude());
-        LineOfSightAnalyzer lineOfSightAnalyzer = new LineOfSightAnalyzer(demData);
+
+        ElevationInterpolator elevationService = OptimismSelectUtil.elevationServices.get(demData.getLayer());
+        if (elevationService == null) {
+            String defaultAddress = "http://localhost:8088/freexserver";
+            String freexserverAddress = defaultAddress;
+            try {
+                freexserverAddress = ApplicationContext.getContext().getEnvironment().getProperty("freexserver.address", defaultAddress);
+            } catch (Exception ignore) {
+            }
+            elevationService = new ElevationInterpolator(freexserverAddress, demData.getLayer());
+            elevationServices.put(demData.getLayer(), elevationService);
+        }
+        LineOfSightAnalyzer lineOfSightAnalyzer = new LineOfSightAnalyzer(elevationService);
 
         searchOpt(rectangleLeftPoint, demData.getWidth(), demData.getHeight(), lineOfSightAnalyzer, radar1, radar2);
         stopWatch.stop();
@@ -1000,12 +1017,11 @@ public class OptimismSelectUtil {
      *
      */
     static class ElevationInterpolator {
-        private final ElevationGrid grid;
         private final String freexserverAddress;
         private final String layerName;
+        private final Map<LatLon, Double> cache = new ConcurrentHashMap<>();
 
-        public ElevationInterpolator(ElevationGrid grid, String freexserverAddress, String layerName) {
-            this.grid = grid;
+        public ElevationInterpolator(String freexserverAddress, String layerName) {
             this.freexserverAddress = freexserverAddress;
             this.layerName = layerName;
         }
@@ -1057,6 +1073,10 @@ public class OptimismSelectUtil {
             if (StringUtils.isEmpty(layerName)) {
                 return 0d;
             }
+            Double height = cache.get(new LatLon(lngRad, latRad));
+            if (height != null) {
+                return height;
+            }
 
             String urlTemplate = freexserverAddress + "/dataserver/analysis/dem/position?layer=%s&lon=%s&lat=%s&format=application/json";
             String realUrl = String.format(urlTemplate, layerName, Math.toDegrees(lngRad), Math.toDegrees(latRad));
@@ -1072,7 +1092,9 @@ public class OptimismSelectUtil {
                 }
                 try {
                     JSONArray jsonArray = bodyJson.getJSONObject("items").getJSONArray("demArray");
-                    return Double.parseDouble(jsonArray.get(0).toString());
+                    height = Double.parseDouble(jsonArray.get(0).toString());
+                    cache.put(new LatLon(lngRad, latRad), height);
+                    return height;
                 } catch (Exception e) {
                     throw new ServiceException("请求FreeXServer服务获取高程数据失败, 高程数据格式异常");
                 }
@@ -1087,20 +1109,21 @@ public class OptimismSelectUtil {
         private double height;
     }
 
+    @Data
+    @AllArgsConstructor
+    @NoArgsConstructor
+    @EqualsAndHashCode
+    static class LatLon {
+        private double lat;
+        private double lon;
+    }
+
     static class LineOfSightAnalyzer {
         private static final ExecutorService executors = Executors.newFixedThreadPool(100);
         private final ElevationInterpolator interpolator;
 
-        public LineOfSightAnalyzer(DemData demData) throws Exception {
-            ElevationGrid elevationGrid = new ElevationGrid(demData.getPositions(), demData.getSize());
-            String defaultAddress = "http://localhost:8088/freexserver";
-//            String defaultAddress = "http://192.168.20.101:8088/freexserver";
-            String freexserverAddress = defaultAddress;
-            try {
-                freexserverAddress = ApplicationContext.getContext().getEnvironment().getProperty("freexserver.address", defaultAddress);
-            } catch (Exception ignore) {
-            }
-            this.interpolator = new ElevationInterpolator(elevationGrid, freexserverAddress, demData.getLayer());
+        public LineOfSightAnalyzer(ElevationInterpolator interpolator) {
+            this.interpolator = interpolator;
         }
 
         /**
