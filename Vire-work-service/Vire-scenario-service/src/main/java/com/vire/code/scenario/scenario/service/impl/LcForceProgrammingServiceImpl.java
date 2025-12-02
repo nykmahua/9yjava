@@ -47,8 +47,6 @@ import com.vire.code.scenario.scenario.utils.*;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
-import org.apache.commons.csv.CSVFormat;
-import org.apache.commons.csv.CSVPrinter;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -57,12 +55,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.io.OutputStreamWriter;
+
 import java.math.BigDecimal;
-import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -342,6 +336,7 @@ public class LcForceProgrammingServiceImpl extends ServiceImpl<LcForceProgrammin
                 platformAddForm.setSide(programmingListDTO.getFormation());
                 platformAddForm.setName(genName);
                 platformAddForm.setScenarioEditId(dto.getScenarioEditId());
+                platformAddForm.setAltitudeReference("agl");
                 platformList.add(BeanUtil.copyProperties(platformAddForm, PlatformMultiAddForm.PlatformInfo.class));
 
                 String[] nameArr = genName.split("_");
