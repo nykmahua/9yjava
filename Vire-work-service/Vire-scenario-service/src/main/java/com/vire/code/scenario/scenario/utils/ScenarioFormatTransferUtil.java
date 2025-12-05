@@ -9,6 +9,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipArchiveInputStream;
 import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
+import org.apache.commons.compress.archivers.zip.ZipFile;
 import org.apache.commons.compress.utils.IOUtils;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -16,13 +17,22 @@ import org.apache.commons.lang3.StringUtils;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.*;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
+import java.rmi.ServerException;
 import java.util.*;
 
 @Slf4j
 public class ScenarioFormatTransferUtil {
 
     public static Path importTo(Path srcZipPath, String type) throws IOException {
+        File srcZipFile = srcZipPath.toFile();
+        if (!srcZipFile.exists()) {
+            throw new ServiceException("File not found: " + srcZipFile.getAbsolutePath());
+        }
+
         if (!"txt".equals(type)) {
             File scenarioCacheUuidPath = ScenarioCacheUtil.getScenarioCacheUuidPath();
             // 解压后的目录
@@ -70,37 +80,27 @@ public class ScenarioFormatTransferUtil {
             ParallelUtil.zip(srcPath, targetZipPath.toAbsolutePath().toString());
             return targetZipPath;
         } else {
-            File scenarioCacheUuidPath = ScenarioCacheUtil.getScenarioCacheUuidPath();
-            // 解压后的目录
-            File unzip = ParallelUtil.unzip(srcZipPath.toFile(), scenarioCacheUuidPath, StandardCharsets.UTF_8);
-            File[] files = unzip.listFiles();
-            if (files == null || files.length <= 0) {
-                throw new ServiceException("上传的想定压缩包存在多个根文件夹");
-            }
-            String srcPath = files[0].getAbsolutePath();
-
-            File scenarioCacheUuidPathTarget = ScenarioCacheUtil.getScenarioCacheUuidPath();
-            Path targetPath = Paths.get(scenarioCacheUuidPathTarget.toString(), files[0].getName());
-            FileUtil.mkdir(targetPath);
-
-            Path srcfile = Paths.get(srcPath);
-            boolean hasTxtFile = Files.list(srcfile)
-                    .filter(Files::isRegularFile)
-                    .anyMatch(path -> path.getFileName().toString().toLowerCase().endsWith(".txt"));
-            if (!hasTxtFile) {
-                throw new ServiceException("上传文件缺少" + type);
-            }
-
-            String strfile = srcPath + "\\" + "allPlatform.csv";
-            File file = new File(strfile);
-            if (file.exists() && file.isFile()) {
-                throw new ServiceException("上传文件缺少" + type);
-            }
-
-            String strfile2 = srcPath + "\\" + "allPlatform.doc";
-            File file2 = new File(strfile2);
-            if (file2.exists() && file2.isFile()) {
-                throw new ServiceException("上传文件缺少" + type);
+            try (ZipFile zipFile = new ZipFile(srcZipPath.toFile());) {
+                Enumeration<ZipArchiveEntry> entries = zipFile.getEntries();
+                String rootDir = null;
+                boolean hasTxtFile = false;
+                while (entries.hasMoreElements()) {
+                    ZipArchiveEntry entry = entries.nextElement();
+                    String name = entry.getName();
+                    if (!hasTxtFile && name.endsWith(".txt")) {
+                        hasTxtFile = true;
+                    }
+                    String[] splits = StringUtils.split(name, "/");
+                    if (splits.length > 0) {
+                        if (rootDir != null && !splits[0].equals(rootDir)) {
+                            throw new ServiceException("上传的想定压缩包存在多个根文件夹");
+                        }
+                        rootDir = splits[0];
+                    }
+                }
+                if (!hasTxtFile) {
+                    throw new ServerException("上传的压缩包不包含脚本文件");
+                }
             }
             return srcZipPath;
         }

@@ -1010,9 +1010,15 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 //            }
 //        }
 
+        org.springframework.util.StopWatch stopWatch = new org.springframework.util.StopWatch();
+        stopWatch.start();
+
         Path tmpPath = CommonUtil.getTmpPath("scenario", UUID.fastUUID().toString(true), file.getOriginalFilename());
         Files.createDirectories(tmpPath.getParent());
         file.transferTo(tmpPath);
+
+        stopWatch.stop();
+        log.info("保存想定临时文件耗时: {} ms", stopWatch.getTotalTimeMillis());
 
         ScenarioFormatTransferUtil.normalizeZipFile(tmpPath);
 
@@ -1075,12 +1081,15 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             }
             boolean needCheckDuplicate = false;
 
+            stopWatch.start();
             //上传minio获得文件id
             Result<MinioFileCommonVo> addFileResult = minioFeignClient.addFileWithInputStream(Constants.SCENARIO_FILE_BUCKET, tmpPath.toFile());
             if (addFileResult.isFail()) {
                 throw new ServiceException("minio上传想定文件失败");
             }
             long fileId = addFileResult.getData().getId();
+            stopWatch.stop();
+            log.info("持久化想定文件耗时: {} ms", stopWatch.getTotalTimeMillis());
 
             // 想定封面
             String coverName = (String) scenarioInfo.get(ScenarioUtil.COVER_NAME);

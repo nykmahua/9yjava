@@ -13,6 +13,7 @@ import org.apache.commons.io.IOUtils;
 import org.apache.commons.io.file.SimplePathVisitor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.util.StopWatch;
 
 import java.io.File;
 import java.io.IOException;
@@ -72,6 +73,8 @@ public class ScenarioUtil {
     public static void readScenarioZip(File file,
                                        List<Map<String, Object>> rstInfoMapList,
                                        Map<String, String> startUpTxtMap) {
+        StopWatch stopWatch = new StopWatch();
+        stopWatch.start();
         readZip(file, (element, zipFile) -> {
             //尝试使用指定编码
             Charset charset = Charset.forName(zipFile.getEncoding());
@@ -79,7 +82,8 @@ public class ScenarioUtil {
             readRstToMap(rstInfoMapList, element, zipFile, name);
             readStartUpTxt(startUpTxtMap, element, zipFile, name);
         });
-        LOGGER.info("想定解析完成");
+        stopWatch.stop();
+        LOGGER.info("想定解析完成,耗时:{} ms", stopWatch.getTotalTimeMillis());
     }
 
     public static void readScenarioZipFile(String zipFilePath,
@@ -129,12 +133,13 @@ public class ScenarioUtil {
     private static void readStartUpTxt(Map<String, String> startUpTxtMap, ZipArchiveEntry element, ZipFile zipFile, String name) {
         if (name.toLowerCase().endsWith(".txt")) {
             try {
-                InputStream is = zipFile.getInputStream(element);
-                String content = IoUtil.readUtf8(is);
-                boolean isStartUpTxt = isStartUpTxt(name, content);
+                boolean isStartUpTxt = isStartUpTxt(name, "");
                 if (isStartUpTxt) {
                     String[] nameSplit = name.split("/", 2);
                     Assert.isTrue(nameSplit.length == 2);
+
+                    InputStream is = zipFile.getInputStream(element);
+                    String content = IoUtil.readUtf8(is);
                     startUpTxtMap.put(nameSplit[1], content);
                 }
             } catch (IOException e) {
