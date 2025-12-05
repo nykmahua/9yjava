@@ -293,7 +293,8 @@ public class ModelExchangeServiceImpl implements IModelExchangeService {
 
         Map<String, Long> dbNameIdMap = new HashMap<>();
         List<ModelParam> dbComponentParams = modelParamMapper.selectList(Wrappers.<ModelParam>lambdaQuery()
-                .select(ModelParam::getId, ModelParam::getName));
+                .select(ModelParam::getId, ModelParam::getName)
+                .eq(ModelParam::getModelId, componentIdMap.get(params.get(0).getModelId())));
         for (ModelParam componentParam : dbComponentParams) {
             dbNameIdMap.put(componentParam.getName(), componentParam.getId());
         }
@@ -408,7 +409,8 @@ public class ModelExchangeServiceImpl implements IModelExchangeService {
 
         Map<String, Long> dbNameIdMap = new HashMap<>();
         List<PlatComponent> dbPlatComponents = platComponentMapper.selectList(Wrappers.<PlatComponent>lambdaQuery()
-                .select(PlatComponent::getId, PlatComponent::getName));
+                .select(PlatComponent::getId, PlatComponent::getName)
+                .eq(PlatComponent::getPlatTypeId, platformIdMap.get(components.get(0).getPlatTypeId())));
         for (PlatComponent component : dbPlatComponents) {
             dbNameIdMap.put(component.getName(), component.getId());
         }
@@ -465,7 +467,8 @@ public class ModelExchangeServiceImpl implements IModelExchangeService {
 
         Map<String, Long> dbNameIdMap = new HashMap<>();
         List<PlatComponentParam> dbPlatComponentParams = platComponentParamMapper.selectList(Wrappers.<PlatComponentParam>lambdaQuery()
-                .select(PlatComponentParam::getId, PlatComponentParam::getName));
+                .select(PlatComponentParam::getId, PlatComponentParam::getName)
+                .eq(PlatComponentParam::getComponentId, platformComponentIdMap.get(params.get(0).getComponentId())));
         for (PlatComponentParam param : dbPlatComponentParams) {
             dbNameIdMap.put(param.getName(), param.getId());
         }
@@ -515,7 +518,9 @@ public class ModelExchangeServiceImpl implements IModelExchangeService {
 
         Map<String, Long> dbNameIdMap = new HashMap<>();
         List<PlatParam> dbPlatParams = platParamMapper.selectList(Wrappers.<PlatParam>lambdaQuery()
-                .select(PlatParam::getId, PlatParam::getName));
+                .select(PlatParam::getId, PlatParam::getName)
+                .eq(PlatParam::getPlatTypeId, platformIdMap.get(params.get(0).getPlatTypeId()))
+        );
         for (PlatParam platParam : dbPlatParams) {
             dbNameIdMap.put(platParam.getName(), platParam.getId());
         }
