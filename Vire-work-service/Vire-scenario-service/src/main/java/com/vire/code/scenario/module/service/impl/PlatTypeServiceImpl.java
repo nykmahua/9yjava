@@ -209,6 +209,17 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
         return platTypeVo;
     }
 
+    @Override
+    public Long getIdByName(String name) {
+        PlatType platType = baseMapper.selectOne(Wrappers.<PlatType>lambdaQuery()
+                .select(PlatType::getId).eq(PlatType::getName, name)
+        );
+        if (platType != null) {
+            return platType.getId();
+        }
+        return null;
+    }
+
     public List<PlatParamVo> getPlatParams(Long platTypeId) {
         LambdaQueryWrapper<PlatParam> query = Wrappers.<PlatParam>lambdaQuery().eq(PlatParam::getPlatTypeId, platTypeId);
         List<PlatParamVo> platParams = platParamMapper.selectList(query).stream().map(e -> {

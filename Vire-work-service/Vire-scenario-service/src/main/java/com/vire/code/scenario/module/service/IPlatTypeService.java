@@ -23,6 +23,8 @@ public interface IPlatTypeService extends IService<PlatType> {
 
     PlatTypeVo get(Long id, boolean withTemplate);
 
+    Long getIdByName(String name);
+
     long create(@RequestBody PlatTypeCreateRequest request);
 
     @Transactional(rollbackFor = Exception.class)

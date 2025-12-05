@@ -2,6 +2,7 @@ package com.vire.code.scenario.module.utils.script;
 
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.common.utils.TreeBuilder;
+import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -27,6 +28,7 @@ import static com.vire.code.scenario.module.utils.script.Constant.*;
 @Slf4j
 public class ScriptGenerator {
 
+    @Getter
     private final List<WsfScript> scripts;
 
     @Setter

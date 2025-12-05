@@ -1,5 +1,6 @@
 package com.vire.code.scenario.module.service;
 
+import com.vire.code.scenario.module.utils.script.PlatformType;
 import com.vire.code.scenario.module.utils.script.ScriptTreeNode;
 
 import java.io.OutputStream;
@@ -21,4 +22,5 @@ public interface IScriptGenerateService {
 
     String validateComponent(long id);
 
+    PlatformType getPlatType(long id);
 }

@@ -144,6 +144,7 @@ public class ScriptGenerateService implements IScriptGenerateService {
         return ScriptUtil.toParamMap(params, ModelParam::getName, ModelParam::getValue, ModelParam::getDefaultValue, ModelParam::getUnit);
     }
 
+    @Override
     public PlatformType getPlatType(long id) {
         PlatType platType = platTypeMapper.selectById(id);
         if (platType == null) {

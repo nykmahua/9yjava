@@ -1,8 +1,6 @@
 package com.vire.code.scenario.scenario.service.impl;
 
-import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.util.ObjectUtil;
+import com.alibaba.cloud.nacos.discovery.NacosServiceDiscovery;
 import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -14,11 +12,14 @@ import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.module.entity.model.ParaModule;
 import com.vire.code.scenario.module.enums.ParaModuleIsDeletedEnum;
 import com.vire.code.scenario.module.service.IParaModuleService;
+import com.vire.code.scenario.module.service.IPlatTypeService;
+import com.vire.code.scenario.module.service.IScriptGenerateService;
 import com.vire.code.scenario.module.utils.JsonObjectUtil;
+import com.vire.code.scenario.module.utils.script.PlatformType;
+import com.vire.code.scenario.module.utils.script.ScriptGenerator;
+import com.vire.code.scenario.module.utils.script.WsfScript;
 import com.vire.code.scenario.scenario.entity.form.*;
-import com.vire.code.scenario.scenario.entity.model.ModelPlatformParameter;
 import com.vire.code.scenario.scenario.entity.model.ScenarioLibraryLink;
-import com.vire.code.scenario.scenario.entity.vo.ModelPlatformParameterVO;
 import com.vire.code.scenario.scenario.entity.vo.PlatformDetailVo;
 import com.vire.code.scenario.scenario.entity.vo.PlatformTypeVo;
 import com.vire.code.scenario.scenario.entity.vo.PlatformVo;
@@ -31,10 +32,15 @@ import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
 import com.vire.code.scenario.scenario.utils.ScenarioNativeUtil;
 import com.vire.code.utils.StringUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.io.FileUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -57,15 +63,26 @@ public class PlatformServiceImpl implements IPlatformService {
     private ScenarioLibraryLinkMapper scenarioLibraryLinkMapper;
 
     @Autowired
-    private IModelPlatformParameterService modelPlatformParameterService;
+    private IPlatTypeService platTypeService;
+
+    @Autowired
+    private IScriptGenerateService scriptGenerateService;
 
     @Override
     public void savePlatform(PlatformAddForm data) {
+        String platType = data.getPlatType();
+
+        try {
+            generatePlatformType(platType, data.getScenarioEditId());
+        } catch (IOException e) {
+            log.error("生成平台类型失败", e);
+            throw new ServiceException("生成平台类型失败");
+        }
+
         //如果没有名称，自动生成一个
         if (StringUtils.isBlank(data.getName())) {
             List<PlatformVo> platformVos = platformList(data.getScenarioEditId(), null);
             Set<String> platformNames = platformVos.stream().map(PlatformVo::getName).collect(Collectors.toSet());
-            String platType = data.getPlatType();
             String platName = getGenName(platformNames, platType);
             data.setName(platName);
         }
@@ -73,6 +90,82 @@ public class PlatformServiceImpl implements IPlatformService {
         String s = ScenarioNativeUtil.getInstance().AddPlatform(ScenarioCacheUtil.getNativeId(data.getScenarioEditId()), jsonString);
 
         LibResultUtil.validate(s);
+    }
+
+    private void generatePlatformType(String platType, String scenarioEditId) throws IOException {
+        String res = ScenarioNativeUtil.getInstance().GetPlatformTypes(ScenarioCacheUtil.getNativeId(scenarioEditId));
+        List<PlatformTypeVo> rootTypeList = LibResultUtil.handleList(res, PlatformTypeVo.class);
+        ArrayList<PlatformTypeVo> allTypeList = new ArrayList<>();
+        TreeUtil.treeToList(rootTypeList, allTypeList, PlatformTypeVo::getChildren);
+        Map<String, PlatformTypeVo> typeVoMap = CommonUtil.toMap(allTypeList, PlatformTypeVo::getName);
+        if (typeVoMap.containsKey(platType)) {
+            return;
+        }
+
+        Long platTypeId = platTypeService.getIdByName(platType);
+        if (platTypeId == null) {
+            return;
+        }
+
+        PlatformType platformType = scriptGenerateService.getPlatType(platTypeId);
+        ScriptGenerator g = new ScriptGenerator();
+        g.platformType(platformType);
+        List<WsfScript> scripts = g.getScripts();
+
+        String scenarioDir = ScenarioCacheUtil.getScenarioLocalCache(scenarioEditId);
+
+        // 创建用户自定义模型库
+        String userDefinedLibrary = "UserDefinedLibrary";
+        Path libraryPath = Paths.get(scenarioDir, userDefinedLibrary);
+        if (!Files.exists(libraryPath)) {
+            libraryPath.toFile().mkdirs();
+        }
+
+        // 写入脚本
+        for (WsfScript script : scripts) {
+            if (script.isSetup()) {
+                continue;
+            }
+            Path scriptPath = libraryPath.resolve(script.getName());
+            FileUtils.writeStringToFile(scriptPath.toFile(), script.getContent(), StandardCharsets.UTF_8);
+        }
+
+        // 写入到用户自定义模型库 setup.txt 文件中
+        Path librarySetupPath = Paths.get(scenarioDir, userDefinedLibrary, "setup.txt");
+        if (!Files.exists(librarySetupPath)) {
+            FileUtils.touch(librarySetupPath.toFile());
+        }
+        List<String> librarySetupIncludes = Files.readAllLines(librarySetupPath);
+        String include = "include_once platforms/" + platType + ".txt";
+        if (!librarySetupIncludes.contains(include)) {
+            librarySetupIncludes.add(include);
+        }
+        FileUtils.writeLines(librarySetupPath.toFile(), librarySetupIncludes);
+
+        // 写入到 include_extra_lib_generated.txt
+        Path librariesSetupPath = Paths.get(scenarioDir, "include_extra_lib_generated.txt");
+        if (!Files.exists(librariesSetupPath)) {
+            FileUtils.touch(librariesSetupPath.toFile());
+        }
+        List<String> librariesSetupIncludes = Files.readAllLines(librariesSetupPath);
+        if (!librariesSetupIncludes.contains("file_path " + userDefinedLibrary)) {
+            librariesSetupIncludes.add("file_path " + userDefinedLibrary);
+        }
+
+        if (!librariesSetupIncludes.contains("include_once " + userDefinedLibrary + "/setup.txt")) {
+            librariesSetupIncludes.add("include_once " + userDefinedLibrary + "/setup.txt");
+        }
+        FileUtils.writeLines(librariesSetupPath.toFile(), librariesSetupIncludes);
+
+        // 写入到启动文件
+        String startupFile = ScenarioCacheUtil.getStartUpCache(scenarioEditId);
+        Path startupPath = Paths.get(scenarioDir, startupFile);
+        List<String> startupLines = Files.readAllLines(startupPath);
+        String line = "include_once include_extra_lib_generated.txt";
+        if (!startupLines.contains(line)) {
+            startupLines.add(line);
+        }
+        FileUtils.writeLines(startupPath.toFile(), startupLines);
     }
 
     @Override
