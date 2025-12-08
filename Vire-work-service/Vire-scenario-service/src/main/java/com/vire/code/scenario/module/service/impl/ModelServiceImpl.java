@@ -13,10 +13,12 @@ import com.vire.code.scenario.module.entity.model.ModelParam;
 import com.vire.code.scenario.module.entity.model.ModelType;
 import com.vire.code.scenario.module.entity.vo.ModelParamVo;
 import com.vire.code.scenario.module.entity.vo.ModelVo;
+import com.vire.code.scenario.module.entity.vo.TemplateParamVo;
 import com.vire.code.scenario.module.mapper.ModelMapper;
 import com.vire.code.scenario.module.mapper.ModelParamMapper;
 import com.vire.code.scenario.module.mapper.ModelTypeMapper;
 import com.vire.code.scenario.module.service.IModelService;
+import com.vire.code.scenario.module.service.ITemplateParamService;
 import com.vire.code.scenario.module.utils.script.ScriptUtil;
 import com.vire.code.scenario.scenario.entity.vo.ModelTreeVo;
 import org.apache.commons.lang3.StringUtils;
@@ -37,6 +39,9 @@ public class ModelServiceImpl extends ServiceImpl<ModelMapper, Model>
 
     @Autowired
     private ModelTypeMapper modelTypeMapper;
+
+    @Autowired
+    private ITemplateParamService templateParamService;
 
     @Override
     public List<ModelVo> getList(Long modelTypeId, String type, Boolean templateType, String keyword) {
@@ -167,11 +172,11 @@ public class ModelServiceImpl extends ServiceImpl<ModelMapper, Model>
         BeanUtils.copyProperties(request, model);
         model.setTemplateType(true);
         baseMapper.insert(model);
-        createParams(request.getTemplate(), model.getId());
+        createParams(request.getType(), request.getTemplate(), model.getId());
         return model.getId();
     }
 
-    private void createParams(String template, long modelId) {
+    private void createParams(String type, String template, long modelId) {
         if (StringUtils.isBlank(template)) {
             return;
         }
@@ -186,16 +191,41 @@ public class ModelServiceImpl extends ServiceImpl<ModelMapper, Model>
             paramMap.put(param.getName(), true);
         }
 
+        Map<String, TemplateParamVo> templateParams = templateParamService.getMap(type);
+
         ScriptUtil.extractParams(template).stream().map(scriptParam -> {
             String name = scriptParam.getName();
             String defaultValue = scriptParam.getDefaultValue();
             String defaultUnit = scriptParam.getDefaultUnit();
+            List<String> candidateUnits = null;
+            List<String> candidateValues = null;
+            String displayName = null;
+            String valueType = null;
+
+            TemplateParamVo templateParam = templateParams.get(name);
+            if (templateParam != null) {
+                displayName = templateParam.getDisplayName();
+                candidateUnits = templateParam.getCandidateUnits();
+                candidateValues = templateParam.getCandidateValues();
+                if (defaultValue == null) {
+                    defaultValue = templateParam.getDefaultValue();
+                }
+                if (defaultUnit == null) {
+                    defaultUnit = templateParam.getDefaultValueUnit();
+                }
+                valueType = templateParam.getValueType();
+            }
+
             if (!paramMap.containsKey(name)) {
                 ModelParam p = new ModelParam();
                 p.setName(name);
+                p.setDisplayName(displayName);
+                p.setValueType(valueType);
                 p.setValue(defaultValue);
                 p.setDefaultValue(defaultValue);
+                p.setCandidateValues(candidateValues);
                 p.setUnit(defaultUnit);
+                p.setCandidateUnits(candidateUnits);
                 p.setModelId(modelId);
                 return p;
             }
@@ -247,7 +277,7 @@ public class ModelServiceImpl extends ServiceImpl<ModelMapper, Model>
 
         baseMapper.updateById(newModel);
 
-        createParams(request.getTemplate(), model.getId());
+        createParams(request.getType(), request.getTemplate(), model.getId());
     }
 
     @Override

@@ -26,11 +26,17 @@ public class TemplateParamVo implements TreeNode<Long, TemplateParamVo> {
     @ApiModelProperty("值类型")
     private String valueType;
 
+    @ApiModelProperty("候选值")
+    private List<String> candidateValues;
+
     @ApiModelProperty("单位类型ID")
     private Long unitTypeId;
 
     @ApiModelProperty("默认值单位")
     private String defaultValueUnit;
+
+    @ApiModelProperty("候选单位")
+    private List<String> candidateUnits;
 
     @ApiModelProperty("父ID")
     @JsonIgnore

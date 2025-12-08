@@ -15,6 +15,7 @@ import com.vire.code.scenario.module.mapper.*;
 import com.vire.code.scenario.module.service.IPlatComponentService;
 import com.vire.code.scenario.module.service.IPlatTypeService;
 import com.vire.code.scenario.module.service.IResourceService;
+import com.vire.code.scenario.module.service.ITemplateParamService;
 import com.vire.code.scenario.module.utils.script.ScriptUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
@@ -36,6 +37,8 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
 
     private final PlatCategoryMapper platCategoryMapper;
 
+    private final ITemplateParamService templateParamService;
+
     private final IPlatComponentService platComponentService;
 
     private final IResourceService resourceService;
@@ -43,12 +46,13 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
     public PlatTypeServiceImpl(PlatParamMapper platParamMapper,
                                PlatComponentMapper platComponentMapper,
                                PlatComponentParamMapper platComponentParamMapper,
-                               PlatCategoryMapper platCategoryMapper,
+                               PlatCategoryMapper platCategoryMapper, ITemplateParamService templateParamService,
                                IPlatComponentService platComponentService, IResourceService resourceService) {
         this.platParamMapper = platParamMapper;
         this.platComponentMapper = platComponentMapper;
         this.platComponentParamMapper = platComponentParamMapper;
         this.platCategoryMapper = platCategoryMapper;
+        this.templateParamService = templateParamService;
         this.platComponentService = platComponentService;
         this.resourceService = resourceService;
     }
@@ -263,16 +267,41 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
             paramMap.put(param.getName(), true);
         }
 
+        Map<String, TemplateParamVo> templateParams = templateParamService.getMap("WSF_PLATFORM");
+
         ScriptUtil.extractParams(template).stream().map(scriptParam -> {
             String name = scriptParam.getName();
             String defaultValue = scriptParam.getDefaultValue();
             String defaultUnit = scriptParam.getDefaultUnit();
+            List<String> candidateUnits = null;
+            List<String> candidateValues = null;
+            String displayName = null;
+            String valueType = null;
+
+            TemplateParamVo templateParam = templateParams.get(name);
+            if (templateParam != null) {
+                displayName = templateParam.getDisplayName();
+                candidateUnits = templateParam.getCandidateUnits();
+                candidateValues = templateParam.getCandidateValues();
+                if (defaultValue == null) {
+                    defaultValue = templateParam.getDefaultValue();
+                }
+                if (defaultUnit == null) {
+                    defaultUnit = templateParam.getDefaultValueUnit();
+                }
+                valueType = templateParam.getValueType();
+            }
+
             if (!paramMap.containsKey(name)) {
                 PlatParam p = new PlatParam();
                 p.setName(name);
+                p.setDisplayName(displayName);
+                p.setValueType(valueType);
                 p.setDefaultValue(defaultValue);
                 p.setValue(defaultValue);
+                p.setCandidateValues(candidateValues);
                 p.setUnit(defaultUnit);
+                p.setCandidateUnits(candidateUnits);
                 p.setPlatTypeId(platTypeId);
                 return p;
             }

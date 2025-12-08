@@ -26,8 +26,9 @@ public class TemplateParamController {
     @ApiOperation("获取模板参数列表")
     @GetMapping
     public Result<List<TemplateParamVo>> getList(
-            @ApiParam(name = "typeId", value = "模板类型ID") @RequestParam(value = "typeId", required = false) Long typeId) {
-        List<TemplateParamVo> templateParams = templateParamService.getList(typeId);
+            @ApiParam(value = "模板类型ID") @RequestParam(required = false) Long typeId,
+            @ApiParam(value = "模板类型名称") @RequestParam(required = false) String typeName) {
+        List<TemplateParamVo> templateParams = templateParamService.getList(typeId, typeName);
         return Result.success(templateParams);
     }
 
