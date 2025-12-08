@@ -2,10 +2,12 @@ package com.vire.code.behavior.entity.model;
 
 import com.baomidou.mybatisplus.annotation.*;
 import com.vire.code.base.constants.CommonConstants;
+import com.vire.code.base.mybatis.typehandlers.StringListTypeHandler;
 import lombok.Data;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * <p>
@@ -16,7 +18,7 @@ import java.time.LocalDateTime;
  * @date 2024-03-21 16:07:07
  */
 @Data
-@TableName("BEHAVIOR_CATEGORY")
+@TableName(value = "BEHAVIOR_CATEGORY", autoResultMap = true)
 public class BehaviorCategory implements Serializable {
 
     private static final long serialVersionUID = 1L;
@@ -38,6 +40,9 @@ public class BehaviorCategory implements Serializable {
 
     @TableField(value = "\"DESC\"")
     private String desc;
+
+    @TableField(value = "TAGS", typeHandler = StringListTypeHandler.class)
+    private List<String> tags;
 
     /**
      * 分类体系分类

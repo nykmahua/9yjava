@@ -50,6 +50,9 @@ public class BehaviorCategoryAddForm {
     @ApiModelProperty(value = "节点描述")
     private String desc;
 
+    @ApiModelProperty(value = "标签")
+    private List<String> tags;
+
     /**
      * 数据的分类, 行为/原子行为节点/逻辑节点
      *

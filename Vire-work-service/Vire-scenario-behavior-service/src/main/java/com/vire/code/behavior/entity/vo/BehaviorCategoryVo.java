@@ -1,6 +1,6 @@
 package com.vire.code.behavior.entity.vo;
 
-import com.baomidou.mybatisplus.annotation.TableField;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
@@ -47,6 +47,12 @@ public class BehaviorCategoryVo {
 
     @ApiModelProperty(value = "描述")
     private String desc;
+
+    @ApiModelProperty(value = "标签")
+    private List<String> tags;
+
+    @ApiModelProperty(value = "是否为推荐节点")
+    private Boolean recommend;
 
     private String fileUrl;
 

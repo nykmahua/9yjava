@@ -101,6 +101,13 @@ public class BehaviorCategoryController {
         return Result.success();
     }
 
+    @ApiOperation(value = "修改标签")
+    @PostMapping("/modify-tags")
+    public Result<?> modifyTags(@RequestBody BehaviorCategoryTagModifyRequest request) {
+        behaviorCategoryService.modifyTags(request);
+        return Result.success();
+    }
+
     @ApiOperation(value = "导出行为树")
     @PostMapping("/export")
     public Result<?> export(@RequestBody BehaviorTreeScriptExportForm exportForm, HttpServletResponse response) {

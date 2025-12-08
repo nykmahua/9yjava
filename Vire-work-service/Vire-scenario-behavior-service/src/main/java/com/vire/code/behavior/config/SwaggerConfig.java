@@ -35,6 +35,7 @@ public class SwaggerConfig {
                 .apis(RequestHandlerSelectors.basePackage("com.vire"))
                 .paths(PathSelectors.any())
                 .build()
+                .pathMapping("/scenario-behavior-service")
                 .globalRequestParameters(requestParameterList());
     }
 

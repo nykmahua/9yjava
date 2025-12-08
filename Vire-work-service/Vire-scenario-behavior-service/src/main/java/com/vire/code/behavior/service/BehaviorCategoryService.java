@@ -65,6 +65,7 @@ import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
@@ -126,8 +127,11 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             behaviorMap.putAll(mAtomicActionSchemeService.listByIds(ids).stream().collect(Collectors.toMap(MAtomicActionSchemeDo::getId, a -> a)));
         }
 
+        List<String> queryTags = queryForm.getTags();
+        boolean filterTags = queryTags != null && !queryTags.isEmpty();
+
         // 转换VO
-        List<BehaviorCategoryVo> data = commonCategories.stream().map(a -> {
+        Stream<BehaviorCategoryVo> dataStream = commonCategories.stream().map(a -> {
             BehaviorCategoryVo behaviorCategoryVo = BeanUtil.copyProperties(a, BehaviorCategoryVo.class);
             if (BehaviorCategoryDataTypeEnum.ATOMIC_BEHAVIOR_NODE.name().equals(queryForm.getType())) {
                 MAtomicActionDo mAtomicActionDo = minioFileUrlMap.get(behaviorCategoryVo.getId());
@@ -159,8 +163,47 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
                     behaviorCategoryVo.setSchemeType(schemeType);
                 }
             }
+
+            List<String> aTags = a.getTags();
+
+            if (filterTags && aTags != null && !aTags.isEmpty()) {
+                if (new HashSet<>(aTags).containsAll(queryTags)) {
+                    behaviorCategoryVo.setRecommend(true);
+                }
+            }
+
             return behaviorCategoryVo;
-        }).collect(Collectors.toList());
+        });
+
+        if (filterTags) {
+            dataStream = dataStream.sorted((o1, o2) -> {
+                boolean o1Matched = false;
+                boolean o2Matched = false;
+
+                List<String> o1Tags = o1.getTags();
+                List<String> o2Tags = o2.getTags();
+
+                if (o1Tags != null && !o1Tags.isEmpty()) {
+                    if (new HashSet<>(o1Tags).containsAll(queryTags)) {
+                        o1Matched = true;
+                    }
+                }
+
+                if (o2Tags != null && !o2Tags.isEmpty()) {
+                    if (new HashSet<>(o2Tags).containsAll(queryTags)) {
+                        o2Matched = true;
+                    }
+                }
+
+                if (o1Matched && !o2Matched) {
+                    return -1;
+                } else if (!o1Matched && o2Matched) {
+                    return 1;
+                }
+                return 0;
+            });
+        }
+        List<BehaviorCategoryVo> data = dataStream.collect(Collectors.toList());
 
         return constructTree(data);
     }
@@ -288,6 +331,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
         behaviorCategory.setId(editForm.getId());
         behaviorCategory.setName(editForm.getName());
         behaviorCategory.setDesc(editForm.getDesc());
+        behaviorCategory.setTags(editForm.getTags());
         updateById(behaviorCategory);
     }
 
@@ -417,6 +461,19 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
         formBehavior.setScript(content);
         formBehavior.setName(form.getName());
         this.editBehaviorTreeName(formBehavior);
+    }
+
+
+    @Transactional(rollbackFor = Exception.class)
+    public void modifyTags(BehaviorCategoryTagModifyRequest request) {
+        BehaviorCategory originCategory = getById(request.getId());
+        if (originCategory == null) {
+            throw new ServiceException("分类不存在");
+        }
+        BehaviorCategory updatedCategory = new BehaviorCategory();
+        updatedCategory.setId(request.getId());
+        updatedCategory.setTags(request.getTags());
+        baseMapper.updateById(updatedCategory);
     }
 
 

@@ -4,6 +4,8 @@ import com.vire.code.behavior.enums.BehaviorCategoryDataTypeEnum;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
+import java.util.List;
+
 /**
  * @author luohuanran@vire.cn
  * @date 2025/3/13 10:40
@@ -21,4 +23,8 @@ public class BehaviorCategoryQueryForm {
      */
     @ApiModelProperty(hidden = true)
     private String type;
+
+    @ApiModelProperty(value = "标签")
+    private List<String> tags;
+
 }
