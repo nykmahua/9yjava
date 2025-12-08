@@ -4,8 +4,8 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
 import com.vire.code.scenario.module.entity.model.json.Unit;
+import com.vire.code.scenario.module.entity.model.typehandler.UnitTypeHandler;
 import lombok.Data;
 
 import java.util.List;
@@ -40,6 +40,6 @@ public class UnitType {
     /**
      * 单位列表(JSON)
      */
-    @TableField(value = "UNITS", typeHandler = JacksonTypeHandler.class)
+    @TableField(value = "UNITS", typeHandler = UnitTypeHandler.class)
     private List<Unit> units;
 }
