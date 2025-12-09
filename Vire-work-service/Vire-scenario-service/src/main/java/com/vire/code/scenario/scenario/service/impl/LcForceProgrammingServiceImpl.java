@@ -10,6 +10,9 @@ import com.alibaba.excel.read.listener.ReadListener;
 import com.alibaba.excel.support.ExcelTypeEnum;
 import com.alibaba.excel.write.metadata.WriteSheet;
 import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson.TypeReference;
+import com.alibaba.fastjson.serializer.SerializerFeature;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -54,8 +57,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.servlet.ServletOutputStream;
 import javax.servlet.http.HttpServletResponse;
 
+import java.io.FileWriter;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
@@ -749,20 +755,7 @@ public class LcForceProgrammingServiceImpl extends ServiceImpl<LcForceProgrammin
                 }
             }
         } else {
-            // excel 树形列表
-            List<TreeUtil.Node<LcForceProgrammingImportDTO>> excelTree = TreeUtil.listToTree(importForceList,
-                    LcForceProgrammingImportDTO::getForceId, LcForceProgrammingImportDTO::getParentId);
-            // 数据库查询 树形列表
-            List<TreeUtil.Node<LcForceProgramming>> forceTree = TreeUtil.listToTree(finalForce,
-                    LcForceProgramming::getForceId, LcForceProgramming::getParentId);
-
-            List<TreeUtil.Node<LcForceProgrammingImportDTO>> excelTree2 = new ArrayList<>(excelTree);
-            List<TreeUtil.Node<LcForceProgramming>> forceTree2 = new ArrayList<>(forceTree);
-            // 整理成树形结构，对比差异，进行更新
-            List<TreeUtil.Node<LcForceProgramming>> mergedTree = compareAndUpdate(excelTree, forceTree, idMap, excelTree2, forceTree2, importForceList);
-            List<LcForceProgramming> finalForceProgrammings = new ArrayList<>();
-            mergeDataList(mergedTree, finalForceProgrammings);
-
+            List<LcForceProgramming> finalForceProgrammings = importLcForceProgrammings(importForceList, finalForce, idMap);
             for (LcForceProgramming finalForceProgramming : finalForceProgrammings) {
                 //经纬度转度分秒（如有excel里手动添加的经纬度进行转换，页面默认度分秒）
                 if (finalForceProgramming.getLon().contains(":")) {
@@ -879,6 +872,155 @@ public class LcForceProgrammingServiceImpl extends ServiceImpl<LcForceProgrammin
         }
     }
 
+    @Override
+    public void importForceJson(String json, Boolean flag, Long forceId) {
+        List<LcForceProgrammingListDTO> list = JSONObject.parseObject(json, new TypeReference<List<LcForceProgrammingListDTO>>() {
+        });
+        for (LcForceProgrammingListDTO programmingListDTO : list) {
+            List<LcForceProgrammingListDTO> listDTOList = treeToList(programmingListDTO);
+
+            // 导入数据时生成新的id，使用map映射替换
+            Map<Long, Long> idMap = new HashMap<>();
+            listDTOList.forEach(x -> {
+                idMap.put(x.getForceId(), UuidUtil.uuid());
+            });
+            List<LcForceProgrammingImportDTO> forceProgrammingImportDTOList = new ArrayList<>();
+            BeanMainUtil.copyPropertiesList(listDTOList, forceProgrammingImportDTOList, LcForceProgrammingImportDTO::new);
+
+            // 根据用户查询数据
+            List<LcForceProgramming> finalForce = lcForceProgrammingMapper.selectList(new LambdaQueryWrapper<LcForceProgramming>()
+                    .eq(LcForceProgramming::getUserId, LoginUtil.currentUserId()));
+
+            List<LcForceProgramming> programmings = importLcForceProgrammings(forceProgrammingImportDTOList, finalForce, idMap);
+
+            for (LcForceProgramming lcForceProgramming : programmings) {
+//                // 取map中生成新的forceId和parentId
+//                lcForceProgramming.setForceId(idMap.get(lcForceProgramming.getForceId()));
+//                lcForceProgramming.setParentId(Objects.isNull(idMap.get(lcForceProgramming.getParentId())) ? 0L : idMap.get(lcForceProgramming.getParentId()));
+                LcForceProgramming lcForceProgrammingNew = lcForceProgrammingMapper.selectOne(new LambdaQueryWrapper<LcForceProgramming>()
+                        .eq(LcForceProgramming::getForceId, forceId)
+                        .eq(LcForceProgramming::getUserId, LoginUtil.currentUserId()));
+                if (Objects.nonNull(lcForceProgrammingNew)) {
+                    lcForceProgramming.setFormation(lcForceProgrammingNew.getFormation());
+                }
+                //经纬度转度分秒（如有excel里手动添加的经纬度进行转换，页面默认度分秒）
+                if (lcForceProgramming.getLon().contains(":")) {
+                    lcForceProgramming.setLon(EarthPositionCalculateUtil.dmsToDecimal(lcForceProgramming.getLon()));
+                }
+                if (lcForceProgramming.getLat().contains(":")) {
+                    lcForceProgramming.setLat(EarthPositionCalculateUtil.dmsToDecimal(lcForceProgramming.getLat()));
+                }
+                if (flag) {
+                    LcForceProgramming checkForce = lcForceProgrammingMapper.selectOne(new LambdaQueryWrapper<LcForceProgramming>()
+                            .eq(LcForceProgramming::getForceId, lcForceProgramming.getForceId())
+                            .eq(LcForceProgramming::getUserId, LoginUtil.currentUserId()));
+
+                    if (Objects.isNull(checkForce)) {
+                        LcForceProgramming checkName = lcForceProgrammingMapper.selectOne(new LambdaQueryWrapper<LcForceProgramming>()
+                                .eq(LcForceProgramming::getForceId, lcForceProgramming.getForceId()));
+                        if (!Objects.isNull(checkName)) {
+                            Long newForceId = idMap.get(checkName.getForceId());
+                            lcForceProgramming.setForceId(newForceId);
+                        }
+                        lcForceProgrammingMapper.insert(lcForceProgramming);
+                    } else {
+                        lcForceProgrammingMapper.update(lcForceProgramming, new LambdaQueryWrapper<LcForceProgramming>()
+                                .eq(LcForceProgramming::getForceId, lcForceProgramming.getForceId()));
+                    }
+                    //importData(null, lcForceProgramming);
+                } else {
+                    if (lcForceProgramming.getPlatformId() == null) {
+                        importData(null, lcForceProgramming);
+                    }
+                }
+            }
+        }
+    }
+
+    @Override
+    public void generateForceJson(HttpServletResponse response, Boolean flag, Long forceId) {
+        List<LcForceProgrammingListDTO> all = new ArrayList<>();
+        List<LcForceProgramming> lcForceProgrammings = lcForceProgrammingMapper.selectList(new LambdaQueryWrapper<LcForceProgramming>()
+                .eq(LcForceProgramming::getUserId, LoginUtil.currentUserId()));
+        for (LcForceProgramming lcForceProgramming : lcForceProgrammings) {
+            LcForceProgrammingListDTO lcForceProgrammingListDTO = new LcForceProgrammingListDTO();
+            BeanUtils.copyProperties(lcForceProgramming, lcForceProgrammingListDTO);
+            //经纬度转度分秒
+            if (lcForceProgrammingListDTO.getLon().contains(".")) {
+                double lon = Double.parseDouble(lcForceProgrammingListDTO.getLon());
+                lcForceProgrammingListDTO.setLon(EarthPositionCalculateUtil.decimalToDms(lon));
+            }
+            if (lcForceProgrammingListDTO.getLat().contains(".")) {
+                double lat = Double.parseDouble(lcForceProgrammingListDTO.getLat());
+                lcForceProgrammingListDTO.setLat(EarthPositionCalculateUtil.decimalToDms(lat));
+            }
+            all.add(lcForceProgrammingListDTO);
+        }
+        List<LcForceProgrammingListDTO> result = queryForceList(all, forceId, null);
+        List<LcForceProgrammingListDTO> finalResult;
+        List<LcForceProgrammingListDTO> finalNewList = new ArrayList<>();
+        List<LcForceProgramming> lcForceProgrammingsNew = lcForceProgrammingMapper.selectList(new LambdaQueryWrapper<LcForceProgramming>()
+                .eq(LcForceProgramming::getForceId, forceId)
+                .eq(LcForceProgramming::getUserId, LoginUtil.currentUserId()));
+        if (forceId != null) {
+            for (LcForceProgramming lcForceProgramming : lcForceProgrammingsNew) {
+                LcForceProgrammingListDTO programmingListDTO = new LcForceProgrammingListDTO();
+                BeanUtils.copyProperties(lcForceProgramming, programmingListDTO);
+                finalNewList.add(programmingListDTO);
+            }
+            List<LcForceProgramming> lcForceProgrammingsParent = lcForceProgrammingMapper.selectList(new LambdaQueryWrapper<LcForceProgramming>()
+                    .eq(LcForceProgramming::getParentId, forceId)
+                    .eq(LcForceProgramming::getUserId, LoginUtil.currentUserId()));
+            for (LcForceProgrammingListDTO programmingListDTO : finalNewList) {
+                programmingListDTO.setChildren(CollectionUtils.isEmpty(lcForceProgrammingsParent) ? new ArrayList<>() : result);
+            }
+        }
+        finalResult = CollectionUtils.isEmpty(finalNewList) ? result : finalNewList;
+        if (!flag) {
+            forceFalse(finalResult);
+        }
+        // 生成json文件
+        String json = JSONObject.toJSONString(finalResult, SerializerFeature.PrettyFormat, SerializerFeature.WriteMapNullValue,
+                SerializerFeature.WriteDateUseDateFormat);
+        String fileName = "force_template_" + UuidUtil.uuid() + ".json";
+        try (FileWriter fileWriter = new FileWriter(fileName)) {
+            fileWriter.write(json);
+            response.setContentType("application/json;charset=UTF-8");
+            response.setHeader("Content-Disposition", "attachment; filename=" + fileName);
+            ServletOutputStream out = response.getOutputStream();
+            byte[] buf = json.getBytes();
+            out.write(buf);
+            out.flush();
+            out.close();
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    /**
+     * 导入进行页面和数据比较后结果
+     *
+     * @param importForceList
+     * @param finalForce
+     * @return
+     */
+    private List<LcForceProgramming> importLcForceProgrammings(List<LcForceProgrammingImportDTO> importForceList, List<LcForceProgramming> finalForce, Map<Long, Long> idMap) {
+        // 文件数据 树形列表
+        List<TreeUtil.Node<LcForceProgrammingImportDTO>> excelTree = TreeUtil.listToTree(importForceList,
+                LcForceProgrammingImportDTO::getForceId, LcForceProgrammingImportDTO::getParentId);
+        // 数据库查询 树形列表
+        List<TreeUtil.Node<LcForceProgramming>> forceTree = TreeUtil.listToTree(finalForce,
+                LcForceProgramming::getForceId, LcForceProgramming::getParentId);
+
+        List<TreeUtil.Node<LcForceProgrammingImportDTO>> excelTree2 = new ArrayList<>(excelTree);
+        List<TreeUtil.Node<LcForceProgramming>> forceTree2 = new ArrayList<>(forceTree);
+        // 整理成树形结构，对比差异，进行更新
+        List<TreeUtil.Node<LcForceProgramming>> mergedTree = compareAndUpdate(excelTree, forceTree, idMap, excelTree2, forceTree2, importForceList);
+        List<LcForceProgramming> finalForceProgrammings = new ArrayList<>();
+        mergeDataList(mergedTree, finalForceProgrammings);
+        return finalForceProgrammings;
+    }
+
     private List<TreeUtil.Node<LcForceProgramming>> compareAndUpdate(List<TreeUtil.Node<LcForceProgrammingImportDTO>> excelTree,
                                                                      List<TreeUtil.Node<LcForceProgramming>> forceTree,
                                                                      Map<Long, Long> idMap,
@@ -972,8 +1114,12 @@ public class LcForceProgrammingServiceImpl extends ServiceImpl<LcForceProgrammin
                         newId == null ? 0 : newId :
                         parentId1);
         lcForceProgramming.setUserId(LoginUtil.currentUserId());
-        lcForceProgramming.setType(LcForceTypeEnum.getForceTypeEnumByMsg(excelNode.getNodeValue().getType()));
-        lcForceProgramming.setFormation(FormationEnum.getFormationEnumByMsg(excelNode.getNodeValue().getFormation()));
+        lcForceProgramming.setType(StringUtils.isEmpty(LcForceTypeEnum.getForceTypeEnumByMsg(excelNode.getNodeValue().getType()))
+                ? excelNode.getNodeValue().getType()
+                : LcForceTypeEnum.getForceTypeEnumByMsg(excelNode.getNodeValue().getType()));
+        lcForceProgramming.setFormation(StringUtils.isEmpty(FormationEnum.getFormationEnumByMsg(excelNode.getNodeValue().getFormation()))
+                ? excelNode.getNodeValue().getFormation()
+                : FormationEnum.getFormationEnumByMsg(excelNode.getNodeValue().getFormation()));
         programmings.add(lcForceProgramming);
         List<TreeUtil.Node<LcForceProgramming>> nodeList = TreeUtil.listToTree(programmings, LcForceProgramming::getId, LcForceProgramming::getParentId);
         TreeUtil.Node<LcForceProgramming> newNode = nodeList.get(0);
@@ -1503,15 +1649,16 @@ public class LcForceProgrammingServiceImpl extends ServiceImpl<LcForceProgrammin
      * @param dto
      * @param lcForceProgramming
      */
-    private void importData(LcForceProgrammingListDTO dto, LcForceProgramming lcForceProgramming) {
-        if (!CollectionUtils.isEmpty(dto.getAttributeList())) {
-            for (LcForceAttributeDTO lcForceAttributeDTO : dto.getAttributeList()) {
-                LcForceAttribute lcForceAttribute = new LcForceAttribute();
-                BeanUtils.copyProperties(lcForceAttributeDTO, lcForceAttribute);
-                lcForceAttribute.setForceId(lcForceProgramming.getForceId());
-                lcForceAttributeMapper.insert(lcForceAttribute);
-            }
-        }
+    private void importData(LcForceProgramming dto, LcForceProgramming lcForceProgramming) {
+//        if (!CollectionUtils.isEmpty(dto.getAttributeList())) {
+//            for (LcForceAttributeDTO lcForceAttributeDTO : dto.getAttributeList()) {
+//                LcForceAttribute lcForceAttribute = new LcForceAttribute();
+//                BeanUtils.copyProperties(lcForceAttributeDTO, lcForceAttribute);
+//                lcForceAttribute.setForceId(lcForceProgramming.getForceId());
+//                lcForceAttributeMapper.insert(lcForceAttribute);
+//            }
+//        }
+        lcForceProgramming.setUserId(LoginUtil.currentUserId());
         lcForceProgrammingMapper.insert(lcForceProgramming);
     }
 

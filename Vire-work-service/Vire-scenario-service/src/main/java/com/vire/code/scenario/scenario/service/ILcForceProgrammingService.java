@@ -159,4 +159,22 @@ public interface ILcForceProgrammingService {
     void scenarioForceExport(HttpServletResponse response, String scenarioId);
 
     void exportTemp(HttpServletResponse response);
+
+    /**
+     * 兵力编成导入json文件
+     *
+     * @param json
+     * @param flag
+     * @param forceId
+     */
+    void importForceJson(String json, Boolean flag, Long forceId);
+
+    /**
+     * 兵力编成生成json文件
+     *
+     * @param response
+     * @param flag
+     * @param forceId
+     */
+    void generateForceJson(HttpServletResponse response, Boolean flag, Long forceId);
 }
