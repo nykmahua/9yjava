@@ -1,10 +1,10 @@
 package ${package.Controller};
 
 import com.vire.code.entity.vo.Result;
-import com.vire.code.evaluate.entity.form.${entity}CreateRequest;
-import com.vire.code.evaluate.entity.form.${entity}ModifyRequest;
-import com.vire.code.evaluate.entity.vo.${entity}Vo;
-import com.vire.code.evaluate.service.I${entity}Service;
+import ${FormPkg}.${entity}CreateRequest;
+import ${FormPkg}.${entity}ModifyRequest;
+import ${VoPkg}.${entity}Vo;
+import ${package.Service}.I${entity}Service;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import io.swagger.annotations.ApiParam;

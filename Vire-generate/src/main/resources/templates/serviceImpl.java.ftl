@@ -3,7 +3,7 @@ package ${package.ServiceImpl};
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import ${superServiceImplClassPackage};
-import com.vire.code.evaluate.entity.convert.I${entity}Convert;
+import ${ConvertPkg}.I${entity}Convert;
 import ${FormPkg}.${entity}CreateRequest;
 import ${FormPkg}.${entity}ModifyRequest;
 import ${package.Entity}.${entity};
