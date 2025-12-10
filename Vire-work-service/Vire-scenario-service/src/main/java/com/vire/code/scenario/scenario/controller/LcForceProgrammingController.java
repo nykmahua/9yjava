@@ -10,6 +10,7 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import io.swagger.annotations.ApiResponse;
 import io.swagger.annotations.ApiResponses;
+import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -192,6 +193,26 @@ public class LcForceProgrammingController {
     private Result<?> exportTemp(HttpServletResponse response) {
         lcForceProgrammingService.exportTemp(response);
         return Result.success();
+    }
+
+    @SneakyThrows
+    @ApiOperation(value = "导入兵力编成")
+    @PostMapping(value = "/importForceJson")
+    private Result<Boolean> importForceJson(@RequestPart("file") MultipartFile file,
+                                            @RequestParam(value = "flag",required = false) Boolean flag,
+                                            @RequestParam(value = "forceId", required = false) Long forceId) {
+        String json = new String(file.getBytes());
+        lcForceProgrammingService.importForceJson(json, flag, forceId);
+        return Result.success(true);
+    }
+
+    @ApiOperation(value = "生成兵力编成")
+    @GetMapping(value = "/generateForceJson")
+    private Result<Boolean> generateForceJson(HttpServletResponse response,
+                                              @RequestParam(value = "flag", required = false) Boolean flag,
+                                              @RequestParam(value = "forceId", required = false) Long forceId) {
+        lcForceProgrammingService.generateForceJson(response, flag, forceId);
+        return Result.success(true);
     }
 
 }

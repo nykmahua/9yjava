@@ -73,4 +73,10 @@ public class LcForceProgrammingImportDTO {
     @ExcelIgnore
     private String tmpPath;
 
+    @ExcelIgnore
+    private String shapeJson;
+
+    @ExcelIgnore
+    private String cameraInfo;
+
 }
