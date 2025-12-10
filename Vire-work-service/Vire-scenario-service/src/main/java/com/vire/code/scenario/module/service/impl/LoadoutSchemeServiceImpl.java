@@ -1,0 +1,362 @@
+package com.vire.code.scenario.module.service.impl;
+
+import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.io.LineHandler;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.vire.code.base.constants.CommonConstants;
+import com.vire.code.base.feign.MinioFeignClient;
+import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
+import com.vire.code.base.utils.XResult;
+import com.vire.code.exception.ServiceException;
+import com.vire.code.scenario.common.utils.IdUtil;
+import com.vire.code.scenario.module.entity.convert.ILoadoutSchemeConvert;
+import com.vire.code.scenario.module.entity.form.LoadoutSchemeCreateRequest;
+import com.vire.code.scenario.module.entity.form.LoadoutSchemeModifyRequest;
+import com.vire.code.scenario.module.entity.form.LoadoutSchemeSwitchRequest;
+import com.vire.code.scenario.module.entity.form.ModelFileContentModifyRequest;
+import com.vire.code.scenario.module.entity.model.LoadoutScheme;
+import com.vire.code.scenario.module.entity.model.ParaModule;
+import com.vire.code.scenario.module.entity.model.ParaModuleJson;
+import com.vire.code.scenario.module.entity.vo.LoadoutSchemeVo;
+import com.vire.code.scenario.module.enums.ParaModuleIsDeletedEnum;
+import com.vire.code.scenario.module.mapper.LoadoutSchemeMapper;
+import com.vire.code.scenario.module.mapper.ParaModuleJsonMapper;
+import com.vire.code.scenario.module.mapper.ParaModuleMapper;
+import com.vire.code.scenario.module.service.ILoadoutSchemeService;
+import com.vire.code.scenario.module.service.IModelLibraryService;
+import com.vire.code.scenario.module.service.IParaModuleService;
+import com.vire.code.scenario.module.utils.JsonObjectUtil;
+import com.vire.code.scenario.module.utils.LocalCacheUtil;
+import com.vire.code.scenario.module.utils.ModelImportUtil;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
+import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
+import org.apache.commons.io.FileUtils;
+import org.apache.commons.io.IOUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.io.*;
+import java.nio.ByteBuffer;
+import java.nio.channels.Channels;
+import java.nio.channels.ReadableByteChannel;
+import java.nio.channels.WritableByteChannel;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+
+import static com.vire.code.base.utils.MinioUtil.SCRIPT_ARCHIVE_BUCKET;
+import static com.vire.code.scenario.module.service.impl.ParaModuleServiceImpl.MODEL_PARSE_PREFIX;
+
+/**
+ * <p>
+ * 挂载方案服务实现类
+ * </p>
+ *
+ * @author hefs@vire.cn
+ * @date 2025-12-10 14:18:37
+ */
+@Slf4j
+@Service
+public class LoadoutSchemeServiceImpl extends ServiceImpl<LoadoutSchemeMapper, LoadoutScheme> implements ILoadoutSchemeService {
+
+    @Autowired
+    private ILoadoutSchemeConvert loadoutSchemeConvert;
+
+    @Autowired
+    private ParaModuleMapper paraModuleMapper;
+
+    @Autowired
+    private ParaModuleJsonMapper paraModuleJsonMapper;
+
+    @Autowired
+    private IModelLibraryService modelLibraryService;
+
+    @Autowired
+    private IParaModuleService paraModuleService;
+
+    @Autowired
+    private MinioFeignClient minioClient;
+
+    @Override
+    public List<LoadoutSchemeVo> getList(long libraryId, String platformType) {
+        LambdaQueryWrapper<LoadoutScheme> query = Wrappers.<LoadoutScheme>lambdaQuery();
+        query.eq(LoadoutScheme::getLibraryId, libraryId)
+                .eq(LoadoutScheme::getPlatformType, platformType);
+
+        List<LoadoutScheme> loadoutSchemeList = baseMapper.selectList(query);
+        List<LoadoutSchemeVo> loadoutSchemeVoList = loadoutSchemeList.stream()
+                .map(e -> loadoutSchemeConvert.toVo(e))
+                .collect(Collectors.toList());
+
+        return loadoutSchemeVoList;
+    }
+
+    @Override
+    public LoadoutSchemeVo getById(Long id) {
+        LoadoutScheme loadoutScheme = baseMapper.selectById(id);
+        if (loadoutScheme == null) {
+            throw new ServiceException("挂载方案不存在");
+        }
+
+        LoadoutSchemeVo loadoutSchemeVo = loadoutSchemeConvert.toVo(loadoutScheme);
+        return loadoutSchemeVo;
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public Long create(LoadoutSchemeCreateRequest request) {
+        requireUniqueName(null, request.getLibraryId(), request.getName());
+
+        LoadoutScheme loadoutScheme = loadoutSchemeConvert.toEntity(request);
+        Long scriptArchiveId = uploadScriptArchive(request.getLibraryId(), request.getPlatformType());
+        loadoutScheme.setScriptArchiveId(scriptArchiveId);
+
+        baseMapper.insert(loadoutScheme);
+        return loadoutScheme.getId();
+    }
+
+    private Long uploadScriptArchive(long libraryId, String platformType) {
+        String scriptPath = getScriptPath(libraryId, platformType);
+        String modelLibraryDir = modelLibraryService.getModuleLibraryLocalPath(libraryId);
+        List<String> dependencies = getDependencies(scriptPath, modelLibraryDir);
+
+        ByteArrayOutputStream tmpOut = new ByteArrayOutputStream();
+        archivePlatformTypeScripts(dependencies, modelLibraryDir, tmpOut);
+        InputStream tmpIn = new ByteArrayInputStream(tmpOut.toByteArray());
+
+        String name = IdUtil.uuid() + ".zip";
+        MinioFileCommonVo uploadedFile = XResult.unwrap(
+                () -> minioClient.addFileWithInputStream(SCRIPT_ARCHIVE_BUCKET, name, (long) tmpOut.size(), "application/zip", tmpIn), "上传文件失败");
+
+        return uploadedFile.getId();
+    }
+
+    private String getScriptPath(long libraryId, String platformType) {
+        ParaModule paraModule = getParaModule(libraryId, platformType);
+        ParaModuleJson paraModuleJson = getParaModuleJson(paraModule.getId());
+
+        String detail = paraModuleJson.getDetail();
+        if (detail == null) {
+            return null;
+        }
+
+        String moduleSourceFile;
+        ObjectMapper mapper = JsonObjectUtil.getObjectMapper();
+        try {
+            JsonNode detailJson = mapper.readValue(detail, JsonNode.class);
+            JsonNode module = detailJson.get("paraModule");
+            if (module == null) {
+                throw new ServiceException("未找到模型配置");
+            }
+            moduleSourceFile = module.get("sourceFile").asText();
+        } catch (JsonProcessingException e) {
+            log.error("模型配置解析失败", e);
+            throw new ServiceException("模型配置解析失败");
+        }
+
+        return moduleSourceFile;
+    }
+
+    private List<String> getDependencies(String scriptPath, String modelLibraryDir) {
+        String cacheDirStr = LocalCacheUtil.genModelCommonCacheRandomPath(MODEL_PARSE_PREFIX);
+        File setupFile = Paths.get(cacheDirStr, "setup.txt").toAbsolutePath().toFile();
+        try {
+            FileUtils.writeStringToFile(setupFile, "include_once " + scriptPath, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            log.error("文件写入错误", e);
+            throw new ServiceException("文件写入错误");
+        }
+
+        List<String> paths = new ArrayList<>();
+        String outputFile = Paths.get(cacheDirStr, "output.txt").toAbsolutePath().toString();
+        try {
+            ModelImportUtil.parseDependencies(modelLibraryDir, scriptPath, outputFile);
+            FileUtil.readLines(new File(outputFile), StandardCharsets.UTF_8, (LineHandler) line -> {
+                String tmp = modelLibraryDir.replace("\\", "/");
+                if (line.startsWith(tmp)) {
+                    paths.add(line.substring(tmp.length() + 1));
+                }
+            });
+            return paths;
+        } finally {
+            try {
+                FileUtil.del(outputFile);
+            } catch (Exception ignore) {
+            }
+        }
+    }
+
+    private void archivePlatformTypeScripts(List<String> paths, String modelLibraryDir, OutputStream out) {
+        try (ZipArchiveOutputStream zos = new ZipArchiveOutputStream(out)) {
+            for (String path : paths) {
+                ZipArchiveEntry entry = new ZipArchiveEntry(path);
+                entry.setMethod(ZipArchiveEntry.DEFLATED);
+                zos.putArchiveEntry(entry);
+                Path scriptPath = Paths.get(modelLibraryDir, path);
+                try (ReadableByteChannel in = Channels.newChannel(Files.newInputStream(scriptPath))) {
+                    ByteBuffer buffer = ByteBuffer.allocate(1024 * 1024 * 8);
+                    WritableByteChannel channel = Channels.newChannel(zos);
+                    while (in.read(buffer) != -1) {
+                        buffer.flip();
+                        channel.write(buffer);
+                        buffer.clear();
+                    }
+                }
+                zos.closeArchiveEntry();
+            }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private ParaModule getParaModule(long libraryId, String platformType) {
+        ParaModule paraModule = paraModuleMapper.selectOne(new LambdaQueryWrapper<ParaModule>()
+                .eq(ParaModule::getIsDeleted, ParaModuleIsDeletedEnum.NO.getCode())
+                .eq(ParaModule::getModule, platformType)
+                .eq(ParaModule::getLibraryId, libraryId));
+        if (paraModule == null) {
+            throw new ServiceException("模型不存在");
+        }
+        return paraModule;
+    }
+
+    private ParaModuleJson getParaModuleJson(long paraModuleId) {
+        ParaModuleJson paraModuleJson = paraModuleJsonMapper.selectOne(new LambdaQueryWrapper<ParaModuleJson>()
+                .eq(ParaModuleJson::getIsDeleted, CommonConstants.FALSE)
+                .eq(ParaModuleJson::getModuleId, paraModuleId));
+        if (paraModuleJson == null) {
+            throw new ServiceException("模型不存在");
+        }
+        return paraModuleJson;
+    }
+
+    @Override
+    public void modify(Long id, LoadoutSchemeModifyRequest request) {
+        LoadoutScheme originLoadoutScheme = baseMapper.selectById(id);
+        if (originLoadoutScheme == null) {
+            throw new ServiceException("方案不存在");
+        }
+        requireUniqueName(id, originLoadoutScheme.getLibraryId(), request.getName());
+
+        LoadoutScheme loadoutScheme = loadoutSchemeConvert.toEntity(request);
+        loadoutScheme.setId(id);
+
+        updateScriptArchive(originLoadoutScheme, originLoadoutScheme.getLibraryId(), originLoadoutScheme.getPlatformType());
+
+        baseMapper.updateById(loadoutScheme);
+    }
+
+    public void updateScriptArchive(LoadoutScheme originLoadoutScheme, long libraryId, String platformType) {
+        Long scriptArchiveId = uploadScriptArchive(libraryId, platformType);
+
+        LoadoutScheme loadoutScheme = new LoadoutScheme();
+        loadoutScheme.setId(originLoadoutScheme.getId());
+        loadoutScheme.setScriptArchiveId(scriptArchiveId);
+        baseMapper.updateById(loadoutScheme);
+
+        Long originScriptArchiveId = originLoadoutScheme.getScriptArchiveId();
+        if (originScriptArchiveId != null) {
+            minioClient.delete(originScriptArchiveId);
+        }
+    }
+
+    private void requireUniqueName(Long id, Long libraryId, String name) {
+        LambdaQueryWrapper<LoadoutScheme> query = Wrappers.<LoadoutScheme>lambdaQuery()
+                .eq(LoadoutScheme::getName, name)
+                .eq(LoadoutScheme::getLibraryId, libraryId);
+        if (id != null) {
+            query = query.ne(LoadoutScheme::getId, id);
+        }
+        Integer count = baseMapper.selectCount(query);
+        if (count > 0) {
+            throw new ServiceException("方案名称[" + name + "]重复");
+        }
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public void switchScheme(LoadoutSchemeSwitchRequest request) {
+        long schemeId = request.getSchemeId();
+        LoadoutScheme loadoutScheme = baseMapper.selectById(schemeId);
+        if (loadoutScheme == null) {
+            throw new ServiceException("挂载方案不存在");
+        }
+        Long libraryId = loadoutScheme.getLibraryId();
+        String platformType = loadoutScheme.getPlatformType();
+
+        Long scriptArchiveId = loadoutScheme.getScriptArchiveId();
+        String scriptPath = getScriptPath(libraryId, platformType);
+
+        InputStream scriptArchiveInput = minioClient.downloadFile(scriptArchiveId);
+        Map<String, String> scriptMap = unarchiveScript(scriptArchiveInput);
+        String platformTypeScript = scriptMap.get(scriptPath);
+        scriptMap.remove(scriptPath);
+
+        try {
+            paraModuleService.modifyFileContent(
+                    ModelFileContentModifyRequest.builder()
+                            .libraryId(libraryId)
+                            .sourceFile(scriptPath)
+                            .content(platformTypeScript)
+                            .dependencies(scriptMap)
+                            .build()
+            );
+
+            ParaModule paraModule = paraModuleMapper.selectOne(new LambdaQueryWrapper<ParaModule>()
+                    .eq(ParaModule::getIsDeleted, ParaModuleIsDeletedEnum.NO.getCode())
+                    .eq(ParaModule::getModule, platformType)
+                    .eq(ParaModule::getLibraryId, libraryId));
+            if (paraModule == null) {
+                throw new ServiceException("模型不存在");
+            }
+
+            ParaModule updatedParaModule = new ParaModule();
+            updatedParaModule.setId(paraModule.getId());
+            updatedParaModule.setLoadoutSchemeId(schemeId);
+            paraModuleMapper.updateById(updatedParaModule);
+        } catch (IOException e) {
+            log.error("脚本修改失败", e);
+            throw new ServiceException("脚本修改失败");
+        }
+    }
+
+    private Map<String, String> unarchiveScript(InputStream input) {
+        Map<String, String> scriptMap = new HashMap<>();
+        try (ZipInputStream zInput = new ZipInputStream(input)) {
+            ZipEntry entry;
+            while ((entry = zInput.getNextEntry()) != null) {
+                String name = entry.getName();
+                if (!entry.isDirectory()) {
+                    String script = IOUtils.toString(zInput, StandardCharsets.UTF_8);
+                    scriptMap.put(name, script);
+                }
+                zInput.closeEntry();
+            }
+        } catch (IOException e) {
+            log.error("解压文件失败", e);
+            throw new ServiceException("解压文件失败");
+        }
+        return scriptMap;
+    }
+
+    @Override
+    public void remove(Long id) {
+        baseMapper.deleteById(id);
+    }
+
+}

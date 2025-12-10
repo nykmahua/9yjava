@@ -36,6 +36,11 @@ public class MinioUtil {
      */
     public static final String SCENARIO_FILE_BUCKET = "scenario-file";
 
+    /**
+     * 脚本压缩包bucket
+     */
+    public static final String SCRIPT_ARCHIVE_BUCKET = "script-archive";
+
     private static File getTmpDir() {
         String uuid = UUID.fastUUID().toString(true);
         //优先使用设置的临时目录

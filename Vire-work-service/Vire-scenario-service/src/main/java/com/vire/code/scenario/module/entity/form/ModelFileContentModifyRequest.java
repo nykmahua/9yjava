@@ -1,10 +1,13 @@
 package com.vire.code.scenario.module.entity.form;
 
 import io.swagger.annotations.ApiModelProperty;
+import lombok.Builder;
 import lombok.Data;
 
 import javax.validation.constraints.NotBlank;
+import java.util.Map;
 
+@Builder
 @Data
 public class ModelFileContentModifyRequest {
 
@@ -17,5 +20,8 @@ public class ModelFileContentModifyRequest {
 
     @ApiModelProperty(value = "文件内容")
     private String content;
+
+    @ApiModelProperty(value = "依赖文件")
+    private Map<String, String> dependencies;
 
 }

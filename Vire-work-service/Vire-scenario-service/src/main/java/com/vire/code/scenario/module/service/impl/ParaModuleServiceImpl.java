@@ -59,7 +59,6 @@ import com.vire.code.scenario.scenario.utils.LibResultUtil;
 import com.vire.code.scenario.scenario.utils.LibraryEncryptor;
 import com.vire.code.scenario.scenario.utils.ScenarioNativeUtil;
 import com.vire.code.utils.StringUtils;
-import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.fileupload.FileItem;
 import org.apache.commons.fileupload.disk.DiskFileItem;
@@ -79,7 +78,6 @@ import javax.servlet.ServletOutputStream;
 import javax.servlet.http.HttpServletResponse;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.text.SimpleDateFormat;
@@ -2488,6 +2486,14 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
         String platformDescriptionPath = Paths.get(libraryLocalPath, GlobalConst.DESCRIPTION_FILE_PATH).toAbsolutePath().toString();
         log.debug("platformDescriptionPath: {}", platformDescriptionPath);
         files.put(GlobalConst.DESCRIPTION_FILE_PATH, FileUtils.readFileToByteArray(new File(platformDescriptionPath)));
+
+        Map<String, String> dependencies = request.getDependencies();
+        if (dependencies != null && !dependencies.isEmpty()) {
+            for (String path : dependencies.keySet()) {
+                String content = dependencies.get(path);
+                files.put(path, content.getBytes(StandardCharsets.UTF_8));
+            }
+        }
 
         List<MultipartFile> multipartFiles = new ArrayList<>();
         for (String path : files.keySet()) {
