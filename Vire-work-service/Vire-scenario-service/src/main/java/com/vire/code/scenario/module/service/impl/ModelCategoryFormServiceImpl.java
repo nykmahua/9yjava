@@ -1272,7 +1272,7 @@ public class ModelCategoryFormServiceImpl extends ServiceImpl<ModelCategoryFormM
                 nodeVo.setType(paraModule.getType());
                 paraNodeVos.add(nodeVo);
             } else if (state.equals("其他")) {
-                if (paraModule.getState().equals("未定义") || paraModule.getState().isEmpty()) {
+                if (StringUtils.isBlank(paraModule.getState()) || "未定义".equals(paraModule.getState())) {
                     ModelCategoryFormTreeVo nodeVo = new ModelCategoryFormTreeVo();
 
                     nodeVo.setParentPath(paraModule.getClassification());
