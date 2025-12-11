@@ -725,6 +725,10 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
                 JSONArray jsonArray = JSON.parseArray(parserBehavior);
                 jsonArray.forEach(e -> {
                     JSONObject parseObject = (JSONObject) e;
+                    if (((JSONObject) e).containsKey("outerScriptBlock")) {
+                        return;
+                    }
+
                     String behaviorNodeName = parseObject.getString("nodeChineseName");
                     String nodeName = parseObject.getString("nodeName");
                     String script = parseObject.getString("scriptBlock");
