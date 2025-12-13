@@ -39,6 +39,7 @@ import com.vire.code.behavior.utils.*;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
 import io.minio.MinioClient;
+import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -99,8 +100,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
         LambdaQueryWrapper<BehaviorCategory> queryWrapper = new LambdaQueryWrapper<BehaviorCategory>()
                 .select(BehaviorCategory::getAbsolutePath)
                 .eq(BehaviorCategory::getIsDeleted, CommonConstants.FALSE)
-                //.in(BehaviorCategory::getType, queryForm.getType(), queryForm.getActivityType(), queryForm.getStateType(), queryForm.getDecisionType());
-                .in(BehaviorCategory::getType, queryForm.getType());
+                .eq(BehaviorCategory::getType, queryForm.getType());
         if (StringUtils.isNotBlank(keyword)) {
             queryWrapper.like(BehaviorCategory::getName, keyword.trim());
         }
@@ -127,12 +127,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             List<Long> ids = targetNodes.stream().map(BehaviorCategory::getId).collect(Collectors.toList());
             behaviorMap.putAll(mAtomicActionSchemeService.listByIds(ids).stream().collect(Collectors.toMap(MAtomicActionSchemeDo::getId, a -> a)));
         }
-        // 活动图
-//        Map<Long, MAtomicActionSchemeDo> activityMap = new HashMap<>();
-//        if (BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM.name().equals(queryForm.getType()) && CollectionUtil.isNotEmpty(targetNodes)) {
-//            List<Long> ids = targetNodes.stream().map(BehaviorCategory::getId).collect(Collectors.toList());
-//            activityMap.putAll(mAtomicActionSchemeService.listByIds(ids).stream().collect(Collectors.toMap(MAtomicActionSchemeDo::getId, a -> a)));
-//        }
+
         Map<Long, MAtomicActionDo> activityDiagramNodeMap = new HashMap<>();
         if (BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_NODE.name().equals(queryForm.getType()) && CollectionUtil.isNotEmpty(targetNodes)) {
             List<Long> ids = targetNodes.stream().map(BehaviorCategory::getId).collect(Collectors.toList());
@@ -143,12 +138,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             List<Long> ids = targetNodes.stream().map(BehaviorCategory::getId).collect(Collectors.toList());
             activityDiagramConditionMap.putAll(mAtomicActionService.listByIds(ids).stream().collect(Collectors.toMap(MAtomicActionDo::getId, a -> a)));
         }
-        // 状态机
-//        Map<Long, MAtomicActionSchemeDo> stateDataMap = new HashMap<>();
-//        if (BehaviorCategoryDataTypeEnum.STATE_MACHINE.name().equals(queryForm.getType()) && CollectionUtil.isNotEmpty(targetNodes)) {
-//            List<Long> ids = targetNodes.stream().map(BehaviorCategory::getId).collect(Collectors.toList());
-//            stateDataMap.putAll(mAtomicActionSchemeService.listByIds(ids).stream().collect(Collectors.toMap(MAtomicActionSchemeDo::getId, a -> a)));
-//        }
+
         Map<Long, MAtomicActionDo> stateMachineMap = new HashMap<>();
         if (BehaviorCategoryDataTypeEnum.STATE_MACHINE_NODE.name().equals(queryForm.getType()) && CollectionUtil.isNotEmpty(targetNodes)) {
             List<Long> ids = targetNodes.stream().map(BehaviorCategory::getId).collect(Collectors.toList());
@@ -197,52 +187,6 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
                 }
             }
 
-//            if (BehaviorCategoryDataTypeEnum.STATE_MACHINE.name().equals(queryForm.getType())) {
-//                MAtomicActionSchemeDo mAtomicActionSchemeDo = stateDataMap.get(behaviorCategoryVo.getId());
-//                if (Objects.nonNull(mAtomicActionSchemeDo)) {
-//                    behaviorCategoryVo.setMinioPath(mAtomicActionSchemeDo.getFileUrl());
-//                    behaviorCategoryVo.setFileUrl(mAtomicActionSchemeDo.getFileUrl());
-//                    behaviorCategoryVo.setSchemeJson(mAtomicActionSchemeDo.getSchemeJson());
-//                    behaviorCategoryVo.setActionJson(mAtomicActionSchemeDo.getActionJson());
-//                    Integer schemeType = mAtomicActionSchemeDo.getSchemeType();
-//                    if (schemeType == null) {
-//                        schemeType = VireConstant.SCHEME_TYPE_ACTIVITY_DIAGRAM;
-//                    }
-//                    behaviorCategoryVo.setSchemeType(schemeType);
-//                }
-//            }
-
-//            if (BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM.name().equals(queryForm.getType())) {
-//                MAtomicActionSchemeDo mAtomicActionSchemeDo = activityMap.get(behaviorCategoryVo.getId());
-//                if (Objects.nonNull(mAtomicActionSchemeDo)) {
-//                    behaviorCategoryVo.setMinioPath(mAtomicActionSchemeDo.getFileUrl());
-//                    behaviorCategoryVo.setFileUrl(mAtomicActionSchemeDo.getFileUrl());
-//                    behaviorCategoryVo.setSchemeJson(mAtomicActionSchemeDo.getSchemeJson());
-//                    behaviorCategoryVo.setActionJson(mAtomicActionSchemeDo.getActionJson());
-//                    Integer schemeType = mAtomicActionSchemeDo.getSchemeType();
-//                    if (schemeType == null) {
-//                        schemeType = VireConstant.SCHEME_TYPE_STATE_MACHINE;
-//                    }
-//                    behaviorCategoryVo.setSchemeType(schemeType);
-//                }
-//            }
-
-            if (BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM.name().equals(queryForm.getType())) {
-                MAtomicActionSchemeDo mAtomicActionSchemeDo = behaviorMap.get(behaviorCategoryVo.getId());
-                if (Objects.nonNull(mAtomicActionSchemeDo)) {
-                    behaviorCategoryVo.setMinioPath(mAtomicActionSchemeDo.getFileUrl());
-                    behaviorCategoryVo.setFileUrl(mAtomicActionSchemeDo.getFileUrl());
-                    behaviorCategoryVo.setSchemeJson(mAtomicActionSchemeDo.getSchemeJson());
-                    behaviorCategoryVo.setActionJson(mAtomicActionSchemeDo.getActionJson());
-                    Integer schemeType = mAtomicActionSchemeDo.getSchemeType();
-                    if (schemeType == null) {
-                        schemeType = VireConstant.SCHEME_TYPE_BEHAVIOR_TREE;
-                    }
-                    behaviorCategoryVo.setSchemeType(schemeType);
-                }
-            }
-
-
             if (BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_NODE.name().equals(queryForm.getType())) {
                 MAtomicActionDo mAtomicActionDo = activityDiagramNodeMap.get(behaviorCategoryVo.getId());
                 if (Objects.nonNull(mAtomicActionDo)) {
@@ -263,6 +207,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             if (BehaviorCategoryDataTypeEnum.STATE_MACHINE_NODE.name().equals(queryForm.getType())) {
                 MAtomicActionDo mAtomicActionDo = stateMachineMap.get(behaviorCategoryVo.getId());
                 if (Objects.nonNull(mAtomicActionDo)) {
+                    behaviorCategoryVo.setName(mAtomicActionDo.getActionName());
                     behaviorCategoryVo.setMinioPath(mAtomicActionDo.getMinioPath());
                     behaviorCategoryVo.setFileName(mAtomicActionDo.getFileName());
                     behaviorCategoryVo.setJson(mAtomicActionDo.getJson());
@@ -271,6 +216,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             if (BehaviorCategoryDataTypeEnum.STATE_MACHINE_CONDITION.name().equals(queryForm.getType())) {
                 MAtomicActionDo mAtomicActionDo = stateMachineConditionMap.get(behaviorCategoryVo.getId());
                 if (Objects.nonNull(mAtomicActionDo)) {
+                    behaviorCategoryVo.setName(mAtomicActionDo.getActionName());
                     behaviorCategoryVo.setMinioPath(mAtomicActionDo.getMinioPath());
                     behaviorCategoryVo.setFileName(mAtomicActionDo.getFileName());
                     behaviorCategoryVo.setJson(mAtomicActionDo.getJson());
@@ -342,6 +288,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
         return rootList;
     }
 
+    @SneakyThrows
     @Transactional(rollbackFor = Exception.class)
     public BehaviorCategory addCategory(BehaviorCategoryAddForm addForm) {
         // 同级节点不能重名
@@ -399,11 +346,14 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             mAtomicActionService.addOrUpdate(mAtomicActionVo);
         }
 
-        if ((BehaviorCategoryDataTypeEnum.STATE_MACHINE_NODE.name().equals(addForm.getType()) || BehaviorCategoryDataTypeEnum.STATE_MACHINE_CONDITION.name().equals(addForm.getType()))
-                && BehaviorCategoryNodeTypeEnum.DATA.name().equals(addForm.getNodeType())) {
+        if (BehaviorCategoryDataTypeEnum.STATE_MACHINE_NODE.name().equals(addForm.getType()) && BehaviorCategoryNodeTypeEnum.DATA.name().equals(addForm.getNodeType())) {
             MAtomicActionVo mAtomicActionVo = BeanUtil.copyProperties(addForm, MAtomicActionVo.class);
             mAtomicActionVo.setId(behaviorCategory.getId());
-            mAtomicActionService.addOrUpdate(mAtomicActionVo);
+            mAtomicActionUpdate(mAtomicActionVo, BehaviorCategoryDataTypeEnum.STATE_MACHINE_NODE.name());
+        } else if (BehaviorCategoryDataTypeEnum.STATE_MACHINE_CONDITION.name().equals(addForm.getType()) && BehaviorCategoryNodeTypeEnum.DATA.name().equals(addForm.getNodeType())) {
+            MAtomicActionVo mAtomicActionVo = BeanUtil.copyProperties(addForm, MAtomicActionVo.class);
+            mAtomicActionVo.setId(behaviorCategory.getId());
+            mAtomicActionUpdate(mAtomicActionVo, BehaviorCategoryDataTypeEnum.STATE_MACHINE_CONDITION.name());
         }
 
         // 保存行为
@@ -418,6 +368,40 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
 //            addMAtomicActionScheme(addForm, behaviorCategory.getId(), String.valueOf(BehaviorCategoryDataTypeEnum.DECISION_TREE.getCode()));
 //        }
         return behaviorCategory;
+    }
+
+    @SneakyThrows
+    private void mAtomicActionUpdate(MAtomicActionVo mAtomicActionVo, String type) {
+        MAtomicActionDo mAtomicActionDo = BeanUtil.copyProperties(mAtomicActionVo, MAtomicActionDo.class);
+        MultipartFile file = mAtomicActionVo.getFile();
+        String dir = LocalCacheUtil.actionLocalCachePath();
+
+        if (null != file) {
+            String originalFilename = file.getOriginalFilename();
+            File newFile = FileUtil.newFile(dir + File.separator + originalFilename);
+            File touch = FileUtil.touch(newFile);
+            //file.transferTo(touch);
+
+            String state = null;
+            if (type.equals(BehaviorCategoryDataTypeEnum.STATE_MACHINE_NODE.name())) {
+                state = dllLoadUtil.parserStateMachineNode(touch.getAbsolutePath());
+            } else if (type.equals(BehaviorCategoryDataTypeEnum.STATE_MACHINE_CONDITION.name())) {
+                state = dllLoadUtil.parserStateMachineConditionNode(touch.getAbsolutePath());
+            }
+            mAtomicActionDo.setJson(state);
+            mAtomicActionDo.setActionName(originalFilename.split("\\.")[0]);
+            // 上传minio
+            String url = minioUtils.uploadFile(FileUtils.fileToMultipartFile(touch), minioConfig.getBucketNameModel(), FileUtils.randomFileNameByDate());
+            mAtomicActionDo.setMinioPath(minioUtils.setModelBucketPath(url));
+        }
+
+        MAtomicActionDo byId = mAtomicActionService.getById(mAtomicActionVo.getId());
+
+        if (Objects.isNull(byId)) {
+            mAtomicActionService.save(mAtomicActionDo);
+        } else {
+            mAtomicActionService.updateById(mAtomicActionDo);
+        }
     }
 
     private void addMAtomicActionScheme(BehaviorCategoryAddForm addForm, Long id) {
@@ -648,9 +632,9 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             List<BehaviorTree> behaviorTrees = getBehaviorTrees(processorDir, jsonFilePath);
             //只能修改行为树的名称其他名称修改需要加字段，目前只提供一个名称
 
-            behaviorTrees.get(0).setBehaviorTreeName(form.getName());
             // 3、处理多个行为树
             if (CollectionUtil.isNotEmpty(behaviorTrees)) {
+                behaviorTrees.get(0).setBehaviorTreeName(form.getName());
                 for (BehaviorTree behaviorTree : behaviorTrees) {
                     dealBehavior(originCategory.getParentId(), processorDir, originCategory.getLabel(), behaviorTree, form.getId(), true, null, null);
                 }

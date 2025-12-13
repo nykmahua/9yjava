@@ -50,6 +50,24 @@ public class NativeDllLoadUtil {
         }
     }
 
+    public String parserStateMachineNode(String localPath) {
+        try {
+            return NATIVE_DLL.parserStateMachineNode(localPath);
+        } catch (Throwable e) {
+            log.error("路径为{}，解析文件失败", localPath, e);
+            throw e;
+        }
+    }
+
+    public String parserStateMachineConditionNode(String localPath) {
+        try {
+            return NATIVE_DLL.parserStateMachineConditionNode(localPath);
+        } catch (Throwable e) {
+            log.error("路径为{}，解析文件失败", localPath, e);
+            throw e;
+        }
+    }
+
     /**
      * 根据文件txt本地路径解析为json字符串(批量)
      *
