@@ -38,4 +38,13 @@ public interface NativeDllLoadLibrary extends Library {
      */
     String generateProcessor(String sourcePath, String destPath);
 
+    /**
+     * 根据模型树json生成txt文件
+     *
+     * @param aSrcPath
+     * @param aDstPath
+     * @return
+     */
+    String StateMachineProcessor(String aSrcPath, String aDstPath);
+
 }

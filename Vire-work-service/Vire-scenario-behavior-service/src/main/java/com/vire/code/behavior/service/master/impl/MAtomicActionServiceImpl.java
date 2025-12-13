@@ -9,10 +9,12 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.behavior.config.MinioConfig;
+import com.vire.code.behavior.constant.VireConstant;
 import com.vire.code.behavior.entity.model.model.MAtomicActionDo;
 import com.vire.code.behavior.entity.model.model.MAtomicActionSchemeDo;
 import com.vire.code.behavior.entity.vo.model.MAtomicActionParseVo;
 import com.vire.code.behavior.entity.vo.model.MAtomicActionVo;
+import com.vire.code.behavior.enums.BehaviorCategoryDataTypeEnum;
 import com.vire.code.behavior.mapper.model.MAtomicActionMapper;
 import com.vire.code.behavior.service.master.MAtomicActionSchemeService;
 import com.vire.code.behavior.service.master.MAtomicActionService;
@@ -122,7 +124,6 @@ public class MAtomicActionServiceImpl extends ServiceImpl<MAtomicActionMapper, M
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void parseLastJson(MAtomicActionParseVo vo) {
-
         String actionJson = vo.getActionJson();
         String resC = "";
         Long schemeId = null;
@@ -157,7 +158,11 @@ public class MAtomicActionServiceImpl extends ServiceImpl<MAtomicActionMapper, M
             if (!FileUtil.exist(txtPath)) FileUtil.touch(txtPath);
             // 接收C++返回值
             // 传入C++
-            resC = dllLoadUtil.generateProcessor(jsonPath, txtPath);
+            if (vo.getType().equals(String.valueOf(VireConstant.SCHEME_TYPE_BEHAVIOR_TREE))) {
+                resC = dllLoadUtil.generateProcessor(jsonPath, txtPath);
+            } else if (vo.getType().equals(String.valueOf(VireConstant.SCHEME_TYPE_STATE_MACHINE))) {
+                resC = dllLoadUtil.stateMachineProcessor(jsonPath, txtPath);
+            }
             if (StringUtils.isBlank(resC)) throw new ServiceException("C++生成txt失败");
 
             File txtFile = new File(txtPath);

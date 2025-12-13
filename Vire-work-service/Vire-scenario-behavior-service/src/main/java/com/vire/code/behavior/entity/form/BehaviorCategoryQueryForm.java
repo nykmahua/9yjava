@@ -24,6 +24,30 @@ public class BehaviorCategoryQueryForm {
     @ApiModelProperty(hidden = true)
     private String type;
 
+//    /**
+//     * 数据的分类, 活动图
+//     *
+//     * @see BehaviorCategoryDataTypeEnum
+//     */
+//    @ApiModelProperty(hidden = true)
+//    private String activityType;
+//
+//    /**
+//     * 数据的分类, 状态机
+//     *
+//     * @see BehaviorCategoryDataTypeEnum
+//     */
+//    @ApiModelProperty(hidden = true)
+//    private String stateType;
+//
+//    /**
+//     * 数据的分类, 状态机
+//     *
+//     * @see BehaviorCategoryDataTypeEnum
+//     */
+//    @ApiModelProperty(hidden = true)
+//    private String decisionType;
+
     @ApiModelProperty(value = "标签")
     private List<String> tags;
 

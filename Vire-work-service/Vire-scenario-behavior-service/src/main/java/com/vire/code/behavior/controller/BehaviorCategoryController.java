@@ -39,6 +39,10 @@ public class BehaviorCategoryController {
     @ApiOperation(value = "分类树", notes = "分类树")
     @PostMapping("/tree")
     public Result<List<BehaviorCategoryVo>> modelTree(@Validated @RequestBody BehaviorCategoryQueryForm queryForm) {
+//        queryForm.setType(BehaviorCategoryDataTypeEnum.BEHAVIOR.name());
+//        queryForm.setActivityType(BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM.name());
+//        queryForm.setStateType(BehaviorCategoryDataTypeEnum.STATE_MACHINE.name());
+//        queryForm.setDecisionType(BehaviorCategoryDataTypeEnum.DECISION_TREE.name());
         queryForm.setType(BehaviorCategoryDataTypeEnum.BEHAVIOR.name());
         List<BehaviorCategoryVo> treeList = behaviorCategoryService.tree(queryForm);
         return Result.success(treeList);
@@ -47,6 +51,15 @@ public class BehaviorCategoryController {
     @ApiOperation(value = "添加分类")
     @PostMapping("/add")
     public Result<?> addCategory(@Validated @RequestBody BehaviorCategoryAddForm addForm) {
+//        if (addForm.getType().equals(String.valueOf(BehaviorCategoryDataTypeEnum.BEHAVIOR.getCode()))) {
+//            addForm.setType(BehaviorCategoryDataTypeEnum.BEHAVIOR.name());
+//        } else if (addForm.getType().equals(String.valueOf(BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM.getCode()))) {
+//            addForm.setType(BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM.name());
+//        } else if (addForm.getType().equals(String.valueOf(BehaviorCategoryDataTypeEnum.STATE_MACHINE.getCode()))) {
+//            addForm.setType(BehaviorCategoryDataTypeEnum.STATE_MACHINE.name());
+//        } else if (addForm.getType().equals(String.valueOf(BehaviorCategoryDataTypeEnum.DECISION_TREE.getCode()))) {
+//            addForm.setType(BehaviorCategoryDataTypeEnum.DECISION_TREE.name());
+//        }
         addForm.setType(BehaviorCategoryDataTypeEnum.BEHAVIOR.name());
         if (StringUtils.isBlank(addForm.getName())) {
             throw new ServiceException("名称不能为空");

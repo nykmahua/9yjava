@@ -151,39 +151,8 @@ public class AtomicBehaviorNodeController {
         BehaviorCategoryAddForm addForm = new BehaviorCategoryAddForm();
         BeanUtil.copyProperties(atomicAddForm, addForm);
         addForm.setType(BehaviorCategoryDataTypeEnum.ATOMIC_BEHAVIOR_NODE.name());
-
-        // 赋值文件处理器
-        List<MultipartFile> files = new ArrayList<>();
-        MultipartFile multipartFile = textToMultipartFile(atomicAddForm.getText(), "behavior_" + UuidUtil.uuid() +".txt");
-        files.add(multipartFile);
-        addForm.setFiles(files);
-        for (MultipartFile file : files) {
-            JSONObject dataObject = mAtomicActionService.parseFile(file);
-            String minioPath = dataObject.getString("minioPath");
-            String parserBehavior = dataObject.getString("parserBehavior");
-            JSONObject jsonObject = JSON.parseObject(parserBehavior);
-            String nodeChineseName = jsonObject.getString("nodeChineseName");
-            addForm.setName(nodeChineseName);
-            addForm.setActionName(nodeChineseName);
-            String nodeDesc = jsonObject.getString("nodeDesc");
-            String fileName = jsonObject.getString("fileName");
-            addForm.setName(nodeChineseName);
-            addForm.setActionName(nodeChineseName);
-            addForm.setDesc(nodeDesc);
-            addForm.setActionDesc(nodeDesc);
-            addForm.setFileName(fileName);
-            addForm.setJson(parserBehavior);
-            addForm.setMinioPath(minioPath);
-        }
-
-        if ((addForm.getName().equals("") || addForm.getName() == null)
-                || (addForm.getActionName().equals("") || addForm.getActionName() == null)) {
-            throw new ServiceException("原子动作名称为空，不可编辑");
-
-        } else {
-            // 根据当前id修改原子行为数据
-            behaviorCategoryService.updateAtomic(atomicAddForm.getId(), addForm);
-        }
+        //修改脚本
+        updateScript(atomicAddForm.getId(), atomicAddForm.getText(), addForm, "behavior_" + UuidUtil.uuid() +".txt");
         return Result.success();
     }
 
@@ -211,10 +180,38 @@ public class AtomicBehaviorNodeController {
         BehaviorCategoryAddForm addForm = new BehaviorCategoryAddForm();
         BeanUtil.copyProperties(atomicAddForm, addForm);
         addForm.setType(BehaviorCategoryDataTypeEnum.ATOMIC_CONDITION.name());
+        //修改脚本
+        updateScript(atomicAddForm.getId(), atomicAddForm.getText(), addForm, "condition_" + UuidUtil.uuid() +".txt");
+        return Result.success();
+    }
 
+    @ApiOperation(value = "新增原子条件节点")
+    @PostMapping("/addAtomicCondition")
+    public Result<?> addAtomicCondition(@Validated BehaviorCategoryAddForm addForm) {
+        addForm.setType(BehaviorCategoryDataTypeEnum.ATOMIC_CONDITION.name());
+        // 校验名称
+        String checkName = behaviorCategoryService.checkName("新增原子条件节点", addForm.getType(), addForm.getNodeType());
+        MultipartFile file = textToMultipartFile("# File content\n" +
+                "\n" +
+                "name " + checkName, "condition_" + UuidUtil.uuid() + ".txt");
+        addForm.setFile(file);
+
+        addForm.setName(checkName);
+        addForm.setActionName(checkName);
+        atomicAdd(addForm);
+        return Result.success();
+    }
+
+
+    public MultipartFile textToMultipartFile(String text, String fileName) {
+        byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
+        return new MockMultipartFile("fileArr", fileName, "text/plain", bytes);
+    }
+
+    private void updateScript(Long atomicId, String text, BehaviorCategoryAddForm addForm, String fileFinalName) {
         // 赋值文件处理器
         List<MultipartFile> files = new ArrayList<>();
-        MultipartFile multipartFile = textToMultipartFile(atomicAddForm.getText(), "condition_" + UuidUtil.uuid() +".txt");
+        MultipartFile multipartFile = textToMultipartFile(text, fileFinalName);
         files.add(multipartFile);
         addForm.setFiles(files);
         for (MultipartFile file : files) {
@@ -238,36 +235,12 @@ public class AtomicBehaviorNodeController {
 
         if ((addForm.getName().equals("") || addForm.getName() == null)
                 || (addForm.getActionName().equals("") || addForm.getActionName() == null)) {
-            throw new ServiceException("原子条件名称为空，不可编辑");
+            throw new ServiceException("原子动作名称为空，不可编辑");
 
         } else {
             // 根据当前id修改原子行为数据
-            behaviorCategoryService.updateAtomic(atomicAddForm.getId(), addForm);
+            behaviorCategoryService.updateAtomic(atomicId, addForm);
         }
-        return Result.success();
     }
-
-    @ApiOperation(value = "新增原子条件节点")
-    @PostMapping("/addAtomicCondition")
-    public Result<?> addAtomicCondition(@Validated BehaviorCategoryAddForm addForm) {
-        addForm.setType(BehaviorCategoryDataTypeEnum.ATOMIC_CONDITION.name());
-        // 校验名称
-        String checkName = behaviorCategoryService.checkName("新增原子条件节点", addForm.getType(), addForm.getNodeType());
-        MultipartFile file = textToMultipartFile("# File content\n" +
-                "\n" +
-                "name " + checkName, "condition_" + UuidUtil.uuid() + ".txt");
-        addForm.setFile(file);
-
-        addForm.setName(checkName);
-        addForm.setActionName(checkName);
-        atomicAdd(addForm);
-        return Result.success();
-    }
-
-    public MultipartFile textToMultipartFile(String text, String fileName) {
-        byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
-        return new MockMultipartFile("fileArr", fileName, "text/plain", bytes);
-    }
-
 
 }

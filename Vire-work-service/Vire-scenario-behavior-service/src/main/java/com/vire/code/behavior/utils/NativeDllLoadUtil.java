@@ -77,6 +77,18 @@ public class NativeDllLoadUtil {
     }
 
     /**
+     * 状态机json生成txt文件
+     *
+     * @param sourcePath
+     * @param destPath
+     * @return
+     */
+    public String stateMachineProcessor(String sourcePath, String destPath) {
+        return NATIVE_DLL.StateMachineProcessor(sourcePath, destPath);
+    }
+
+
+    /**
      * 获取行为树文件中的变量及公共块
      *
      * @param behaviorTreeFilePath

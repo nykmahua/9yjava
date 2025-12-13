@@ -61,7 +61,11 @@ public class MAtomicActionParseVo implements Serializable {
     @ApiModelProperty("解析后的txt文件地址")
     private String fileUrl;
 
-
+    /**
+     * 方案类型(1.决策树 2.活动图 3.状态机 4.行为树)
+     */
+    @ApiModelProperty("方案类型(1.决策树 2.活动图 3.状态机 4.行为树)")
+    private String type;
 
     private static final long serialVersionUID = 1L;
 
