@@ -6,6 +6,8 @@ import cn.hutool.core.convert.Convert;
 import cn.hutool.core.lang.func.LambdaUtil;
 import cn.hutool.core.util.TypeUtil;
 import cn.hutool.json.JSONUtil;
+import com.alibaba.fastjson.JSONArray;
+import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -144,6 +146,28 @@ public class ExperimentSimpleSetServiceImpl implements IExperimentSimpleSetServi
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
+
+    @Override
+    public ResultPage<Map<String, Object>> getPagedSimpleSetByIdAndScenario(SimpleSetScenarioPara para) {
+        List<Map<String, Object>> resultMap = new ArrayList<>();
+
+        List<Map<String, Object>> list = simpleSetProvider.getExperimentSimpleSetDataList(para.getSimpleSetId(), para.getCurrent(), para.getSize());
+        List<SimpleSetScenarioPara.ScenarioArray> scenarioList = para.getScenarioList();
+        for (SimpleSetScenarioPara.ScenarioArray scenario : scenarioList) {
+            for (Map<String, Object> map : list) {
+                Map<String, Object> newMap = new HashMap<>(map);
+                newMap.put("scenarioId", scenario.getId());
+                newMap.put("scenarioName", scenario.getScenarioName());
+                resultMap.add(newMap);
+            }
+        }
+
+        ExperimentSimpleSet simpleSet = simpleSetProvider.lambdaQuery()
+                .select(ExperimentSimpleSet::getDataSize)
+                .eq(ExperimentSimpleSet::getId, para.getSimpleSetId())
+                .one();
+        return ResultPage.fromPageData(para.getCurrent(), para.getSize(), simpleSet.getDataSize(), resultMap);
     }
 
     /**

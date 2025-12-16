@@ -5,6 +5,7 @@ import cn.hutool.core.collection.CollectionUtil;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.ExperimentDesign;
+import com.vire.code.scenario.scenario.entity.vo.ExperimentDesignBatchVoToLc;
 import com.vire.code.scenario.scenario.entity.vo.ExperimentDesignVo;
 import com.vire.code.scenario.scenario.entity.vo.ExperimentDesignVoToLc;
 import com.vire.code.scenario.scenario.service.IExperimentDesignService;
@@ -94,28 +95,28 @@ public class ExperimentDesignController {
     }
 
     //---LC---
-    @ApiOperation(value = "添加实验方案")
+    @ApiOperation(value = "添加实验方案-单想定")
     @PostMapping("/addDesignToLc")
     public Result<String> addDesignToLc(@RequestBody @Validated AddExperimentDesignParaToLc para) {
         experimentDesignService.addDesignToLc(para);
         return Result.success("添加成功");
     }
 
-    @ApiOperation(value = "编辑实验方案")
+    @ApiOperation(value = "编辑实验方案-单想定")
     @PostMapping("/editDesignToLc")
     public Result<String> editDesignToLc(@RequestBody @Validated EditExperimentDesignParaToLc para) {
         experimentDesignService.editDesignToLc(para);
         return Result.success("编辑成功");
     }
 
-    @ApiOperation(value = "复制实验方案")
+    @ApiOperation(value = "复制实验方案-单想定")
     @PostMapping("/copyDesignToLc")
     public Result<String> copyDesignToLc(@RequestBody @Validated CopyExperimentDesignParaToLc para) {
         experimentDesignService.copyDesignToLc(para);
         return Result.success("复制成功");
     }
 
-    @ApiOperation(value = "查询实验方案列表")
+    @ApiOperation(value = "查询实验方案列表-单想定")
     @GetMapping("/listToLc")
     public Result<List<ExperimentDesignVoToLc>> listToLc(
             @RequestParam(required = false) Long scenarioId,
@@ -123,4 +124,30 @@ public class ExperimentDesignController {
         List<ExperimentDesignVoToLc> list = experimentDesignService.listToLc(scenarioId, searchKey);
         return Result.success(list);
     }
+
+    @ApiOperation(value = "添加实验方案-多想定")
+    @PostMapping("/addDesignBatchToLc")
+    public Result<String> addDesignBatchToLc(@RequestBody @Validated EditExperimentDesignBatchParaToLc para) {
+        experimentDesignService.addDesignBatchToLc(para);
+        return Result.success("添加成功");
+    }
+
+    @ApiOperation(value = "编辑实验方案-多想定")
+    @PostMapping("/editDesignBatchToLc")
+    public Result<String> editDesignBatchToLc(@RequestBody @Validated EditExperimentDesignBatchParaToLc para) {
+        experimentDesignService.editDesignBatchToLc(para);
+        return Result.success("编辑成功");
+    }
+
+
+    @ApiOperation(value = "查询实验方案列表-多想定")
+    @GetMapping("/listBatchToLc")
+    public Result<List<ExperimentDesignBatchVoToLc>> listBatchToLc(
+            @RequestParam(required = false) Long scenarioId,
+            @RequestParam(required = false) String searchKey) {
+        List<ExperimentDesignBatchVoToLc> list = experimentDesignService.listBatchToLc(scenarioId, searchKey);
+        return Result.success(list);
+    }
+
+
 }

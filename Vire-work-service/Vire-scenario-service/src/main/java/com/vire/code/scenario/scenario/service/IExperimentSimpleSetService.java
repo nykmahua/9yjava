@@ -50,4 +50,6 @@ public interface IExperimentSimpleSetService {
     void deleteDesign(Long simpleSetId, Integer index);
 
     void updateDesign(Long simpleSetId);
+
+    ResultPage<Map<String, Object>> getPagedSimpleSetByIdAndScenario(SimpleSetScenarioPara para);
 }
