@@ -8,6 +8,7 @@ import com.vire.code.scenario.scenario.entity.form.DeDistributeRoutePara;
 import com.vire.code.scenario.scenario.entity.form.RouteAddForm;
 import com.vire.code.scenario.scenario.entity.vo.PlatformVo;
 import com.vire.code.scenario.scenario.entity.vo.RouteVo;
+import com.vire.code.scenario.scenario.service.IRoutePlanService;
 import com.vire.code.scenario.scenario.service.IRouteService;
 import com.vire.code.scenario.scenario.utils.LibResultUtil;
 import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
@@ -15,6 +16,7 @@ import com.vire.code.scenario.scenario.utils.ScenarioNativeUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import javax.annotation.Resource;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -31,8 +33,13 @@ import java.util.stream.Collectors;
 @Slf4j
 public class RouteServiceImpl implements IRouteService {
 
+    @Resource
+    private IRoutePlanService routePlanService;
+
     @Override
     public void saveRoute(RouteAddForm routeAddForm) {
+        routePlanService.saveRoutePlan(routeAddForm);
+
         String jsonString = JacksonUtil.toJsonStr(routeAddForm);
         String result = ScenarioNativeUtil.getInstance().AddRoute(ScenarioCacheUtil.getNativeId(routeAddForm.getScenarioEditId()), jsonString);
         LibResultUtil.validate(result);

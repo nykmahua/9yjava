@@ -51,15 +51,6 @@ public class BehaviorCategoryController {
     @ApiOperation(value = "添加分类")
     @PostMapping("/add")
     public Result<?> addCategory(@Validated @RequestBody BehaviorCategoryAddForm addForm) {
-//        if (addForm.getType().equals(String.valueOf(BehaviorCategoryDataTypeEnum.BEHAVIOR.getCode()))) {
-//            addForm.setType(BehaviorCategoryDataTypeEnum.BEHAVIOR.name());
-//        } else if (addForm.getType().equals(String.valueOf(BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM.getCode()))) {
-//            addForm.setType(BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM.name());
-//        } else if (addForm.getType().equals(String.valueOf(BehaviorCategoryDataTypeEnum.STATE_MACHINE.getCode()))) {
-//            addForm.setType(BehaviorCategoryDataTypeEnum.STATE_MACHINE.name());
-//        } else if (addForm.getType().equals(String.valueOf(BehaviorCategoryDataTypeEnum.DECISION_TREE.getCode()))) {
-//            addForm.setType(BehaviorCategoryDataTypeEnum.DECISION_TREE.name());
-//        }
         addForm.setType(BehaviorCategoryDataTypeEnum.BEHAVIOR.name());
         if (StringUtils.isBlank(addForm.getName())) {
             throw new ServiceException("名称不能为空");
