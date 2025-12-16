@@ -1,0 +1,113 @@
+package com.vire.code.scenario.scenario.service.impl;
+
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.ObjectUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.scenario.scenario.entity.convert.IEnvironmentalConvert;
+import com.vire.code.scenario.scenario.entity.form.EnvironmentalCreateRequest;
+import com.vire.code.scenario.scenario.entity.form.EnvironmentalModifyRequest;
+import com.vire.code.scenario.scenario.entity.form.SetEnvironmentParamReq;
+import com.vire.code.scenario.scenario.entity.model.Environmental;
+import com.vire.code.scenario.scenario.entity.vo.EnvironmentalVo;
+import com.vire.code.scenario.scenario.mapper.EnvironmentalMapper;
+import com.vire.code.scenario.scenario.service.IEnvironmentalService;
+import com.vire.code.exception.ServiceException;
+import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
+import com.vire.code.scenario.scenario.utils.StrUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.stream.Collectors;
+
+/**
+ * <p>
+ * 想定环境模型表服务实现类
+ * </p>
+ *
+ * @author xuek@vire.cn
+ * @date 2025-12-16 15:55:54
+ */
+@Service
+public class EnvironmentalServiceImpl extends ServiceImpl<EnvironmentalMapper, Environmental> implements IEnvironmentalService {
+
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void saveEnvironment(SetEnvironmentParamReq req) {
+        String scenarioEditId = req.getScenarioEditId();
+        Long scenarioId = ScenarioCacheUtil.getScenarioId(scenarioEditId);
+        Environmental environmental = convertEnvironmental(req,scenarioId);
+        saveOrUpdate(environmental);
+
+        // TODO 写入脚本
+    }
+
+    private Environmental convertEnvironmental(SetEnvironmentParamReq req,Long scenarioId) {
+        List<SetEnvironmentParamReq.NameValueParam> paramList = req.getParamList();
+        if (CollUtil.isEmpty(paramList)) {
+            throw new ServiceException("设置参数为空");
+        }
+
+        Environmental environmental = getEnvironmentalByScenarioId(scenarioId);
+        for (SetEnvironmentParamReq.NameValueParam nameValueParam : paramList) {
+
+            if (nameValueParam.getName().equals("land_cover")) {
+                environmental.setLandCover(nameValueParam.getValue());
+            }
+
+            if (nameValueParam.getName().equals("land_formation")) {
+                environmental.setTerrain(nameValueParam.getValue());
+            }
+
+            if (nameValueParam.getName().equals("sea_state")) {
+                environmental.setSeaState(nameValueParam.getValue());
+            }
+
+            if (nameValueParam.getName().equals("wind_speed")) {
+                environmental.setWindSpeed(getParamValue(nameValueParam));
+            }
+
+            if (nameValueParam.getName().equals("wind_direction")) {
+                environmental.setWindSpeed(getParamValue(nameValueParam));
+            }
+
+            if (nameValueParam.getName().equals("cloud_altitude_limits")) {
+                String value = nameValueParam.getValue();
+                String[] split = StrUtils.splitValidate(value, " ", 4);
+                environmental.setCloudRangeMin(new BigDecimal(split[0]));
+                environmental.setCloudRangeMax(new BigDecimal(split[2]));
+            }
+
+            if (nameValueParam.getName().equals("cloud_water_density")) {
+                environmental.setWaterDensity(getParamValue(nameValueParam));
+            }
+
+            if (nameValueParam.getName().equals("rain_altitude_limit")) {
+                environmental.setRainfallHeight(getParamValue(nameValueParam));
+            }
+
+            if (nameValueParam.getName().equals("rain_rate")) {
+                environmental.setRainfallRate(getParamValue(nameValueParam));
+            }
+        }
+        return environmental;
+    }
+
+    private BigDecimal getParamValue(SetEnvironmentParamReq.NameValueParam nameValueParam) {
+        String value = nameValueParam.getValue();
+        String[] split = StrUtils.splitValidate(value, " ", 2);
+        return new BigDecimal(split[0]);
+    }
+
+    private Environmental getEnvironmentalByScenarioId(Long scenarioId) {
+        LambdaQueryWrapper<Environmental> queryWrapper = Wrappers.lambdaQuery(Environmental.class)
+                .eq(Environmental::getScenarioId, scenarioId);
+        Environmental environmental = getOne(queryWrapper);
+        return ObjectUtil.isNull(environmental) ? new Environmental() : environmental;
+    }
+}

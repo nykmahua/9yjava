@@ -4,6 +4,7 @@ import com.vire.code.base.utils.JacksonUtil;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.scenario.scenario.entity.form.SetEnvironmentParamReq;
 import com.vire.code.scenario.scenario.entity.vo.EnvironmentParamVo;
+import com.vire.code.scenario.scenario.service.IEnvironmentalService;
 import com.vire.code.scenario.scenario.utils.LibResultUtil;
 import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
 import com.vire.code.scenario.scenario.utils.ScenarioNativeUtil;
@@ -12,6 +13,8 @@ import io.swagger.annotations.ApiOperation;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import javax.annotation.Resource;
+
 /**
  * @author limeijin@vire.cn
  * @since 2024/12/19 11:41
@@ -19,6 +22,9 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @Api(value = "环境参数", tags = "环境参数")
 public class EnvironmentController {
+
+    @Resource
+    private IEnvironmentalService environmentalService;
 
     @ApiOperation("获取环境参数设置")
     @GetMapping("/getEnvironmentParam")
@@ -32,6 +38,7 @@ public class EnvironmentController {
     @ApiOperation("环境参数设置")
     @PostMapping("/setEnvironmentParam")
     public Result<String> setEnvironmentParam(@Validated @RequestBody SetEnvironmentParamReq req) {
+        environmentalService.saveEnvironment(req);
         int nativeId = ScenarioCacheUtil.getNativeId(req.getScenarioEditId());
         String s = ScenarioNativeUtil.getInstance().SetEnvironmentParam(nativeId, JacksonUtil.toJsonStr(req.getParamList()));
         LibResultUtil.validate(s);

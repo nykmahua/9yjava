@@ -6,22 +6,18 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.scenario.mapper.RoutePlanMapper;
-import com.vire.code.scenario.scenario.entity.convert.IRoutePlanConvert;
 import com.vire.code.scenario.scenario.entity.form.RouteAddForm;
 import com.vire.code.scenario.scenario.entity.form.TrackAddForm;
 import com.vire.code.scenario.scenario.entity.model.RoutePlan;
 import com.vire.code.scenario.scenario.service.IRoutePlanService;
 import com.vire.code.scenario.scenario.utils.StrUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
-import javax.validation.constraints.NotEmpty;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * <p>
@@ -34,8 +30,6 @@ import java.util.Objects;
 @Service
 public class RoutePlanServiceImpl extends ServiceImpl<RoutePlanMapper, RoutePlan> implements IRoutePlanService {
 
-    @Resource
-    private IRoutePlanConvert routePlanConvert;
 
     @Override
     @Transactional(rollbackFor = Exception.class)

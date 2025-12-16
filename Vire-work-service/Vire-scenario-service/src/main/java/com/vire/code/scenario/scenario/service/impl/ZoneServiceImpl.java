@@ -11,6 +11,7 @@ import com.vire.code.scenario.common.mapper.GlobalConfigMapper;
 import com.vire.code.scenario.module.utils.JsonObjectUtil;
 import com.vire.code.scenario.scenario.entity.form.ZoneAddByGridReq;
 import com.vire.code.scenario.scenario.entity.form.ZoneDeleteReq;
+import com.vire.code.scenario.scenario.service.IAreaPlanService;
 import com.vire.code.scenario.scenario.service.IScenarioService;
 import com.vire.code.scenario.scenario.utils.EarthPositionCalculateUtil;
 import com.vire.code.scenario.scenario.utils.LibResultUtil;
@@ -40,6 +41,9 @@ public class ZoneServiceImpl implements IZoneService {
     private GlobalConfigMapper globalConfigMapper;
     @Autowired
     private IScenarioService scenarioService;
+
+    @Autowired
+    private IAreaPlanService areaPlanService;
 
     @Override
     public JsonNode getGlobalZoneInfo(String scenarioEditId) {
@@ -82,6 +86,8 @@ public class ZoneServiceImpl implements IZoneService {
 
     @Override
     public void addZoneInfo(String scenarioEditId, JsonNode addPara) {
+        areaPlanService.saveAreaPlan(scenarioEditId,addPara);
+
         String zoneInfo = ScenarioNativeUtil.getInstance().AddZone(ScenarioCacheUtil.getNativeId(scenarioEditId), JsonObjectUtil.toJsonString(addPara));
         LibResultUtil.validate(zoneInfo);
     }
