@@ -147,12 +147,15 @@ public class MAtomicActionServiceImpl extends ServiceImpl<MAtomicActionMapper, M
                         nodesObj.put("minioUrl", minioUrl);
                     }
                 }
+                actionJson = JSONObject.toJSONString(jsonObject);
             }
+
             if (vo.getType().equals(String.valueOf(VireConstant.SCHEME_TYPE_DECISION_TREE))) {
                 ObjectMapper om = new ObjectMapper();
                 ActionJsonDTO nodeDto = new ActionJsonDTO();
                 try {
-                    nodeDto = om.readValue(actionJson, new TypeReference<ActionJsonDTO>() {});
+                    nodeDto = om.readValue(actionJson, new TypeReference<ActionJsonDTO>() {
+                    });
                 } catch (Exception e) {
                     e.printStackTrace();
                 }

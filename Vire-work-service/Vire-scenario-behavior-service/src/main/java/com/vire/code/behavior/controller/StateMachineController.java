@@ -97,7 +97,7 @@ public class StateMachineController {
     }
 
     @ApiOperation(value = "上传状态机动作节点（脚本）")
-    @PostMapping("/uploadStateScript")
+    @PostMapping("/addStateScript")
     public Result<?> uploadStateScript(@Validated BehaviorCategoryAddForm addForm) {
         addForm.setType(BehaviorCategoryDataTypeEnum.STATE_MACHINE_NODE.name());
 
@@ -110,27 +110,27 @@ public class StateMachineController {
         return Result.success();
     }
 
-    @ApiOperation(value = "新增状态机动作节点（脚本）")
-    @PostMapping("/addStateScript")
-    public Result<?> addActivityScript(@Validated BehaviorCategoryAddForm addForm) {
-        addForm.setType(BehaviorCategoryDataTypeEnum.STATE_MACHINE_NODE.name());
-        List<MultipartFile> files = new ArrayList<>();
-
-        // 校验名称
-        String checkName = behaviorCategoryService.checkName("新增状态机动作节点", addForm.getType(), addForm.getNodeType());
-        if (addForm.getFile() == null) {
-            MultipartFile file = textToMultipartFile("# File content\n" +
-                    "\n" +
-                    "name " + checkName, checkName + ".txt");
-            addForm.setFile(file);
-            files.add(addForm.getFile());
-            addForm.setFiles(files);
-        }
-        addForm.setName(checkName);
-        addForm.setActionName(checkName);
-        atomicAdd(addForm);
-        return Result.success();
-    }
+//    @ApiOperation(value = "新增状态机动作节点（脚本）")
+//    @PostMapping("/addStateScript")
+//    public Result<?> addActivityScript(@Validated BehaviorCategoryAddForm addForm) {
+//        addForm.setType(BehaviorCategoryDataTypeEnum.STATE_MACHINE_NODE.name());
+//        List<MultipartFile> files = new ArrayList<>();
+//
+//        // 校验名称
+//        String checkName = behaviorCategoryService.checkName("新增状态机动作节点", addForm.getType(), addForm.getNodeType());
+//        if (addForm.getFile() == null) {
+//            MultipartFile file = textToMultipartFile("# File content\n" +
+//                    "\n" +
+//                    "name " + checkName, checkName + ".txt");
+//            addForm.setFile(file);
+//            files.add(addForm.getFile());
+//            addForm.setFiles(files);
+//        }
+//        addForm.setName(checkName);
+//        addForm.setActionName(checkName);
+//        atomicAdd(addForm);
+//        return Result.success();
+//    }
 
 
     @ApiOperation(value = "状态机条件节点树（列表）", notes = "状态机条件节点树列表")
@@ -155,7 +155,7 @@ public class StateMachineController {
     }
 
     @ApiOperation(value = "上传状态机条件节点（脚本）")
-    @PostMapping("/uploadStateCondition")
+    @PostMapping("/addStateCondition")
     public Result<?> uploadStateCondition(@Validated BehaviorCategoryAddForm addForm) {
         addForm.setType(BehaviorCategoryDataTypeEnum.STATE_MACHINE_CONDITION.name());
         // 校验名称
@@ -167,27 +167,27 @@ public class StateMachineController {
         return Result.success();
     }
 
-    @ApiOperation(value = "新增状态机条件节点（脚本）")
-    @PostMapping("/addStateCondition")
-    public Result<?> addAtomicCondition(@Validated BehaviorCategoryAddForm addForm) {
-        addForm.setType(BehaviorCategoryDataTypeEnum.STATE_MACHINE_CONDITION.name());
-        List<MultipartFile> files = new ArrayList<>();
-        // 校验名称
-        String checkName = behaviorCategoryService.checkName("新增状态机条件节点", addForm.getType(), addForm.getNodeType());
-
-        if (addForm.getFile() == null) {
-            MultipartFile file = textToMultipartFile("# File content\n" +
-                    "\n" +
-                    "name " + checkName, checkName + ".txt");
-            addForm.setFile(file);
-            files.add(addForm.getFile());
-            addForm.setFiles(files);
-        }
-        addForm.setName(checkName);
-        addForm.setActionName(checkName);
-        atomicAdd(addForm);
-        return Result.success();
-    }
+//    @ApiOperation(value = "新增状态机条件节点（脚本）")
+//    @PostMapping("/addStateCondition")
+//    public Result<?> addAtomicCondition(@Validated BehaviorCategoryAddForm addForm) {
+//        addForm.setType(BehaviorCategoryDataTypeEnum.STATE_MACHINE_CONDITION.name());
+//        List<MultipartFile> files = new ArrayList<>();
+//        // 校验名称
+//        String checkName = behaviorCategoryService.checkName("新增状态机条件节点", addForm.getType(), addForm.getNodeType());
+//
+//        if (addForm.getFile() == null) {
+//            MultipartFile file = textToMultipartFile("# File content\n" +
+//                    "\n" +
+//                    "name " + checkName, checkName + ".txt");
+//            addForm.setFile(file);
+//            files.add(addForm.getFile());
+//            addForm.setFiles(files);
+//        }
+//        addForm.setName(checkName);
+//        addForm.setActionName(checkName);
+//        atomicAdd(addForm);
+//        return Result.success();
+//    }
 
 
     private void atomicAdd(BehaviorCategoryAddForm addForm) {
