@@ -380,8 +380,11 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             String originalFilename = file.getOriginalFilename();
             File newFile = FileUtil.newFile(dir + File.separator + originalFilename);
             File touch = FileUtil.touch(newFile);
-            //file.transferTo(touch);
-
+//            try {
+//                file.transferTo(touch);
+//            } catch (IOException e) {
+//                e.printStackTrace();
+//            }
             String state = null;
             if (type.equals(BehaviorCategoryDataTypeEnum.STATE_MACHINE_NODE.name())) {
                 state = dllLoadUtil.parserStateMachineNode(touch.getAbsolutePath());
@@ -852,15 +855,17 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
                     String behaviorNodeName = parseObject.getString("nodeChineseName");
                     String nodeName = parseObject.getString("nodeName");
                     String script = parseObject.getString("scriptBlock");
+                    if (!StringUtils.isEmpty(behaviorNodeName) && !StringUtils.isEmpty(nodeName) && !StringUtils.isEmpty(script)) {
+                        MockMultipartFile file = new MockMultipartFile(behaviorNodeName, nodeName + ".txt", MediaType.APPLICATION_OCTET_STREAM_VALUE, script.getBytes());
+                        // 上传minio
+                        String url = minioUtils.uploadFile(file, minioConfig.getBucketNameModel(), FileUtils.randomFileNameByDate());
 
-                    MockMultipartFile file = new MockMultipartFile(behaviorNodeName, nodeName + ".txt", MediaType.APPLICATION_OCTET_STREAM_VALUE, script.getBytes());
-                    // 上传minio
-                    String url = minioUtils.uploadFile(file, minioConfig.getBucketNameModel(), FileUtils.randomFileNameByDate());
+                        MAtomicActionDo mAtomicActionDo = new MAtomicActionDo();
+                        mAtomicActionDo.setMinioPath(minioUtils.setModelBucketPath(url));
+                        mAtomicActionDo.setJson(JSON.toJSONString(parseObject));
+                        targetMap.put(nodeName, mAtomicActionDo);
+                    }
 
-                    MAtomicActionDo mAtomicActionDo = new MAtomicActionDo();
-                    mAtomicActionDo.setMinioPath(minioUtils.setModelBucketPath(url));
-                    mAtomicActionDo.setJson(JSON.toJSONString(parseObject));
-                    targetMap.put(nodeName, mAtomicActionDo);
                 });
             }
         }
@@ -999,10 +1004,11 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
                 .eq(BehaviorCategory::getType, addForm.getType())
                 .eq(BehaviorCategory::getNodeType, addForm.getNodeType()));
 
-        MAtomicActionDo actionDo = mAtomicActionService.getOne(new LambdaQueryWrapper<MAtomicActionDo>()
+        List<MAtomicActionDo> actionDos = mAtomicActionService.list(new LambdaQueryWrapper<MAtomicActionDo>()
                 .eq(MAtomicActionDo::getActionName, addForm.getName()));
-        if (Objects.nonNull(category) || Objects.nonNull(actionDo)) {
-            if (!category.getId().equals(id) || !actionDo.getId().equals(id)) {
+        if (Objects.nonNull(category) || !CollectionUtils.isEmpty(actionDos)) {
+            List<Long> ids = actionDos.stream().map(MAtomicActionDo::getId).collect(Collectors.toList());
+            if (!category.getId().equals(id) || !ids.contains(id)) {
                 throw new ServiceException("节点名称已存在");
             }
         }

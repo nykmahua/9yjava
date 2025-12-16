@@ -110,27 +110,27 @@ public class StateMachineController {
         return Result.success();
     }
 
-//    @ApiOperation(value = "新增状态机动作节点（脚本）")
-//    @PostMapping("/addStateScript")
-//    public Result<?> addActivityScript(@Validated BehaviorCategoryAddForm addForm) {
-//        addForm.setType(BehaviorCategoryDataTypeEnum.STATE_MACHINE_NODE.name());
-//        List<MultipartFile> files = new ArrayList<>();
-//
-//        // 校验名称
-//        String checkName = behaviorCategoryService.checkName("新增状态机动作节点", addForm.getType(), addForm.getNodeType());
-//        if (addForm.getFile() == null) {
-//            MultipartFile file = textToMultipartFile("# File content\n" +
-//                    "\n" +
-//                    "name " + checkName, checkName + ".txt");
-//            addForm.setFile(file);
-//            files.add(addForm.getFile());
-//            addForm.setFiles(files);
-//        }
-//        addForm.setName(checkName);
-//        addForm.setActionName(checkName);
-//        atomicAdd(addForm);
-//        return Result.success();
-//    }
+    @ApiOperation(value = "新增状态机动作节点（脚本）")
+    @PostMapping("/saveStateScript")
+    public Result<?> addActivityScript(@Validated BehaviorCategoryAddForm addForm) {
+        addForm.setType(BehaviorCategoryDataTypeEnum.STATE_MACHINE_NODE.name());
+        List<MultipartFile> files = new ArrayList<>();
+
+        // 校验名称
+        String checkName = behaviorCategoryService.checkName("新增状态机动作节点", addForm.getType(), addForm.getNodeType());
+        if (addForm.getFile() == null) {
+            MultipartFile file = textToMultipartFile("# File content\n" +
+                    "\n" +
+                    "name " + checkName, checkName + ".txt");
+            addForm.setFile(file);
+            files.add(addForm.getFile());
+            addForm.setFiles(files);
+        }
+        addForm.setName(checkName);
+        addForm.setActionName(checkName);
+        atomicAdd(addForm);
+        return Result.success();
+    }
 
     @ApiOperation(value = "新增状态机条件节点树（列表）", notes = "状态机条件节点树列表")
     @PostMapping("/stateCondition")
@@ -166,27 +166,27 @@ public class StateMachineController {
         return Result.success();
     }
 
-//    @ApiOperation(value = "新增状态机条件节点")
-//    @PostMapping("/addStateCondition")
-//    public Result<?> addAtomicCondition(@Validated BehaviorCategoryAddForm addForm) {
-//        addForm.setType(BehaviorCategoryDataTypeEnum.STATE_MACHINE_CONDITION.name());
-//        List<MultipartFile> files = new ArrayList<>();
-//        // 校验名称
-//        String checkName = behaviorCategoryService.checkName("新增状态机条件节点", addForm.getType(), addForm.getNodeType());
-//
-//        if (addForm.getFile() == null) {
-//            MultipartFile file = textToMultipartFile("# File content\n" +
-//                    "\n" +
-//                    "name " + checkName, checkName + ".txt");
-//            addForm.setFile(file);
-//            files.add(addForm.getFile());
-//            addForm.setFiles(files);
-//        }
-//        addForm.setName(checkName);
-//        addForm.setActionName(checkName);
-//        atomicAdd(addForm);
-//        return Result.success();
-//    }
+    @ApiOperation(value = "新增状态机条件节点")
+    @PostMapping("/saveStateCondition")
+    public Result<?> addAtomicCondition(@Validated BehaviorCategoryAddForm addForm) {
+        addForm.setType(BehaviorCategoryDataTypeEnum.STATE_MACHINE_CONDITION.name());
+        List<MultipartFile> files = new ArrayList<>();
+        // 校验名称
+        String checkName = behaviorCategoryService.checkName("新增状态机条件节点", addForm.getType(), addForm.getNodeType());
+
+        if (addForm.getFile() == null) {
+            MultipartFile file = textToMultipartFile("# File content\n" +
+                    "\n" +
+                    "name " + checkName, checkName + ".txt");
+            addForm.setFile(file);
+            files.add(addForm.getFile());
+            addForm.setFiles(files);
+        }
+        addForm.setName(checkName);
+        addForm.setActionName(checkName);
+        atomicAdd(addForm);
+        return Result.success();
+    }
 
 
     private void atomicAdd(BehaviorCategoryAddForm addForm) {
@@ -199,11 +199,9 @@ public class StateMachineController {
 
                 String minioPath = dataObject.getString("minioPath");
                 String parserBehavior = dataObject.getString("parserBehavior");
-                JSONObject jsonObject = JSON.parseObject(parserBehavior);
-                String nodeChineseName = jsonObject.getString("nodeChineseName");
                 behaviorCategoryAddForm.setFile(file);
-                behaviorCategoryAddForm.setName(nodeChineseName);
-                behaviorCategoryAddForm.setActionName(nodeChineseName);
+                behaviorCategoryAddForm.setName(file.getOriginalFilename().split("\\.")[0]);
+                behaviorCategoryAddForm.setActionName(file.getOriginalFilename().split("\\.")[0]);
 
                 behaviorCategoryAddForm.setFileName(file.getOriginalFilename());
                 behaviorCategoryAddForm.setJson(parserBehavior);
@@ -232,9 +230,9 @@ public class StateMachineController {
             String minioPath = dataObject.getString("minioPath");
             String parserBehavior = dataObject.getString("parserBehavior");
             JSONObject jsonObject = JSON.parseObject(parserBehavior);
-            String nodeChineseName = jsonObject.getString("nodeChineseName");
-            addForm.setName(nodeChineseName);
-            addForm.setActionName(nodeChineseName);
+            //String nodeChineseName = jsonObject.getString("nodeChineseName");
+            //addForm.setName(nodeChineseName);
+            //addForm.setActionName(nodeChineseName);
             String nodeDesc = jsonObject.getString("nodeDesc");
             //String fileName = jsonObject.getString("fileName");
             addForm.setName(fileFinalName.split("\\.")[0]);

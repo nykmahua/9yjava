@@ -35,7 +35,7 @@ import java.util.List;
 @RequestMapping("/behavior/atomicActivityNode")
 @Api(value = "活动图行为节点", tags = "活动图行为节点")
 @Slf4j
-public class ActivityController {
+public class ActivityDiagramController {
 
     @Autowired
     private BehaviorCategoryService behaviorCategoryService;
@@ -46,7 +46,7 @@ public class ActivityController {
     //----------------------活动图-------------------------
 
     @ApiOperation(value = "活动图动作节点树（列表）", notes = "活动图原子节点树列表")
-    @PostMapping("/activity")
+    @PostMapping("/activityList")
     public Result<List<BehaviorCategoryVo>> modelActivityDiagram(@Validated @RequestBody BehaviorCategoryQueryForm queryForm) {
         queryForm.setType(BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_NODE.name());
         List<BehaviorCategoryVo> treeList = behaviorCategoryService.tree(queryForm);
@@ -69,22 +69,6 @@ public class ActivityController {
         return Result.success();
     }
 
-//    @ApiOperation(value = "添加活动图条件节点")
-//    @PostMapping("/activityConditionAdd")
-//    public Result<?> activityDiagramConditionAdd(@Validated BehaviorCategoryAddForm addForm) {
-//        addForm.setType(BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_CONDITION.name());
-//        atomicAdd(addForm);
-//        return Result.success();
-//    }
-
-    @ApiOperation(value = "活动图条件节点树（列表）", notes = "活动图条件节点树列表")
-    @PostMapping("/activityCondition")
-    public Result<List<BehaviorCategoryVo>> activityDiagramCondition(@Validated @RequestBody BehaviorCategoryQueryForm queryForm) {
-        queryForm.setType(BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_CONDITION.name());
-        List<BehaviorCategoryVo> treeList = behaviorCategoryService.tree(queryForm);
-        return Result.success(treeList);
-    }
-
     @ApiOperation(value = "修改活动图动作节点（脚本）")
     @PostMapping("/updateActivityScript")
     public Result<?> updateActivityScript(@Validated @RequestBody BehaviorAtomicUpdateForm atomicAddForm) {
@@ -96,9 +80,23 @@ public class ActivityController {
         return Result.success();
     }
 
-    @ApiOperation(value = "新增活动图动作节点（脚本）")
+    @ApiOperation(value = "上传活动图动作节点（脚本）")
     @PostMapping("/addActivityScript")
     public Result<?> addActivityScript(@Validated BehaviorCategoryAddForm addForm) {
+        addForm.setType(BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_NODE.name());
+
+        // 校验名称
+        String checkName = behaviorCategoryService.checkName("新增活动图动作节点", addForm.getType(), addForm.getNodeType());
+
+        addForm.setName(checkName);
+        addForm.setActionName(checkName);
+        atomicAdd(addForm);
+        return Result.success();
+    }
+
+    @ApiOperation(value = "新增活动图动作节点（脚本）")
+    @PostMapping("/saveActivityScript")
+    public Result<?> saveActivityScript(@Validated BehaviorCategoryAddForm addForm) {
         addForm.setType(BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_NODE.name());
 
         // 校验名称
@@ -112,6 +110,14 @@ public class ActivityController {
         addForm.setActionName(checkName);
         atomicAdd(addForm);
         return Result.success();
+    }
+
+    @ApiOperation(value = "活动图条件节点树（列表）", notes = "活动图条件节点树列表")
+    @PostMapping("/activityCondition")
+    public Result<List<BehaviorCategoryVo>> activityDiagramCondition(@Validated @RequestBody BehaviorCategoryQueryForm queryForm) {
+        queryForm.setType(BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_CONDITION.name());
+        List<BehaviorCategoryVo> treeList = behaviorCategoryService.tree(queryForm);
+        return Result.success(treeList);
     }
 
     @ApiOperation(value = "修改活动图条件节点（脚本）")
