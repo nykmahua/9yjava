@@ -207,6 +207,9 @@ public class MAtomicActionServiceImpl extends ServiceImpl<MAtomicActionMapper, M
                 resC = dllLoadUtil.generateProcessor(jsonPath, txtPath);
             } else if (vo.getType().equals(String.valueOf(VireConstant.SCHEME_TYPE_STATE_MACHINE))) {
                 resC = dllLoadUtil.stateMachineProcessor(jsonPath, txtPath);
+            } else if (vo.getType().equals(String.valueOf(VireConstant.SCHEME_TYPE_ACTIVITY_DIAGRAM))) {
+                // 等待c++接口
+                resC = dllLoadUtil.generateProcessor(jsonPath, txtPath);
             }
             if (StringUtils.isBlank(resC)) throw new ServiceException("C++生成txt失败");
 

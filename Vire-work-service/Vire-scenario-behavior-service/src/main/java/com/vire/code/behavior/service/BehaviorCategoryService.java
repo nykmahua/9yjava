@@ -190,6 +190,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             if (BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_NODE.name().equals(queryForm.getType())) {
                 MAtomicActionDo mAtomicActionDo = activityDiagramNodeMap.get(behaviorCategoryVo.getId());
                 if (Objects.nonNull(mAtomicActionDo)) {
+                    behaviorCategoryVo.setName(mAtomicActionDo.getActionName());
                     behaviorCategoryVo.setMinioPath(mAtomicActionDo.getMinioPath());
                     behaviorCategoryVo.setFileName(mAtomicActionDo.getFileName());
                     behaviorCategoryVo.setJson(mAtomicActionDo.getJson());
@@ -198,6 +199,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             if (BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_CONDITION.name().equals(queryForm.getType())) {
                 MAtomicActionDo mAtomicActionDo = activityDiagramConditionMap.get(behaviorCategoryVo.getId());
                 if (Objects.nonNull(mAtomicActionDo)) {
+                    behaviorCategoryVo.setName(mAtomicActionDo.getActionName());
                     behaviorCategoryVo.setMinioPath(mAtomicActionDo.getMinioPath());
                     behaviorCategoryVo.setFileName(mAtomicActionDo.getFileName());
                     behaviorCategoryVo.setJson(mAtomicActionDo.getJson());
@@ -354,6 +356,14 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             MAtomicActionVo mAtomicActionVo = BeanUtil.copyProperties(addForm, MAtomicActionVo.class);
             mAtomicActionVo.setId(behaviorCategory.getId());
             mAtomicActionUpdate(mAtomicActionVo, BehaviorCategoryDataTypeEnum.STATE_MACHINE_CONDITION.name());
+        } else if (BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_NODE.name().equals(addForm.getType())) {
+            MAtomicActionVo mAtomicActionVo = BeanUtil.copyProperties(addForm, MAtomicActionVo.class);
+            mAtomicActionVo.setId(behaviorCategory.getId());
+            mAtomicActionUpdate(mAtomicActionVo, BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_NODE.name());
+        } else if (BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_CONDITION.name().equals(addForm.getType())) {
+            MAtomicActionVo mAtomicActionVo = BeanUtil.copyProperties(addForm, MAtomicActionVo.class);
+            mAtomicActionVo.setId(behaviorCategory.getId());
+            mAtomicActionUpdate(mAtomicActionVo, BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_CONDITION.name());
         }
 
         // 保存行为
@@ -390,6 +400,8 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
                 state = dllLoadUtil.parserStateMachineNode(touch.getAbsolutePath());
             } else if (type.equals(BehaviorCategoryDataTypeEnum.STATE_MACHINE_CONDITION.name())) {
                 state = dllLoadUtil.parserStateMachineConditionNode(touch.getAbsolutePath());
+            } else if (type.equals(BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_NODE.name()) || type.equals(BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_CONDITION.name())) {
+                state = dllLoadUtil.parserActivityNode(touch.getAbsolutePath());
             }
             mAtomicActionDo.setJson(state);
             mAtomicActionDo.setActionName(originalFilename.split("\\.")[0]);

@@ -97,7 +97,7 @@ public class StateMachineController {
     }
 
     @ApiOperation(value = "上传状态机动作节点（脚本）")
-    @PostMapping("/addStateScript")
+    @PostMapping("/uploadStateScript")
     public Result<?> uploadStateScript(@Validated BehaviorCategoryAddForm addForm) {
         addForm.setType(BehaviorCategoryDataTypeEnum.STATE_MACHINE_NODE.name());
 
@@ -111,7 +111,7 @@ public class StateMachineController {
     }
 
     @ApiOperation(value = "新增状态机动作节点（脚本）")
-    @PostMapping("/saveStateScript")
+    @PostMapping("/addStateScript")
     public Result<?> addActivityScript(@Validated BehaviorCategoryAddForm addForm) {
         addForm.setType(BehaviorCategoryDataTypeEnum.STATE_MACHINE_NODE.name());
         List<MultipartFile> files = new ArrayList<>();
@@ -132,7 +132,8 @@ public class StateMachineController {
         return Result.success();
     }
 
-    @ApiOperation(value = "新增状态机条件节点树（列表）", notes = "状态机条件节点树列表")
+
+    @ApiOperation(value = "状态机条件节点树（列表）", notes = "状态机条件节点树列表")
     @PostMapping("/stateCondition")
     public Result<List<BehaviorCategoryVo>> activityDiagramCondition(@Validated @RequestBody BehaviorCategoryQueryForm queryForm) {
         queryForm.setType(BehaviorCategoryDataTypeEnum.STATE_MACHINE_CONDITION.name());
@@ -140,7 +141,7 @@ public class StateMachineController {
         return Result.success(treeList);
     }
 
-    @ApiOperation(value = "修改状态机条件节点")
+    @ApiOperation(value = "修改状态机条件节点（脚本）")
     @PostMapping("/updateStateCondition")
     public Result<?> updateAtomicCondition(@Validated @RequestBody BehaviorAtomicUpdateForm atomicAddForm) {
         BehaviorCategoryAddForm addForm = new BehaviorCategoryAddForm();
@@ -153,8 +154,8 @@ public class StateMachineController {
         return Result.success();
     }
 
-    @ApiOperation(value = "上传状态机条件节点")
-    @PostMapping("/addStateCondition")
+    @ApiOperation(value = "上传状态机条件节点（脚本）")
+    @PostMapping("/uploadStateCondition")
     public Result<?> uploadStateCondition(@Validated BehaviorCategoryAddForm addForm) {
         addForm.setType(BehaviorCategoryDataTypeEnum.STATE_MACHINE_CONDITION.name());
         // 校验名称
@@ -166,8 +167,8 @@ public class StateMachineController {
         return Result.success();
     }
 
-    @ApiOperation(value = "新增状态机条件节点")
-    @PostMapping("/saveStateCondition")
+    @ApiOperation(value = "新增状态机条件节点（脚本）")
+    @PostMapping("/addStateCondition")
     public Result<?> addAtomicCondition(@Validated BehaviorCategoryAddForm addForm) {
         addForm.setType(BehaviorCategoryDataTypeEnum.STATE_MACHINE_CONDITION.name());
         List<MultipartFile> files = new ArrayList<>();
