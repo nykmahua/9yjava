@@ -151,6 +151,14 @@ public class ScenarioCacheUtil {
         return scenarioInfoCache.get(scenarioEditId);
     }
 
+    public static OpenScenarioInfo getCacheInfoAndValidate(String scenarioEditId) {
+        OpenScenarioInfo openScenarioInfo = scenarioInfoCache.get(scenarioEditId);
+        if (Objects.isNull(openScenarioInfo)) {
+            throw new ServiceException("缓存不存在，请刷新页面");
+        }
+        return openScenarioInfo;
+    }
+
     public static List<String> getRelatedScenarioEditIdList(Long scenarioId) {
         return scenarioInfoCache.entrySet().stream().filter(a -> a.getValue().getScenarioId().equals(scenarioId)).map(Map.Entry::getKey).collect(Collectors.toList());
     }

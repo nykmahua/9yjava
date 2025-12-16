@@ -16,6 +16,7 @@ import com.vire.code.scenario.scenario.service.IEnvironmentalService;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
 import com.vire.code.scenario.scenario.utils.StrUtils;
+import com.vire.code.scenario.scenario.utils.script.ScriptBlockUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,12 +41,15 @@ public class EnvironmentalServiceImpl extends ServiceImpl<EnvironmentalMapper, E
     @Transactional(rollbackFor = Exception.class)
     public void saveEnvironment(SetEnvironmentParamReq req) {
         String scenarioEditId = req.getScenarioEditId();
-        Long scenarioId = ScenarioCacheUtil.getScenarioId(scenarioEditId);
-        Environmental environmental = convertEnvironmental(req,scenarioId);
+        ScenarioCacheUtil.OpenScenarioInfo cacheInfo = ScenarioCacheUtil.getCacheInfoAndValidate(scenarioEditId);
+        if (ObjectUtil.isNull(cacheInfo)) {
+            throw new ServiceException("缓存不存在，请刷新页面");
+        }
+        Environmental environmental = convertEnvironmental(req,cacheInfo.getScenarioId());
         saveOrUpdate(environmental);
 
         // TODO 写入脚本
-
+        ScriptBlockUtils.writeEnvironmentalScript(environmental,cacheInfo.getLocalPath() + "/" + cacheInfo.getStartUpFile());
     }
 
     private Environmental convertEnvironmental(SetEnvironmentParamReq req,Long scenarioId) {
@@ -109,6 +113,11 @@ public class EnvironmentalServiceImpl extends ServiceImpl<EnvironmentalMapper, E
         LambdaQueryWrapper<Environmental> queryWrapper = Wrappers.lambdaQuery(Environmental.class)
                 .eq(Environmental::getScenarioId, scenarioId);
         Environmental environmental = getOne(queryWrapper);
-        return ObjectUtil.isNull(environmental) ? new Environmental() : environmental;
+
+        if (ObjectUtil.isNull(environmental)) {
+            environmental = new Environmental();
+            environmental.setScenarioId(scenarioId);
+        }
+        return environmental;
     }
 }

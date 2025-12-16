@@ -41,9 +41,9 @@ public class EnvironmentController {
         environmentalService.saveEnvironment(req);
 
 
-        int nativeId = ScenarioCacheUtil.getNativeId(req.getScenarioEditId());
-        String s = ScenarioNativeUtil.getInstance().SetEnvironmentParam(nativeId, JacksonUtil.toJsonStr(req.getParamList()));
-        LibResultUtil.validate(s);
+//        int nativeId = ScenarioCacheUtil.getNativeId(req.getScenarioEditId());
+//        String s = ScenarioNativeUtil.getInstance().SetEnvironmentParam(nativeId, JacksonUtil.toJsonStr(req.getParamList()));
+//        LibResultUtil.validate(s);
         return Result.success("设置成功");
     }
 
