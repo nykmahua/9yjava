@@ -5,6 +5,8 @@ import io.swagger.annotations.ApiModelProperty;
 
 import lombok.Data;
 
+import java.math.BigDecimal;
+
 /**
  * <p>
  * 想定环境模型表Vo类

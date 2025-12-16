@@ -45,6 +45,7 @@ public class EnvironmentalServiceImpl extends ServiceImpl<EnvironmentalMapper, E
         saveOrUpdate(environmental);
 
         // TODO 写入脚本
+
     }
 
     private Environmental convertEnvironmental(SetEnvironmentParamReq req,Long scenarioId) {
