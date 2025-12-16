@@ -341,13 +341,6 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             mAtomicActionService.addOrUpdate(mAtomicActionVo);
         }
 
-        if ((BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_NODE.name().equals(addForm.getType()) || BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_CONDITION.name().equals(addForm.getType()))
-                && BehaviorCategoryNodeTypeEnum.DATA.name().equals(addForm.getNodeType())) {
-            MAtomicActionVo mAtomicActionVo = BeanUtil.copyProperties(addForm, MAtomicActionVo.class);
-            mAtomicActionVo.setId(behaviorCategory.getId());
-            mAtomicActionService.addOrUpdate(mAtomicActionVo);
-        }
-
         if (BehaviorCategoryDataTypeEnum.STATE_MACHINE_NODE.name().equals(addForm.getType()) && BehaviorCategoryNodeTypeEnum.DATA.name().equals(addForm.getNodeType())) {
             MAtomicActionVo mAtomicActionVo = BeanUtil.copyProperties(addForm, MAtomicActionVo.class);
             mAtomicActionVo.setId(behaviorCategory.getId());

@@ -10,6 +10,7 @@ import com.vire.code.behavior.entity.form.BehaviorAtomicUpdateForm;
 import com.vire.code.behavior.entity.form.BehaviorCategoryAddForm;
 import com.vire.code.behavior.entity.form.BehaviorCategoryEditForm;
 import com.vire.code.behavior.entity.form.BehaviorCategoryQueryForm;
+import com.vire.code.behavior.entity.model.model.MAtomicActionDo;
 import com.vire.code.behavior.entity.vo.BehaviorCategoryVo;
 import com.vire.code.behavior.enums.BehaviorCategoryDataTypeEnum;
 import com.vire.code.behavior.service.BehaviorCategoryService;
@@ -86,8 +87,9 @@ public class ActivityDiagramController {
         BehaviorCategoryAddForm addForm = new BehaviorCategoryAddForm();
         BeanUtil.copyProperties(atomicAddForm, addForm);
         addForm.setType(BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_NODE.name());
+        MAtomicActionDo byId = this.mAtomicActionService.getById(atomicAddForm.getId());
         //修改脚本
-        updateScript(atomicAddForm.getId(), atomicAddForm.getText(), addForm, "activity_" + UuidUtil.uuid() +".txt");
+        updateScript(atomicAddForm.getId(), atomicAddForm.getText(), addForm, byId.getActionName() +".txt");
         return Result.success();
     }
 
@@ -114,7 +116,7 @@ public class ActivityDiagramController {
         String checkName = behaviorCategoryService.checkName("新增活动图动作节点", addForm.getType(), addForm.getNodeType());
         MultipartFile file = textToMultipartFile("# File content\n" +
                 "\n" +
-                "name " + checkName, "activity_" + UuidUtil.uuid() + ".txt");
+                "name " + checkName, checkName + ".txt");
         addForm.setFile(file);
 
         addForm.setName(checkName);
@@ -137,8 +139,10 @@ public class ActivityDiagramController {
         BehaviorCategoryAddForm addForm = new BehaviorCategoryAddForm();
         BeanUtil.copyProperties(atomicAddForm, addForm);
         addForm.setType(BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_CONDITION.name());
+
+        MAtomicActionDo byId = this.mAtomicActionService.getById(atomicAddForm.getId());
         //修改脚本
-        updateScript(atomicAddForm.getId(), atomicAddForm.getText(), addForm, "activity_condition_" + UuidUtil.uuid() +".txt");
+        updateScript(atomicAddForm.getId(), atomicAddForm.getText(), addForm, byId.getActionName() +".txt");
         return Result.success();
     }
 
@@ -163,7 +167,7 @@ public class ActivityDiagramController {
         String checkName = behaviorCategoryService.checkName("新增活动图条件节点", addForm.getType(), addForm.getNodeType());
         MultipartFile file = textToMultipartFile("# File content\n" +
                 "\n" +
-                "name " + checkName, "activity_condition_" + UuidUtil.uuid() + ".txt");
+                "name " + checkName, checkName + ".txt");
         addForm.setFile(file);
 
         addForm.setName(checkName);
