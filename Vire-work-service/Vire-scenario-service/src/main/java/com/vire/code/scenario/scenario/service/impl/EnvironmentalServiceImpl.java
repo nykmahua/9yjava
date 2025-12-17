@@ -10,10 +10,12 @@ import com.vire.code.scenario.scenario.entity.form.EnvironmentalCreateRequest;
 import com.vire.code.scenario.scenario.entity.form.EnvironmentalModifyRequest;
 import com.vire.code.scenario.scenario.entity.form.SetEnvironmentParamReq;
 import com.vire.code.scenario.scenario.entity.model.Environmental;
+import com.vire.code.scenario.scenario.entity.vo.EnvironmentParamVo;
 import com.vire.code.scenario.scenario.entity.vo.EnvironmentalVo;
 import com.vire.code.scenario.scenario.mapper.EnvironmentalMapper;
 import com.vire.code.scenario.scenario.service.IEnvironmentalService;
 import com.vire.code.exception.ServiceException;
+import com.vire.code.scenario.scenario.utils.NumberUtils;
 import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
 import com.vire.code.scenario.scenario.utils.StrUtils;
 import com.vire.code.scenario.scenario.utils.script.ScriptBlockUtils;
@@ -50,6 +52,27 @@ public class EnvironmentalServiceImpl extends ServiceImpl<EnvironmentalMapper, E
 
         // TODO 写入脚本
         ScriptBlockUtils.writeEnvironmentalScript(environmental,cacheInfo.getLocalPath() + "/" + cacheInfo.getStartUpFile());
+    }
+
+    @Override
+    public EnvironmentParamVo getEnvironmental(String scenarioEditId) {
+        Long scenarioId = ScenarioCacheUtil.getScenarioId(scenarioEditId);
+        Environmental environmental = getEnvironmentalByScenarioId(scenarioId);
+        return convertEnvironmentalParamVO(environmental);
+    }
+
+    private EnvironmentParamVo convertEnvironmentalParamVO(Environmental environmental) {
+        EnvironmentParamVo vo = new EnvironmentParamVo();
+        vo.setLand_cover(environmental.getLandCover());
+        vo.setLand_formation(environmental.getTerrain());
+        vo.setSea_state(environmental.getSeaState());
+        vo.setWind_speed(NumberUtils.processDecimalScaleFive(environmental.getWindSpeed()) + " m/s");
+        vo.setWind_direction(NumberUtils.processDecimalScaleFive(environmental.getWindDirection()) + " degrees");
+        vo.setCloud_altitude_limits(NumberUtils.processDecimalScaleFive(environmental.getCloudRangeMin()) + " m " + NumberUtils.processDecimalScaleFive(environmental.getCloudRangeMax()) + " m");
+        vo.setCloud_water_density(NumberUtils.processDecimalScaleFive(environmental.getWaterDensity()) + " kg/m^3");
+        vo.setRain_altitude_limit(NumberUtils.processDecimalScaleFive(environmental.getRainfallHeight()) + " m");
+        vo.setRain_rate(NumberUtils.processDecimalScaleFive(environmental.getRainfallRate()) + " m/s");
+        return vo;
     }
 
     private Environmental convertEnvironmental(SetEnvironmentParamReq req,Long scenarioId) {

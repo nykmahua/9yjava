@@ -26,4 +26,11 @@ public interface IAreaPlanService extends IService<AreaPlan> {
      * @param addPara 区域数据
      */
     void saveAreaPlan(String scenarioEditId, JsonNode addPara);
+
+    /**
+     * 获取全局区域规划数据
+     * @param scenarioEditId
+     * @return
+     */
+    JsonNode getGlobalAreaPlan(String scenarioEditId);
 }

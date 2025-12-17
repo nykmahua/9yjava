@@ -40,9 +40,9 @@ public class RouteServiceImpl implements IRouteService {
     public void saveRoute(RouteAddForm routeAddForm) {
         routePlanService.saveRoutePlan(routeAddForm);
 
-        String jsonString = JacksonUtil.toJsonStr(routeAddForm);
-        String result = ScenarioNativeUtil.getInstance().AddRoute(ScenarioCacheUtil.getNativeId(routeAddForm.getScenarioEditId()), jsonString);
-        LibResultUtil.validate(result);
+//        String jsonString = JacksonUtil.toJsonStr(routeAddForm);
+//        String result = ScenarioNativeUtil.getInstance().AddRoute(ScenarioCacheUtil.getNativeId(routeAddForm.getScenarioEditId()), jsonString);
+//        LibResultUtil.validate(result);
     }
 
 
@@ -51,11 +51,12 @@ public class RouteServiceImpl implements IRouteService {
      */
     @Override
     public void editRoute(RouteEditForm editForm) {
-        int nativeId = ScenarioCacheUtil.getNativeId(editForm.getScenarioEditId());
-
-        String jsonString = JacksonUtil.toJsonStr(editForm);
-        String result = ScenarioNativeUtil.getInstance().EditRoute(nativeId, jsonString);
-        LibResultUtil.validate(result);
+        routePlanService.editRoutePlan(editForm);
+//        int nativeId = ScenarioCacheUtil.getNativeId(editForm.getScenarioEditId());
+//
+//        String jsonString = JacksonUtil.toJsonStr(editForm);
+//        String result = ScenarioNativeUtil.getInstance().EditRoute(nativeId, jsonString);
+//        LibResultUtil.validate(result);
     }
 
     @Override
@@ -69,24 +70,25 @@ public class RouteServiceImpl implements IRouteService {
 
     @Override
     public List<RouteVo> getRouteInfo(String scenarioEditId) {
-        String routeInfo = ScenarioNativeUtil.getInstance().GetRouteInfo(ScenarioCacheUtil.getNativeId(scenarioEditId));
-        List<RouteVo> routeVoList = LibResultUtil.handleList(routeInfo, RouteVo.class);
-        String platforms = ScenarioNativeUtil.getInstance().GetPlatforms(ScenarioCacheUtil.getNativeId(scenarioEditId));
-        List<PlatformVo> platformVoList = LibResultUtil.handleList(platforms, PlatformVo.class)
-                .stream()
-                .filter(p -> p.getRoute() != null)
-                .collect(Collectors.toList());
-        Map<String, PlatformVo> platformVoMap = CommonUtil.toMap(platformVoList, e -> e.getRoute().getRouteName());
-        for (RouteVo routeVo : routeVoList) {
-            PlatformVo platformVo = platformVoMap.get(routeVo.getRouteName());
-            if (platformVo == null) {
-                continue;
-            }
-            routeVo.setPlatformName(platformVo.getName());
-            routeVo.setSide(platformVo.getSide());
-        }
-
-        return routeVoList;
+        return routePlanService.selectRoutePlan(scenarioEditId);
+//        String routeInfo = ScenarioNativeUtil.getInstance().GetRouteInfo(ScenarioCacheUtil.getNativeId(scenarioEditId));
+//        List<RouteVo> routeVoList = LibResultUtil.handleList(routeInfo, RouteVo.class);
+//        String platforms = ScenarioNativeUtil.getInstance().GetPlatforms(ScenarioCacheUtil.getNativeId(scenarioEditId));
+//        List<PlatformVo> platformVoList = LibResultUtil.handleList(platforms, PlatformVo.class)
+//                .stream()
+//                .filter(p -> p.getRoute() != null)
+//                .collect(Collectors.toList());
+//        Map<String, PlatformVo> platformVoMap = CommonUtil.toMap(platformVoList, e -> e.getRoute().getRouteName());
+//        for (RouteVo routeVo : routeVoList) {
+//            PlatformVo platformVo = platformVoMap.get(routeVo.getRouteName());
+//            if (platformVo == null) {
+//                continue;
+//            }
+//            routeVo.setPlatformName(platformVo.getName());
+//            routeVo.setSide(platformVo.getSide());
+//        }
+//
+//        return routeVoList;
     }
 
     @Override

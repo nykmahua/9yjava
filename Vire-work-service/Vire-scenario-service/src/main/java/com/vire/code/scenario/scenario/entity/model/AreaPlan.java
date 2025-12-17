@@ -83,6 +83,20 @@ public class AreaPlan {
     private String azimuthUnit;
 
     /**
+     * 填充颜色
+     */
+    @ApiModelProperty("填充颜色")
+    @TableField("FILL_COLOR")
+    private String fillColor;
+
+    /**
+     * 边界颜色
+     */
+    @ApiModelProperty("边界颜色")
+    @TableField("BOUNDARY_COLOR")
+    private String boundaryColor;
+
+    /**
      * 想定ID
      */
     @ApiModelProperty("想定ID")

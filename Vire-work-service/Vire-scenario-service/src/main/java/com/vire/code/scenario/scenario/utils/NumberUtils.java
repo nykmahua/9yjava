@@ -3,10 +3,36 @@ package com.vire.code.scenario.scenario.utils;
 import cn.hutool.core.util.NumberUtil;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 public class NumberUtils extends NumberUtil {
 
-    public static String formatDecimal(BigDecimal bigDecimal) {
-        return bigDecimal.stripTrailingZeros().toPlainString();
+    /**
+     * 超过指定位数四舍五入，未超过保留原数，最后去尾零
+     * @param num 原始数
+     * @return
+     */
+    public static String processDecimalScaleFive(BigDecimal num) {
+        return processDecimal(num,5);
+    }
+
+    /**
+     * 超过指定位数四舍五入，未超过保留原数，最后去尾零
+     * @param num 原始数
+     * @param scale 保留几位小数
+     * @return
+     */
+    public static String processDecimal(BigDecimal num,int scale) {
+        if (num == null) {
+            return "0";
+        }
+        BigDecimal processNum;
+        int numScale = num.scale();
+        if (numScale > scale) {
+            processNum = num.setScale(scale, RoundingMode.HALF_UP);
+        } else {
+            processNum = num;
+        }
+        return processNum.stripTrailingZeros().toPlainString();
     }
 }

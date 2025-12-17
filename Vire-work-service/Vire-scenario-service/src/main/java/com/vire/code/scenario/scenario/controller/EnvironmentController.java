@@ -29,9 +29,10 @@ public class EnvironmentController {
     @ApiOperation("获取环境参数设置")
     @GetMapping("/getEnvironmentParam")
     public Result<EnvironmentParamVo> getEnvironmentParam(@RequestParam String scenarioEditId) {
-        int nativeId = ScenarioCacheUtil.getNativeId(scenarioEditId);
-        String s = ScenarioNativeUtil.getInstance().GetEnvironmentParam(nativeId);
-        EnvironmentParamVo vo = LibResultUtil.handleObject(s, EnvironmentParamVo.class);
+//        int nativeId = ScenarioCacheUtil.getNativeId(scenarioEditId);
+//        String s = ScenarioNativeUtil.getInstance().GetEnvironmentParam(nativeId);
+//        EnvironmentParamVo vo = LibResultUtil.handleObject(s, EnvironmentParamVo.class);
+        EnvironmentParamVo vo = environmentalService.getEnvironmental(scenarioEditId);
         return Result.success(vo);
     }
 

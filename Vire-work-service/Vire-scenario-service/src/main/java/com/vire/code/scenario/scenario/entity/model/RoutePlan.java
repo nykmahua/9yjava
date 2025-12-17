@@ -69,8 +69,8 @@ public class RoutePlan {
      * 经度
      */
     @ApiModelProperty("经度")
-    @TableField("LOGITUDE")
-    private BigDecimal logitude;
+    @TableField("LONGITUDE")
+    private BigDecimal longitude;
 
     /**
      * 纬度
