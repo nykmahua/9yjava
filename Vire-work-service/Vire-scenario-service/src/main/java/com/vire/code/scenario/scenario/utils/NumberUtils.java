@@ -23,8 +23,23 @@ public class NumberUtils extends NumberUtil {
      * @return
      */
     public static String processDecimal(BigDecimal num,int scale) {
+        BigDecimal processNum = roundDecimals(num, scale);
+        return processNum.stripTrailingZeros().toPlainString();
+    }
+
+    public static BigDecimal roundToFiveDecimals(BigDecimal num) {
+        return roundDecimals(num,5);
+    }
+
+    /**
+     * 四舍五入
+     * @param num
+     * @param scale
+     * @return
+     */
+    public static BigDecimal roundDecimals(BigDecimal num,int scale) {
         if (num == null) {
-            return "0";
+            return new BigDecimal("0");
         }
         BigDecimal processNum;
         int numScale = num.scale();
@@ -33,6 +48,6 @@ public class NumberUtils extends NumberUtil {
         } else {
             processNum = num;
         }
-        return processNum.stripTrailingZeros().toPlainString();
+        return processNum;
     }
 }

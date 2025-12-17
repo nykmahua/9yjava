@@ -1,0 +1,1 @@
+package com.vire.code.scenario.core.entity.model;

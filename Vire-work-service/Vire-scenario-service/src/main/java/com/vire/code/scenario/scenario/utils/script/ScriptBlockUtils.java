@@ -6,10 +6,7 @@ import cn.hutool.core.io.file.PathUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.vire.code.exception.ServiceException;
-import com.vire.code.scenario.scenario.entity.model.AreaBoundaryPoint;
-import com.vire.code.scenario.scenario.entity.model.AreaPlan;
-import com.vire.code.scenario.scenario.entity.model.Environmental;
-import com.vire.code.scenario.scenario.entity.model.RoutePlan;
+import com.vire.code.scenario.scenario.entity.model.*;
 import com.vire.code.scenario.scenario.utils.NumberUtils;
 
 import java.io.IOException;
@@ -29,9 +26,14 @@ import java.util.regex.Pattern;
 
 public class ScriptBlockUtils {
 
+    private static final String PLATFORM_PATH = "platforms";
+    private static final String PLATFORM_FILE_NAME = "platform.txt";
+
+    /** 路径文件 */
     private static final String ROUTE_PATH = "route";
     private static final String ROUTE_FILE_NAME = "route.txt";
 
+    /** 区域文件 */
     private static final String ZONE_PATH = "zones";
     private static final String ZONE_FILE_NAME = "zone.txt";
 
@@ -248,5 +250,39 @@ public class ScriptBlockUtils {
         return areaBlock.format(0);
     }
 
+
+
     // ---------------------------------------------------- 区域规划脚本-结束 ----------------------------------------------------
+
+
+    // ---------------------------------------------------- 平台脚本-开始 ----------------------------------------------------
+
+    public static void writeScenarioPlatformScript(ScenarioPlatform scenarioPlatform, String rootPath) {
+        String platformScript = buildScenarioPlatformScript(scenarioPlatform);
+        doWriteScenarioPlatformScript(platformScript,scenarioPlatform.getPlatformName(),rootPath);
+    }
+
+    private static void doWriteScenarioPlatformScript(String platformScript, String platformName, String rootPath) {
+        // 如需一个平台一个文件把 PLATFORM_FILE_NAME 换成 platformName 即可
+        Path platformPath = Paths.get(rootPath,PLATFORM_PATH,PLATFORM_FILE_NAME);
+        if (!FileUtil.exist(platformPath.toAbsolutePath().toString())) {
+            FileUtil.touch(platformPath.toAbsolutePath().toString());
+        }
+        replaceBlockAndWriteFile(platformScript,"platform",platformName,platformPath,true);
+    }
+
+    private static String buildScenarioPlatformScript(ScenarioPlatform scenarioPlatform) {
+        DSLBlock platformBlock = new DSLBlock();
+        platformBlock.setName("platform " + scenarioPlatform.getPlatformName() + " " + scenarioPlatform.getPlatformType());
+        if (StrUtil.isNotBlank(scenarioPlatform.getCamp())) {
+            platformBlock.addField("side",scenarioPlatform.getCamp());
+        }
+        platformBlock.addField("heading",scenarioPlatform.getHeading() + " " + scenarioPlatform.getHeadingUnit());
+        platformBlock.addField("position",NumberUtils.processDecimalScaleFive(scenarioPlatform.getLatitude()) + "n " +
+                NumberUtils.processDecimalScaleFive(scenarioPlatform.getLongitude()) + "e altitude " +
+                NumberUtils.processDecimalScaleFive(scenarioPlatform.getAltitude()) + " meters " + scenarioPlatform.getAltitudeReference());
+        return platformBlock.format(0);
+    }
+
+    // ---------------------------------------------------- 平台脚本-结束 ----------------------------------------------------
 }

@@ -26,6 +26,7 @@ import com.vire.code.scenario.scenario.entity.vo.PlatformVo;
 import com.vire.code.scenario.scenario.mapper.ScenarioLibraryLinkMapper;
 import com.vire.code.scenario.scenario.service.IModelPlatformParameterService;
 import com.vire.code.scenario.scenario.service.IPlatformService;
+import com.vire.code.scenario.scenario.service.IScenarioPlatformService;
 import com.vire.code.scenario.scenario.utils.EquivalentPlatformHelper;
 import com.vire.code.scenario.scenario.utils.LibResultUtil;
 import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
@@ -68,9 +69,21 @@ public class PlatformServiceImpl implements IPlatformService {
     @Autowired
     private IScriptGenerateService scriptGenerateService;
 
+    @Autowired
+    private IScenarioPlatformService scenarioPlatformService;
+
     @Override
     public void savePlatform(PlatformAddForm data) {
+        //如果没有名称，自动生成一个
         String platType = data.getPlatType();
+        if (StringUtils.isBlank(data.getName())) {
+            List<PlatformVo> platformVos = platformList(data.getScenarioEditId(), null);
+            Set<String> platformNames = platformVos.stream().map(PlatformVo::getName).collect(Collectors.toSet());
+            String platName = getGenName(platformNames, platType);
+            data.setName(platName);
+        }
+        scenarioPlatformService.saveScenarioPlatform(data);
+
 
         try {
             generatePlatformType(platType, data.getScenarioEditId());
@@ -79,13 +92,6 @@ public class PlatformServiceImpl implements IPlatformService {
             throw new ServiceException("生成平台类型失败");
         }
 
-        //如果没有名称，自动生成一个
-        if (StringUtils.isBlank(data.getName())) {
-            List<PlatformVo> platformVos = platformList(data.getScenarioEditId(), null);
-            Set<String> platformNames = platformVos.stream().map(PlatformVo::getName).collect(Collectors.toSet());
-            String platName = getGenName(platformNames, platType);
-            data.setName(platName);
-        }
         String jsonString = JSON.toJSONString(data);
         String s = ScenarioNativeUtil.getInstance().AddPlatform(ScenarioCacheUtil.getNativeId(data.getScenarioEditId()), jsonString);
 
@@ -239,56 +245,57 @@ public class PlatformServiceImpl implements IPlatformService {
 
     @Override
     public List<PlatformVo> platformList(String scenarioEditId, PlatformListPara para) {
-        String platformsJson = ScenarioNativeUtil.getInstance().GetPlatforms(ScenarioCacheUtil.getNativeId(scenarioEditId));
-        List<PlatformVo> platformVoList = LibResultUtil.handleList(platformsJson, PlatformVo.class);
-        if (para != null) {
-            platformVoList = platformVoList.stream()
-                    .filter(e -> StringUtils.isEmpty(para.getSide()) || Objects.equals(e.getSide(), para.getSide()))
-                    .filter(e -> StringUtils.isEmpty(para.getSearchKey()) || StringUtils.contains(e.getName(), para.getSearchKey()))
-                    .collect(Collectors.toList());
-        }
-
-        //补充海陆空信息
-        String res = ScenarioNativeUtil.getInstance().GetPlatformTypes(ScenarioCacheUtil.getNativeId(scenarioEditId));
-        List<PlatformTypeVo> rootTypeList = LibResultUtil.handleList(res, PlatformTypeVo.class);
-        ArrayList<PlatformTypeVo> allTypeList = new ArrayList<>();
-        TreeUtil.treeToList(rootTypeList, allTypeList, PlatformTypeVo::getChildren);
-        Map<String, PlatformTypeVo> typeVoMap = CommonUtil.toMap(allTypeList, PlatformTypeVo::getName);
-
-        Long scenarioId = ScenarioCacheUtil.getScenarioId(scenarioEditId);
-        List<ScenarioLibraryLink> linkList = scenarioLibraryLinkMapper.getByScenarioId(scenarioId);
-        List<ParaModule> allList = new ArrayList<>();
-        for (ScenarioLibraryLink link : linkList) {
-            List<ParaModule> list = paraModuleService.lambdaQuery()
-                    .eq(ParaModule::getLibraryId, link.getLibraryId())
-                    .eq(ParaModule::getIsDeleted, ParaModuleIsDeletedEnum.NO.getCode())
-                    .list();
-            allList.addAll(list);
-        }
-        Map<String, ParaModule> moduleMap = CommonUtil.toMap(allList, ParaModule::getModule);
-        for (PlatformVo vo : platformVoList) {
-            PlatformTypeVo typeVo = typeVoMap.get(vo.getPlatType());
-            if (typeVo != null) {
-                vo.setSpatialDomain(typeVo.getSpatialDomain());
-            }
-            ParaModule module = moduleMap.get(vo.getPlatType());
-            if (module != null) {
-                if (StringUtils.isBlank(vo.getSide())) {
-                    vo.setSide(module.getSide());
-                }
-                vo.setState(module.getState());
-                vo.setSymbol(module.getSymbol());
-                try {
-                    vo.setThreeResourceId(Long.parseLong(module.getResources3d()));
-                } catch (Exception ignored) {
-                }
-                try {
-                    vo.setImageResourceId(Long.parseLong(module.getImage()));
-                } catch (Exception ignored) {
-                }
-            }
-        }
-        return platformVoList;
+        return scenarioPlatformService.selectScenarioPlatformVO(scenarioEditId,para);
+//        String platformsJson = ScenarioNativeUtil.getInstance().GetPlatforms(ScenarioCacheUtil.getNativeId(scenarioEditId));
+//        List<PlatformVo> platformVoList = LibResultUtil.handleList(platformsJson, PlatformVo.class);
+//        if (para != null) {
+//            platformVoList = platformVoList.stream()
+//                    .filter(e -> StringUtils.isEmpty(para.getSide()) || Objects.equals(e.getSide(), para.getSide()))
+//                    .filter(e -> StringUtils.isEmpty(para.getSearchKey()) || StringUtils.contains(e.getName(), para.getSearchKey()))
+//                    .collect(Collectors.toList());
+//        }
+//
+//        //补充海陆空信息
+//        String res = ScenarioNativeUtil.getInstance().GetPlatformTypes(ScenarioCacheUtil.getNativeId(scenarioEditId));
+//        List<PlatformTypeVo> rootTypeList = LibResultUtil.handleList(res, PlatformTypeVo.class);
+//        ArrayList<PlatformTypeVo> allTypeList = new ArrayList<>();
+//        TreeUtil.treeToList(rootTypeList, allTypeList, PlatformTypeVo::getChildren);
+//        Map<String, PlatformTypeVo> typeVoMap = CommonUtil.toMap(allTypeList, PlatformTypeVo::getName);
+//
+//        Long scenarioId = ScenarioCacheUtil.getScenarioId(scenarioEditId);
+//        List<ScenarioLibraryLink> linkList = scenarioLibraryLinkMapper.getByScenarioId(scenarioId);
+//        List<ParaModule> allList = new ArrayList<>();
+//        for (ScenarioLibraryLink link : linkList) {
+//            List<ParaModule> list = paraModuleService.lambdaQuery()
+//                    .eq(ParaModule::getLibraryId, link.getLibraryId())
+//                    .eq(ParaModule::getIsDeleted, ParaModuleIsDeletedEnum.NO.getCode())
+//                    .list();
+//            allList.addAll(list);
+//        }
+//        Map<String, ParaModule> moduleMap = CommonUtil.toMap(allList, ParaModule::getModule);
+//        for (PlatformVo vo : platformVoList) {
+//            PlatformTypeVo typeVo = typeVoMap.get(vo.getPlatType());
+//            if (typeVo != null) {
+//                vo.setSpatialDomain(typeVo.getSpatialDomain());
+//            }
+//            ParaModule module = moduleMap.get(vo.getPlatType());
+//            if (module != null) {
+//                if (StringUtils.isBlank(vo.getSide())) {
+//                    vo.setSide(module.getSide());
+//                }
+//                vo.setState(module.getState());
+//                vo.setSymbol(module.getSymbol());
+//                try {
+//                    vo.setThreeResourceId(Long.parseLong(module.getResources3d()));
+//                } catch (Exception ignored) {
+//                }
+//                try {
+//                    vo.setImageResourceId(Long.parseLong(module.getImage()));
+//                } catch (Exception ignored) {
+//                }
+//            }
+//        }
+//        return platformVoList;
     }
 
     @Override
@@ -300,11 +307,16 @@ public class PlatformServiceImpl implements IPlatformService {
     @Override
     public void editPlatformParams(EditPlatformParamPara editPara) {
         log.info("编辑平台参数: {}", editPara);
-        for (EditPlatformParamPara.Param param : editPara.getParams()) {
-            String res = ScenarioNativeUtil.getInstance().EditPlatform(ScenarioCacheUtil.getNativeId(editPara.getScenarioEditId()), editPara.getPlatName(),
-                    param.getParamName(), param.getValue());
-            LibResultUtil.validate(res);
+        try {
+            scenarioPlatformService.editPlatformParams(editPara);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
         }
+//        for (EditPlatformParamPara.Param param : editPara.getParams()) {
+//            String res = ScenarioNativeUtil.getInstance().EditPlatform(ScenarioCacheUtil.getNativeId(editPara.getScenarioEditId()), editPara.getPlatName(),
+//                    param.getParamName(), param.getValue());
+//            LibResultUtil.validate(res);
+//        }
     }
 
 

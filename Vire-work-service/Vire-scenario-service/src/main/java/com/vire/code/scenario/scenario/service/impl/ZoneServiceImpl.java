@@ -47,7 +47,7 @@ public class ZoneServiceImpl implements IZoneService {
 
     @Override
     public JsonNode getGlobalZoneInfo(String scenarioEditId) {
-        return areaPlanService.getGlobalAreaPlan(scenarioEditId);
+//        return areaPlanService.getGlobalAreaPlan(scenarioEditId);
         String zoneInfo = ScenarioNativeUtil.getInstance().GetGlobalZoneInfo(ScenarioCacheUtil.getNativeId(scenarioEditId));
         JsonNode jsonNode = LibResultUtil.handleObject(zoneInfo, JsonNode.class);
         dealPosition(jsonNode);

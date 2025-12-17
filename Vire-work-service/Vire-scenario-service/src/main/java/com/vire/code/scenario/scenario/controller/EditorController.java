@@ -7,6 +7,7 @@ import com.vire.code.scenario.scenario.entity.form.GetHighlightInfoPara;
 import com.vire.code.scenario.scenario.entity.form.GoToDefinitionsPara;
 import com.vire.code.scenario.scenario.entity.form.GoToPlatformPara;
 import com.vire.code.scenario.scenario.entity.form.GoToTypePara;
+import com.vire.code.scenario.scenario.service.IScenarioPlatformService;
 import com.vire.code.scenario.scenario.utils.LibResultUtil;
 import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
 import com.vire.code.scenario.scenario.utils.ScenarioNativeUtil;
@@ -14,6 +15,8 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+
+import javax.annotation.Resource;
 
 /**
  * @author limeijin@vire.cn
@@ -23,6 +26,9 @@ import org.springframework.web.bind.annotation.*;
 @Api(tags = "脚本编辑", value = "脚本编辑")
 @RequestMapping("/editor")
 public class EditorController {
+
+    @Resource
+    private IScenarioPlatformService scenarioPlatformService;
 
     @ApiOperation(value = "语法高亮获取")
     @PostMapping("/getHighlightInfo")
@@ -47,6 +53,7 @@ public class EditorController {
     @ApiOperation(value = "转到平台")
     @PostMapping("/goToPlatform")
     public Result<JsonNode> goToPlatform(@Validated @RequestBody GoToPlatformPara para) {
+        return scenarioPlatformService.goToPlatformScript(para);
         int nativeId = ScenarioCacheUtil.getNativeId(para.getScenarioEditId());
         String jsonStr = JacksonUtil.toJsonStr(para);
         String res = ScenarioNativeUtil.getInstance().GoToPlatform(nativeId, jsonStr);
