@@ -63,7 +63,7 @@ public interface ScenarioFeignClient {
                                    @RequestParam(required = false) String fzsc);
 
     @GetMapping("/experimentDesign/getById")
-    Result<ExperimentDesignVo> getById(@RequestParam Long designId);
+    Result<ExperimentDesignVo> getById(@RequestParam Long designId, @RequestParam(required = false) Long scenarioId);
 
     @GetMapping("/experimentSimpleSet/getById")
     Result<ExperimentSimpleSetVo> getSimpleSetById(@RequestParam Long simpleSetId);
