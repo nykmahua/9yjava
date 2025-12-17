@@ -104,6 +104,13 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
         if (StringUtils.isNotBlank(keyword)) {
             queryWrapper.like(BehaviorCategory::getName, keyword.trim());
         }
+        if (!CollectionUtils.isEmpty(queryForm.getTags())) {
+            queryWrapper.and(wrapper -> {
+                for (String tag : queryForm.getTags()) {
+                    wrapper.like(BehaviorCategory::getTags, tag);
+                }
+            });
+        }
         List<Long> allIds = list(queryWrapper).stream().flatMap(a -> Arrays.stream(a.getAbsolutePath().split("\\."))).map(Long::parseLong).distinct().collect(Collectors.toList());
         if (CollectionUtil.isEmpty(allIds)) {
             return Collections.emptyList();
@@ -363,13 +370,6 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
         if (BehaviorCategoryDataTypeEnum.BEHAVIOR.name().equals(addForm.getType()) && BehaviorCategoryNodeTypeEnum.DATA.name().equals(addForm.getNodeType())) {
             addMAtomicActionScheme(addForm, behaviorCategory.getId());
         }
-//        } else if (BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM.name().equals(addForm.getType()) && BehaviorCategoryNodeTypeEnum.DATA.name().equals(addForm.getNodeType())) {
-//            addMAtomicActionScheme(addForm, behaviorCategory.getId(), String.valueOf(BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM.getCode()));
-//        } else if (BehaviorCategoryDataTypeEnum.STATE_MACHINE.name().equals(addForm.getType()) && BehaviorCategoryNodeTypeEnum.DATA.name().equals(addForm.getNodeType())) {
-//            addMAtomicActionScheme(addForm, behaviorCategory.getId(), String.valueOf(BehaviorCategoryDataTypeEnum.STATE_MACHINE.getCode()));
-//        } else if (BehaviorCategoryDataTypeEnum.DECISION_TREE.name().equals(addForm.getType()) && BehaviorCategoryNodeTypeEnum.DATA.name().equals(addForm.getNodeType())) {
-//            addMAtomicActionScheme(addForm, behaviorCategory.getId(), String.valueOf(BehaviorCategoryDataTypeEnum.DECISION_TREE.getCode()));
-//        }
         return behaviorCategory;
     }
 
