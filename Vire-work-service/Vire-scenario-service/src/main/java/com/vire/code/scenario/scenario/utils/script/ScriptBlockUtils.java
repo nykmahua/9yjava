@@ -6,10 +6,18 @@ import cn.hutool.core.io.file.PathUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.vire.code.exception.ServiceException;
+import com.vire.code.scenario.scenario.entity.form.GoToPlatformPara;
+import com.vire.code.scenario.scenario.entity.form.ZoneAddByGridReq;
 import com.vire.code.scenario.scenario.entity.model.*;
+import com.vire.code.scenario.scenario.entity.vo.PlatformScriptLocationVO;
+import com.vire.code.scenario.scenario.enums.scenario.PlatformComponentClassificationEnum;
 import com.vire.code.scenario.scenario.utils.NumberUtils;
+import com.vire.code.scenario.scenario.utils.StrUtils;
+import javafx.geometry.Point3D;
+import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -26,16 +34,16 @@ import java.util.regex.Pattern;
 
 public class ScriptBlockUtils {
 
-    private static final String PLATFORM_PATH = "platforms";
-    private static final String PLATFORM_FILE_NAME = "platform.txt";
+    public static final String PLATFORM_PATH = "platforms";
+    public static final String PLATFORM_FILE_NAME = "platform.txt";
 
     /** 路径文件 */
-    private static final String ROUTE_PATH = "route";
-    private static final String ROUTE_FILE_NAME = "route.txt";
+    public static final String ROUTE_PATH = "route";
+    public static final String ROUTE_FILE_NAME = "route.txt";
 
     /** 区域文件 */
-    private static final String ZONE_PATH = "zones";
-    private static final String ZONE_FILE_NAME = "zone.txt";
+    public static final String ZONE_PATH = "zones";
+    public static final String ZONE_FILE_NAME = "zone.txt";
 
     // ---------------------------------------------------- 环境配置脚本-开始 ----------------------------------------------------
 
@@ -251,6 +259,59 @@ public class ScriptBlockUtils {
     }
 
 
+    public static void writeAreaPlanGridScript(ZoneAddByGridReq zoneAddByGridReq, List<List<Point3D>> lists, String rootPath) {
+        String areaPlanGridScript = buildAreaPlanGridScript(zoneAddByGridReq,lists);
+        doWriteAreaPlanGridScript(areaPlanGridScript,rootPath);
+    }
+
+    private static void doWriteAreaPlanGridScript(String areaPlanGridScript, String rootPath) {
+        Path routePath = Paths.get(rootPath, ROUTE_PATH, ROUTE_FILE_NAME);
+        if (!FileUtil.exist(routePath.toAbsolutePath().toString())) {
+            FileUtil.touch(routePath.toAbsolutePath().toString());
+        }
+        try {
+            // 追加写入文件
+            Files.write(routePath,areaPlanGridScript.getBytes(StandardCharsets.UTF_8),StandardOpenOption.APPEND,StandardOpenOption.CREATE);
+        } catch (IOException e) {
+            e.printStackTrace();
+            throw new ServiceException("读取文件失败");
+        }
+    }
+
+    private static String buildAreaPlanGridScript(ZoneAddByGridReq zoneAddByGridReq, List<List<Point3D>> lists) {
+        StringBuilder sb = new StringBuilder(System.lineSeparator());
+        DSLBlock areaBlock;
+        for (int i = 0; i < lists.size(); i++) {
+            areaBlock = new DSLBlock();
+            areaBlock.setName("zone " + zoneAddByGridReq.getZoneNamePrefix() + "_" + (i + 1));
+            areaBlock.addField("polygonal");
+            areaBlock.addField("fill_color",zoneAddByGridReq.getFill_color());
+            areaBlock.addField("line_color",zoneAddByGridReq.getLine_color());
+            if (StrUtils.isNotBlank(zoneAddByGridReq.getMinimum_altitude())) {
+                String[] split = StrUtils.splitValidate(zoneAddByGridReq.getMinimum_altitude()," ",2);
+                areaBlock.addField("minimum_altitude",NumberUtils.processDecimalScaleFive(new BigDecimal(split[0])) + " " + split[1]);
+            }
+            if (StrUtils.isNotBlank(zoneAddByGridReq.getMaximum_altitude())) {
+                String[] split = StrUtils.splitValidate(zoneAddByGridReq.getMaximum_altitude()," ",2);
+                areaBlock.addField("maximum_altitude",NumberUtils.processDecimalScaleFive(new BigDecimal(split[0])) + " " + split[1]);
+            }
+            if (StrUtils.isNotBlank(zoneAddByGridReq.getHeading())) {
+                String[] split = StrUtils.splitValidate(zoneAddByGridReq.getHeading()," ",2);
+                areaBlock.addField("heading",NumberUtils.processDecimalScaleFive(new BigDecimal(split[0])) + " " + split[1]);
+            }
+
+            List<Point3D> area = lists.get(i);
+            if  (CollUtil.isNotEmpty(area)) {
+                areaBlock.addField("lat_lon");
+                for (Point3D point3D : area) {
+                    areaBlock.addField("point",NumberUtils.processDecimalScaleFive(new BigDecimal(point3D.getX())) + "N " + NumberUtils.processDecimalScaleFive(new BigDecimal(point3D.getY())) + "E");
+                }
+            }
+            sb.append(areaBlock.format(0)).append(System.lineSeparator());
+        }
+        return sb.toString();
+    }
+
 
     // ---------------------------------------------------- 区域规划脚本-结束 ----------------------------------------------------
 
@@ -284,5 +345,176 @@ public class ScriptBlockUtils {
         return platformBlock.format(0);
     }
 
+
+
     // ---------------------------------------------------- 平台脚本-结束 ----------------------------------------------------
+
+
+    // ---------------------------------------------------- 平台组件脚本-开始 ----------------------------------------------------
+
+    public static void writeScenarioPlatformComponent(ScenarioPlatformComponent platformComponent,String platformName, String rootPath) {
+        String platformComponentScript = buildScenarioPlatformComponentScript(platformComponent);
+        doWriteScenarioPlatformComponent(platformComponentScript,platformName,rootPath);
+    }
+
+    private static void doWriteScenarioPlatformComponent(String platformComponentScript,String platformName, String rootPath) {
+        Path platformPath = Paths.get(rootPath, PLATFORM_PATH, PLATFORM_FILE_NAME);
+        if (!FileUtil.exist(platformPath.toAbsolutePath().toString())) {
+            throw new ServiceException("平台脚本文件未找到");
+        }
+        appendPlatformEnd(platformPath,platformName,platformComponentScript);
+    }
+
+    private static String buildScenarioPlatformComponentScript(ScenarioPlatformComponent platformComponent) {
+        DSLBlock componentBlock = new DSLBlock();
+        String componentScriptName = PlatformComponentClassificationEnum.getComponentScriptName(platformComponent.getComponentType());
+        componentBlock.setName("add " + componentScriptName + " " + platformComponent.getComponentName() + " " + platformComponent.getComponentTypeName());
+        return componentBlock.format(0);
+    }
+
+
+    private static void appendPlatformEnd(Path platformPath,String platformName,String script) {
+        try {
+            List<String> lines = Files.readAllLines(platformPath, StandardCharsets.UTF_8);
+            List<String> result = new ArrayList<>();
+            boolean inTargetPlatform = false;
+            for (String line : lines) {
+                line = line.trim();
+
+                if (line.startsWith("platform ") && line.contains(platformName)) {
+                    inTargetPlatform = true;
+                }
+
+                if (inTargetPlatform && "end_platform".equals(line)) {
+                    result.add("\t"+ script);
+                    inTargetPlatform = false;
+                }
+                result.add(line);
+            }
+            String finalScript = StrUtils.join("\n", result);
+            Files.write(platformPath,finalScript.getBytes(StandardCharsets.UTF_8),StandardOpenOption.TRUNCATE_EXISTING,StandardOpenOption.CREATE);
+        } catch (IOException e) {
+            e.printStackTrace();
+            throw new ServiceException("读取文件异常");
+        }
+    }
+
+    // ---------------------------------------------------- 平台组件脚本-结束 ----------------------------------------------------
+
+    // ---------------------------------------------------- 指挥链脚本-开始 ----------------------------------------------------
+
+    public static void writeChainCommandScript(String chainName,String platformName, String rootPath,String operator) {
+        // 获取平台脚本
+        Path platformPath = Paths.get(rootPath, PLATFORM_PATH, PLATFORM_FILE_NAME);
+        String chainCommandScript = buildChainCommandScript(chainName,platformName,platformPath,operator);
+        try {
+            Files.write(platformPath,chainCommandScript.getBytes(StandardCharsets.UTF_8),StandardOpenOption.TRUNCATE_EXISTING,StandardOpenOption.CREATE);
+        } catch (IOException e) {
+            e.printStackTrace();
+            throw new ServiceException("写入文件失败");
+        }
+    }
+
+    private static String buildChainCommandScript(String chainName,String platformName,Path platformPath,String operator) {
+        try {
+            List<String> lines = Files.readAllLines(platformPath, StandardCharsets.UTF_8);
+            List<String> result = doBuildChainCommandScript(chainName,platformName, lines,operator);
+            return StrUtils.join("\n",result);
+        } catch (IOException e) {
+            e.printStackTrace();
+            throw new ServiceException("读取文件异常");
+        }
+    }
+
+    private static List<String> doBuildChainCommandScript(String chainName,String platformName, List<String> lines,String operator) {
+        List<String> result = new ArrayList<>();
+
+        String script = "command_chain " + chainName + " SELF";
+        boolean inTargetPlatform = false;
+        for (String line : lines) {
+            String trim = line.trim();
+
+            if (trim.startsWith("platform ") && trim.contains(platformName)) {
+                inTargetPlatform = true;
+            }
+
+            if ("delete".equals(operator) && inTargetPlatform && trim.equals(script)) {
+                inTargetPlatform = false;
+                continue;
+            }
+
+            if ("add".equals(operator) && inTargetPlatform && "end_platform".equals(trim)) {
+                result.add("\t"+ script);
+                inTargetPlatform = false;
+            }
+
+            result.add(line);
+        }
+        return result;
+    }
+
+
+
+
+    // ---------------------------------------------------- 指挥链脚本-结束 ----------------------------------------------------
+
+
+    /**
+     * 获取脚本位置
+     * @param para 参数
+     * @return
+     */
+    public static PlatformScriptLocationVO getPlatformScriptLocation(GoToPlatformPara para,ScenarioPlatformComponent platformComponent,String rootPath) {
+        Path platformPath = Paths.get(rootPath, PLATFORM_PATH, PLATFORM_FILE_NAME);
+
+        try {
+            String startScript = "";
+            String endScript = "";
+            // 组件名称为空，定位整个脚本位置
+            if (StrUtils.isBlank(para.getComponentName())) {
+                startScript = "platform " + para.getPlatformName();
+                endScript = "end_platform";
+            } else {
+                String componentScriptName = PlatformComponentClassificationEnum.getComponentScriptName(platformComponent.getComponentType());
+                startScript = "add " + componentScriptName + platformComponent.getComponentTypeName();
+                endScript = "end_" + componentScriptName;
+            }
+            List<String> lines = Files.readAllLines(platformPath);
+            int beginLine = -1;
+            int endLine = -1;
+            int beginCharacter = -1;
+            int endCharacter = -1;
+            boolean inTargetPlatform = false;
+            for (int i = 0; i < lines.size(); i++) {
+                String line = lines.get(i);
+                if (line.startsWith(startScript)) {
+                    beginLine = i;
+                    beginCharacter = StrUtils.firstValidCharIndex(line);
+                    inTargetPlatform = true;
+                }
+
+                if (inTargetPlatform && line.equals(endScript)) {
+                    endLine = i;
+                    endCharacter = StrUtils.lastValidCharIndex(line);
+                    inTargetPlatform = false;
+                }
+            }
+            PlatformScriptLocationVO locationVO = new PlatformScriptLocationVO();
+            PlatformScriptLocationVO.Range range = new PlatformScriptLocationVO.Range();
+            locationVO.setRange(range);
+            locationVO.setUri(PLATFORM_PATH + "/" + PLATFORM_FILE_NAME);
+            PlatformScriptLocationVO.Location begin = new PlatformScriptLocationVO.Location();
+            begin.setCharacter(String.valueOf(beginCharacter));
+            begin.setLine(String.valueOf(beginLine));
+            range.setBegin(begin);
+
+            PlatformScriptLocationVO.Location end = new PlatformScriptLocationVO.Location();
+            end.setCharacter(String.valueOf(endCharacter));
+            end.setLine(String.valueOf(endLine));
+            range.setEnd(end);
+            return locationVO;
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
 }

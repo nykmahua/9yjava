@@ -38,6 +38,13 @@ public class DSLBlock {
         fieldList.add(fieldItem);
     }
 
+    public void addField(String key) {
+        FieldItem fieldItem = new FieldItem();
+        fieldItem.setKey(key);
+        fieldItem.setValue("");
+        fieldList.add(fieldItem);
+    }
+
     public void addSubBlock(DSLBlock block) {
         subBlocks.add(block);
     }

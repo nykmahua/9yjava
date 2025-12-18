@@ -104,6 +104,115 @@ public class AreaPlan {
     private Long scenarioId;
 
     /**
+     * 左上角经度
+     */
+    @ApiModelProperty(value = "左上角经度")
+    @TableField("LEFT_LONGITUDE")
+    private BigDecimal leftLongitude;
+
+    /**
+     * 左上角纬度
+     */
+    @ApiModelProperty(value = "左上角纬度")
+    @TableField("LEFT_LATITUDE")
+    private BigDecimal leftLatitude;
+
+    /**
+     * 网格长度
+     */
+    @ApiModelProperty(value = "网格长度")
+    @TableField("GRID_LENGTH")
+    private BigDecimal gridLength;
+
+    /**
+     * 横向网格数
+     */
+    @ApiModelProperty(value = "横向网格数")
+    @TableField("CROSSWISE")
+    private Integer crosswise;
+
+    /**
+     * 纵向网格数
+     */
+    @ApiModelProperty(value = "纵向网格数")
+    @TableField("LENGTHWAYS")
+    private Integer lengthways;
+
+
+    /**
+     * 中心经度
+     */
+    @ApiModelProperty(value = "中心经度")
+    private BigDecimal centerLongitude;
+
+    /**
+     * 中心纬度
+     */
+    @ApiModelProperty(value = "中心纬度")
+    private BigDecimal centerLatitude;
+
+    /**
+     * 最大半径
+     */
+    @ApiModelProperty(value = "最大半径")
+    private BigDecimal maximumRadius;
+
+    /**
+     * 最大半径单位
+     */
+    @ApiModelProperty(value = "最大半径单位")
+    private String maximumRadiusUnit;
+
+    /**
+     * 横轴长度
+     */
+    @ApiModelProperty(value = "横轴长度")
+    private BigDecimal horizontalLength;
+
+    /**
+     * 横轴长度单位
+     */
+    @ApiModelProperty(value = "横轴长度单位")
+    private String horizontalLengthUnit;
+
+    /**
+     * 纵轴长度
+     */
+    @ApiModelProperty(value = "纵轴长度")
+    private BigDecimal verticalLength;
+
+    /**
+     * 纵轴长度单位
+     */
+    @ApiModelProperty(value = "纵轴长度单位")
+    private String verticalLengthUnit;
+
+    /**
+     * 起始角度
+     */
+    @ApiModelProperty(value = "起始角度")
+    private BigDecimal startAngle;
+
+    /**
+     * 起始角度单位
+     */
+    @ApiModelProperty(value = "起始角度单位")
+    private String startAngleUnit;
+
+    /**
+     * 终止角度
+     */
+    @ApiModelProperty(value = "终止角度")
+    private BigDecimal endAngle;
+
+    /**
+     * 终止角度单位
+     */
+    @ApiModelProperty(value = "终止角度单位")
+    private String endAngleUnit;
+
+
+    /**
      * 创建时间
      */
     @ApiModelProperty("创建时间")

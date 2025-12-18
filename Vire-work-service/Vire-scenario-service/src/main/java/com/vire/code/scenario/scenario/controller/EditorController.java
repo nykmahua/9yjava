@@ -53,7 +53,7 @@ public class EditorController {
     @ApiOperation(value = "转到平台")
     @PostMapping("/goToPlatform")
     public Result<JsonNode> goToPlatform(@Validated @RequestBody GoToPlatformPara para) {
-        return scenarioPlatformService.goToPlatformScript(para);
+//        return Result.success(scenarioPlatformService.goToPlatformScript(para));
         int nativeId = ScenarioCacheUtil.getNativeId(para.getScenarioEditId());
         String jsonStr = JacksonUtil.toJsonStr(para);
         String res = ScenarioNativeUtil.getInstance().GoToPlatform(nativeId, jsonStr);

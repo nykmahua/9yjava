@@ -1,0 +1,67 @@
+package com.vire.code.scenario.scenario.utils;
+
+import cn.hutool.core.collection.CollUtil;
+import com.vire.code.exception.ServiceException;
+import lombok.extern.slf4j.Slf4j;
+
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
+
+/**
+ * 集合工具类
+ */
+@Slf4j
+public class CollUtils extends CollUtil {
+
+    public static <T,K> Map<K,T> listToMap(List<T> list, Function<T,K> keyMapper) {
+        if (isEmpty(list)) {
+            return Collections.emptyMap();
+        }
+        try {
+            return list.stream().collect(Collectors.toMap(keyMapper,Function.identity()));
+        }catch (IllegalStateException e) {
+            e.printStackTrace();
+            throw new ServiceException("存在重复数据");
+        }
+    }
+
+    public static <T,K,V> Map<K,V> listToMap(List<T> list, Function<T,K> keyMapper,Function<T,V> valueMapper) {
+        if (isEmpty(list)) {
+            return Collections.emptyMap();
+        }
+        try {
+            return list.stream().collect(Collectors.toMap(
+                    keyMapper,
+                    valueMapper));
+        }catch (IllegalStateException e) {
+            e.printStackTrace();
+            throw new ServiceException("存在重复数据");
+        }
+    }
+
+    public static <T,K> Map<K,List<T>> groupBy(List<T> list,Function<T,K> classifier) {
+        if (isEmpty(list)) {
+            return Collections.emptyMap();
+        }
+        return list.stream().collect(Collectors.groupingBy(classifier));
+    }
+
+    public static <T> List<T> filterToList(Collection<T> collection, Predicate<T> predicate) {
+        if (isEmpty(collection)) {
+            return Collections.emptyList();
+        }
+        return collection.stream().filter(predicate).collect(Collectors.toList());
+    }
+
+    public static <T,R> List<R> mapToList(Collection<T> collection,Function<T,R> mapper) {
+        if (isEmpty(collection)) {
+            return Collections.emptyList();
+        }
+        return collection.stream().map(mapper).collect(Collectors.toList());
+    }
+}

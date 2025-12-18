@@ -92,10 +92,10 @@ public class PlatformServiceImpl implements IPlatformService {
             throw new ServiceException("生成平台类型失败");
         }
 
-        String jsonString = JSON.toJSONString(data);
-        String s = ScenarioNativeUtil.getInstance().AddPlatform(ScenarioCacheUtil.getNativeId(data.getScenarioEditId()), jsonString);
-
-        LibResultUtil.validate(s);
+//        String jsonString = JSON.toJSONString(data);
+//        String s = ScenarioNativeUtil.getInstance().AddPlatform(ScenarioCacheUtil.getNativeId(data.getScenarioEditId()), jsonString);
+//
+//        LibResultUtil.validate(s);
     }
 
     private void generatePlatformType(String platType, String scenarioEditId) throws IOException {
@@ -337,8 +337,9 @@ public class PlatformServiceImpl implements IPlatformService {
 
     @Override
     public JsonNode getPlatComponentManagerInfo(GetPlatComponentManagerInfoPara para) {
-        String res = ScenarioNativeUtil.getInstance().GetPlatComponentManagerInfo(ScenarioCacheUtil.getNativeId(para.getScenarioEditId()), para.getPlatName());
-        return LibResultUtil.handleObject(res, JsonNode.class);
+        return scenarioPlatformService.getPlatformComponent(para);
+//        String res = ScenarioNativeUtil.getInstance().GetPlatComponentManagerInfo(ScenarioCacheUtil.getNativeId(para.getScenarioEditId()), para.getPlatName());
+//        return LibResultUtil.handleObject(res, JsonNode.class);
     }
 
     @Override
@@ -375,6 +376,7 @@ public class PlatformServiceImpl implements IPlatformService {
      */
     @Override
     public void addPlatOrTypeComponent(AddPlatOrTypeComponentPara para) {
+        scenarioPlatformService.addPlatformComponent(para);
         String res = ScenarioNativeUtil.getInstance().AddPlatOrTypeComponent(ScenarioCacheUtil.getNativeId(para.getScenarioEditId()), JacksonUtil.toJsonStr(para));
         LibResultUtil.validate(res);
     }
