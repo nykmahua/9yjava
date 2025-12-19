@@ -1,17 +1,23 @@
 package com.vire.code.scenario.scenario.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import com.alibaba.nacos.common.utils.CollectionUtils;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.ExperimentDesign;
+import com.vire.code.scenario.scenario.entity.model.ExperimentDesignBatchScenario;
 import com.vire.code.scenario.scenario.entity.model.ExperimentFactor;
 import com.vire.code.scenario.scenario.entity.model.ExperimentFactorDesign;
+import com.vire.code.scenario.scenario.entity.vo.ExperimentDesignBatchVoToLc;
 import com.vire.code.scenario.scenario.entity.vo.ExperimentDesignVo;
 import com.vire.code.scenario.scenario.entity.vo.ExperimentDesignVoToLc;
+import com.vire.code.scenario.scenario.mapper.ExperimentDesignBatchScenarioMapper;
 import com.vire.code.scenario.scenario.service.IExperimentDesignService;
+import com.vire.code.scenario.scenario.service.provider.ExperimentDesignBatchScenarioProvider;
 import com.vire.code.scenario.scenario.service.provider.ExperimentDesignProvider;
 import com.vire.code.scenario.scenario.service.provider.ExperimentFactorDesignProvider;
 import com.vire.code.scenario.scenario.service.provider.ExperimentFactorProvider;
@@ -21,7 +27,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -38,6 +44,10 @@ public class ExperimentDesignServiceImpl implements IExperimentDesignService {
     private ExperimentFactorProvider factorProvider;
     @Autowired
     private ExperimentFactorDesignProvider factorDesignProvider;
+    @Autowired
+    private ExperimentDesignBatchScenarioProvider designBatchScenarioProvider;
+    @Autowired
+    private ExperimentDesignBatchScenarioMapper experimentDesignBatchScenarioMapper;
 
     @Override
     public List<ExperimentDesignVo> list(long scenarioId, String startupFile, String searchKey) {
@@ -82,6 +92,18 @@ public class ExperimentDesignServiceImpl implements IExperimentDesignService {
                 .eq(ExperimentDesign::getId, designId)
                 .update();
         log.info("删除方案,id:{},名称：{}", designId, design.getName());
+
+
+        List<ExperimentDesignBatchScenario> designBatchScenarioList = designBatchScenarioProvider.lambdaQuery()
+                .eq(ExperimentDesignBatchScenario::getDesignId, designId).list();
+        if (!CollectionUtils.isEmpty(designBatchScenarioList)) {
+            designBatchScenarioProvider.lambdaUpdate()
+                    .set(ExperimentDesignBatchScenario::getIsDelete, CommonConstants.TRUE)
+                    .eq(ExperimentDesignBatchScenario::getDesignId, designId)
+                    .update();
+            log.info("多想定 - 删除方案,id:{},名称：{}", designId, design.getName());
+        }
+
     }
 
     @Override
@@ -254,6 +276,129 @@ public class ExperimentDesignServiceImpl implements IExperimentDesignService {
 
         List<ExperimentDesign> list = query.list();
         return BeanUtil.copyToList(list, ExperimentDesignVoToLc.class);
+    }
+
+    @Override
+    public void editDesignBatchToLc(EditExperimentDesignBatchParaToLc para) {
+        EditExperimentDesignParaToLc experimentDesignPara = new EditExperimentDesignParaToLc();
+        BeanUtil.copyProperties(para, experimentDesignPara);
+        experimentDesignPara.setId(para.getDesignId());
+        editDesignToLc(experimentDesignPara);
+
+        experimentDesignBatchScenarioMapper.delete(new LambdaQueryWrapper<ExperimentDesignBatchScenario>()
+                .eq(ExperimentDesignBatchScenario::getDesignId, para.getDesignId()));
+
+        log.info("新增实验方案：{}", para);
+        if (!CollectionUtils.isEmpty(para.getScenarioBatchList())) {
+            for (EditExperimentDesignBatchParaToLc.ScenarioBatch batch : para.getScenarioBatchList()) {
+                ExperimentDesignBatchScenario batchScenario = new ExperimentDesignBatchScenario();
+                BeanUtil.copyProperties(para, batchScenario);
+                batchScenario.setIsDelete(CommonConstants.FALSE);
+                batchScenario.setDesignId(para.getDesignId());
+                batchScenario.setScenarioId(batch.getScenarioId());
+                batchScenario.setDesignScenario(batch.getDesignScenario());
+                batchScenario.setStartupFile(batch.getStartupFile());
+                batchScenario.setUserId(LoginUtil.currentUserId());
+                designBatchScenarioProvider.save(batchScenario);
+            }
+        } else {
+            ExperimentDesignBatchScenario batchScenario = new ExperimentDesignBatchScenario();
+            BeanUtil.copyProperties(para, batchScenario);
+            batchScenario.setIsDelete(CommonConstants.FALSE);
+            batchScenario.setDesignId(para.getDesignId());
+            batchScenario.setUserId(LoginUtil.currentUserId());
+            designBatchScenarioProvider.save(batchScenario);
+        }
+    }
+
+    @Override
+    public void addDesignBatchToLc(EditExperimentDesignBatchParaToLc para) {
+        AddExperimentDesignParaToLc paraToLc = new AddExperimentDesignParaToLc();
+        BeanUtil.copyProperties(para, paraToLc);
+        ExperimentDesign entity = addDesignToLc(paraToLc);
+
+        log.info("新增实验方案：{}", para);
+//        ExperimentDesign entity = designProvider.lambdaQuery().eq(ExperimentDesign::getIsDelete, CommonConstants.FALSE)
+//                .eq(ExperimentDesign::getUserId, LoginUtil.currentUserId())
+//                .eq(ExperimentDesign::getName, para.getName()).one();
+        if (entity == null) {
+            throw new ServiceException("未查到实验数据");
+        }
+
+        if (!CollectionUtils.isEmpty(para.getScenarioBatchList())) {
+            for (EditExperimentDesignBatchParaToLc.ScenarioBatch batch : para.getScenarioBatchList()) {
+                //检查想定下名称是否重复
+                Integer count = designBatchScenarioProvider.lambdaQuery()
+                        .eq(ExperimentDesignBatchScenario::getIsDelete, CommonConstants.FALSE)
+                        .eq(ExperimentDesignBatchScenario::getScenarioId, batch.getScenarioId())
+                        .eq(ExperimentDesignBatchScenario::getStartupFile, batch.getStartupFile())
+                        .eq(ExperimentDesignBatchScenario::getUserId, LoginUtil.currentUserId())
+                        .eq(ExperimentDesignBatchScenario::getName, para.getName())
+                        .count();
+                if (count > 0) {
+                    throw new ServiceException(String.format("实验方案名称重复：%s，当前想定ID：%s", para.getName(), batch.getScenarioId()));
+                }
+
+                ExperimentDesignBatchScenario batchScenario = new ExperimentDesignBatchScenario();
+                BeanUtil.copyProperties(para, batchScenario);
+                batchScenario.setIsDelete(CommonConstants.FALSE);
+                batchScenario.setDesignId(entity.getId());
+                batchScenario.setScenarioId(batch.getScenarioId());
+                batchScenario.setDesignScenario(batch.getDesignScenario());
+                batchScenario.setStartupFile(batch.getStartupFile());
+                batchScenario.setUserId(LoginUtil.currentUserId());
+                designBatchScenarioProvider.save(batchScenario);
+            }
+        } else {
+            ExperimentDesignBatchScenario batchScenario = new ExperimentDesignBatchScenario();
+            BeanUtil.copyProperties(para, batchScenario);
+            batchScenario.setIsDelete(CommonConstants.FALSE);
+            batchScenario.setDesignId(entity.getId());
+            batchScenario.setUserId(LoginUtil.currentUserId());
+            designBatchScenarioProvider.save(batchScenario);
+        }
+
+    }
+
+    @Override
+    public List<ExperimentDesignBatchVoToLc> listBatchToLc(Long scenarioId, String searchKey) {
+        LambdaQueryChainWrapper<ExperimentDesignBatchScenario> query = designBatchScenarioProvider.lambdaQuery()
+                .eq(ExperimentDesignBatchScenario::getIsDelete, CommonConstants.FALSE)
+                .eq(ExperimentDesignBatchScenario::getUserId, LoginUtil.currentUserId())
+                .like(StringUtils.isNoneBlank(searchKey), ExperimentDesignBatchScenario::getName, searchKey)
+                .orderByAsc(ExperimentDesignBatchScenario::getDesignId);
+        if (scenarioId != null) {
+            query = query.eq(ExperimentDesignBatchScenario::getScenarioId, scenarioId).or()
+                    .isNull(ExperimentDesignBatchScenario::getScenarioId);
+        }
+        List<ExperimentDesignBatchVoToLc> voToLcs = new ArrayList<>();
+
+        List<ExperimentDesignBatchScenario> list = query.list();
+
+        Map<String, List<ExperimentDesignBatchScenario>> map = list.stream().collect(Collectors.groupingBy(ExperimentDesignBatchScenario::getName));
+        for (Map.Entry<String, List<ExperimentDesignBatchScenario>> entry : map.entrySet()) {
+            String key = entry.getKey();
+            ExperimentDesignBatchVoToLc vo = new ExperimentDesignBatchVoToLc();
+
+            List<ExperimentDesignBatchScenario> batchScenarios = map.get(key);
+            ExperimentDesignBatchScenario batchScenario = batchScenarios.get(0);
+            BeanUtil.copyProperties(batchScenario, vo);
+
+            List<String> designScenarioList = batchScenarios.stream().map(ExperimentDesignBatchScenario::getDesignScenario).filter(Objects::nonNull).collect(Collectors.toList());
+            List<ExperimentDesignBatchVoToLc.ScenarioBatch> designScenarioNewList = new ArrayList<>();
+            if (!CollectionUtils.isEmpty(designScenarioList)) {
+                for (String designScenario : designScenarioList) {
+                    ExperimentDesignBatchVoToLc.ScenarioBatch scenarioBatch = new ExperimentDesignBatchVoToLc.ScenarioBatch();
+                    scenarioBatch.setDesignScenario(designScenario);
+                    designScenarioNewList.add(scenarioBatch);
+                }
+                vo.setScenarioBatchList(designScenarioNewList);
+            } else {
+                vo.setScenarioBatchList(new ArrayList<>());
+            }
+            voToLcs.add(vo);
+        }
+        return voToLcs;
     }
 
 }

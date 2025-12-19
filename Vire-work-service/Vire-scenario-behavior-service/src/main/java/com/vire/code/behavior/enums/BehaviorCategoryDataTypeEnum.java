@@ -27,7 +27,43 @@ public enum BehaviorCategoryDataTypeEnum implements BaseEnum<BehaviorCategoryDat
     /**
      * 原子条件节点
      */
-    ATOMIC_CONDITION(3);
+    ATOMIC_CONDITION(3),
+
+    /**
+     * 活动图
+     */
+    ACTIVITY_DIAGRAM(4),
+
+    /**
+     * 活动图动作节点
+     */
+    ACTIVITY_DIAGRAM_NODE(5),
+
+    /**
+     * 活动图条件节点
+     */
+    ACTIVITY_DIAGRAM_CONDITION(6),
+
+    /**
+     * 状态机
+     */
+    STATE_MACHINE(7),
+
+    /**
+     * 状态机节点
+     */
+    STATE_MACHINE_NODE(8),
+
+
+    /**
+     * 决策树
+     */
+    DECISION_TREE(9),
+
+    /**
+     * 状态机条件节点
+     */
+    STATE_MACHINE_CONDITION(10);
 
     private final int code;
 

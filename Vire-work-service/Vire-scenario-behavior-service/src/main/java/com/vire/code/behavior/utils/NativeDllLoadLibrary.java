@@ -13,6 +13,12 @@ public interface NativeDllLoadLibrary extends Library {
      */
     String parserBehavior(String path);
 
+    String parserStateMachineNode(String path);
+
+    String parserStateMachineConditionNode(String path);
+
+    String parserActivityNode(String path);
+
     /**
      * 根据文件txt本地路径解析为json字符串(批量)
      *
@@ -37,5 +43,14 @@ public interface NativeDllLoadLibrary extends Library {
      * @return
      */
     String generateProcessor(String sourcePath, String destPath);
+
+    /**
+     * 根据模型树json生成txt文件
+     *
+     * @param aSrcPath
+     * @param aDstPath
+     * @return
+     */
+    String StateMachineProcessor(String aSrcPath, String aDstPath);
 
 }

@@ -77,6 +77,7 @@ public class ResultPage<T> {
         return resultPage;
     }
 
+
     public Long getCurrent() {
         return current;
     }

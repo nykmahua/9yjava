@@ -3,16 +3,22 @@ package com.vire.code.behavior.service.master.impl;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.IdUtil;
+import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vire.code.behavior.config.MinioConfig;
+import com.vire.code.behavior.constant.VireConstant;
+import com.vire.code.behavior.entity.dto.ActionJsonDTO;
 import com.vire.code.behavior.entity.model.model.MAtomicActionDo;
 import com.vire.code.behavior.entity.model.model.MAtomicActionSchemeDo;
 import com.vire.code.behavior.entity.vo.model.MAtomicActionParseVo;
 import com.vire.code.behavior.entity.vo.model.MAtomicActionVo;
+import com.vire.code.behavior.enums.BehaviorCategoryDataTypeEnum;
 import com.vire.code.behavior.mapper.model.MAtomicActionMapper;
 import com.vire.code.behavior.service.master.MAtomicActionSchemeService;
 import com.vire.code.behavior.service.master.MAtomicActionService;
@@ -35,8 +41,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.nio.charset.Charset;
-import java.util.List;
-import java.util.Objects;
+import java.util.*;
 
 /**
  * @author V
@@ -122,7 +127,6 @@ public class MAtomicActionServiceImpl extends ServiceImpl<MAtomicActionMapper, M
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void parseLastJson(MAtomicActionParseVo vo) {
-
         String actionJson = vo.getActionJson();
         String resC = "";
         Long schemeId = null;
@@ -143,8 +147,53 @@ public class MAtomicActionServiceImpl extends ServiceImpl<MAtomicActionMapper, M
                         nodesObj.put("minioUrl", minioUrl);
                     }
                 }
+                actionJson = JSONObject.toJSONString(jsonObject);
             }
-            actionJson = JSONObject.toJSONString(jsonObject);
+
+            if (vo.getType().equals(String.valueOf(VireConstant.SCHEME_TYPE_DECISION_TREE))) {
+                ObjectMapper om = new ObjectMapper();
+                ActionJsonDTO nodeDto = new ActionJsonDTO();
+                try {
+                    nodeDto = om.readValue(actionJson, new TypeReference<ActionJsonDTO>() {
+                    });
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+                if (!com.alibaba.nacos.common.utils.CollectionUtils.isEmpty(nodeDto.getNodes())) {
+                    Map<String, List<ActionJsonDTO.Nodes>> map = new HashMap<>();
+                    List<ActionJsonDTO.Nodes> nodes1 = new ArrayList<>();
+                    for (ActionJsonDTO.Nodes node : nodeDto.getNodes()) {
+                        map.computeIfAbsent(node.getParentId(), k -> new ArrayList<>()).add(node);
+                        nodes1.add(node);
+                    }
+
+                    List<ActionJsonDTO.Nodes> writeNodes = new ArrayList<>();
+                    for (ActionJsonDTO.Nodes node : nodes1) {
+                        if ("root".equals(node.getParentId())) {
+                            node.setNodeFlag("root");
+                        } else {
+                            List<ActionJsonDTO.Nodes> children = map.get(node.getParentId());
+                            if (children != null) {
+                                int nodeIndex = children.indexOf(node);
+                                if (children.size() == 2) {
+                                    node.setNodeFlag(nodeIndex == 0 ? "left" : "right");
+                                } else if (children.size() == 1) {
+                                    node.setNodeFlag("left");
+                                } else {
+                                    node.setNodeFlag("left");
+                                }
+                            }
+                        }
+                        writeNodes.add(node);
+                    }
+                    nodeDto.setNodes(writeNodes);
+                    actionJson = JSONObject.toJSONString(nodeDto);
+                } else {
+                    actionJson = JSONObject.toJSONString(jsonObject);
+                }
+            } else {
+                actionJson = JSONObject.toJSONString(jsonObject);
+            }
 
             // 写入文件
             String dir = LocalCacheUtil.obtainRandomActionLocalCachePath();
@@ -157,7 +206,14 @@ public class MAtomicActionServiceImpl extends ServiceImpl<MAtomicActionMapper, M
             if (!FileUtil.exist(txtPath)) FileUtil.touch(txtPath);
             // 接收C++返回值
             // 传入C++
-            resC = dllLoadUtil.generateProcessor(jsonPath, txtPath);
+            if (vo.getType().equals(String.valueOf(VireConstant.SCHEME_TYPE_BEHAVIOR_TREE)) || vo.getType().equals(String.valueOf(VireConstant.SCHEME_TYPE_DECISION_TREE))) {
+                resC = dllLoadUtil.generateProcessor(jsonPath, txtPath);
+            } else if (vo.getType().equals(String.valueOf(VireConstant.SCHEME_TYPE_STATE_MACHINE))) {
+                resC = dllLoadUtil.stateMachineProcessor(jsonPath, txtPath);
+            } else if (vo.getType().equals(String.valueOf(VireConstant.SCHEME_TYPE_ACTIVITY_DIAGRAM))) {
+                // 等待c++接口
+                resC = dllLoadUtil.generateProcessor(jsonPath, txtPath);
+            }
             if (StringUtils.isBlank(resC)) throw new ServiceException("C++生成txt失败");
 
             File txtFile = new File(txtPath);

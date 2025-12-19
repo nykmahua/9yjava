@@ -94,6 +94,13 @@ public class BehaviorCategoryController {
         return Result.success();
     }
 
+    @ApiOperation(value = "编辑状态机")
+    @PostMapping("/edit-state-machine")
+    public Result<?> editStateTreeMachine(@Validated @RequestBody BehaviorTreeScriptEditForm form) {
+        behaviorCategoryService.editBehaviorTree(form);
+        return Result.success();
+    }
+
     @ApiOperation(value = "编辑行为树和名称")
     @PostMapping("/edit-behavior-treeAndName")
     public Result<?> editBehaviorTreeAndName(@RequestBody BehaviorTreeScriptEditNameForm form) {

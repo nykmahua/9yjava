@@ -72,6 +72,7 @@ import com.vire.code.scenario.scenario.entity.dto.TerrainDTO;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.*;
 import com.vire.code.scenario.scenario.entity.vo.*;
+import com.vire.code.scenario.scenario.mapper.ExperimentDesignBatchScenarioMapper;
 import com.vire.code.scenario.scenario.mapper.MetricsInfoMapper;
 import com.vire.code.scenario.scenario.mapper.ScenarioLibraryLinkMapper;
 import com.vire.code.scenario.scenario.mapper.ScenarioMapper;
@@ -231,6 +232,9 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
     @Autowired
     private GlobalConfigMapper globalConfigMapper;
+
+    @Autowired
+    private ExperimentDesignBatchScenarioMapper experimentDesignBatchScenarioMapper;
 
     @Value("${scenario.terrain}")
     private String terrain;
@@ -1807,7 +1811,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     @DownloadsCounter(bisFieldName = "scenarioId", type = DOWNLOADS_COUNTER_SCENARIO)
     @SneakyThrows
     @Override
-    public void downloadWithSimpleSet(Long scenarioId, Long simpleSetId, int[] simpleIndexArray, String fzsc, HttpServletResponse response) {
+    public void downloadWithSimpleSet(Long scenarioId, Long simpleSetId, int[] simpleIndexArray, String fzsc, String mtklfzcs, HttpServletResponse response) {
         //设置文件名为时间戳
         CommonUtil.setHeaderFileName(response, System.currentTimeMillis() + ".zip");
         response.getOutputStream().flush();
@@ -1817,6 +1821,11 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             throw new ServiceException("样本不存在");
         }
         ExperimentDesign design = designProvider.getById(simpleSet.getDesignId());
+        if (StringUtils.isEmpty(design.getStartupFile())) {
+            ExperimentDesignBatchScenario batchScenario = experimentDesignBatchScenarioMapper.selectOne(new LambdaQueryWrapper<ExperimentDesignBatchScenario>().eq(ExperimentDesignBatchScenario::getDesignId, simpleSet.getDesignId())
+                    .eq(ExperimentDesignBatchScenario::getScenarioId, scenarioId));
+            design.setStartupFile(batchScenario.getStartupFile());
+        }
         if (design == null) {
             throw new ServiceException("方案找不到");
         }
@@ -1850,7 +1859,10 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             if (Objects.nonNull(fzsc)) {
                 File startupFile = new File(projectDir, startupFileName);
                 String filePath = Paths.get(startupFile.getPath()).toString() + ".txt";
-                fileReplacerEndTime(filePath, "end_time " + fzsc);
+                if (StringUtils.isEmpty(mtklfzcs)) {
+                    mtklfzcs = "1";
+                }
+                fileReplacerEndTime(filePath, "end_time " + fzsc, "final_run_number " + mtklfzcs);
             }
 
             //写入数据采集脚本文件
@@ -1869,14 +1881,24 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
     }
 
-    private void fileReplacerEndTime(String filepath, String newContent) {
+    private void fileReplacerEndTime(String filepath, String newContent, String mtklfzcs) {
         try {
             List<String> lines = Files.readAllLines(Paths.get(filepath), StandardCharsets.UTF_8);
+            boolean flag = false;
             for (int i = 0; i < lines.size(); i++) {
                 if (lines.get(i).contains("end_time")) {
                     lines.set(i, newContent);
                     break;
                 }
+                if (lines.get(i).contains("final_run_number")) {
+                    lines.set(i, mtklfzcs);
+                    flag = true;
+                    break;
+                }
+            }
+            if (!flag) {
+                lines.add("");
+                lines.add(mtklfzcs);
             }
             Files.write(Paths.get(filepath), lines, StandardCharsets.UTF_8);
         } catch (Exception e) {
