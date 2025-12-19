@@ -103,7 +103,7 @@ public class ExperimentSimpleSetServiceImpl implements IExperimentSimpleSetServi
         methodParams.put("dataSize", valueList.size());
 
         for (Map<String, Double> stringDoubleMap : valueList) {
-            stringDoubleMap.put("mrtkfzcs", Double.valueOf(para.getMrtkfzcs()));
+            stringDoubleMap.put("mtklfzcs", Double.valueOf(para.getMtklfzcs()));
         }
 
         ExperimentSimpleSet simpleSet = createSimpleSet(para.getDesignId(), ExperimentDesignMethod.RANDOM_MULTI_SIMPLE,
@@ -152,7 +152,7 @@ public class ExperimentSimpleSetServiceImpl implements IExperimentSimpleSetServi
     public ResultPage<Map<String, Object>> getPagedSimpleSetByIdAndScenario(SimpleSetScenarioPara para) {
         List<Map<String, Object>> resultMap = new ArrayList<>();
 
-        List<Map<String, Object>> list = simpleSetProvider.getExperimentSimpleSetDataList(para.getSimpleSetId(), para.getCurrent(), para.getSize());
+        List<Map<String, Object>> list = simpleSetProvider.getExperimentSimpleSetDataListNew(para.getSimpleSetId());
         List<SimpleSetScenarioPara.ScenarioArray> scenarioList = para.getScenarioList();
         for (SimpleSetScenarioPara.ScenarioArray scenario : scenarioList) {
             for (Map<String, Object> map : list) {
@@ -162,12 +162,7 @@ public class ExperimentSimpleSetServiceImpl implements IExperimentSimpleSetServi
                 resultMap.add(newMap);
             }
         }
-
-        ExperimentSimpleSet simpleSet = simpleSetProvider.lambdaQuery()
-                .select(ExperimentSimpleSet::getDataSize)
-                .eq(ExperimentSimpleSet::getId, para.getSimpleSetId())
-                .one();
-        return ResultPage.fromPageData(para.getCurrent(), para.getSize(), simpleSet.getDataSize(), resultMap);
+        return ResultPage.fromAllData(para.getCurrent(), para.getSize(), resultMap);
     }
 
     /**

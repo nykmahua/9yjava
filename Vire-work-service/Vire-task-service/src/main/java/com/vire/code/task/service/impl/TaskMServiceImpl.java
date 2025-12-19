@@ -106,7 +106,7 @@ public class TaskMServiceImpl extends ServiceImpl<TaskMMapper, TaskM> implements
             simpleIndexesStr = ArrayUtil.join(simpleIndexes, ",");
         }
         try (Response response = scenarioFeignClient.downloadWithSimpleSet(simpleSetTaskAddForm.getScenarioId(),
-                simpleSetTaskAddForm.getSimpleSetId(), simpleIndexesStr, simpleSetTaskAddForm.getFzsc())) {
+                simpleSetTaskAddForm.getSimpleSetId(), simpleIndexesStr, simpleSetTaskAddForm.getFzsc(), simpleSetTaskAddForm.getMtklfzcs())) {
 
             InputStream inputStream = response.body().asInputStream();
             FileUtil.writeFromStream(inputStream, file);

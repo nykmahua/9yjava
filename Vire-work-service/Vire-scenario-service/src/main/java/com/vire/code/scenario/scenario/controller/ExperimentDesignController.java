@@ -146,6 +146,7 @@ public class ExperimentDesignController {
     @ApiOperation(value = "编辑实验方案-多想定")
     @PostMapping("/editDesignBatchToLc")
     public Result<String> editDesignBatchToLc(@RequestBody @Validated EditExperimentDesignBatchParaToLc para) {
+
         experimentDesignService.editDesignBatchToLc(para);
         return Result.success("编辑成功");
     }

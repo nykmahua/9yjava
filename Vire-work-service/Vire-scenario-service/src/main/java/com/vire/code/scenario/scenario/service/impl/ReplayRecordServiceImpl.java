@@ -62,6 +62,7 @@ import com.vire.code.scenario.scenario.utils.PageableCsvReader;
 import com.vire.code.scenario.scenario.utils.networkreplay.NetworkComm;
 import com.vire.code.scenario.scenario.utils.networkreplay.NetworkData;
 import com.vire.code.scenario.scenario.utils.networkreplay.NetworkTypology;
+import com.vire.code.utils.HttpUtils;
 import com.vire.code.utils.StringUtils;
 import feign.Response;
 import lombok.Data;
@@ -146,6 +147,9 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
 
     @Value("${scenario.replay-csvPath}")
     private String replayCsvPath;
+
+    @Value("${zhpgxt.post-url}")
+    private String zhpgxtPostUrl;
 
     @Override
     public List<String> checkCanAdd(ReplayRecordCheckReq req) {
@@ -397,7 +401,7 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
 
         createOriginDataset(fileMap);
 
-        downloadReplayCsv(fileMap, replayName, req.getExperimentBatchId(), req.getUniqueId());
+        downloadReplayCsv(fileMap, req.getExperimentBatchId(), req.getUniqueId());
         return id;
     }
 
@@ -405,27 +409,40 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
      * 获取回放csv数据
      *
      * @param fileMap
-     * @param replayName
      * @param experimentBatchId
      * @param uniqueId
      */
-    private void downloadReplayCsv(Map<String, ReplayFileInfoDto> fileMap, String replayName, String experimentBatchId, String uniqueId) {
+    private void downloadReplayCsv(Map<String, ReplayFileInfoDto> fileMap, String experimentBatchId, String uniqueId) {
+        log.info("上传回放文件， fileMap：{}", fileMap);
         try {
-            // 获取回放csv数据
+            List<ZhpgParamsDTO> params = new ArrayList<>();
+            String firstPath = experimentBatchId.substring(experimentBatchId.lastIndexOf("#") + 1);
             ReplayFileInfoDto fileInfoDto = fileMap.get("csv");
             for (ReplayFileInfoDto.FileInfo fileInfo : fileInfoDto.getFiles()) {
-                String firstPath = replayName.substring(replayName.lastIndexOf("_") + 1);
                 Long designId = Long.valueOf(experimentBatchId.split("#")[0]);
                 ExperimentDesign experimentDesign = experimentDesignMapper.selectOne(new LambdaQueryWrapper<ExperimentDesign>().eq(ExperimentDesign::getId, designId));
                 String twoPath = experimentDesign.getName();
-                String csvPath = firstPath + "/" + twoPath + "/" + uniqueId + "/" + fileInfo.getFileName();
+                String csvPath = firstPath + "/" + twoPath + "-" + uniqueId + "/" + fileInfo.getFileName();
                 File csvFile = Paths.get(replayCsvPath, csvPath).toAbsolutePath().normalize().toFile();
                 if (!csvFile.exists()) {
                     Files.createDirectories(csvFile.toPath().getParent());
                 }
 
                 InputStream in = minioFeignClient.downloadFile(fileInfo.getFileId());
+                log.info("打印下载csv路径:{}", csvPath);
                 Files.copy(in, Paths.get(csvFile.getPath()), StandardCopyOption.REPLACE_EXISTING);
+
+                ZhpgParamsDTO zhpgParamsDTO = new ZhpgParamsDTO();
+                zhpgParamsDTO.setName(twoPath + "-" + uniqueId);
+                String beanUrl = firstPath + "/" + twoPath + "-" + uniqueId;
+                zhpgParamsDTO.setUrl(Paths.get(replayCsvPath, beanUrl).toAbsolutePath().normalize().toFile().toString());
+                params.add(zhpgParamsDTO);
+                log.info("评估系统接口入参:{}", params);
+            }
+            log.info("评估系统接口地址:{}", zhpgxtPostUrl);
+            if (!org.apache.commons.lang3.StringUtils.isEmpty(zhpgxtPostUrl)) {
+                String request = HttpUtils.postRequest(zhpgxtPostUrl, params);
+                log.info("调用接口返回:{}", request);
             }
         } catch (IOException e) {
             e.printStackTrace();

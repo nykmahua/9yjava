@@ -60,7 +60,8 @@ public interface ScenarioFeignClient {
     Response downloadWithSimpleSet(@RequestParam Long scenarioId,
                                    @RequestParam Long simpleSetId,
                                    @RequestParam(required = false) String simpleIndexes,
-                                   @RequestParam(required = false) String fzsc);
+                                   @RequestParam(required = false) String fzsc,
+                                   @RequestParam(required = false) String mtklfzcs);
 
     @GetMapping("/experimentDesign/getById")
     Result<ExperimentDesignVo> getById(@RequestParam Long designId, @RequestParam(required = false) Long scenarioId);

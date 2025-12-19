@@ -280,6 +280,11 @@ public class ExperimentDesignServiceImpl implements IExperimentDesignService {
 
     @Override
     public void editDesignBatchToLc(EditExperimentDesignBatchParaToLc para) {
+        EditExperimentDesignParaToLc experimentDesignPara = new EditExperimentDesignParaToLc();
+        BeanUtil.copyProperties(para, experimentDesignPara);
+        experimentDesignPara.setId(para.getDesignId());
+        editDesignToLc(experimentDesignPara);
+
         experimentDesignBatchScenarioMapper.delete(new LambdaQueryWrapper<ExperimentDesignBatchScenario>()
                 .eq(ExperimentDesignBatchScenario::getDesignId, para.getDesignId()));
 
