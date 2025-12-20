@@ -8,6 +8,10 @@ import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.date.StopWatch;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.lang.UUID;
+import com.alibaba.excel.EasyExcel;
+import com.alibaba.excel.ExcelWriter;
+import com.alibaba.excel.support.ExcelTypeEnum;
+import com.alibaba.excel.write.metadata.WriteSheet;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
@@ -35,6 +39,7 @@ import com.vire.code.scenario.module.constant.GlobalConst;
 import com.vire.code.scenario.module.entity.convert.para.IParaModuleConvert;
 import com.vire.code.scenario.module.entity.dto.ComponentInfo;
 import com.vire.code.scenario.module.entity.dto.IntegrationModelCategoryDto;
+import com.vire.code.scenario.module.entity.excel.LibraryModelInfoCsvImport;
 import com.vire.code.scenario.module.entity.excel.LibraryModelInfoImport;
 import com.vire.code.scenario.module.entity.form.*;
 import com.vire.code.scenario.module.entity.form.para.ParaSaveModelLibrary;
@@ -50,9 +55,11 @@ import com.vire.code.scenario.module.feign.IntegrationModelExportReq;
 import com.vire.code.scenario.module.mapper.*;
 import com.vire.code.scenario.module.service.*;
 import com.vire.code.scenario.module.utils.*;
+import com.vire.code.scenario.scenario.entity.dto.LcForceScenarioListReportDTO;
 import com.vire.code.scenario.scenario.entity.dto.ModelLibraryConfig;
 import com.vire.code.scenario.scenario.entity.model.ScenarioLibraryLink;
 import com.vire.code.scenario.scenario.mapper.ScenarioLibraryLinkMapper;
+import com.vire.code.scenario.scenario.utils.BeanMainUtil;
 import com.vire.code.scenario.scenario.utils.LibraryEncryptor;
 import com.vire.code.utils.BaseUtils;
 import com.vire.code.utils.SpringContextUtils;
@@ -534,6 +541,20 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
                 org.springframework.core.io.Resource classPathResource = new ClassPathResource("templates/model_description_template.xlsx");
                 ExcelUtil.exportDescriptionExcelNoConfig(fileOutputStream, data, classPathResource.getInputStream());
                 files.add(platformDescriptionFilePath);
+
+                List<LibraryModelInfoCsvImport> infoCsvImports = new ArrayList<>();
+                BeanMainUtil.copyPropertiesList(data, infoCsvImports, LibraryModelInfoCsvImport::new);
+
+                String csvPath =  platformDescriptionFilePath.split("\\.")[0] + ".csv";
+                FileOutputStream fileOutputStreamNew = new FileOutputStream(csvPath);
+                ExcelWriter excelWriter = EasyExcel.write(fileOutputStreamNew).excelType(ExcelTypeEnum.CSV).head(LibraryModelInfoCsvImport.class).build();
+                WriteSheet writeSheetCsv = EasyExcel.writerSheet("模型数据").head(LibraryModelInfoCsvImport.class).build();
+                excelWriter.write(infoCsvImports, writeSheetCsv);
+                files.add(csvPath);
+
+                excelWriter.close();
+                fileOutputStreamNew.close();
+                fileOutputStream.close();
             } catch (Exception e) {
                 log.error("生成描述文件异常", e);
                 throw new ServiceException("生成描述文件异常");
