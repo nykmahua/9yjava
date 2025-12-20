@@ -111,14 +111,17 @@ public class ActivityDiagramController {
     @PostMapping("/addActivityScript")
     public Result<?> saveActivityScript(@Validated BehaviorCategoryAddForm addForm) {
         addForm.setType(BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_NODE.name());
-
+        List<MultipartFile> files = new ArrayList<>();
         // 校验名称
         String checkName = behaviorCategoryService.checkName("新增活动图动作节点", addForm.getType(), addForm.getNodeType());
-        MultipartFile file = textToMultipartFile("# File content\n" +
-                "\n" +
-                "name " + checkName, checkName + ".txt");
-        addForm.setFile(file);
-
+        if (addForm.getFile() == null) {
+            MultipartFile file = textToMultipartFile("# File content\n" +
+                    "\n" +
+                    "name " + checkName, checkName + ".txt");
+            addForm.setFile(file);
+            files.add(addForm.getFile());
+            addForm.setFiles(files);
+        }
         addForm.setName(checkName);
         addForm.setActionName(checkName);
         atomicAdd(addForm);
@@ -163,13 +166,17 @@ public class ActivityDiagramController {
     @PostMapping("/addActivityConditionScript")
     public Result<?> addActivityDiagramCondition(@Validated BehaviorCategoryAddForm addForm) {
         addForm.setType(BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_CONDITION.name());
+        List<MultipartFile> files = new ArrayList<>();
         // 校验名称
         String checkName = behaviorCategoryService.checkName("新增活动图条件节点", addForm.getType(), addForm.getNodeType());
-        MultipartFile file = textToMultipartFile("# File content\n" +
-                "\n" +
-                "name " + checkName, checkName + ".txt");
-        addForm.setFile(file);
-
+        if (addForm.getFile() == null) {
+            MultipartFile file = textToMultipartFile("# File content\n" +
+                    "\n" +
+                    "name " + checkName, checkName + ".txt");
+            addForm.setFile(file);
+            files.add(addForm.getFile());
+            addForm.setFiles(files);
+        }
         addForm.setName(checkName);
         addForm.setActionName(checkName);
         atomicAdd(addForm);
@@ -182,7 +189,7 @@ public class ActivityDiagramController {
             for (MultipartFile file : files) {
                 BehaviorCategoryAddForm behaviorCategoryAddForm = BeanUtil.copyProperties(addForm, BehaviorCategoryAddForm.class);
 
-                JSONObject dataObject = mAtomicActionService.parseFile(file);
+                JSONObject dataObject = parserActivityNodeAndCondition(file);
 
                 String minioPath = dataObject.getString("minioPath");
                 String parserBehavior = dataObject.getString("parserBehavior");
