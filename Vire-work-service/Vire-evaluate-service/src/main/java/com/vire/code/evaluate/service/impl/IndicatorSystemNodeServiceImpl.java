@@ -1,6 +1,7 @@
 package com.vire.code.evaluate.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -355,7 +356,12 @@ public class IndicatorSystemNodeServiceImpl extends ServiceImpl<IndicatorSystemN
         node.setIndicatorSystemId(form.getIndicatorSystemId());
 
         //默认算子关联
-        node.setOperatorId(configValue.getIndicatorDefaultOperatorId());
+        Integer indicatorDefaultOperatorId = configValue.getIndicatorDefaultOperatorId();
+        OperatorInfo operatorInfo = operatorInfoService.getById(indicatorDefaultOperatorId);
+        if (ObjectUtil.isNull(operatorInfo)) {
+            throw new ServiceException("默认算子数据为空,请修改默认算子后再次尝试");
+        }
+        node.setOperatorId(indicatorDefaultOperatorId);
 
         //设置节点关联关系
         node.setParentId(form.getParentId());
