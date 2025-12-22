@@ -11,9 +11,11 @@ import com.vire.code.behavior.service.master.MAtomicActionService;
 import io.swagger.annotations.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.validation.Valid;
 import java.util.List;
 
 /**
@@ -21,6 +23,7 @@ import java.util.List;
 * @description 针对表【m_atomic_action(原子行为表)】的数据库操作Service
 * @createDate 2024-12-04 10:22:44
 */
+@Validated
 @RestController
 @Api(tags = "模型原子行为接口", value = "模型原子行为接口")
 @RequestMapping("/mAutoAct")
@@ -68,7 +71,7 @@ public class MAtomicActionController {
     @ApiOperation(value = "行为建模-保存/修改方案并解析拼接好的json获得txt文件", notes = "行为建模-最终")
     @ApiResponses(@ApiResponse(code = 200, message = "处理成功", response = Result.class))
     @PostMapping("/parseLastJson")
-    public Result parseLastJson(@RequestBody MAtomicActionParseVo vo){
+    public Result parseLastJson(@Valid @RequestBody MAtomicActionParseVo vo){
         service.parseLastJson(vo);
         return Result.success();
     }
