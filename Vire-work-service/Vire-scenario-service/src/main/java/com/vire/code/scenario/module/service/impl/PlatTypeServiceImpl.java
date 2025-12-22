@@ -109,7 +109,7 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
     }
 
     private Map<Long, List<PlatTypeTreeVo>> getPlatformTypes(String side, String keyword) {
-        LambdaQueryWrapper<PlatType> query = Wrappers.<PlatType>lambdaQuery().eq(PlatType::getTemplateType, false);
+        LambdaQueryWrapper<PlatType> query = Wrappers.<PlatType>lambdaQuery();
         if (StringUtils.isNotBlank(keyword)) {
             query = query.like(PlatType::getName, keyword);
         }
@@ -182,7 +182,7 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
         }
 
         List<PlatTypeTreeVo> tree = TreeBuilder.build(tCategories);
-        if (!tree.isEmpty()) {
+        if (!categories.isEmpty()) {
             return tree.get(0).getChildren();
         }
 
