@@ -1853,9 +1853,9 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             replaceToMacro(design.getId(), design, localPath, dataMap);
 
             String startupFileName = FileUtil.getPrefix(design.getStartupFile());
-            writeMultiSimpleFiles(startupFileName, projectDir, dataMap);
+            writeMultiSimpleFiles(startupFileName, projectDir, dataMap, simpleIndexArray);
 
-            // 替换启动脚本仿真时长
+            // 替换启动脚本仿真时长及蒙特卡洛仿真次数
             if (Objects.nonNull(fzsc)) {
                 File startupFile = new File(projectDir, startupFileName);
                 String filePath = Paths.get(startupFile.getPath()).toString() + ".txt";
@@ -2283,7 +2283,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         return valueStr;
     }
 
-    private static void writeMultiSimpleFiles(String startupFileName, File projectDir, List<Map<String, Object>> dataList) {
+    private static void writeMultiSimpleFiles(String startupFileName, File projectDir, List<Map<String, Object>> dataList, int[] simpleIndexArray) {
         Path experimentPath = Paths.get(projectDir.getAbsolutePath(), Constants.SCENARIO_MULTI_SIMPLE_DIR_NAME);
         Path csvPath = Paths.get(experimentPath.toString(), startupFileName + ".csv");
         File csvFile = csvPath.toFile();
@@ -2298,15 +2298,17 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         FileUtil.del(experimentDir);
         FileUtil.mkdir(experimentDir);
         //将所有文件写入为变量定义
-        for (int i = 0; i < dataList.size(); i++) {
-            File file = new File(experimentDir, StrUtil.format("DP_variable_file_{}.txt", i));
+        for (int i = 0; i < simpleIndexArray.length; i++) {
+            File file = new File(experimentDir, StrUtil.format("DP_variable_file_{}.txt", simpleIndexArray[i]));
             FileUtil.del(file);
             dataList.get(i).forEach((key, value) -> {
                 String variable = StrUtil.format("$define {} {}\n", key, value);
                 FileUtil.appendUtf8String(variable, file);
             });
+            LOGGER.info("写入变量文件{}个", dataList.size());
+            LOGGER.info(String.format("文件名_DP_variable_file_%s.txt", simpleIndexArray[i]));
         }
-        LOGGER.info("写入变量文件{}个", dataList.size());
+
     }
 
     @Override
