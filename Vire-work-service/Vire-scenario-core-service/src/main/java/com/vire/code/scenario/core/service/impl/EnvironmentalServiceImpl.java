@@ -32,7 +32,6 @@ import java.util.List;
  * @date 2025-12-16 15:55:54
  */
 @Service
-@Validated
 public class EnvironmentalServiceImpl extends ServiceImpl<EnvironmentalMapper, Environmental> implements IEnvironmentalService {
 
 
@@ -44,13 +43,13 @@ public class EnvironmentalServiceImpl extends ServiceImpl<EnvironmentalMapper, E
     }
 
     @Override
-    public EnvironmentParamVO getEnvironmental(@Valid @NotNull(message = "想定ID不能为空") Long scenarioId) {
+    public EnvironmentParamVO getEnvironmental(Long scenarioId) {
         Environmental environmental = getEnvironmentalByScenarioId(scenarioId);
         return convertEnvironmentalParamVO(environmental);
     }
 
     @Override
-    public Environmental getEnvironmentalByScenarioId(@Valid @NotNull(message = "想定ID不能为空") Long scenarioId) {
+    public Environmental getEnvironmentalByScenarioId(Long scenarioId) {
         LambdaQueryWrapper<Environmental> queryWrapper = Wrappers.lambdaQuery(Environmental.class)
                 .eq(Environmental::getScenarioId, scenarioId);
         return getOne(queryWrapper);

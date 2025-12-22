@@ -293,7 +293,7 @@ public class ScriptBlockUtils {
 
     public static void writeAreaPlanGridScript(ZoneAddGridForm zoneAddGridForm, List<List<Point3D>> lists) {
         String areaPlanGridScript = buildAreaPlanGridScript(zoneAddGridForm,lists);
-        doWriteAreaPlanGridScript(areaPlanGridScript,zoneAddGridForm.getLocalPath());
+//        doWriteAreaPlanGridScript(areaPlanGridScript,zoneAddGridForm.getLocalPath());
     }
 
     private static void doWriteAreaPlanGridScript(String areaPlanGridScript, String rootPath) {

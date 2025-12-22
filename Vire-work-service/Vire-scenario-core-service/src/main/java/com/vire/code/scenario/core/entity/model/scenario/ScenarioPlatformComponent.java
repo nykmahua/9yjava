@@ -4,9 +4,13 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.vire.code.scenario.core.entity.model.ScenarioBaseEntity;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+
+import java.math.BigDecimal;
 
 /**
  * <p>
@@ -16,13 +20,11 @@ import lombok.Data;
  * @author xuek@vire.cn
  * @date 2025-12-18 10:37:25
  */
+@EqualsAndHashCode(callSuper = true)
 @Data
 @TableName("SXD_SCENARIO_PLATFORM_COMPONENT")
 @ApiModel(value = "ScenarioPlatformComponent", description = "想定平台组件实体类")
-public class ScenarioPlatformComponent {
-    @TableId(value = "ID", type = IdType.AUTO)
-    private Long id;
-
+public class ScenarioPlatformComponent extends ScenarioBaseEntity {
     /**
      * 组件名称
      */
@@ -50,12 +52,4 @@ public class ScenarioPlatformComponent {
     @ApiModelProperty("平台ID")
     @TableField("PLATFORM_ID")
     private Long platformId;
-
-    /**
-     * 想定ID
-     */
-    @ApiModelProperty("想定ID")
-    @TableField("SCENARIO_ID")
-    private Long scenarioId;
-
 }

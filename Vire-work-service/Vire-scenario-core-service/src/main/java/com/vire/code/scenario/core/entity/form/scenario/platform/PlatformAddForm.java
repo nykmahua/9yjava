@@ -22,9 +22,6 @@ public class PlatformAddForm implements Serializable {
     @NotNull(message = "想定id不能为空")
     private Long scenarioId;
 
-    private String localPath;
-
-
     /**
      * 平台名称(后台生成)
      */

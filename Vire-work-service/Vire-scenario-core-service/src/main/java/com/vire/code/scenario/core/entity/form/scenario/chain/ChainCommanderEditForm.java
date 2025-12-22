@@ -8,6 +8,7 @@ import lombok.Data;
 
 import javax.validation.Valid;
 import javax.validation.constraints.NotBlank;
+import javax.validation.constraints.NotNull;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -17,15 +18,11 @@ import java.util.List;
  */
 @Data
 public class ChainCommanderEditForm {
-    @ApiModelProperty(value = "想定编辑id", required = true)
-    @NotBlank(message = "想定编辑id不能为空")
-    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
-    private String scenarioEditId;
     @Valid
     private List<CommanderChain> relationList = new ArrayList<>();
 
     @Data
-    @ApiModel("ModifyCommanderChainPara-CommanderChain")
+    @ApiModel("ChainCommanderEditForm-CommanderChain")
     public static class CommanderChain {
         @JsonAlias("chainName")
         @JsonProperty("ChainName")
@@ -40,7 +37,6 @@ public class ChainCommanderEditForm {
         private String operator;
     }
 
+    @NotNull(message = "想定ID不能为空")
     private Long scenarioId;
-
-    private String localPath;
 }

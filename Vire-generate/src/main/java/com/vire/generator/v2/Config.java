@@ -5,7 +5,7 @@ public class Config {
     /**
      * 代码父包路径
      */
-    private String parentPackage = "com.vire.code.scenario";
+    private String parentPackage = "com.vire.code.scenario.core";
 
     /**
      * 代码生成路径

@@ -1,12 +1,13 @@
 package com.vire.code.scenario.core.entity.model.scenario;
 
 import com.baomidou.mybatisplus.annotation.*;
+import com.vire.code.scenario.core.entity.model.ScenarioBaseEntity;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 
 /**
  * <p>
@@ -16,13 +17,12 @@ import java.time.LocalDateTime;
  * @author xuek@vire.cn
  * @date 2025-12-16 15:22:05
  */
+
 @Data
+@EqualsAndHashCode(callSuper = true)
 @TableName("SXD_AREA_BOUNDARY_POINT")
 @ApiModel(value = "AreaBoundaryPoint", description = "区域边界点表实体类")
-public class AreaBoundaryPoint {
-    @TableId(value = "ID", type = IdType.AUTO)
-    private Long id;
-
+public class AreaBoundaryPoint extends ScenarioBaseEntity {
     /**
      * 经度
      */
@@ -45,52 +45,9 @@ public class AreaBoundaryPoint {
     private Integer sort;
 
     /**
-     * 想定ID
-     */
-    @ApiModelProperty("想定ID")
-    @TableField("SCENARIO_ID")
-    private Long scenarioId;
-
-    /**
      * 区域规划表ID
      */
     @ApiModelProperty("区域规划表ID")
     @TableField("AREA_PLAN_ID")
     private Long areaPlanId;
-
-    /**
-     * 创建时间
-     */
-    @ApiModelProperty("创建时间")
-    @TableField(value = "CREATED_TIME", fill = FieldFill.INSERT)
-    private LocalDateTime createdTime;
-
-    /**
-     * 修改时间
-     */
-    @ApiModelProperty("修改时间")
-    @TableField(value = "UPDATED_TIME", fill = FieldFill.INSERT_UPDATE)
-    private LocalDateTime updatedTime;
-
-    /**
-     * 创建人
-     */
-    @ApiModelProperty("创建人")
-    @TableField(value = "CREATED_BY", fill = FieldFill.INSERT)
-    private String createdBy;
-
-    /**
-     * 修改人
-     */
-    @ApiModelProperty("修改人")
-    @TableField(value = "UPDATED_BY", fill = FieldFill.INSERT_UPDATE)
-    private String updatedBy;
-
-    /**
-     * 逻辑删除
-     */
-    @ApiModelProperty("逻辑删除")
-    @TableField("IS_DELETE")
-    private String isDelete;
-
 }

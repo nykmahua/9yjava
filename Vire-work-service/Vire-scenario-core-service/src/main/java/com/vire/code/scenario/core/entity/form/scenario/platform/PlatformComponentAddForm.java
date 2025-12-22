@@ -26,16 +26,20 @@ public class PlatformComponentAddForm {
     private Component component;
 
     @Data
-    @ApiModel("AddPlatOrTypeComponentPara-Component")
+    @ApiModel("PlatformComponentAddForm-Component")
     public static class Component {
+
         @ApiModelProperty("组件名称")
+        @NotBlank(message = "组件名称不能为空")
         private String componentName;
+
         @ApiModelProperty("组件类型")
+        @NotBlank(message = "组件类型不能为空")
         private String componentType;
+
         @ApiModelProperty("组件类型名称")
+        @NotBlank(message = "组件类型名称不能为空")
         private String componentTypeName;
     }
-
-    private String localPath;
 
 }

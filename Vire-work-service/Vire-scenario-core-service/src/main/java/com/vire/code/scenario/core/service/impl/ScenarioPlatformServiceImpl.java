@@ -20,7 +20,6 @@ import com.vire.code.scenario.core.entity.vo.scenario.platform.PlatformVO;
 import com.vire.code.scenario.core.mapper.scenario.ScenarioPlatformMapper;
 import com.vire.code.scenario.core.service.IScenarioPlatformComponentService;
 import com.vire.code.scenario.core.service.IScenarioPlatformService;
-import com.vire.code.scenario.core.service.IScenarioSyncMinioService;
 import com.vire.code.scenario.core.utils.*;
 import com.vire.code.scenario.core.utils.scripts.ScriptBlockUtils;
 import org.springframework.stereotype.Service;
@@ -45,8 +44,6 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
     @Resource
     private IScenarioPlatformComponentService scenarioPlatformComponentService;
 
-    @Resource
-    private IScenarioSyncMinioService scenarioSyncMinioService;
 
     /** 带单位字段名映射 */
     private static final Map<String,String> EDIT_PARAMS_UNIT_MAP = new HashMap<>();
@@ -70,21 +67,17 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ScenarioSync
     public void saveScenarioPlatform(PlatformAddForm data) {
 
         validateNameExist(data.getScenarioId(),data.getName());
         ScenarioPlatform scenarioPlatform = convertScenarioPlatform(data,data.getScenarioId());
         save(scenarioPlatform);
-
-        ScriptBlockUtils.writeScenarioPlatformScript(scenarioPlatform,data.getLocalPath());
     }
 
 
 
     @Override
     public List<PlatformVO> selectScenarioPlatformVOList(PlatformSearchForm para) {
-
         List<ScenarioPlatform> scenarioPlatformList = selectListByScenarioId(para.getScenarioId());
         if (CollUtil.isEmpty(scenarioPlatformList)) {
             return Collections.emptyList();
@@ -102,7 +95,6 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
         if (CollUtil.isEmpty(params)) {
             throw new ServiceException("修改参数为空");
         }
-        scenarioSyncMinioService.editSync(scenarioId, CommConstants.NO_SYNC);
 
         LambdaUpdateWrapper<ScenarioPlatform> updateWrapper = Wrappers.lambdaUpdate(ScenarioPlatform.class);
         updateWrapper.eq(ScenarioPlatform::getScenarioId,scenarioId)
@@ -176,10 +168,6 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
         ScenarioPlatformComponent platformComponent = scenarioPlatformComponentService.getByPlatformComponentNameAndPlatformIdAndScenarioId(para.getComponentName(),platformId,scenarioId);
 
         return ScriptBlockUtils.getPlatformScriptLocation(para,platformComponent,para.getLocalPath());
-//        LibResultUtil.LibResult libResult = new LibResultUtil.LibResult();
-//        libResult.setData(JSONObject.toJSONString(platformScriptLocationVO));
-//        return LibResultUtil.handleObject(JSONObject.toJSONString(libResult),JsonNode.class);
-
     }
 
     @Override

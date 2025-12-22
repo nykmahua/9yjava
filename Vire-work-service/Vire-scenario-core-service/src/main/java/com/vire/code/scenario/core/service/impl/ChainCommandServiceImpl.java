@@ -45,7 +45,6 @@ public class ChainCommandServiceImpl extends ServiceImpl<ChainCommandMapper, Cha
     @Transactional(rollbackFor = Exception.class)
     public void editChainCommand(ChainCommanderEditForm para) {
         Long scenarioId = para.getScenarioId();
-        String localPath = para.getLocalPath();
 
         List<ChainCommanderEditForm.CommanderChain> relationList = para.getRelationList();
         for (ChainCommanderEditForm.CommanderChain commanderChain : relationList) {
@@ -54,17 +53,14 @@ public class ChainCommandServiceImpl extends ServiceImpl<ChainCommandMapper, Cha
             // 为空时添加为分配
             if (StrUtils.isBlank(commanderChain.getOperator())) {
                 chainCommandPlatformService.saveChainPlatform(platformId,chainId,scenarioId);
-                ScriptBlockUtils.writeChainCommandScript(commanderChain.getChainName(),commanderChain.getPlatform(),localPath,"add");
             } else if ("delete_node".equals(commanderChain.getOperator())) {
                 chainCommandPlatformService.deleteChainPlatform(platformId,chainId,scenarioId);
-                ScriptBlockUtils.writeChainCommandScript(commanderChain.getChainName(),commanderChain.getPlatform(),localPath,"delete");
             } else if ("add_chain".equals(commanderChain.getOperator())) {
                 ChainCommand chainCommand = new ChainCommand();
                 chainCommand.setScenarioId(scenarioId);
                 chainCommand.setChainName(commanderChain.getChainName());
                 chainCommand.setCommander(commanderChain.getPlatform());
                 save(chainCommand);
-                ScriptBlockUtils.writeChainCommandScript(commanderChain.getChainName(),commanderChain.getPlatform(),localPath,"add");
             }
         }
     }
@@ -94,9 +90,6 @@ public class ChainCommandServiceImpl extends ServiceImpl<ChainCommandMapper, Cha
             chainCommandListVO.setSubChains(processChains(allocatedPlatformName,subtractPlatformName));
         }
         return result;
-//        LibResultUtil.LibResult libResult = new LibResultUtil.LibResult();
-//        libResult.setData(JSONObject.toJSONString(result));
-//        return LibResultUtil.handleList(JSONObject.toJSONString(libResult),JsonNode.class);
     }
 
     @Override

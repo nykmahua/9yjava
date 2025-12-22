@@ -53,8 +53,6 @@ public class AreaPlanServiceImpl extends ServiceImpl<AreaPlanMapper, AreaPlan> i
         // 保存方位角
         List<AreaBoundaryPoint> areaBoundaryPointList = convertAreaBoundaryPoint(areaPlanAddForm,areaPlan.getId());
         areaBoundaryPointService.saveBatch(areaBoundaryPointList);
-
-        ScriptBlockUtils.writeAreaPlanScript(areaPlan,areaBoundaryPointList,areaPlanAddForm.getLocalPath());
     }
 
     @Override
@@ -155,15 +153,15 @@ public class AreaPlanServiceImpl extends ServiceImpl<AreaPlanMapper, AreaPlan> i
         areaPlan.setAreaType(zoneType);
 
         // 中心经度
-        String centerLongitude = areaPlanAddForm.getPosition_lon();
+        String centerLongitude = areaPlanAddForm.getPositionLon();
         areaPlan.setCenterLongitude(new BigDecimal(centerLongitude));
 
         // 中心纬度
-        String centerLatitude = areaPlanAddForm.getPosition_lat();
+        String centerLatitude = areaPlanAddForm.getPositionLat();
         areaPlan.setCenterLatitude(new BigDecimal(centerLatitude));
 
         // 最小半径
-        String minimumRadius = areaPlanAddForm.getMinimum_radius();
+        String minimumRadius = areaPlanAddForm.getMinimumRadius();
         if (StrUtils.isNotBlank(minimumRadius)) {
             String[] split = StrUtils.splitValidate(minimumRadius, " ", 2);
             areaPlan.setMinimumRadius(new BigDecimal(split[0]));
@@ -171,7 +169,7 @@ public class AreaPlanServiceImpl extends ServiceImpl<AreaPlanMapper, AreaPlan> i
         }
 
         // 最大半径
-        String maximumRadius = areaPlanAddForm.getMaximum_radius();
+        String maximumRadius = areaPlanAddForm.getMaximumRadius();
         if (StrUtils.isNotBlank(maximumRadius)) {
             String[] split = StrUtils.splitValidate(maximumRadius, " ", 2);
             areaPlan.setMaximumRadius(new BigDecimal(split[0]));
@@ -180,7 +178,7 @@ public class AreaPlanServiceImpl extends ServiceImpl<AreaPlanMapper, AreaPlan> i
 
 
         // 起始角度
-        String startAngle = areaPlanAddForm.getStart_angle();
+        String startAngle = areaPlanAddForm.getStartAngle();
         if (StrUtils.isNotBlank(startAngle)) {
             String[] split = StrUtils.splitValidate(startAngle, " ", 2);
             areaPlan.setStartAngle(new BigDecimal(split[0]));
@@ -188,7 +186,7 @@ public class AreaPlanServiceImpl extends ServiceImpl<AreaPlanMapper, AreaPlan> i
         }
 
         // 终止角度
-        String endAngle = areaPlanAddForm.getStop_angle();
+        String endAngle = areaPlanAddForm.getStopAngle();
         if (StrUtils.isNotBlank(endAngle)) {
             String[] split = StrUtils.splitValidate(endAngle, " ", 2);
             areaPlan.setEndAngle(new BigDecimal(split[0]));
@@ -196,7 +194,7 @@ public class AreaPlanServiceImpl extends ServiceImpl<AreaPlanMapper, AreaPlan> i
         }
 
         // 横轴长度
-        String horizontalLength = areaPlanAddForm.getLateral_axis();
+        String horizontalLength = areaPlanAddForm.getLateralAxis();
         if (StrUtils.isNotBlank(horizontalLength)) {
             String[] split = StrUtils.splitValidate(horizontalLength, " ", 2);
             areaPlan.setHorizontalLength(new BigDecimal(split[0]));
@@ -205,21 +203,21 @@ public class AreaPlanServiceImpl extends ServiceImpl<AreaPlanMapper, AreaPlan> i
 
 
         // 纵轴长度
-        String verticalLength = areaPlanAddForm.getLongitudinal_axis();
+        String verticalLength = areaPlanAddForm.getLongitudinalAxis();
         if (StrUtils.isNotBlank(verticalLength)) {
             String[] split = StrUtils.splitValidate(verticalLength, " ", 2);
             areaPlan.setVerticalLength(new BigDecimal(split[0]));
             areaPlan.setVerticalLengthUnit(split[1]);
         }
 
-        String minimumAltitude = areaPlanAddForm.getMinimum_altitude();
+        String minimumAltitude = areaPlanAddForm.getMinimumAltitude();
         if (StrUtils.isNotBlank(minimumAltitude)) {
             String[] split = StrUtils.splitValidate(minimumAltitude, " ", 2);
             areaPlan.setMinAltitude(new BigDecimal(split[0]));
             areaPlan.setMinAltitudeUnit(split[1]);
         }
 
-        String maximumAltitude = areaPlanAddForm.getMaximum_altitude();
+        String maximumAltitude = areaPlanAddForm.getMaximumAltitude();
         if (StrUtils.isNotBlank(maximumAltitude)) {
             String[] split = StrUtils.splitValidate(maximumAltitude, " ", 2);
             areaPlan.setMaxAltitude(new BigDecimal(split[0]));
@@ -234,10 +232,10 @@ public class AreaPlanServiceImpl extends ServiceImpl<AreaPlanMapper, AreaPlan> i
             areaPlan.setAzimuthUnit(split[1]);
         }
 
-        String fillColor = areaPlanAddForm.getFill_color();
+        String fillColor = areaPlanAddForm.getFillColor();
         areaPlan.setFillColor(fillColor);
 
-        String lineColor = areaPlanAddForm.getLine_color();
+        String lineColor = areaPlanAddForm.getLineColor();
         areaPlan.setBoundaryColor(lineColor);
         return areaPlan;
     }

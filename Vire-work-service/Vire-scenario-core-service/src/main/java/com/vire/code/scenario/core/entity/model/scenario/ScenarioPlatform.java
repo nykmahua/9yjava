@@ -1,9 +1,11 @@
 package com.vire.code.scenario.core.entity.model.scenario;
 
 import com.baomidou.mybatisplus.annotation.*;
+import com.vire.code.scenario.core.entity.model.ScenarioBaseEntity;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -16,13 +18,11 @@ import java.time.LocalDateTime;
  * @author xuek@vire.cn
  * @date 2025-12-17 10:02:03
  */
+@EqualsAndHashCode(callSuper = true)
 @Data
 @TableName("SXD_SCENARIO_PLATFORM")
 @ApiModel(value = "ScenarioPlatform", description = "想定平台表实体类")
-public class ScenarioPlatform {
-    @TableId(value = "ID", type = IdType.AUTO)
-    private Long id;
-
+public class ScenarioPlatform extends ScenarioBaseEntity {
     /**
      * 平台名称
      */
@@ -141,47 +141,4 @@ public class ScenarioPlatform {
     @ApiModelProperty(value = "图标")
     @TableField("ICON")
     private String icon;
-
-    /**
-     * 想定ID
-     */
-    @ApiModelProperty("想定ID")
-    @TableField("SCENARIO_ID")
-    private Long scenarioId;
-
-    /**
-     * 创建时间
-     */
-    @ApiModelProperty("创建时间")
-    @TableField(value = "CREATED_TIME", fill = FieldFill.INSERT)
-    private LocalDateTime createdTime;
-
-    /**
-     * 修改时间
-     */
-    @ApiModelProperty("修改时间")
-    @TableField(value = "UPDATED_TIME", fill = FieldFill.INSERT_UPDATE)
-    private LocalDateTime updatedTime;
-
-    /**
-     * 创建人
-     */
-    @ApiModelProperty("创建人")
-    @TableField(value = "CREATED_BY", fill = FieldFill.INSERT)
-    private String createdBy;
-
-    /**
-     * 修改人
-     */
-    @ApiModelProperty("修改人")
-    @TableField(value = "UPDATED_BY", fill = FieldFill.INSERT_UPDATE)
-    private String updatedBy;
-
-    /**
-     * 逻辑删除
-     */
-    @ApiModelProperty("逻辑删除")
-    @TableField("IS_DELETE")
-    private String isDelete;
-
 }

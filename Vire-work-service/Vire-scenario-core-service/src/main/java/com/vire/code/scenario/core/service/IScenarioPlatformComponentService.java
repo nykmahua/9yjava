@@ -2,7 +2,10 @@ package com.vire.code.scenario.core.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.vire.code.scenario.core.entity.form.scenario.platform.PlatformComponentAddForm;
+import com.vire.code.scenario.core.entity.form.scenario.platform.PlatformComponentEditForm;
+import com.vire.code.scenario.core.entity.form.scenario.platform.PlatformComponentSearchForm;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformComponent;
+import com.vire.code.scenario.core.entity.vo.scenario.platform.PlatformComponentInfoVO;
 
 import java.util.List;
 import java.util.Map;
@@ -38,4 +41,17 @@ public interface IScenarioPlatformComponentService extends IService<ScenarioPlat
      * @return
      */
     ScenarioPlatformComponent getByPlatformComponentNameAndPlatformIdAndScenarioId(String componentName, Long platformId, Long scenarioId);
+
+    /**
+     * 编辑平台组件
+     * @param platformComponentEditForm 数据
+     */
+    void editPlatformComponent(PlatformComponentEditForm platformComponentEditForm);
+
+    /**
+     * 查询平台组件信息以及其他
+     * @param platformComponentSearchForm 查询数据
+     * @return
+     */
+    PlatformComponentInfoVO selectPlatformComponentList(PlatformComponentSearchForm platformComponentSearchForm);
 }

@@ -1,12 +1,13 @@
 package com.vire.code.scenario.core.entity.model.scenario;
 
-import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.vire.code.scenario.core.entity.model.BaseEntity;
+import com.vire.code.scenario.core.entity.model.ScenarioBaseEntity;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 import java.math.BigDecimal;
 
@@ -18,13 +19,12 @@ import java.math.BigDecimal;
  * @author xuek@vire.cn
  * @date 2025-12-16 15:55:54
  */
+
 @Data
+@EqualsAndHashCode(callSuper = true)
 @TableName("SXD_ENVIRONMENTAL")
 @ApiModel(value = "Environmental", description = "想定环境模型表实体类")
-public class Environmental {
-    @TableId(value = "ID", type = IdType.AUTO)
-    private Long id;
-
+public class Environmental extends ScenarioBaseEntity {
     /**
      * 地表覆盖
      */
@@ -94,11 +94,4 @@ public class Environmental {
     @ApiModelProperty("降雨速度")
     @TableField("RAINFALL_RATE")
     private BigDecimal rainfallRate;
-
-    /**
-     * 想定 ID
-     */
-    @ApiModelProperty(value = "想定ID")
-    @TableField("SCENARIO_ID")
-    private Long scenarioId;
 }

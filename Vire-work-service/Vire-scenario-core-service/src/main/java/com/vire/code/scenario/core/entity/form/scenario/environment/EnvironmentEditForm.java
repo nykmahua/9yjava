@@ -13,7 +13,7 @@ import java.util.List;
 @Data
 public class EnvironmentEditForm {
     @ApiModelProperty(value = "想定id", required = true)
-    @NotBlank(message = "想定id不能为空")
+    @NotNull(message = "想定id不能为空")
     private Long scenarioId;
 
     @ApiModelProperty(value = "参数列表", required = true)
@@ -28,7 +28,7 @@ public class EnvironmentEditForm {
         @NotBlank(message = "参数名称不能为空")
         private String name;
         @ApiModelProperty(value = "参数值", required = true)
-        @NotNull(message = "参数值不能为空")
+        @NotBlank(message = "参数值不能为空")
         private String value;
     }
 

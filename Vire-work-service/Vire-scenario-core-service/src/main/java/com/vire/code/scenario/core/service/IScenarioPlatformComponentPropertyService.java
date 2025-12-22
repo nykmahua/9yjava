@@ -1,0 +1,54 @@
+package com.vire.code.scenario.core.service;
+
+import com.baomidou.mybatisplus.extension.service.IService;
+import com.vire.code.scenario.core.entity.form.scenario.platform.PlatformComponentPropertyAddForm;
+import com.vire.code.scenario.core.entity.form.scenario.platform.PlatformComponentPropertyEditForm;
+import com.vire.code.scenario.core.entity.form.scenario.platform.PlatformComponentPropertySearchForm;
+import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformComponentProperty;
+import com.vire.code.scenario.core.entity.vo.scenario.platform.PlatformComponentPropertyVO;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * <p>
+ * 平台组件属性表服务类
+ * </p>
+ *
+ * @author xuek@vire.cn
+ * @date 2025-12-22 14:57:05
+ */
+public interface IScenarioPlatformComponentPropertyService extends IService<ScenarioPlatformComponentProperty> {
+
+    /**
+     * 保存平台组件属性信息
+     * @param platformComponentPropertyAddForm 数据
+     */
+    void savePlatformComponentProperty(PlatformComponentPropertyAddForm platformComponentPropertyAddForm);
+
+    /**
+     * 编辑平台组件属性信息
+     * @param platformComponentPropertyEditForm 数据
+     */
+    void editPlatformComponentProperty(PlatformComponentPropertyEditForm platformComponentPropertyEditForm);
+
+    /**
+     * 删除
+     * @param id id
+     */
+    void delete(Long id);
+
+    /**
+     * 查询属性列表
+     * @param platformComponentPropertySearchForm 查询条件
+     * @return
+     */
+    List<PlatformComponentPropertyVO> selectPlatformComponentPropertyVOList(PlatformComponentPropertySearchForm platformComponentPropertySearchForm);
+
+    /**
+     * 根据组件类型查询属性 map
+     * @param componentTypeList 组件类型集合
+     * @return
+     */
+    Map<String, List<ScenarioPlatformComponentProperty>> selectMapByComponentTypeList(List<String> componentTypeList);
+}
