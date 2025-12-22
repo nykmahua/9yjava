@@ -1,0 +1,98 @@
+server:
+  port: 60004
+spring:
+  task:
+    scheduling:
+      pool:
+        # 线程池core-size
+        size: 8
+      thread-name-prefix: scenario-scheduler-
+  cloud:
+    # 配置网络优先级, 本地windows存在多个网卡, 可能获取不到正确可访问的IP
+    inetutils:
+      preferred-networks:
+        - 192.168.20
+    nacos:
+      discovery:
+        server-addr: localhost:38848
+        namespace: ewx
+        group: local_hfs
+  datasource:
+    driver-class-name: dm.jdbc.driver.DmDriver
+    url: jdbc:dm://localhost:5236/EWX_CLOUD_SCENARIO_CORE_XK?characterEncoding=UTF-8&useUnicode=true&useSSL=false&serverTimezone=GMT
+    username: EWX_CLOUD_SCENARIO_CORE_XK
+    password: product_123456
+    hikari:
+      driver-class-name: ${spring.datasource.driver-class-name}
+      jdbc-url: ${spring.datasource.url}
+      username: ${spring.datasource.username}
+      password: ${spring.datasource.password}
+
+logging:
+  level:
+    com.vire.code.scenario.module.utils.PlatformComponentOperUtil: DEBUG
+    com.vire.code.scenario.module.utils.ModelImportUtil: DEBUG
+    com.vire.code.scenario.common.service.impl.IRecycleServiceImpl: DEBUG
+    com.vire.code.scenario.module.service.impl.ModelLibraryServiceImpl: DEBUG
+    com.vire.code.scenario.scenario.init: DEBUG
+    com.vire.code.scenario.module.init: DEBUG
+    com.vire.code.scenario.module.service.VcsService: DEBUG
+
+  #    org.springframework.web: DEBUG
+  #    org.springframework.security: DEBUG
+  #    org.apache.ibatis: DEBUG
+  #    java.sql.PreparedStatement: DEBUG
+  #    com.alibaba.nacos.client.naming: WARN
+  file:
+    max-size: 1GB
+    name: D:/workspace_lhr/projects/ewx-server/logs/scenario.log
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: '*'
+
+mybatis-plus:
+  mapper-locations: classpath:/mappers/**/*Mapper.xml
+#  configuration:
+#     开启控制台sql日志打印
+#    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+# 配置jetcache 缓存
+jetcache:
+  statIntervalMinutes: 15
+  areaInCacheName: false
+  local:
+    default:
+      type: linkedhashmap
+      keyConvertor: fastjson
+
+scenario:
+  recent:
+    # 最近记录保留条数
+    retain-count: 10
+  file:
+    # 除txt文件之外的文件后缀
+    extra-exts: ".json,.xml,.ini"
+
+ewx:
+  bin-path:
+
+vcs:
+  # 模式，远程/本地 remote/local
+  local: true
+  # 远程服务存放项目的根目录
+  dir: ..\git-repository
+#  dir: \\192.168.20.81\git-repository
+
+rmiRegistryPort: 1100
+# 以class启动的时候(IDEA工具启动的项目)，设置是否需要添加DEBUG的参数
+rmiRemoteDebug: false
+
+freexserver:
+  address: http://localhost:8088/freexserver
+
+model-library:
+  export:
+    key: 783e8c4f3a5902c92db5f11d60b9631599e8e62b09b1254094eb6667e8a8c974

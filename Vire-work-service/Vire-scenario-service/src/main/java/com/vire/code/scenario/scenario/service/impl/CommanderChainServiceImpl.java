@@ -3,7 +3,6 @@ package com.vire.code.scenario.scenario.service.impl;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.vire.code.base.utils.JacksonUtil;
 import com.vire.code.scenario.scenario.entity.form.ModifyCommanderChainPara;
-import com.vire.code.scenario.scenario.service.IChainCommandService;
 import com.vire.code.scenario.scenario.service.ICommanderChainService;
 import com.vire.code.scenario.scenario.utils.LibResultUtil;
 import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
@@ -23,24 +22,19 @@ public class CommanderChainServiceImpl implements ICommanderChainService {
     @Autowired
     private ScenarioServiceImpl scenarioService;
 
-    @Resource
-    private IChainCommandService chainCommandService;
-
     @Override
     public List<JsonNode> getCommanderChainByScenarioId(String scenarioEditId) {
-        return chainCommandService.selectChainCommandByScenarioId(scenarioEditId);
-//        int nativeId = ScenarioCacheUtil.getNativeId(scenarioEditId);
-//        String s = ScenarioNativeUtil.getInstance().GetCommandChain(nativeId);
-//        return LibResultUtil.handleList(s, JsonNode.class);
+        int nativeId = ScenarioCacheUtil.getNativeId(scenarioEditId);
+        String s = ScenarioNativeUtil.getInstance().GetCommandChain(nativeId);
+        return LibResultUtil.handleList(s, JsonNode.class);
     }
 
 
     @Override
     public void modifyCommanderChain(ModifyCommanderChainPara para) {
-        chainCommandService.editChainCommand(para);
-//        int nativeId = ScenarioCacheUtil.getNativeId(para.getScenarioEditId());
-//        String data = JacksonUtil.toJsonStr(para.getRelationList());
-//        String s = ScenarioNativeUtil.getInstance().ModifyCommdChain(nativeId, data);
-//        LibResultUtil.validate(s);
+        int nativeId = ScenarioCacheUtil.getNativeId(para.getScenarioEditId());
+        String data = JacksonUtil.toJsonStr(para.getRelationList());
+        String s = ScenarioNativeUtil.getInstance().ModifyCommdChain(nativeId, data);
+        LibResultUtil.validate(s);
     }
 }

@@ -11,7 +11,6 @@ import com.vire.code.scenario.common.mapper.GlobalConfigMapper;
 import com.vire.code.scenario.module.utils.JsonObjectUtil;
 import com.vire.code.scenario.scenario.entity.form.ZoneAddByGridReq;
 import com.vire.code.scenario.scenario.entity.form.ZoneDeleteReq;
-import com.vire.code.scenario.scenario.service.IAreaPlanService;
 import com.vire.code.scenario.scenario.service.IScenarioService;
 import com.vire.code.scenario.scenario.utils.EarthPositionCalculateUtil;
 import com.vire.code.scenario.scenario.utils.LibResultUtil;
@@ -41,9 +40,6 @@ public class ZoneServiceImpl implements IZoneService {
     private GlobalConfigMapper globalConfigMapper;
     @Autowired
     private IScenarioService scenarioService;
-
-    @Autowired
-    private IAreaPlanService areaPlanService;
 
     @Override
     public JsonNode getGlobalZoneInfo(String scenarioEditId) {
@@ -87,8 +83,6 @@ public class ZoneServiceImpl implements IZoneService {
 
     @Override
     public void addZoneInfo(String scenarioEditId, JsonNode addPara) {
-        areaPlanService.saveAreaPlan(scenarioEditId,addPara);
-
         String zoneInfo = ScenarioNativeUtil.getInstance().AddZone(ScenarioCacheUtil.getNativeId(scenarioEditId), JsonObjectUtil.toJsonString(addPara));
         LibResultUtil.validate(zoneInfo);
     }
@@ -101,50 +95,49 @@ public class ZoneServiceImpl implements IZoneService {
      */
     @Override
     public void addZoneByGrid(String scenarioEditId, ZoneAddByGridReq zoneAddByGridReq) {
-        areaPlanService.saveAreaPlanGrid(scenarioEditId,zoneAddByGridReq);
-//        StopWatch stopWatch = new StopWatch();
-//
-//        stopWatch.start("calculatePoint");
-//        // 单位m
-//        Double cellLength = zoneAddByGridReq.getCellLength();
-//        // 左上角顶点的坐标
-//        ZoneAddByGridReq.Point leftPoint = zoneAddByGridReq.getLeftPoint();
-//        Integer xCount = zoneAddByGridReq.getXaxisCount();
-//        Integer yCount = zoneAddByGridReq.getYaxisCount();
-//        // 计算出来的区域数
-//        List<List<Point3D>> lists = EarthPositionCalculateUtil.pointListByGrid(leftPoint.getLongitude(), leftPoint.getLatitude(), cellLength, xCount, yCount);
-//        ArrayNode dataList = new ObjectMapper().createArrayNode();
-//
-//        // 循环添加区域
-//        for (int i = 0; i < lists.size(); i++) {
-//            List<Point3D> area = lists.get(i);
-//            ObjectNode node = new ObjectMapper().createObjectNode();
-//            node.put("maximum_altitude", zoneAddByGridReq.getMaximum_altitude());
-//            node.put("minimum_altitude", zoneAddByGridReq.getMinimum_altitude());
-//            node.put("heading", zoneAddByGridReq.getHeading());
-//            node.put("fill_color", zoneAddByGridReq.getFill_color());
-//            node.put("line_color", zoneAddByGridReq.getLine_color());
-//            node.put("zoneType", "polygon");
-//
-//            node.put("zoneName", zoneAddByGridReq.getZoneNamePrefix() + "_" + (i + 1));
-//            ArrayNode areaPointList = new ObjectMapper().createArrayNode();
-//            area.forEach(point -> {
-//                ObjectNode objectNode = new ObjectMapper().createObjectNode();
-//                objectNode.put("longitude", point.getX());
-//                objectNode.put("latitude", point.getY());
-//                areaPointList.add(objectNode);
-//            });
-//            node.set("pointLists", areaPointList);
-//
-//            dataList.add(node);
-//        }
-//        stopWatch.stop();
-//
-//        stopWatch.start("AddMultiZone");
-//        String zoneInfo = ScenarioNativeUtil.getInstance().AddMultiZone(ScenarioCacheUtil.getNativeId(scenarioEditId), JsonObjectUtil.toJsonString(dataList));
-//        LibResultUtil.validate(zoneInfo);
-//        stopWatch.stop();
-//        log.info("添加网格, 个数:{}, 耗时:{}", lists.size(), stopWatch.prettyPrint());
+        StopWatch stopWatch = new StopWatch();
+
+        stopWatch.start("calculatePoint");
+        // 单位m
+        Double cellLength = zoneAddByGridReq.getCellLength();
+        // 左上角顶点的坐标
+        ZoneAddByGridReq.Point leftPoint = zoneAddByGridReq.getLeftPoint();
+        Integer xCount = zoneAddByGridReq.getXaxisCount();
+        Integer yCount = zoneAddByGridReq.getYaxisCount();
+        // 计算出来的区域数
+        List<List<Point3D>> lists = EarthPositionCalculateUtil.pointListByGrid(leftPoint.getLongitude(), leftPoint.getLatitude(), cellLength, xCount, yCount);
+        ArrayNode dataList = new ObjectMapper().createArrayNode();
+
+        // 循环添加区域
+        for (int i = 0; i < lists.size(); i++) {
+            List<Point3D> area = lists.get(i);
+            ObjectNode node = new ObjectMapper().createObjectNode();
+            node.put("maximum_altitude", zoneAddByGridReq.getMaximum_altitude());
+            node.put("minimum_altitude", zoneAddByGridReq.getMinimum_altitude());
+            node.put("heading", zoneAddByGridReq.getHeading());
+            node.put("fill_color", zoneAddByGridReq.getFill_color());
+            node.put("line_color", zoneAddByGridReq.getLine_color());
+            node.put("zoneType", "polygon");
+
+            node.put("zoneName", zoneAddByGridReq.getZoneNamePrefix() + "_" + (i + 1));
+            ArrayNode areaPointList = new ObjectMapper().createArrayNode();
+            area.forEach(point -> {
+                ObjectNode objectNode = new ObjectMapper().createObjectNode();
+                objectNode.put("longitude", point.getX());
+                objectNode.put("latitude", point.getY());
+                areaPointList.add(objectNode);
+            });
+            node.set("pointLists", areaPointList);
+
+            dataList.add(node);
+        }
+        stopWatch.stop();
+
+        stopWatch.start("AddMultiZone");
+        String zoneInfo = ScenarioNativeUtil.getInstance().AddMultiZone(ScenarioCacheUtil.getNativeId(scenarioEditId), JsonObjectUtil.toJsonString(dataList));
+        LibResultUtil.validate(zoneInfo);
+        stopWatch.stop();
+        log.info("添加网格, 个数:{}, 耗时:{}", lists.size(), stopWatch.prettyPrint());
     }
 
     @Override

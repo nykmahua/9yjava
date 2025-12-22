@@ -1,8 +1,8 @@
 package com.vire.code.scenario.core.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.vire.code.scenario.core.entity.form.scenario.RouteAddForm;
-import com.vire.code.scenario.core.entity.form.scenario.RouteEditForm;
+import com.vire.code.scenario.core.entity.form.scenario.route.RouteAddForm;
+import com.vire.code.scenario.core.entity.form.scenario.route.RouteEditForm;
 import com.vire.code.scenario.core.entity.model.scenario.RoutePlan;
 import com.vire.code.scenario.core.entity.vo.RouteVO;
 
@@ -34,8 +34,15 @@ public interface IRoutePlanService extends IService<RoutePlan> {
 
     /**
      * 查询想定路径规划数据
-     * @param scenarioEditId 想定编辑 ID
+     * @param scenarioId 想定编辑 ID
      * @return
      */
-    List<RouteVO> selectRoutePlan(String scenarioEditId);
+    List<RouteVO> selectRoutePlanVOList(Long scenarioId);
+
+    /**
+     * 根据想定 ID 查询路径规划数据
+     * @param scenarioId 想定 ID
+     * @return
+     */
+    List<RoutePlan> selectListByScenarioId(Long scenarioId);
 }

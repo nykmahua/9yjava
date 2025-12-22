@@ -1,13 +1,8 @@
 package com.vire.code.scenario.scenario.controller;
 
-import com.vire.code.base.utils.JacksonUtil;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.scenario.scenario.entity.form.SetEnvironmentParamReq;
 import com.vire.code.scenario.scenario.entity.vo.EnvironmentParamVo;
-import com.vire.code.scenario.scenario.service.IEnvironmentalService;
-import com.vire.code.scenario.scenario.utils.LibResultUtil;
-import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
-import com.vire.code.scenario.scenario.utils.ScenarioNativeUtil;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.springframework.validation.annotation.Validated;

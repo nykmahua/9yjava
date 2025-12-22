@@ -11,9 +11,9 @@ import lombok.Getter;
 @AllArgsConstructor
 public enum AreaPlanTypeEnum {
 
-    CYLINDER("cylinder","圆柱体",""),
-    CYLINDROID("cylindroid","椭圆柱体",""),
-    POLYHEDRON("polyhedron","多变体",""),
+    CYLINDER("circular","圆柱体","circular"),
+    CYLINDROID("ellipse","椭圆柱体","ellipse"),
+    POLYHEDRON("polygon","多边体","polygonal"),
     GRID("grid","网格","")
 
     ;

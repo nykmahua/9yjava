@@ -11,6 +11,7 @@ import com.vire.code.scenario.scenario.entity.form.ZoneAddByGridReq;
 import com.vire.code.scenario.scenario.entity.model.*;
 import com.vire.code.scenario.scenario.entity.vo.PlatformScriptLocationVO;
 import com.vire.code.scenario.scenario.enums.scenario.PlatformComponentClassificationEnum;
+import com.vire.code.scenario.scenario.utils.CollUtils;
 import com.vire.code.scenario.scenario.utils.NumberUtils;
 import com.vire.code.scenario.scenario.utils.StrUtils;
 import javafx.geometry.Point3D;
@@ -25,6 +26,7 @@ import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -47,6 +49,7 @@ public class ScriptBlockUtils {
 
     // ---------------------------------------------------- 环境配置脚本-开始 ----------------------------------------------------
 
+
     /**
      * 写入环境变量脚本
      * @param environmental
@@ -67,7 +70,7 @@ public class ScriptBlockUtils {
      * @param environmental 环境参数
      * @return
      */
-    private static String buildEnvironmentalScript(Environmental environmental) {
+    public static String buildEnvironmentalScript(Environmental environmental) {
         DSLBlock block = new DSLBlock();
         block.setName("global_environment");
 
@@ -152,9 +155,21 @@ public class ScriptBlockUtils {
         }
     }
 
+    private static void validatePathExist(Path path) {
+        if (!FileUtil.exist(path.toAbsolutePath().toString())) {
+            FileUtil.touch(path.toAbsolutePath().toString());
+        }
+    }
+
 
 
     // ---------------------------------------------------- 路径规划脚本-开始 ----------------------------------------------------
+
+    public static Path getRoutePlanPath(String rootPath) {
+        Path routePath = Paths.get(rootPath,ROUTE_PATH,ROUTE_FILE_NAME);
+        validatePathExist(routePath);
+        return routePath;
+    }
 
     public static void writeRoutePlanScript(List<RoutePlan> routePlans, String rootPath) {
         if (CollUtil.isEmpty(routePlans)) {
@@ -166,37 +181,43 @@ public class ScriptBlockUtils {
     }
 
     private static void doWriteRoutePlanScript(String routeScript,String routeName, String rootPath) {
-        Path routePath = Paths.get(rootPath,ROUTE_PATH,ROUTE_FILE_NAME);
-        if (!FileUtil.exist(routePath.toAbsolutePath().toString())) {
-            FileUtil.touch(routePath.toAbsolutePath().toString());
-        }
+        Path routePath = getRoutePlanPath(rootPath);
         replaceBlockAndWriteFile(routeScript,"route",routeName,routePath,true);
     }
 
-    private static String buildRoutePlanScript(List<RoutePlan> routePlans) {
-        DSLBlock routeBlock = new DSLBlock();
-        routeBlock.setName("route " + routePlans.get(0).getRouteName());
-        for (RoutePlan routePlan : routePlans) {
-            routeBlock.addField("label",routePlan.getWaypointName());
-            routeBlock.addField("position",NumberUtils.processDecimalScaleFive(routePlan.getLatitude()) + "n " +
-                    NumberUtils.processDecimalScaleFive(routePlan.getLongitude()) + "w altitude " +
-                    NumberUtils.processDecimalScaleFive(routePlan.getAltitude()) + " " + routePlan.getAltitudeUnit() +
-                    (ObjectUtil.isNotNull(routePlan.getAltitudeReference()) ? " " + routePlan.getAltitudeReference() : "") +
-                    (ObjectUtil.isNotNull(routePlan.getSpeed()) ? " speed " + NumberUtils.processDecimalScaleFive(routePlan.getSpeed()) : "") + " " +
-                    (ObjectUtil.isNotNull(routePlan.getSpeedUnit()) ? routePlan.getSpeedUnit() : "") +
-                    (ObjectUtil.isNotNull(routePlan.getClimbRate()) ? " climb_rate " + NumberUtils.processDecimalScaleFive(routePlan.getClimbRate()) + " " + routePlan.getClimbRateUnit() : "") +
-                    (ObjectUtil.isNotNull(routePlan.getLinearAcceleration()) ? " linear_acceleration " + NumberUtils.processDecimalScaleFive(routePlan.getLinearAcceleration()) + " " + routePlan.getLinearAccelerationUnit() : "") +
-                    (ObjectUtil.isNotNull(routePlan.getRadialAcceleration()) ? " radial_acceleration " + NumberUtils.processDecimalScaleFive(routePlan.getRadialAcceleration()) + " " + routePlan.getRadialAccelerationUnit() : "") +
-                    (ObjectUtil.isNotNull(routePlan.getTurnDirection()) ? " turn " + routePlan.getTurnDirection() : "") +
-                    (ObjectUtil.isNotNull(routePlan.getRouteEnd()) ? routePlan.getRouteEnd() : "") +
-                    (ObjectUtil.isNotNull(routePlan.getWaypointMode()) ? routePlan.getWaypointMode() : "") +
-                    (ObjectUtil.isNotNull(routePlan.getAltitudeReference()) ? " ft " + routePlan.getAltitudeReference() : "")
-                    );
-            if (StrUtil.isNotBlank(routePlan.getSkip())) {
-                routeBlock.addField("goto",routePlan.getSkip());
+    public static String buildRoutePlanScript(List<RoutePlan> routePlans) {
+        StringBuilder sb = new StringBuilder();
+        // 此处是为了适配 GenerateScriptUtils.generateRoutePlanScript 方法
+        Map<String, List<RoutePlan>> routePlanMap = CollUtils.groupBy(routePlans, RoutePlan::getRouteName);
+        for (Map.Entry<String, List<RoutePlan>> entry : routePlanMap.entrySet()) {
+            String routePlanName = entry.getKey();
+            List<RoutePlan> routePlanList = entry.getValue();
+            DSLBlock routeBlock = new DSLBlock();
+            routeBlock.setName("route " + routePlanName);
+            for (RoutePlan routePlan : routePlanList) {
+                routeBlock.addField("label",routePlan.getWaypointName());
+                routeBlock.addField("position",NumberUtils.processDecimalScaleFive(routePlan.getLatitude()) + "n " +
+                        NumberUtils.processDecimalScaleFive(routePlan.getLongitude()) + "w altitude " +
+                        NumberUtils.processDecimalScaleFive(routePlan.getAltitude()) + " " + routePlan.getAltitudeUnit() +
+                        (ObjectUtil.isNotNull(routePlan.getAltitudeReference()) ? " " + routePlan.getAltitudeReference() : "") +
+                        (ObjectUtil.isNotNull(routePlan.getSpeed()) ? " speed " + NumberUtils.processDecimalScaleFive(routePlan.getSpeed()) : "") + " " +
+                        (ObjectUtil.isNotNull(routePlan.getSpeedUnit()) ? routePlan.getSpeedUnit() : "") +
+                        (ObjectUtil.isNotNull(routePlan.getClimbRate()) ? " climb_rate " + NumberUtils.processDecimalScaleFive(routePlan.getClimbRate()) + " " + routePlan.getClimbRateUnit() : "") +
+                        (ObjectUtil.isNotNull(routePlan.getLinearAcceleration()) ? " linear_acceleration " + NumberUtils.processDecimalScaleFive(routePlan.getLinearAcceleration()) + " " + routePlan.getLinearAccelerationUnit() : "") +
+                        (ObjectUtil.isNotNull(routePlan.getRadialAcceleration()) ? " radial_acceleration " + NumberUtils.processDecimalScaleFive(routePlan.getRadialAcceleration()) + " " + routePlan.getRadialAccelerationUnit() : "") +
+                        (ObjectUtil.isNotNull(routePlan.getTurnDirection()) ? " turn " + routePlan.getTurnDirection() : "") +
+                        (ObjectUtil.isNotNull(routePlan.getRouteEnd()) ? routePlan.getRouteEnd() : "") +
+                        (ObjectUtil.isNotNull(routePlan.getWaypointMode()) ? routePlan.getWaypointMode() : "") +
+                        (ObjectUtil.isNotNull(routePlan.getAltitudeReference()) ? " ft " + routePlan.getAltitudeReference() : "")
+                );
+                if (StrUtil.isNotBlank(routePlan.getSkip())) {
+                    routeBlock.addField("goto",routePlan.getSkip());
+                }
             }
+            sb.append(System.lineSeparator()).append(routeBlock.format(0)).append(System.lineSeparator());
         }
-        return routeBlock.format(0);
+
+        return sb.toString();
     }
 
 
@@ -206,16 +227,19 @@ public class ScriptBlockUtils {
 
     // ---------------------------------------------------- 区域规划脚本-开始 ----------------------------------------------------
 
+    public static Path getAreaPlanPath(String rootPath) {
+        Path areaPath = Paths.get(rootPath,ZONE_PATH,ZONE_FILE_NAME);
+        validatePathExist(areaPath);
+        return areaPath;
+    }
+
     public static void writeAreaPlanScript(AreaPlan areaPlan,List<AreaBoundaryPoint> areaBoundaryPointList, String rootPath) {
         String areaScript = buildAreaPlanScript(areaPlan,areaBoundaryPointList);
         doWriteAreaPlanScript(areaScript,areaPlan.getAreaName(),rootPath);
     }
 
     private static void doWriteAreaPlanScript(String areaScript, String areaName, String rootPath) {
-        Path areaPath = Paths.get(rootPath,ZONE_PATH,ZONE_FILE_NAME);
-        if (!FileUtil.exist(areaPath.toAbsolutePath().toString())) {
-            FileUtil.touch(areaPath.toAbsolutePath().toString());
-        }
+        Path areaPath = getAreaPlanPath(rootPath);
         replaceBlockAndWriteFile(areaScript,"zone",areaName,areaPath,true);
     }
 
@@ -258,6 +282,16 @@ public class ScriptBlockUtils {
         return areaBlock.format(0);
     }
 
+    public static String buildAreaPlanScript(List<AreaPlan> areaPlanList,Map<Long,List<AreaBoundaryPoint>> pointMap) {
+        StringBuilder sb = new StringBuilder();
+        for (AreaPlan areaPlan : areaPlanList) {
+            List<AreaBoundaryPoint> boundaryPointList = pointMap.getOrDefault(areaPlan.getId(), new ArrayList<>());
+            String areaPlanScript = buildAreaPlanScript(areaPlan, boundaryPointList);
+            sb.append(System.lineSeparator()).append(areaPlanScript).append(System.lineSeparator());
+        }
+        return sb.toString();
+    }
+
 
     public static void writeAreaPlanGridScript(ZoneAddByGridReq zoneAddByGridReq, List<List<Point3D>> lists, String rootPath) {
         String areaPlanGridScript = buildAreaPlanGridScript(zoneAddByGridReq,lists);
@@ -265,13 +299,10 @@ public class ScriptBlockUtils {
     }
 
     private static void doWriteAreaPlanGridScript(String areaPlanGridScript, String rootPath) {
-        Path routePath = Paths.get(rootPath, ROUTE_PATH, ROUTE_FILE_NAME);
-        if (!FileUtil.exist(routePath.toAbsolutePath().toString())) {
-            FileUtil.touch(routePath.toAbsolutePath().toString());
-        }
+        Path areaPath = getAreaPlanPath(rootPath);
         try {
             // 追加写入文件
-            Files.write(routePath,areaPlanGridScript.getBytes(StandardCharsets.UTF_8),StandardOpenOption.APPEND,StandardOpenOption.CREATE);
+            Files.write(areaPath,areaPlanGridScript.getBytes(StandardCharsets.UTF_8),StandardOpenOption.APPEND,StandardOpenOption.CREATE);
         } catch (IOException e) {
             e.printStackTrace();
             throw new ServiceException("读取文件失败");
@@ -318,6 +349,12 @@ public class ScriptBlockUtils {
 
     // ---------------------------------------------------- 平台脚本-开始 ----------------------------------------------------
 
+    public static Path getPlatformPath(String rootPath) {
+        Path platformPath = Paths.get(rootPath,PLATFORM_PATH,PLATFORM_FILE_NAME);
+        validatePathExist(platformPath);
+        return platformPath;
+    }
+
     public static void writeScenarioPlatformScript(ScenarioPlatform scenarioPlatform, String rootPath) {
         String platformScript = buildScenarioPlatformScript(scenarioPlatform);
         doWriteScenarioPlatformScript(platformScript,scenarioPlatform.getPlatformName(),rootPath);
@@ -325,14 +362,43 @@ public class ScriptBlockUtils {
 
     private static void doWriteScenarioPlatformScript(String platformScript, String platformName, String rootPath) {
         // 如需一个平台一个文件把 PLATFORM_FILE_NAME 换成 platformName 即可
-        Path platformPath = Paths.get(rootPath,PLATFORM_PATH,PLATFORM_FILE_NAME);
-        if (!FileUtil.exist(platformPath.toAbsolutePath().toString())) {
-            FileUtil.touch(platformPath.toAbsolutePath().toString());
-        }
+        Path platformPath = getPlatformPath(rootPath);
         replaceBlockAndWriteFile(platformScript,"platform",platformName,platformPath,true);
     }
 
     private static String buildScenarioPlatformScript(ScenarioPlatform scenarioPlatform) {
+        DSLBlock platformBlock = buildBasicPlatformBlock(scenarioPlatform);
+        return platformBlock.format(0);
+    }
+
+    public static String buildScenarioPlatformScript(List<ScenarioPlatform> scenarioPlatformList,Map<Long,List<ScenarioPlatformComponent>> platformComponentMap,Map<Long, ChainCommand> chainMap,Map<Long, ChainCommandPlatform> chainPlatformMap) {
+        StringBuilder sb = new StringBuilder();
+        for (ScenarioPlatform scenarioPlatform : scenarioPlatformList) {
+            DSLBlock platformBlock = buildBasicPlatformBlock(scenarioPlatform);
+            // 处理指挥链
+            if (chainPlatformMap.containsKey(scenarioPlatform.getId())) {
+                ChainCommandPlatform chainCommandPlatform = chainPlatformMap.get(scenarioPlatform.getId());
+                if (!chainMap.containsKey(chainCommandPlatform.getChainId())) {
+                    throw new ServiceException("构建脚本失败,生成指挥链失败");
+                }
+                ChainCommand chainCommand = chainMap.get(chainCommandPlatform.getChainId());
+                platformBlock.addField("command_chain",chainCommand.getChainName() + " SELF");
+            }
+
+            // 处理组件
+            if (platformComponentMap.containsKey(scenarioPlatform.getId())) {
+                List<ScenarioPlatformComponent> platformComponentList = platformComponentMap.get(scenarioPlatform.getId());
+                for (ScenarioPlatformComponent platformComponent : platformComponentList) {
+                    DSLBlock componentBlock = buildScenarioPlatformComponentBlock(platformComponent);
+                    platformBlock.addSubBlock(componentBlock);
+                }
+            }
+            sb.append(System.lineSeparator()).append(platformBlock.format(0)).append(System.lineSeparator());
+        }
+        return sb.toString();
+    }
+
+    private static DSLBlock buildBasicPlatformBlock(ScenarioPlatform scenarioPlatform) {
         DSLBlock platformBlock = new DSLBlock();
         platformBlock.setName("platform " + scenarioPlatform.getPlatformName() + " " + scenarioPlatform.getPlatformType());
         if (StrUtil.isNotBlank(scenarioPlatform.getCamp())) {
@@ -342,7 +408,8 @@ public class ScriptBlockUtils {
         platformBlock.addField("position",NumberUtils.processDecimalScaleFive(scenarioPlatform.getLatitude()) + "n " +
                 NumberUtils.processDecimalScaleFive(scenarioPlatform.getLongitude()) + "e altitude " +
                 NumberUtils.processDecimalScaleFive(scenarioPlatform.getAltitude()) + " meters " + scenarioPlatform.getAltitudeReference());
-        return platformBlock.format(0);
+
+        return platformBlock;
     }
 
 
@@ -366,10 +433,15 @@ public class ScriptBlockUtils {
     }
 
     private static String buildScenarioPlatformComponentScript(ScenarioPlatformComponent platformComponent) {
+        DSLBlock componentBlock = buildScenarioPlatformComponentBlock(platformComponent);
+        return componentBlock.format(0);
+    }
+
+    private static DSLBlock buildScenarioPlatformComponentBlock(ScenarioPlatformComponent platformComponent) {
         DSLBlock componentBlock = new DSLBlock();
         String componentScriptName = PlatformComponentClassificationEnum.getComponentScriptName(platformComponent.getComponentType());
         componentBlock.setName("add " + componentScriptName + " " + platformComponent.getComponentName() + " " + platformComponent.getComponentTypeName());
-        return componentBlock.format(0);
+        return componentBlock;
     }
 
 
@@ -406,6 +478,9 @@ public class ScriptBlockUtils {
     public static void writeChainCommandScript(String chainName,String platformName, String rootPath,String operator) {
         // 获取平台脚本
         Path platformPath = Paths.get(rootPath, PLATFORM_PATH, PLATFORM_FILE_NAME);
+        if (!FileUtil.exist(platformPath.toAbsolutePath().toString())) {
+            throw new ServiceException("平台脚本文件未找到");
+        }
         String chainCommandScript = buildChainCommandScript(chainName,platformName,platformPath,operator);
         try {
             Files.write(platformPath,chainCommandScript.getBytes(StandardCharsets.UTF_8),StandardOpenOption.TRUNCATE_EXISTING,StandardOpenOption.CREATE);

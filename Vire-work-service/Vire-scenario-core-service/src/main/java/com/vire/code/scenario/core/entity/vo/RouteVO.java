@@ -1,6 +1,8 @@
 package com.vire.code.scenario.core.entity.vo;
 
 import com.fasterxml.jackson.annotation.JsonAlias;
+import com.vire.code.base.feign.entity.vo.track.TrackVo;
+import com.vire.code.scenario.core.entity.vo.scenario.route.TrackVO;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
@@ -35,6 +37,6 @@ public class RouteVO {
      * 轨迹点列表
      */
     @ApiModelProperty("轨迹点列表")
-    private List<TrackVo> trackList;
+    private List<TrackVO> trackList;
 
 }

@@ -7,7 +7,6 @@ import com.vire.code.scenario.scenario.entity.form.GetHighlightInfoPara;
 import com.vire.code.scenario.scenario.entity.form.GoToDefinitionsPara;
 import com.vire.code.scenario.scenario.entity.form.GoToPlatformPara;
 import com.vire.code.scenario.scenario.entity.form.GoToTypePara;
-import com.vire.code.scenario.scenario.service.IScenarioPlatformService;
 import com.vire.code.scenario.scenario.utils.LibResultUtil;
 import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
 import com.vire.code.scenario.scenario.utils.ScenarioNativeUtil;

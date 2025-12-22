@@ -164,6 +164,18 @@ public class AreaPlan {
     private String maximumRadiusUnit;
 
     /**
+     * 最小半径
+     */
+    @ApiModelProperty(value = "最小半径")
+    private BigDecimal minimumRadius;
+
+    /**
+     * 最小半径单位
+     */
+    @ApiModelProperty(value = "最小半径单位")
+    private String minimumRadiusUnit;
+
+    /**
      * 横轴长度
      */
     @ApiModelProperty(value = "横轴长度")

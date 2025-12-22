@@ -8,19 +8,17 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.exception.ServiceException;
+import com.vire.code.scenario.core.entity.form.scenario.route.RouteAddForm;
+import com.vire.code.scenario.core.entity.form.scenario.route.RouteEditForm;
+import com.vire.code.scenario.core.entity.form.scenario.route.TrackAddForm;
+import com.vire.code.scenario.core.entity.model.scenario.RoutePlan;
 import com.vire.code.scenario.core.entity.vo.RouteVO;
-import com.vire.code.scenario.mapper.RoutePlanMapper;
-import com.vire.code.scenario.scenario.entity.form.RouteAddForm;
-import com.vire.code.scenario.scenario.entity.form.RouteEditForm;
-import com.vire.code.scenario.scenario.entity.form.TrackAddForm;
-import com.vire.code.scenario.scenario.entity.model.RoutePlan;
-import com.vire.code.scenario.scenario.entity.vo.RouteVo;
-import com.vire.code.scenario.scenario.entity.vo.TrackVo;
-import com.vire.code.scenario.scenario.service.IRoutePlanService;
-import com.vire.code.scenario.scenario.utils.NumberUtils;
-import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
-import com.vire.code.scenario.scenario.utils.StrUtils;
-import com.vire.code.scenario.scenario.utils.script.ScriptBlockUtils;
+import com.vire.code.scenario.core.entity.vo.scenario.route.TrackVO;
+import com.vire.code.scenario.core.mapper.scenario.RoutePlanMapper;
+import com.vire.code.scenario.core.service.IRoutePlanService;
+import com.vire.code.scenario.core.utils.NumberUtils;
+import com.vire.code.scenario.core.utils.StrUtils;
+import com.vire.code.scenario.core.utils.scripts.ScriptBlockUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,21 +44,17 @@ public class RoutePlanServiceImpl extends ServiceImpl<RoutePlanMapper, RoutePlan
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void saveRoutePlan(RouteAddForm routeAddForm) {
-        String scenarioEditId = routeAddForm.getScenarioEditId();
-        ScenarioCacheUtil.OpenScenarioInfo cacheInfo = ScenarioCacheUtil.getCacheInfoAndValidate(scenarioEditId);
-        validateData(routeAddForm.getRouteName(),cacheInfo.getScenarioId());
-        List<RoutePlan> routePlans = convertRoutePlan(routeAddForm.getTrackList(),routeAddForm.getRouteName(),routeAddForm.getPlatformName(),cacheInfo.getScenarioId());
+        Long scenarioId = routeAddForm.getScenarioId();
+        validateData(routeAddForm.getRouteName(),scenarioId);
+        List<RoutePlan> routePlans = convertRoutePlan(routeAddForm.getTrackList(),routeAddForm.getRouteName(),routeAddForm.getPlatformName(),scenarioId);
         saveBatch(routePlans);
-
-        ScriptBlockUtils.writeRoutePlanScript(routePlans,cacheInfo.getLocalPath());
     }
 
     @Override
     public void editRoutePlan(RouteEditForm editForm) {
-        String scenarioEditId = editForm.getScenarioEditId();
-        ScenarioCacheUtil.OpenScenarioInfo cacheInfo = ScenarioCacheUtil.getCacheInfoAndValidate(scenarioEditId);
-        validateData(editForm.getRouteName(),cacheInfo.getScenarioId());
-        List<RoutePlan> routePlans = convertRoutePlan(editForm.getTrackList(),editForm.getRouteName(),editForm.getPlatformName(),cacheInfo.getScenarioId());
+        Long scenarioId = editForm.getScenarioId();
+        validateData(editForm.getRouteName(),scenarioId);
+        List<RoutePlan> routePlans = convertRoutePlan(editForm.getTrackList(),editForm.getRouteName(),editForm.getPlatformName(),scenarioId);
 
         if (CollUtil.isEmpty(routePlans)) {
             throw new ServiceException("编辑数据为空");
@@ -71,27 +65,32 @@ public class RoutePlanServiceImpl extends ServiceImpl<RoutePlanMapper, RoutePlan
                     .eq(RoutePlan::getWaypointName, routePlan.getWaypointName());
             update(routePlan,updateWrapper);
         }
-        ScriptBlockUtils.writeRoutePlanScript(routePlans,cacheInfo.getLocalPath());
     }
 
     @Override
-    public List<RouteVO> selectRoutePlan(String scenarioEditId) {
-        Long scenarioId = ScenarioCacheUtil.getScenarioId(scenarioEditId);
+    public List<RouteVO> selectRoutePlanVOList(Long scenarioId) {
         List<RoutePlan> routePlans = selectRoutePlanByScenarioId(scenarioId);
-        return convertRouteVo(routePlans);
+        return convertRouteVO(routePlans);
     }
 
-    private List<RouteVo> convertRouteVo(List<RoutePlan> routePlans) {
+    @Override
+    public List<RoutePlan> selectListByScenarioId(Long scenarioId) {
+        LambdaQueryWrapper<RoutePlan> queryWrapper = Wrappers.lambdaQuery(RoutePlan.class)
+                .eq(RoutePlan::getScenarioId, scenarioId);
+        return list(queryWrapper);
+    }
+
+    private List<RouteVO> convertRouteVO(List<RoutePlan> routePlans) {
         if (CollUtil.isEmpty(routePlans)) {
             return Collections.emptyList();
         }
-        List<RouteVo> result = new ArrayList<>();
+        List<RouteVO> result = new ArrayList<>();
         Map<String, List<RoutePlan>> routePlanMap = routePlans.stream().collect(Collectors.groupingBy(RoutePlan::getRouteName));
-        RouteVo routeVo;
+        RouteVO routeVo;
         for (Map.Entry<String, List<RoutePlan>> entry : routePlanMap.entrySet()) {
             String routeName = entry.getKey();
             List<RoutePlan> value = entry.getValue();
-            routeVo = new RouteVo();
+            routeVo = new RouteVO();
             result.add(routeVo);
             routeVo.setRouteName(routeName);
             String allocToPlatform = value.get(0).getAllocToPlatform();
@@ -99,10 +98,10 @@ public class RoutePlanServiceImpl extends ServiceImpl<RoutePlanMapper, RoutePlan
                 routeVo.setPlatformName(allocToPlatform);
             }
 
-            List<TrackVo> trackList = new ArrayList<>();
-            TrackVo trackVo;
+            List<TrackVO> trackList = new ArrayList<>();
+            TrackVO trackVo;
             for (RoutePlan routePlan : value) {
-                trackVo = new TrackVo();
+                trackVo = new TrackVO();
                 trackVo.setAltitudeReference(routePlan.getAltitudeReference());
 
                 if (ObjectUtil.isNotNull(routePlan.getClimbRate())) {
@@ -163,7 +162,7 @@ public class RoutePlanServiceImpl extends ServiceImpl<RoutePlanMapper, RoutePlan
                 .eq(RoutePlan::getIsDelete,"0");
     }
 
-    private List<RoutePlan> convertRoutePlan(List<TrackAddForm> trackList,String routeName,String platformName,Long scenarioId) {
+    private List<RoutePlan> convertRoutePlan(List<TrackAddForm> trackList, String routeName, String platformName, Long scenarioId) {
         if (CollUtil.isEmpty(trackList)) {
             return null;
         }
