@@ -26,9 +26,6 @@ import javax.annotation.Resource;
 @RequestMapping("/editor")
 public class EditorController {
 
-    @Resource
-    private IScenarioPlatformService scenarioPlatformService;
-
     @ApiOperation(value = "语法高亮获取")
     @PostMapping("/getHighlightInfo")
     public Result<JsonNode> getHighlightInfo(@Validated @RequestBody GetHighlightInfoPara para) {
@@ -52,7 +49,6 @@ public class EditorController {
     @ApiOperation(value = "转到平台")
     @PostMapping("/goToPlatform")
     public Result<JsonNode> goToPlatform(@Validated @RequestBody GoToPlatformPara para) {
-//        return Result.success(scenarioPlatformService.goToPlatformScript(para));
         int nativeId = ScenarioCacheUtil.getNativeId(para.getScenarioEditId());
         String jsonStr = JacksonUtil.toJsonStr(para);
         String res = ScenarioNativeUtil.getInstance().GoToPlatform(nativeId, jsonStr);
