@@ -137,8 +137,9 @@ public class RmiUtil implements ApplicationRunner {
         Resource[] resources = resolver.getResources("classpath*:rmi/load-libs.txt");
         ArrayList<String> classPaths = new ArrayList<>();
         for (Resource resource : resources) {
-            InputStream inputStream = resource.getInputStream();
-            IoUtil.readUtf8Lines(inputStream, classPaths);
+            try (InputStream inputStream = resource.getInputStream()){
+                IoUtil.readUtf8Lines(inputStream, classPaths);
+            }
         }
         String classPathParam = classPaths.stream().distinct().collect(Collectors.joining(","));
 
