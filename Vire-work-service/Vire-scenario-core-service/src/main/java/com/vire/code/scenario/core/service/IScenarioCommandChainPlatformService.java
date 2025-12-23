@@ -1,0 +1,49 @@
+package com.vire.code.scenario.core.service;
+
+import com.baomidou.mybatisplus.extension.service.IService;
+import com.vire.code.scenario.core.entity.model.scenario.ScenarioCommandChainPlatform;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * <p>
+ * 指挥链平台表服务类
+ * </p>
+ *
+ * @author xuek@vire.cn
+ * @date 2025-12-17 16:04:49
+ */
+public interface IScenarioCommandChainPlatformService extends IService<ScenarioCommandChainPlatform> {
+
+
+    /**
+     * 查询指挥链下的分配平台
+     * @param scenarioId 想定ID
+     * @return 指挥链 map    key: 指挥链 ID ； value：指挥链中的平台
+     */
+    Map<Long, List<ScenarioCommandChainPlatform>> selectMapByScenarioId(Long scenarioId);
+
+    /**
+     * 保存分配信息
+     * @param platformId 平台名称
+     * @param commandChainId 指挥链 ID
+     * @param scenarioId 想定 ID
+     */
+    void saveChainPlatform(Long platformId, Long commandChainId, Long scenarioId);
+
+    /**
+     * 删除分配信息
+     * @param platformId 平台名称
+     * @param commandChainId 指挥链 ID
+     * @param scenarioId 想定 ID
+     */
+    void deleteChainPlatform(Long platformId, Long commandChainId, Long scenarioId);
+
+    /**
+     * 根据想定
+     * @param scenarioId 想定 ID
+     * @return 指挥链列表
+     */
+    List<ScenarioCommandChainPlatform> selectListByScenarioId(Long scenarioId);
+}

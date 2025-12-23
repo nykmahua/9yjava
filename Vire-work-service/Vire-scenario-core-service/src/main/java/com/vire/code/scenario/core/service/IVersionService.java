@@ -7,7 +7,7 @@ import com.vire.code.scenario.core.entity.form.version.VersionAddForm;
 import com.vire.code.scenario.core.entity.form.version.VersionEditForm;
 import com.vire.code.scenario.core.entity.form.version.VersionSearchForm;
 import com.vire.code.scenario.core.entity.model.version.Version;
-import com.vire.code.scenario.core.entity.vo.VersionVO;
+import com.vire.code.scenario.core.entity.vo.version.VersionVO;
 
 import java.util.List;
 

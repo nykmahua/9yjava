@@ -19,8 +19,8 @@ import java.time.LocalDateTime;
  */
 @EqualsAndHashCode(callSuper = true)
 @Data
-@TableName("SXD_SCENARIO")
-@ApiModel(value = "Scenario", description = "仿真想定表实体类")
+@TableName("SCENARIO")
+@ApiModel(value = "Scenario", description = "想定表实体类")
 public class Scenario extends BaseEntity {
 
     /**

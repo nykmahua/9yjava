@@ -7,7 +7,6 @@ import com.vire.code.base.utils.CommonUtil;
 import com.vire.code.base.utils.MinioUtil;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.core.entity.model.scenario.*;
-import com.vire.code.scenario.core.feign.ScenarioFeign;
 import com.vire.code.scenario.core.service.*;
 import com.vire.code.scenario.core.utils.CollUtils;
 import com.vire.code.scenario.core.utils.StrUtils;
@@ -47,26 +46,24 @@ public class GenerateScriptUtils {
 
     private final IScenarioPlatformComponentService platformComponentService;
 
-    private final IEnvironmentalService environmentalService;
+    private final IScenarioEnvironmentalService environmentalService;
 
-    private final IRoutePlanService routePlanService;
+    private final IScenarioRoutePlanService routePlanService;
 
-    private final IRouteWayPointService routeWayPointService;
+    private final IScenarioRouteWayPointService routeWayPointService;
 
-    private final IAreaPlanService areaPlanService;
+    private final IScenarioAreaPlanService areaPlanService;
 
-    private final IAreaBoundaryPointService areaBoundaryPointService;
+    private final IScenarioAreaBoundaryPointService areaBoundaryPointService;
 
-    private final IChainCommandService chainCommandService;
+    private final IScenarioCommandChainService chainCommandService;
 
-    private final IChainCommandPlatformService chainCommandPlatformService;
-
-    private final ScenarioFeign scenarioFeign;
+    private final IScenarioCommandChainPlatformService chainCommandPlatformService;
 
     @Value("${init_script_dir:}")
     private String initScriptDir;
 
-    public GenerateScriptUtils(IScenarioPlatformService platformService, IScenarioPlatformComponentService platformComponentService, IEnvironmentalService environmentalService, IRoutePlanService routePlanService, IRouteWayPointService routeWayPointService, IAreaPlanService areaPlanService, IAreaBoundaryPointService areaBoundaryPointService, IChainCommandService chainCommandService, IChainCommandPlatformService chainCommandPlatformService, ScenarioFeign scenarioFeign) {
+    public GenerateScriptUtils(IScenarioPlatformService platformService, IScenarioPlatformComponentService platformComponentService, IScenarioEnvironmentalService environmentalService, IScenarioRoutePlanService routePlanService, IScenarioRouteWayPointService routeWayPointService, IScenarioAreaPlanService areaPlanService, IScenarioAreaBoundaryPointService areaBoundaryPointService, IScenarioCommandChainService chainCommandService, IScenarioCommandChainPlatformService chainCommandPlatformService) {
         this.platformService = platformService;
         this.platformComponentService = platformComponentService;
         this.environmentalService = environmentalService;
@@ -76,7 +73,6 @@ public class GenerateScriptUtils {
         this.areaBoundaryPointService = areaBoundaryPointService;
         this.chainCommandService = chainCommandService;
         this.chainCommandPlatformService = chainCommandPlatformService;
-        this.scenarioFeign = scenarioFeign;
     }
 
 
@@ -120,7 +116,6 @@ public class GenerateScriptUtils {
             throw new RuntimeException(e);
         }
         Long fileId = MinioUtil.zipAndUploadScenarioIgnoreLib(file, null, true);
-        scenarioFeign.updateScenario(scenarioId,fileId);
     }
 
     private String initFiles() {
@@ -161,7 +156,7 @@ public class GenerateScriptUtils {
     }
 
     private String generateEnvironmentalScript(Long scenarioId) {
-        Environmental environmental = environmentalService.getEnvironmentalByScenarioId(scenarioId);
+        ScenarioEnvironmental environmental = environmentalService.getEnvironmentalByScenarioId(scenarioId);
         if (ObjectUtil.isNull(environmental)) {
             return null;
         }
@@ -169,17 +164,17 @@ public class GenerateScriptUtils {
     }
 
     private String generateAreaPlanScript(Long scenarioId) {
-        List<AreaPlan> areaPlanList = areaPlanService.selectListByScenarioId(scenarioId);
+        List<ScenarioAreaPlan> areaPlanList = areaPlanService.selectListByScenarioId(scenarioId);
         if (CollUtils.isEmpty(areaPlanList)) {
             return null;
         }
-        Map<Long,List<AreaBoundaryPoint>> pointMap = areaBoundaryPointService.selectMapByScenarioId(scenarioId);
+        Map<Long,List<ScenarioAreaBoundaryPoint>> pointMap = areaBoundaryPointService.selectMapByScenarioId(scenarioId);
         return ScriptBlockUtils.buildAreaPlanScript(areaPlanList,pointMap);
     }
 
     private String generateGlobalRoutePlanScript(Long scenarioId) {
-        List<RoutePlan> routePlanList = routePlanService.selectListByScenarioId(scenarioId);
-        Map<Long, List<RouteWayPoint>> routeWayPointMap = routeWayPointService.selectMapByScenarioId(scenarioId);
+        List<ScenarioRoutePlan> routePlanList = routePlanService.selectListByScenarioId(scenarioId);
+        Map<Long, List<ScenarioRouteWayPoint>> routeWayPointMap = routeWayPointService.selectMapByScenarioId(scenarioId);
         if (CollUtils.isEmpty(routePlanList)) {
             return null;
         }
@@ -194,14 +189,14 @@ public class GenerateScriptUtils {
         // 平台组件 Map
         Map<Long, List<ScenarioPlatformComponent>> platformComponentMap = platformComponentService.selectMapByScenarioId(scenarioId);
         // 路径规划 Map
-        Map<Long, RoutePlan> routePlanMap = routePlanService.selectMapPlatformRoutePlanByScenarioId(scenarioId);
+        Map<Long, ScenarioRoutePlan> routePlanMap = routePlanService.selectMapPlatformRoutePlanByScenarioId(scenarioId);
         // 路径规划航点 Map
-        Map<Long, List<RouteWayPoint>> routeWayPointMap = routeWayPointService.selectMapByScenarioId(scenarioId);
+        Map<Long, List<ScenarioRouteWayPoint>> routeWayPointMap = routeWayPointService.selectMapByScenarioId(scenarioId);
         // 获取指挥链
-        List<ChainCommand> chainCommandList = chainCommandService.selectListByScenarioId(scenarioId);
-        Map<Long, ChainCommand> chainMap = CollUtils.listToMap(chainCommandList, ChainCommand::getId);
-        List<ChainCommandPlatform> chainCommandPlatformList = chainCommandPlatformService.selectListByScenarioId(scenarioId);
-        Map<Long, ChainCommandPlatform> chainPlatformMap = CollUtils.listToMap(chainCommandPlatformList, ChainCommandPlatform::getPlatformId);
+        List<ScenarioCommandChain> chainCommandList = chainCommandService.selectListByScenarioId(scenarioId);
+        Map<Long, ScenarioCommandChain> chainMap = CollUtils.listToMap(chainCommandList, ScenarioCommandChain::getId);
+        List<ScenarioCommandChainPlatform> chainCommandPlatformList = chainCommandPlatformService.selectListByScenarioId(scenarioId);
+        Map<Long, ScenarioCommandChainPlatform> chainPlatformMap = CollUtils.listToMap(chainCommandPlatformList, ScenarioCommandChainPlatform::getPlatformId);
         return ScriptBlockUtils.buildScenarioPlatformScript(scenarioPlatformList, platformComponentMap,routePlanMap,routeWayPointMap, chainMap,chainPlatformMap);
     }
 }

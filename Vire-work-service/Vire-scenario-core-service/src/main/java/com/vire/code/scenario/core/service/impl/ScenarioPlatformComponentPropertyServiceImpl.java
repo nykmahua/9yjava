@@ -6,11 +6,11 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.constants.CommonConstants;
-import com.vire.code.scenario.core.entity.form.scenario.platform.PlatformComponentPropertyAddForm;
-import com.vire.code.scenario.core.entity.form.scenario.platform.PlatformComponentPropertyEditForm;
-import com.vire.code.scenario.core.entity.form.scenario.platform.PlatformComponentPropertySearchForm;
+import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentPropertyAddForm;
+import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentPropertyEditForm;
+import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentPropertySearchForm;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformComponentProperty;
-import com.vire.code.scenario.core.entity.vo.scenario.platform.PlatformComponentPropertyVO;
+import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformComponentPropertyVO;
 import com.vire.code.scenario.core.mapper.scenario.ScenarioPlatformComponentPropertyMapper;
 import com.vire.code.scenario.core.service.IScenarioPlatformComponentPropertyService;
 import com.vire.code.scenario.core.utils.CollUtils;
@@ -33,13 +33,13 @@ import java.util.Map;
 public class ScenarioPlatformComponentPropertyServiceImpl extends ServiceImpl<ScenarioPlatformComponentPropertyMapper, ScenarioPlatformComponentProperty> implements IScenarioPlatformComponentPropertyService {
 
     @Override
-    public void savePlatformComponentProperty(PlatformComponentPropertyAddForm platformComponentPropertyAddForm) {
+    public void savePlatformComponentProperty(ScenarioPlatformComponentPropertyAddForm platformComponentPropertyAddForm) {
         ScenarioPlatformComponentProperty platformComponentProperty = BeanUtil.toBean(platformComponentPropertyAddForm, ScenarioPlatformComponentProperty.class);
         save(platformComponentProperty);
     }
 
     @Override
-    public void editPlatformComponentProperty(PlatformComponentPropertyEditForm platformComponentPropertyEditForm) {
+    public void editPlatformComponentProperty(ScenarioPlatformComponentPropertyEditForm platformComponentPropertyEditForm) {
         ScenarioPlatformComponentProperty platformComponentProperty = BeanUtil.toBean(platformComponentPropertyEditForm, ScenarioPlatformComponentProperty.class);
         updateById(platformComponentProperty);
     }
@@ -53,9 +53,9 @@ public class ScenarioPlatformComponentPropertyServiceImpl extends ServiceImpl<Sc
     }
 
     @Override
-    public List<PlatformComponentPropertyVO> selectPlatformComponentPropertyVOList(PlatformComponentPropertySearchForm platformComponentPropertySearchForm) {
+    public List<ScenarioPlatformComponentPropertyVO> selectPlatformComponentPropertyVOList(ScenarioPlatformComponentPropertySearchForm platformComponentPropertySearchForm) {
         List<ScenarioPlatformComponentProperty> componentPropertyList = selectListByComponentTypeList(Collections.singletonList(platformComponentPropertySearchForm.getComponentType()));
-        return BeanUtil.copyToList(componentPropertyList,PlatformComponentPropertyVO.class);
+        return BeanUtil.copyToList(componentPropertyList, ScenarioPlatformComponentPropertyVO.class);
     }
 
     @Override

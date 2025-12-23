@@ -20,7 +20,7 @@ import java.time.LocalDateTime;
  */
 @EqualsAndHashCode(callSuper = true)
 @Data
-@TableName("SXD_SCENARIO_PLATFORM")
+@TableName("SCENARIO_PLATFORM")
 @ApiModel(value = "ScenarioPlatform", description = "想定平台表实体类")
 public class ScenarioPlatform extends ScenarioBaseEntity {
     /**

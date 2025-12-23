@@ -1,7 +1,7 @@
 package com.vire.code.scenario.core.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.vire.code.scenario.core.entity.form.scenario.platform.PlatformComponentValueAddForm;
+import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentValueAddForm;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformComponentValue;
 
 /**
@@ -19,5 +19,5 @@ public interface IScenarioPlatformComponentValueService extends IService<Scenari
      * 添加平台组件属性值
      * @param platformComponentValueAddForm 添加数据
      */
-    void savePlatformComponentValue(PlatformComponentValueAddForm platformComponentValueAddForm);
+    void savePlatformComponentValue(ScenarioPlatformComponentValueAddForm platformComponentValueAddForm);
 }

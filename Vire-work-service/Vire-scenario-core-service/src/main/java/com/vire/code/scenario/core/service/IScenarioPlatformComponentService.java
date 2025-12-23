@@ -1,11 +1,11 @@
 package com.vire.code.scenario.core.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.vire.code.scenario.core.entity.form.scenario.platform.PlatformComponentAddForm;
-import com.vire.code.scenario.core.entity.form.scenario.platform.PlatformComponentEditForm;
-import com.vire.code.scenario.core.entity.form.scenario.platform.PlatformComponentSearchForm;
+import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentAddForm;
+import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentEditForm;
+import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentSearchForm;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformComponent;
-import com.vire.code.scenario.core.entity.vo.scenario.platform.PlatformComponentInfoVO;
+import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformComponentInfoVO;
 
 import java.util.List;
 import java.util.Map;
@@ -24,7 +24,7 @@ public interface IScenarioPlatformComponentService extends IService<ScenarioPlat
      * 添加平台组件
      * @param para 数据
      */
-    void addPlatformComponent(PlatformComponentAddForm para);
+    void addPlatformComponent(ScenarioPlatformComponentAddForm para);
 
     /**
      * 根据想定 ID 查询所有组件
@@ -46,12 +46,20 @@ public interface IScenarioPlatformComponentService extends IService<ScenarioPlat
      * 编辑平台组件
      * @param platformComponentEditForm 数据
      */
-    void editPlatformComponent(PlatformComponentEditForm platformComponentEditForm);
+    void editPlatformComponent(ScenarioPlatformComponentEditForm platformComponentEditForm);
 
     /**
      * 查询平台组件信息以及其他
      * @param platformComponentSearchForm 查询数据
      * @return
      */
-    PlatformComponentInfoVO selectPlatformComponentList(PlatformComponentSearchForm platformComponentSearchForm);
+    ScenarioPlatformComponentInfoVO selectPlatformComponentList(ScenarioPlatformComponentSearchForm platformComponentSearchForm);
+
+    /**
+     * 查询平台组件列表
+     * @param platformId
+     * @param scenarioId
+     * @return
+     */
+    List<ScenarioPlatformComponent> selectPlatformComponentListByPlatformIdAndScenarioId(Long platformId, Long scenarioId);
 }

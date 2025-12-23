@@ -22,7 +22,7 @@ import java.math.BigDecimal;
  */
 @EqualsAndHashCode(callSuper = true)
 @Data
-@TableName("SXD_SCENARIO_PLATFORM_COMPONENT")
+@TableName("SCENARIO_PLATFORM_COMPONENT")
 @ApiModel(value = "ScenarioPlatformComponent", description = "想定平台组件实体类")
 public class ScenarioPlatformComponent extends ScenarioBaseEntity {
     /**

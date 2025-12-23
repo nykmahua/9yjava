@@ -2,7 +2,7 @@ package com.vire.code.scenario.core.controller;
 
 
 import com.vire.code.entity.vo.Result;
-import com.vire.code.scenario.core.entity.form.scenario.platform.PlatformComponentValueAddForm;
+import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentValueAddForm;
 import com.vire.code.scenario.core.service.IScenarioPlatformComponentValueService;
 import io.swagger.annotations.Api;
 import org.springframework.validation.annotation.Validated;
@@ -24,7 +24,7 @@ public class ScenarioPlatformComponentValueController {
     private IScenarioPlatformComponentValueService scenarioPlatformComponentValueService;
 
     @PostMapping
-    public Result<Void> save(@Valid @RequestBody PlatformComponentValueAddForm platformComponentValueAddForm) {
+    public Result<Void> save(@Valid @RequestBody ScenarioPlatformComponentValueAddForm platformComponentValueAddForm) {
         scenarioPlatformComponentValueService.savePlatformComponentValue(platformComponentValueAddForm);
         return Result.success();
     }

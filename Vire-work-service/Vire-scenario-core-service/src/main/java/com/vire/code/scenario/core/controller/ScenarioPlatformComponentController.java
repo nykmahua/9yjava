@@ -1,10 +1,10 @@
 package com.vire.code.scenario.core.controller;
 
 import com.vire.code.entity.vo.Result;
-import com.vire.code.scenario.core.entity.form.scenario.platform.PlatformComponentAddForm;
-import com.vire.code.scenario.core.entity.form.scenario.platform.PlatformComponentEditForm;
-import com.vire.code.scenario.core.entity.form.scenario.platform.PlatformComponentSearchForm;
-import com.vire.code.scenario.core.entity.vo.scenario.platform.PlatformComponentInfoVO;
+import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentAddForm;
+import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentEditForm;
+import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentSearchForm;
+import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformComponentInfoVO;
 import com.vire.code.scenario.core.service.IScenarioPlatformComponentService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -25,20 +25,20 @@ public class ScenarioPlatformComponentController {
 
     @GetMapping
     @ApiOperation(value = "查询平台组件信息")
-    public Result<PlatformComponentInfoVO> list(PlatformComponentSearchForm platformComponentSearchForm) {
+    public Result<ScenarioPlatformComponentInfoVO> list(ScenarioPlatformComponentSearchForm platformComponentSearchForm) {
         return Result.success(platformComponentService.selectPlatformComponentList(platformComponentSearchForm));
     }
 
     @PostMapping
     @ApiOperation(value = "保存平台组件")
-    public Result<Void> save(@Valid @RequestBody PlatformComponentAddForm platformComponentAddForm) {
+    public Result<Void> save(@Valid @RequestBody ScenarioPlatformComponentAddForm platformComponentAddForm) {
         platformComponentService.addPlatformComponent(platformComponentAddForm);
         return Result.success();
     }
 
     @PutMapping
     @ApiOperation(value = "编辑平台组件")
-    public Result<Void> edit(@Valid @RequestBody PlatformComponentEditForm platformComponentEditForm) {
+    public Result<Void> edit(@Valid @RequestBody ScenarioPlatformComponentEditForm platformComponentEditForm) {
         platformComponentService.editPlatformComponent(platformComponentEditForm);
         return Result.success();
     }

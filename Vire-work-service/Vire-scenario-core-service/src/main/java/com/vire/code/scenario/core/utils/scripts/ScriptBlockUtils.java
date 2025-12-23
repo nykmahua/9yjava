@@ -7,11 +7,9 @@ import cn.hutool.core.util.StrUtil;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.core.constans.CommConstants;
 import com.vire.code.scenario.core.entity.form.scenario.GoToPlatformPara;
-import com.vire.code.scenario.core.entity.form.scenario.area.ZoneAddGridForm;
+import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioZoneAddGridForm;
 import com.vire.code.scenario.core.entity.model.scenario.*;
-import com.vire.code.scenario.core.entity.vo.PlatformScriptLocationVO;
 import com.vire.code.scenario.core.enums.PlatformComponentClassificationEnum;
-import com.vire.code.scenario.core.utils.CollUtils;
 import com.vire.code.scenario.core.utils.NumberUtils;
 import com.vire.code.scenario.core.utils.StrUtils;
 import javafx.geometry.Point3D;
@@ -54,7 +52,7 @@ public class ScriptBlockUtils {
      * @param environmental
      * @param startUpFile
      */
-    public static void writeEnvironmentalScript(Environmental environmental, String startUpFile) {
+    public static void writeEnvironmentalScript(ScenarioEnvironmental environmental, String startUpFile) {
         String environmentalScript = buildEnvironmentalScript(environmental);
         doWriteEnvironmentalScript(environmentalScript,startUpFile);
     }
@@ -69,7 +67,7 @@ public class ScriptBlockUtils {
      * @param environmental 环境参数
      * @return
      */
-    public static String buildEnvironmentalScript(Environmental environmental) {
+    public static String buildEnvironmentalScript(ScenarioEnvironmental environmental) {
         DSLBlock block = new DSLBlock();
         block.setName("global_environment");
 
@@ -170,7 +168,7 @@ public class ScriptBlockUtils {
         return routePath;
     }
 
-    public static void writeRoutePlanScript(List<RoutePlan> routePlans, String rootPath) {
+    public static void writeRoutePlanScript(List<ScenarioRoutePlan> routePlans, String rootPath) {
         if (CollUtil.isEmpty(routePlans)) {
             return;
         }
@@ -184,13 +182,13 @@ public class ScriptBlockUtils {
         replaceBlockAndWriteFile(routeScript,"route",routeName,routePath,true);
     }
 
-    public static String buildGlobalRoutePlanScript(List<RoutePlan> routePlans,Map<Long, List<RouteWayPoint>> routeWayPointMap) {
+    public static String buildGlobalRoutePlanScript(List<ScenarioRoutePlan> routePlans, Map<Long, List<ScenarioRouteWayPoint>> routeWayPointMap) {
         StringBuilder sb = new StringBuilder();
-        for (RoutePlan routePlan : routePlans) {
+        for (ScenarioRoutePlan routePlan : routePlans) {
             DSLBlock routeBlock = new DSLBlock();
             routeBlock.setName("route " + routePlan.getRouteName());
             if (routeWayPointMap.containsKey(routePlan.getId())) {
-                List<RouteWayPoint> routeWayPointList = routeWayPointMap.get(routePlan.getId());
+                List<ScenarioRouteWayPoint> routeWayPointList = routeWayPointMap.get(routePlan.getId());
                 buildRouteWayPointScript(routeBlock,routeWayPointList);
             }
             sb.append(System.lineSeparator()).append(routeBlock.format(0)).append(System.lineSeparator());
@@ -198,8 +196,8 @@ public class ScriptBlockUtils {
         return sb.toString();
     }
 
-    private static void buildRouteWayPointScript(DSLBlock routeBlock, List<RouteWayPoint> routeWayPointList) {
-        for (RouteWayPoint wayPoint : routeWayPointList) {
+    private static void buildRouteWayPointScript(DSLBlock routeBlock, List<ScenarioRouteWayPoint> routeWayPointList) {
+        for (ScenarioRouteWayPoint wayPoint : routeWayPointList) {
             routeBlock.addField("label",wayPoint.getWaypointName());
             routeBlock.addField("position",NumberUtils.processDecimalScaleFive(wayPoint.getLatitude()) + "n " +
                     NumberUtils.processDecimalScaleFive(wayPoint.getLongitude()) + "w altitude " +
@@ -233,7 +231,7 @@ public class ScriptBlockUtils {
         return areaPath;
     }
 
-    public static void writeAreaPlanScript(AreaPlan areaPlan, List<AreaBoundaryPoint> areaBoundaryPointList, String rootPath) {
+    public static void writeAreaPlanScript(ScenarioAreaPlan areaPlan, List<ScenarioAreaBoundaryPoint> areaBoundaryPointList, String rootPath) {
         String areaScript = buildAreaPlanScript(areaPlan,areaBoundaryPointList);
         doWriteAreaPlanScript(areaScript,areaPlan.getAreaName(),rootPath);
     }
@@ -243,7 +241,7 @@ public class ScriptBlockUtils {
         replaceBlockAndWriteFile(areaScript,"zone",areaName,areaPath,true);
     }
 
-    private static String buildAreaPlanScript(AreaPlan areaPlan,List<AreaBoundaryPoint> areaBoundaryPointList) {
+    private static String buildAreaPlanScript(ScenarioAreaPlan areaPlan, List<ScenarioAreaBoundaryPoint> areaBoundaryPointList) {
         DSLBlock areaBlock = new DSLBlock();
         areaBlock.setName("zone " + areaPlan.getAreaName());
 
@@ -276,16 +274,16 @@ public class ScriptBlockUtils {
         }
 
         areaBlock.addField("lat_lon","");
-        for (AreaBoundaryPoint areaBoundaryPoint : areaBoundaryPointList) {
+        for (ScenarioAreaBoundaryPoint areaBoundaryPoint : areaBoundaryPointList) {
             areaBlock.addField("point",NumberUtils.processDecimalScaleFive(areaBoundaryPoint.getLatitude()) + "N " + NumberUtils.processDecimalScaleFive(areaBoundaryPoint.getLongitude()) + "E");
         }
         return areaBlock.format(0);
     }
 
-    public static String buildAreaPlanScript(List<AreaPlan> areaPlanList,Map<Long,List<AreaBoundaryPoint>> pointMap) {
+    public static String buildAreaPlanScript(List<ScenarioAreaPlan> areaPlanList, Map<Long,List<ScenarioAreaBoundaryPoint>> pointMap) {
         StringBuilder sb = new StringBuilder();
-        for (AreaPlan areaPlan : areaPlanList) {
-            List<AreaBoundaryPoint> boundaryPointList = pointMap.getOrDefault(areaPlan.getId(), new ArrayList<>());
+        for (ScenarioAreaPlan areaPlan : areaPlanList) {
+            List<ScenarioAreaBoundaryPoint> boundaryPointList = pointMap.getOrDefault(areaPlan.getId(), new ArrayList<>());
             String areaPlanScript = buildAreaPlanScript(areaPlan, boundaryPointList);
             sb.append(System.lineSeparator()).append(areaPlanScript).append(System.lineSeparator());
         }
@@ -293,7 +291,7 @@ public class ScriptBlockUtils {
     }
 
 
-    public static void writeAreaPlanGridScript(ZoneAddGridForm zoneAddGridForm, List<List<Point3D>> lists) {
+    public static void writeAreaPlanGridScript(ScenarioZoneAddGridForm zoneAddGridForm, List<List<Point3D>> lists) {
         String areaPlanGridScript = buildAreaPlanGridScript(zoneAddGridForm,lists);
 //        doWriteAreaPlanGridScript(areaPlanGridScript,zoneAddGridForm.getLocalPath());
     }
@@ -309,7 +307,7 @@ public class ScriptBlockUtils {
         }
     }
 
-    private static String buildAreaPlanGridScript(ZoneAddGridForm zoneAddGridForm, List<List<Point3D>> lists) {
+    private static String buildAreaPlanGridScript(ScenarioZoneAddGridForm zoneAddGridForm, List<List<Point3D>> lists) {
         StringBuilder sb = new StringBuilder(System.lineSeparator());
         DSLBlock areaBlock;
         for (int i = 0; i < lists.size(); i++) {
@@ -371,19 +369,19 @@ public class ScriptBlockUtils {
         return platformBlock.format(0);
     }
 
-    public static String buildScenarioPlatformScript(List<ScenarioPlatform> scenarioPlatformList,Map<Long,List<ScenarioPlatformComponent>> platformComponentMap,Map<Long, RoutePlan> routePlanMap,Map<Long, List<RouteWayPoint>> routeWayPointMap,Map<Long, ChainCommand> chainMap,Map<Long, ChainCommandPlatform> chainPlatformMap) {
+    public static String buildScenarioPlatformScript(List<ScenarioPlatform> scenarioPlatformList, Map<Long,List<ScenarioPlatformComponent>> platformComponentMap, Map<Long, ScenarioRoutePlan> routePlanMap, Map<Long, List<ScenarioRouteWayPoint>> routeWayPointMap, Map<Long, ScenarioCommandChain> chainMap, Map<Long, ScenarioCommandChainPlatform> chainPlatformMap) {
         StringBuilder sb = new StringBuilder();
         for (ScenarioPlatform scenarioPlatform : scenarioPlatformList) {
             DSLBlock platformBlock = buildBasicPlatformBlock(scenarioPlatform);
             buildPlatformRoutePlanScript(platformBlock,routePlanMap,routeWayPointMap,scenarioPlatform.getId());
             // 处理指挥链
             if (chainPlatformMap.containsKey(scenarioPlatform.getId())) {
-                ChainCommandPlatform chainCommandPlatform = chainPlatformMap.get(scenarioPlatform.getId());
-                if (!chainMap.containsKey(chainCommandPlatform.getChainId())) {
+                ScenarioCommandChainPlatform chainCommandPlatform = chainPlatformMap.get(scenarioPlatform.getId());
+                if (!chainMap.containsKey(chainCommandPlatform.getCommandChainId())) {
                     throw new ServiceException("构建脚本失败,生成指挥链失败");
                 }
-                ChainCommand chainCommand = chainMap.get(chainCommandPlatform.getChainId());
-                platformBlock.addField("command_chain",chainCommand.getChainName() + " SELF");
+                ScenarioCommandChain chainCommand = chainMap.get(chainCommandPlatform.getCommandChainId());
+                platformBlock.addField("command_chain",chainCommand.getCommandChainName() + " SELF");
             }
 
             // 处理组件
@@ -399,15 +397,15 @@ public class ScriptBlockUtils {
         return sb.toString();
     }
 
-    private static void buildPlatformRoutePlanScript(DSLBlock platformBlock, Map<Long, RoutePlan> routePlanMap,Map<Long, List<RouteWayPoint>> routeWayPointMap,Long platformId) {
+    private static void buildPlatformRoutePlanScript(DSLBlock platformBlock, Map<Long, ScenarioRoutePlan> routePlanMap, Map<Long, List<ScenarioRouteWayPoint>> routeWayPointMap, Long platformId) {
         if (!routePlanMap.containsKey(platformId)) {
             return;
         }
-        RoutePlan routePlan = routePlanMap.get(platformId);
+        ScenarioRoutePlan routePlan = routePlanMap.get(platformId);
         if (!routeWayPointMap.containsKey(routePlan.getId())) {
             return;
         }
-        List<RouteWayPoint> routeWayPointList = routeWayPointMap.get(routePlan.getId());
+        List<ScenarioRouteWayPoint> routeWayPointList = routeWayPointMap.get(routePlan.getId());
         DSLBlock routeBlock = new DSLBlock();
         platformBlock.addSubBlock(routeBlock);
         routeBlock.setName("route");
@@ -551,62 +549,62 @@ public class ScriptBlockUtils {
     // ---------------------------------------------------- 指挥链脚本-结束 ----------------------------------------------------
 
 
-    /**
-     * 获取脚本位置
-     * @param para 参数
-     * @return
-     */
-    public static PlatformScriptLocationVO getPlatformScriptLocation(GoToPlatformPara para, ScenarioPlatformComponent platformComponent, String rootPath) {
-        Path platformPath = Paths.get(rootPath, PLATFORM_PATH, PLATFORM_FILE_NAME);
-
-        try {
-            String startScript = "";
-            String endScript = "";
-            // 组件名称为空，定位整个脚本位置
-            if (StrUtils.isBlank(para.getComponentName())) {
-                startScript = "platform " + para.getPlatformName();
-                endScript = "end_platform";
-            } else {
-                String componentScriptName = PlatformComponentClassificationEnum.getComponentScriptName(platformComponent.getComponentType());
-                startScript = "add " + componentScriptName + platformComponent.getComponentTypeName();
-                endScript = "end_" + componentScriptName;
-            }
-            List<String> lines = Files.readAllLines(platformPath);
-            int beginLine = -1;
-            int endLine = -1;
-            int beginCharacter = -1;
-            int endCharacter = -1;
-            boolean inTargetPlatform = false;
-            for (int i = 0; i < lines.size(); i++) {
-                String line = lines.get(i);
-                if (line.startsWith(startScript)) {
-                    beginLine = i;
-                    beginCharacter = StrUtils.firstValidCharIndex(line);
-                    inTargetPlatform = true;
-                }
-
-                if (inTargetPlatform && line.equals(endScript)) {
-                    endLine = i;
-                    endCharacter = StrUtils.lastValidCharIndex(line);
-                    inTargetPlatform = false;
-                }
-            }
-            PlatformScriptLocationVO locationVO = new PlatformScriptLocationVO();
-            PlatformScriptLocationVO.Range range = new PlatformScriptLocationVO.Range();
-            locationVO.setRange(range);
-            locationVO.setUri(PLATFORM_PATH + "/" + PLATFORM_FILE_NAME);
-            PlatformScriptLocationVO.Location begin = new PlatformScriptLocationVO.Location();
-            begin.setCharacter(String.valueOf(beginCharacter));
-            begin.setLine(String.valueOf(beginLine));
-            range.setBegin(begin);
-
-            PlatformScriptLocationVO.Location end = new PlatformScriptLocationVO.Location();
-            end.setCharacter(String.valueOf(endCharacter));
-            end.setLine(String.valueOf(endLine));
-            range.setEnd(end);
-            return locationVO;
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-    }
+//    /**
+//     * 获取脚本位置
+//     * @param para 参数
+//     * @return
+//     */
+//    public static PlatformScriptLocationVO getPlatformScriptLocation(GoToPlatformPara para, ScenarioPlatformComponent platformComponent, String rootPath) {
+//        Path platformPath = Paths.get(rootPath, PLATFORM_PATH, PLATFORM_FILE_NAME);
+//
+//        try {
+//            String startScript = "";
+//            String endScript = "";
+//            // 组件名称为空，定位整个脚本位置
+//            if (StrUtils.isBlank(para.getComponentName())) {
+//                startScript = "platform " + para.getPlatformName();
+//                endScript = "end_platform";
+//            } else {
+//                String componentScriptName = PlatformComponentClassificationEnum.getComponentScriptName(platformComponent.getComponentType());
+//                startScript = "add " + componentScriptName + platformComponent.getComponentTypeName();
+//                endScript = "end_" + componentScriptName;
+//            }
+//            List<String> lines = Files.readAllLines(platformPath);
+//            int beginLine = -1;
+//            int endLine = -1;
+//            int beginCharacter = -1;
+//            int endCharacter = -1;
+//            boolean inTargetPlatform = false;
+//            for (int i = 0; i < lines.size(); i++) {
+//                String line = lines.get(i);
+//                if (line.startsWith(startScript)) {
+//                    beginLine = i;
+//                    beginCharacter = StrUtils.firstValidCharIndex(line);
+//                    inTargetPlatform = true;
+//                }
+//
+//                if (inTargetPlatform && line.equals(endScript)) {
+//                    endLine = i;
+//                    endCharacter = StrUtils.lastValidCharIndex(line);
+//                    inTargetPlatform = false;
+//                }
+//            }
+//            PlatformScriptLocationVO locationVO = new PlatformScriptLocationVO();
+//            PlatformScriptLocationVO.Range range = new PlatformScriptLocationVO.Range();
+//            locationVO.setRange(range);
+//            locationVO.setUri(PLATFORM_PATH + "/" + PLATFORM_FILE_NAME);
+//            PlatformScriptLocationVO.Location begin = new PlatformScriptLocationVO.Location();
+//            begin.setCharacter(String.valueOf(beginCharacter));
+//            begin.setLine(String.valueOf(beginLine));
+//            range.setBegin(begin);
+//
+//            PlatformScriptLocationVO.Location end = new PlatformScriptLocationVO.Location();
+//            end.setCharacter(String.valueOf(endCharacter));
+//            end.setLine(String.valueOf(endLine));
+//            range.setEnd(end);
+//            return locationVO;
+//        } catch (IOException e) {
+//            throw new RuntimeException(e);
+//        }
+//    }
 }

@@ -1,12 +1,11 @@
 package com.vire.code.scenario.core.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.vire.code.scenario.core.entity.form.scenario.GoToPlatformPara;
 import com.vire.code.scenario.core.entity.form.scenario.platform.*;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatform;
-import com.vire.code.scenario.core.entity.vo.PlatformScriptLocationVO;
-import com.vire.code.scenario.core.entity.vo.scenario.platform.PlatformVO;
+import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformComponentTypeVO;
+import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformInfoVO;
+import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformVO;
 
 import java.util.List;
 
@@ -24,20 +23,20 @@ public interface IScenarioPlatformService extends IService<ScenarioPlatform> {
      * 保存平台信息
      * @param data 数据
      */
-    void saveScenarioPlatform(PlatformAddForm data);
+    void saveScenarioPlatform(ScenarioPlatformAddForm data);
 
     /**
      * 查询想定平台列表
      * @param platformSearchForm 数据
      * @return
      */
-    List<PlatformVO> selectScenarioPlatformVOList(PlatformSearchForm platformSearchForm);
+    List<ScenarioPlatformVO> selectScenarioPlatformVOList(ScenarioPlatformSearchForm platformSearchForm);
 
     /**
      * 编辑平台参数
      * @param editPara
      */
-    void editPlatformParams(EditPlatformParamForm editPara) throws Exception;
+    void editPlatformParams(ScenarioEditPlatformParamForm editPara) throws Exception;
 
     /**
      * 根据想定 ID 获取所有平台名称
@@ -76,4 +75,28 @@ public interface IScenarioPlatformService extends IService<ScenarioPlatform> {
      * @return
      */
     List<ScenarioPlatform> selectListByScenarioId(Long scenarioId);
+
+    /**
+     * 查询平台信息
+     * @param scenarioId 想定 ID
+     * @param platformId 平台 ID
+     * @return 平台详情信息
+     */
+    ScenarioPlatformInfoVO getScenarioPlatformInfoVO(Long scenarioId, Long platformId);
+
+    /**
+     * 获取平台类型
+     * @param scenarioId 想定 ID
+     * @param platformId 平台 ID
+     * @return
+     */
+    List<String> getPlatformType(Long scenarioId, Long platformId);
+
+    /**
+     * 获取组件类型列表
+     * @param scenarioId 想定 ID
+     * @param platformId 平台 ID
+     * @return 组件类型列表数据
+     */
+    ScenarioPlatformComponentTypeVO getComponentTypeList(Long scenarioId, Long platformId);
 }

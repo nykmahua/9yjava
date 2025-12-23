@@ -7,7 +7,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * 平台列表 VO
+ * 想定列表 VO
  */
 
 @Data

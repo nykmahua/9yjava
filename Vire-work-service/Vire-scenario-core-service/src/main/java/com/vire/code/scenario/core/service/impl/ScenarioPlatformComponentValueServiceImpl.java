@@ -7,7 +7,7 @@ import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.vire.code.scenario.core.entity.form.scenario.platform.PlatformComponentValueAddForm;
+import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentValueAddForm;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformComponentValue;
 import com.vire.code.scenario.core.mapper.scenario.ScenarioPlatformComponentValueMapper;
 import com.vire.code.scenario.core.service.IScenarioPlatformComponentValueService;
@@ -29,7 +29,7 @@ public class ScenarioPlatformComponentValueServiceImpl extends ServiceImpl<Scena
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void savePlatformComponentValue(PlatformComponentValueAddForm platformComponentValueAddForm) {
+    public void savePlatformComponentValue(ScenarioPlatformComponentValueAddForm platformComponentValueAddForm) {
         ScenarioPlatformComponentValue platformComponentValue = getByScenarioIdAndComponentIdAndComponentPropertyId(platformComponentValueAddForm.getScenarioId(), platformComponentValueAddForm.getComponentId(), platformComponentValueAddForm.getComponentPropertyId());
         if (ObjectUtil.isNotNull(platformComponentValue)) {
             BeanUtil.copyProperties(platformComponentValueAddForm,platformComponentValue);

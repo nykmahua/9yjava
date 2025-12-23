@@ -4,15 +4,20 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.core.entity.form.scenario.platform.*;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatform;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformComponent;
-import com.vire.code.scenario.core.entity.vo.scenario.platform.PlatformVO;
+import com.vire.code.scenario.core.entity.model.scenario.ScenarioRoutePlan;
+import com.vire.code.scenario.core.entity.model.scenario.ScenarioRouteWayPoint;
+import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformComponentTypeVO;
+import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformInfoVO;
+import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformVO;
 import com.vire.code.scenario.core.mapper.scenario.ScenarioPlatformMapper;
+import com.vire.code.scenario.core.service.IScenarioRoutePlanService;
+import com.vire.code.scenario.core.service.IScenarioRouteWayPointService;
 import com.vire.code.scenario.core.service.IScenarioPlatformComponentService;
 import com.vire.code.scenario.core.service.IScenarioPlatformService;
 import com.vire.code.scenario.core.utils.*;
@@ -36,7 +41,14 @@ import java.util.*;
 public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMapper, ScenarioPlatform> implements IScenarioPlatformService {
 
     @Resource
-    private IScenarioPlatformComponentService scenarioPlatformComponentService;
+    private IScenarioPlatformComponentService platformComponentService;
+
+    @Resource
+    private IScenarioRoutePlanService routePlanService;
+
+    @Resource
+    private IScenarioRouteWayPointService routeWayPointService;
+
 
 
     /** 带单位字段名映射 */
@@ -61,8 +73,7 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void saveScenarioPlatform(PlatformAddForm data) {
-
+    public void saveScenarioPlatform(ScenarioPlatformAddForm data) {
         validateNameExist(data.getScenarioId(),data.getName());
         ScenarioPlatform scenarioPlatform = convertScenarioPlatform(data,data.getScenarioId());
         save(scenarioPlatform);
@@ -71,21 +82,21 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
 
 
     @Override
-    public List<PlatformVO> selectScenarioPlatformVOList(PlatformSearchForm para) {
+    public List<ScenarioPlatformVO> selectScenarioPlatformVOList(ScenarioPlatformSearchForm para) {
         List<ScenarioPlatform> scenarioPlatformList = selectListByScenarioId(para.getScenarioId());
         if (CollUtil.isEmpty(scenarioPlatformList)) {
             return Collections.emptyList();
         }
         // 查询平台组件
-        Map<Long,List<ScenarioPlatformComponent>> platformComponentMap = scenarioPlatformComponentService.selectMapByScenarioId(para.getScenarioId());
+        Map<Long,List<ScenarioPlatformComponent>> platformComponentMap = platformComponentService.selectMapByScenarioId(para.getScenarioId());
         return convertPlatformVO(scenarioPlatformList,platformComponentMap);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void editPlatformParams(EditPlatformParamForm editPara) throws Exception{
+    public void editPlatformParams(ScenarioEditPlatformParamForm editPara) throws Exception{
         Long scenarioId = editPara.getScenarioId();
-        List<EditPlatformParamForm.Param> params = editPara.getParams();
+        List<ScenarioEditPlatformParamForm.Param> params = editPara.getParams();
         if (CollUtil.isEmpty(params)) {
             throw new ServiceException("修改参数为空");
         }
@@ -97,7 +108,7 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
         Class<? extends ScenarioPlatform> platformClass = scenarioPlatform.getClass();
 
         boolean isInner = true;
-        for (EditPlatformParamForm.Param param : params) {
+        for (ScenarioEditPlatformParamForm.Param param : params) {
             String value = param.getValue();
             if (StrUtils.isBlank(value)) {
                 continue;
@@ -153,43 +164,44 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
         updateById(scenarioPlatform);
     }
 
-    private List<PlatformVO> convertPlatformVO(List<ScenarioPlatform> scenarioPlatformList,Map<Long,List<ScenarioPlatformComponent>> platformComponentMap) {
-        List<PlatformVO> result = new ArrayList<>();
+    private List<ScenarioPlatformVO> convertPlatformVO(List<ScenarioPlatform> scenarioPlatformList, Map<Long,List<ScenarioPlatformComponent>> platformComponentMap) {
+        List<ScenarioPlatformVO> result = new ArrayList<>();
 
-        PlatformVO platformVo;
+        ScenarioPlatformVO platformVO;
         for (ScenarioPlatform scenarioPlatform : scenarioPlatformList) {
-            platformVo = new PlatformVO();
-            result.add(platformVo);
-            platformVo.setName(scenarioPlatform.getPlatformName());
-            platformVo.setAltitude(NumberUtils.processDecimalScaleFive(scenarioPlatform.getAltitude()) + " meters");
-            platformVo.setAltitudeReference(scenarioPlatform.getAltitudeReference());
-            platformVo.setLatitude(NumberUtils.roundToFiveDecimals(scenarioPlatform.getLatitude()));
-            platformVo.setLongitude(NumberUtils.roundToFiveDecimals(scenarioPlatform.getLongitude()));
-            platformVo.setPlatType(scenarioPlatform.getPlatformType());
-            platformVo.setHeading(NumberUtils.processDecimalScaleFive(scenarioPlatform.getHeading()) + " " + scenarioPlatform.getHeadingUnit());
-            platformVo.setRoll(NumberUtils.processDecimalScaleFive(scenarioPlatform.getRoll()) + " " + scenarioPlatform.getRollUnit());
-            platformVo.setPitch(NumberUtils.processDecimalScaleFive(scenarioPlatform.getPitch()) + " " + scenarioPlatform.getPitchUnit());
-            platformVo.setSide(scenarioPlatform.getCamp());
-            platformVo.setIcon(scenarioPlatform.getIcon());
+            platformVO = new ScenarioPlatformVO();
+            result.add(platformVO);
+            platformVO.setId(scenarioPlatform.getId());
+            platformVO.setName(scenarioPlatform.getPlatformName());
+            platformVO.setAltitude(NumberUtils.processDecimalScaleFive(scenarioPlatform.getAltitude()) + " meters");
+            platformVO.setAltitudeReference(scenarioPlatform.getAltitudeReference());
+            platformVO.setLatitude(NumberUtils.roundToFiveDecimals(scenarioPlatform.getLatitude()));
+            platformVO.setLongitude(NumberUtils.roundToFiveDecimals(scenarioPlatform.getLongitude()));
+            platformVO.setPlatType(scenarioPlatform.getPlatformType());
+            platformVO.setHeading(NumberUtils.processDecimalScaleFive(scenarioPlatform.getHeading()) + " " + scenarioPlatform.getHeadingUnit());
+            platformVO.setRoll(NumberUtils.processDecimalScaleFive(scenarioPlatform.getRoll()) + " " + scenarioPlatform.getRollUnit());
+            platformVO.setPitch(NumberUtils.processDecimalScaleFive(scenarioPlatform.getPitch()) + " " + scenarioPlatform.getPitchUnit());
+            platformVO.setSide(scenarioPlatform.getCamp());
+            platformVO.setIcon(scenarioPlatform.getIcon());
 
             if (platformComponentMap.containsKey(scenarioPlatform.getId())) {
-                List<PlatformVO.ComponentListVo> componentList = new ArrayList<>();
-                PlatformVO.ComponentListVo component;
+                List<ScenarioPlatformVO.ComponentListVo> componentList = new ArrayList<>();
+                ScenarioPlatformVO.ComponentListVo component;
                 List<ScenarioPlatformComponent> platformComponentList = platformComponentMap.get(scenarioPlatform.getId());
                 for (ScenarioPlatformComponent scenarioPlatformComponent : platformComponentList) {
-                    component = new PlatformVO.ComponentListVo();
+                    component = new ScenarioPlatformVO.ComponentListVo();
                     componentList.add(component);
                     component.setName(scenarioPlatformComponent.getComponentName());
                     component.setType(scenarioPlatformComponent.getComponentType());
                 }
-                platformVo.setComponents(componentList);
+                platformVO.setComponents(componentList);
             }
             // TODO rollDeg、initialDamageFactor、maximumQuantity、initialQuantity、route、zoneList、spatialDomain、metaSide、state、symbol、imageResourceId、threeResourceId
         }
         return result;
     }
 
-    private ScenarioPlatform convertScenarioPlatform(PlatformAddForm data,Long scenarioId) {
+    private ScenarioPlatform convertScenarioPlatform(ScenarioPlatformAddForm data, Long scenarioId) {
         ScenarioPlatform scenarioPlatform = new ScenarioPlatform();
         scenarioPlatform.setScenarioId(scenarioId);
         initDefaultValue(scenarioPlatform);
@@ -223,9 +235,7 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
 
     @Override
     public List<ScenarioPlatform> selectScenarioPlatformByPlatformId(List<Long> platformIdList, Long scenarioId) {
-        LambdaQueryWrapper<ScenarioPlatform> queryWrapper = Wrappers.lambdaQuery(ScenarioPlatform.class)
-                .eq(ScenarioPlatform::getScenarioId, scenarioId)
-                .in(ScenarioPlatform::getId, platformIdList);
+        LambdaQueryWrapper<ScenarioPlatform> queryWrapper = buildLambdaQueryWrapper(scenarioId, platformIdList, null);
         return list(queryWrapper);
     }
 
@@ -248,17 +258,208 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
 
     @Override
     public List<ScenarioPlatform> selectListByScenarioId(Long scenarioId) {
-        LambdaQueryWrapper<ScenarioPlatform> queryWrapper = Wrappers.lambdaQuery(ScenarioPlatform.class)
-                .eq(ScenarioPlatform::getScenarioId, scenarioId);
+        LambdaQueryWrapper<ScenarioPlatform> queryWrapper = buildLambdaQueryWrapper(scenarioId, null, null);
         return list(queryWrapper);
     }
 
-    private void validateNameExist(Long scenarioId, String name) {
-        LambdaQueryWrapper<ScenarioPlatform> queryWrapper = Wrappers.lambdaQuery(ScenarioPlatform.class)
-                .eq(ScenarioPlatform::getScenarioId,scenarioId)
-                .eq(ScenarioPlatform::getPlatformName, name);
+    @Override
+    public ScenarioPlatformInfoVO getScenarioPlatformInfoVO(Long scenarioId, Long platformId) {
+        ScenarioPlatform scenarioPlatform = getByScenarioIdAndPlatformId(scenarioId, platformId);
+        List<ScenarioPlatformComponent> platformComponentList = platformComponentService.selectPlatformComponentListByPlatformIdAndScenarioId(platformId,scenarioId);
+        ScenarioRoutePlan scenarioRoutePlan = routePlanService.getByPlatformIdAndScenarioId(platformId,scenarioId);
+
+        List<ScenarioRouteWayPoint> scenarioRouteWayPointList = new ArrayList<>();
+
+        if (ObjectUtil.isNotNull(scenarioRoutePlan)) {
+            scenarioRouteWayPointList = routeWayPointService.selectListByScenarioIdAndRoutePlanId(scenarioId,scenarioRoutePlan.getId());
+        }
+        convertScenarioPlatformInfoVO(scenarioPlatform,platformComponentList,scenarioRoutePlan,scenarioRouteWayPointList);
+        return null;
+    }
+
+    @Override
+    public List<String> getPlatformType(Long scenarioId, Long platformId) {
+        ScenarioPlatform scenarioPlatform = getByScenarioIdAndPlatformId(scenarioId, platformId);
+        return Collections.singletonList(scenarioPlatform.getPlatformType());
+    }
+
+    @Override
+    public ScenarioPlatformComponentTypeVO getComponentTypeList(Long scenarioId, Long platformId) {
+        ScenarioPlatformComponentTypeVO componentTypeVO = new ScenarioPlatformComponentTypeVO();
+        List<String> typeList = new ArrayList<>();
+        typeList.add("WSF_COMM_RCVR");
+        typeList.add("WSF_COMM_TRANSCEIVER");
+        typeList.add("WSF_COMM_XMTR");
+        typeList.add("WSF_COMM_XMTR_RCVR");
+        typeList.add("WSF_JTIDS_TERMINAL");
+        typeList.add("WSF_LASER_RCVR");
+        typeList.add("WSF_LASER_TRANSCEIVER");
+        typeList.add("WSF_LASER_XMTR");
+        typeList.add("WSF_LASER_XMTR_RCVR");
+        typeList.add("WSF_RADIO_RCVR");
+        typeList.add("WSF_RADIO_TRANSCEIVER");
+        typeList.add("WSF_RADIO_XMTR");
+        typeList.add("WSF_RADIO_XMTR_RCVR");
+        typeList.add("WSF_SUBSURFACE_RADIO_RCVR");
+        typeList.add("WSF_SUBSURFACE_RADIO_TRANSCEIVER");
+        typeList.add("WSF_SUBSURFACE_RADIO_XMTR");
+        typeList.add("WSF_SUBSURFACE_RADIO_XMTR_RCVR");
+        componentTypeVO.setCommTypeList(typeList);
+
+        typeList = new ArrayList<>();
+        typeList.add("WSF_BRAWLER_FUEL");
+        typeList.add("WSF_FUEL");
+        typeList.add("WSF_P6DOF_FUEL");
+        typeList.add("WSF_SIX_DOF_FUEL");
+        typeList.add("WSF_TABULAR_RATE_FUEL");
+        typeList.add("WSF_TANKED_FUEL");
+        typeList.add("WSF_VARIABLE_RATE_FUEL");
+        componentTypeVO.setFuelTypeList(typeList);
+
+        typeList = new ArrayList<>();
+        typeList.add("WSF_AIR_MOVER");
+        typeList.add("WSF_ARGO8_MOVER");
+        typeList.add("WSF_BRAWLER_MOVER");
+        typeList.add("WSF_FIRES_MOVER");
+        typeList.add("WSF_FORMATION_FLYER");
+        typeList.add("WSF_GROUND_MOVER");
+        typeList.add("WSF_GUIDED_MOVER");
+        typeList.add("WSF_HYBRID_MOVER");
+        typeList.add("WSF_INTEGRATING_SPACE_MOVER");
+        typeList.add("WSF_KINEMATIC_MOVER");
+        typeList.add("WSF_NORAD_SPACE_MOVER");
+        typeList.add("WSF_OFFSET_MOVER");
+        typeList.add("WSF_P6DOF_MOVER");
+        typeList.add("WSF_PARABOLIC_MOVER");
+        typeList.add("WSF_POINT_MASS_SIX_DOF_MOVER");
+        typeList.add("WSF_RIGID_BODY_SIX_DOF_MOVER");
+        typeList.add("WSF_ROAD_MOVER");
+        typeList.add("WSF_ROTORCRAFT_MOVER");
+        typeList.add("WSF_SIX_DOF_MOVER_BASE");
+        typeList.add("WSF_SPACE_MOVER");
+        typeList.add("WSF_STRAIGHT_LINE_MOVER");
+        typeList.add("WSF_SUBSURFACE_MOVER");
+        typeList.add("WSF_SURFACE_MOVER");
+        typeList.add("WSF_TBM_MOVER");
+        typeList.add("WSF_TOWED_MOVER");
+        typeList.add("WSF_TSPI_MOVER");
+        typeList.add("WSF_UNGUIDED_MOVER");
+        componentTypeVO.setMoverTypeList(typeList);
+
+        typeList = new ArrayList<>();
+        typeList.add("COMM_RECON_PROCESSOR");
+        typeList.add("RADAR_RECON_PROCESSOR");
+        typeList.add("WSF_AIR_TARGET_FUSE");
+        typeList.add("WSF_ASSET_MANAGER");
+        typeList.add("WSF_BATTLE_MANAGER");
+        typeList.add("WSF_BRAWLER_PROCESSOR");
+        typeList.add("WSF_COHERENT_SENSOR_PROCESSOR");
+        typeList.add("WSF_DELAY_PROCESSOR");
+        typeList.add("WSF_DIRECTION_FINDER_PROCESSOR");
+        typeList.add("WSF_DISSEMINATE_C2");
+        typeList.add("WSF_EXCHANGE_PROCESSOR");
+        typeList.add("WSF_FUSION_CENTER");
+        typeList.add("WSF_GROUND_TARGET_FUSE");
+        typeList.add("WSF_GUIDANCE_COMPUTER");
+        typeList.add("WSF_IMAGE_PROCESSOR");
+        typeList.add("WSF_INTERSECT_PROCESSOR");
+        typeList.add("WSF_LINK16_COMPUTER");
+        typeList.add("WSF_LINKED_PROCESSOR");
+        typeList.add("WSF_LINKED_SCRIPT_PROCESSOR");
+        typeList.add("WSF_MESSAGE_PROCESSOR");
+        typeList.add("WSF_MOVE_PLAN_PROCESSOR");
+        typeList.add("WSF_ORBITAL_CONJUNCTION_PROCESSOR");
+        typeList.add("WSF_P6DOF_GUIDANCE_COMPUTER");
+        typeList.add("WSF_PERCEPTION_PROCESSOR");
+        typeList.add("WSF_PERFECT_TRACKER");
+        typeList.add("WSF_QUANTUM_TASKER_PROCESSOR");
+        typeList.add("WSF_RIPR_PROCESSOR");
+        typeList.add("WSF_SA_PROCESSOR");
+        typeList.add("WSF_SCRIPT_PROCESSOR");
+        typeList.add("WSF_SENSORS_MANAGER");
+        typeList.add("WSF_SENSORS_MANAGER_FOV");
+        typeList.add("WSF_SIMPLE_SENSORS_MANAGER");
+        typeList.add("WSF_SIX_DOF_GUIDANCE_COMPUTER");
+        typeList.add("WSF_STATE_MACHINE");
+        typeList.add("WSF_TASK_PROCESSOR");
+        typeList.add("WSF_THREAT_PROCESSOR");
+        typeList.add("WSF_TRACK_CLASSIFIER");
+        typeList.add("WSF_TRACK_PROCESSOR");
+        typeList.add("WSF_TRACK_STATE_CONTROLLER");
+        typeList.add("WSF_TRIMSIM_PROCESSOR");
+        typeList.add("WSF_UNCLASS_ASSET_MANAGER");
+        typeList.add("WSF_UNCLASS_BM");
+        typeList.add("WSF_UNCLASS_DISSEMINATE_C2");
+        typeList.add("WSF_UPLINK_PROCESSOR");
+        typeList.add("WSF_VIDEO_PROCESSOR");
+        typeList.add("WSF_WEAPONS_MANAGER");
+        typeList.add("WSF_WEAPONS_MANAGER_AI");
+        typeList.add("WSF_WEAPONS_MANAGER_SAM");
+        typeList.add("WSF_WEAPON_FUSE");
+        typeList.add("WSF_WEAPON_SERVER_PROCESSOR");
+        typeList.add("WSF_WEAPON_THREAT_PROCESSOR");
+        typeList.add("WSF_WEAPON_TRACK_PROCESSOR");
+        componentTypeVO.setProcessorTypeList(typeList);
+
+        typeList = new ArrayList<>();
+        typeList.add("COMM_RECON");
+        typeList.add("RADAR_RECON");
+        typeList.add("WSF_ACOUSTIC_SENSOR");
+        typeList.add("WSF_BEAM_DIRECTOR");
+        typeList.add("WSF_COMPOSITE_SENSOR");
+        typeList.add("WSF_EOIR_SENSOR");
+        typeList.add("WSF_ESM_SENSOR");
+        typeList.add("WSF_GEOMETRIC_SENSOR");
+        typeList.add("WSF_IRST_SENSOR");
+        typeList.add("WSF_LADAR_SENSOR");
+        typeList.add("WSF_LASER_DESIGNATOR");
+        typeList.add("WSF_LASER_TRACKER");
+        typeList.add("WSF_NULL_SENSOR");
+        typeList.add("WSF_OPTICAL_SENSOR");
+        typeList.add("WSF_OTH_RADAR_SENSOR");
+        typeList.add("WSF_PASSIVE_SENSOR");
+        typeList.add("WSF_RADAR_SENSOR");
+        typeList.add("WSF_SAR_SENSOR");
+        typeList.add("WSF_SOSM_SENSOR");
+        typeList.add("WSF_SURFACE_WAVE_RADAR_SENSOR");
+        componentTypeVO.setSensorTypeList(typeList);
+
+        typeList = new ArrayList<>();
+        typeList.add("COMM_JAMMER");
+        typeList.add("RADAR_JAMMER");
+        typeList.add("WSF_CHAFF_WEAPON");
+        typeList.add("WSF_CUED_LASER_WEAPON");
+        typeList.add("WSF_EXPLICIT_WEAPON");
+        typeList.add("WSF_IMPLICIT_WEAPON");
+        typeList.add("WSF_INFRARED_DECOY_WEAPON");
+        typeList.add("WSF_LASER_WEAPON");
+        typeList.add("WSF_P6DOF_EXPLICIT_WEAPON");
+        typeList.add("WSF_RF_JAMMER");
+        typeList.add("WSF_SIX_DOF_EXPLICIT_WEAPON");
+        componentTypeVO.setWeaponTypeList(typeList);
+        return componentTypeVO;
+    }
+
+    private void convertScenarioPlatformInfoVO(ScenarioPlatform scenarioPlatform, List<ScenarioPlatformComponent> platformComponentList, ScenarioRoutePlan scenarioRoutePlan, List<ScenarioRouteWayPoint> scenarioRouteWayPointList) {
+
+    }
+
+    private ScenarioPlatform getByScenarioIdAndPlatformId(Long scenarioId,Long platformId) {
+        LambdaQueryWrapper<ScenarioPlatform> queryWrapper = buildLambdaQueryWrapper(scenarioId, Collections.singletonList(platformId),null);
+        return getOne(queryWrapper);
+    }
+
+    private void validateNameExist(Long scenarioId, String platformName) {
+        LambdaQueryWrapper<ScenarioPlatform> queryWrapper = buildLambdaQueryWrapper(scenarioId, null, platformName);
         if (count(queryWrapper) > 0) {
             throw new ServiceException("该想定中平台名称已存在");
         }
+    }
+
+    private LambdaQueryWrapper<ScenarioPlatform> buildLambdaQueryWrapper(Long scenarioId,List<Long> platformIdList,String platformName) {
+        return Wrappers.lambdaQuery(ScenarioPlatform.class)
+                .eq(ScenarioPlatform::getScenarioId, scenarioId)
+                .in(CollUtils.isNotEmpty(platformIdList),ScenarioPlatform::getId, platformIdList)
+                .eq(StrUtils.isNotBlank(platformName),ScenarioPlatform::getPlatformName,platformName);
     }
 }

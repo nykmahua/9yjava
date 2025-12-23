@@ -5,7 +5,7 @@ import com.vire.code.scenario.core.aware.BusinessAware;
 import com.vire.code.scenario.core.entity.form.version.VersionAddForm;
 import com.vire.code.scenario.core.entity.form.version.VersionEditForm;
 import com.vire.code.scenario.core.entity.form.version.VersionSearchForm;
-import com.vire.code.scenario.core.entity.vo.VersionVO;
+import com.vire.code.scenario.core.entity.vo.version.VersionVO;
 import com.vire.code.scenario.core.service.IVersionService;
 import io.swagger.annotations.ApiOperation;
 import org.springframework.web.bind.annotation.*;

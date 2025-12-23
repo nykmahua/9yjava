@@ -1,0 +1,81 @@
+package com.vire.code.scenario.core.service;
+
+import com.baomidou.mybatisplus.extension.service.IService;
+import com.vire.code.scenario.core.entity.form.scenario.route.ScenarioRouteAddForm;
+import com.vire.code.scenario.core.entity.form.scenario.route.ScenarioRouteDeleteForm;
+import com.vire.code.scenario.core.entity.form.scenario.route.ScenarioRouteEditForm;
+import com.vire.code.scenario.core.entity.model.scenario.ScenarioRoutePlan;
+import com.vire.code.scenario.core.entity.vo.RouteVO;
+
+import java.util.List;
+import java.util.Map;
+
+
+/**
+ * <p>
+ * 路径规划表服务类
+ * </p>
+ *
+ * @author xuek@vire.cn
+ * @date 2025-12-16 14:18:49
+ */
+public interface IScenarioRoutePlanService extends IService<ScenarioRoutePlan> {
+
+
+    /**
+     * 保存路径规划
+     * @param routeAddForm
+     */
+    void saveRoutePlan(ScenarioRouteAddForm routeAddForm);
+
+    /**
+     * 编辑路径规划
+     * @param editForm
+     */
+    void editRoutePlan(ScenarioRouteEditForm editForm);
+
+    /**
+     * 查询想定路径规划数据
+     * @param scenarioId 想定编辑 ID
+     * @return
+     */
+    List<RouteVO> selectRoutePlanVOList(Long scenarioId);
+
+    /**
+     * 根据想定 ID 查询路径规划数据
+     * @param scenarioId 想定 ID
+     * @return
+     */
+    List<ScenarioRoutePlan> selectListByScenarioId(Long scenarioId);
+
+    /**
+     * 查询全局区域
+     *
+     * @param scenarioId 想定 ID
+     * @return 区域规划数据
+     */
+    List<ScenarioRoutePlan> selectListGlobalRoutePlanByScenarioId(Long scenarioId);
+
+    /**
+     * 查询平台区域规划 Map
+     *
+     * @param scenarioId 想定 ID
+     * @return 平台区域规划 map
+     */
+    Map<Long, ScenarioRoutePlan> selectMapPlatformRoutePlanByScenarioId(Long scenarioId);
+
+
+    /**
+     * 删除路径规划
+     * @param routeDeleteForm 删除数据
+     */
+    void delete(ScenarioRouteDeleteForm routeDeleteForm);
+
+    /**
+     * 根据想定 ID 和 平台 ID 查询路径规划数据
+     * @param platformId 平台 ID
+     * @param scenarioId 想定 ID
+     * @return 区域规划
+     */
+    ScenarioRoutePlan getByPlatformIdAndScenarioId(Long platformId, Long scenarioId);
+}

@@ -20,8 +20,8 @@ import java.time.LocalDateTime;
  */
 @EqualsAndHashCode(callSuper = true)
 @Data
-@TableName("SXD_SCENARIO_PLATFORM_COMPONENT_PROPERTY")
-@ApiModel(value = "ScenarioPlatformComponentProperty", description = "平台组件属性表实体类")
+@TableName("SCENARIO_PLATFORM_COMPONENT_PROPERTY")
+@ApiModel(value = "ScenarioPlatformComponentProperty", description = "想定平台组件属性表实体类")
 public class ScenarioPlatformComponentProperty extends BaseEntity {
     /**
      * 组件类型
@@ -64,13 +64,6 @@ public class ScenarioPlatformComponentProperty extends BaseEntity {
     @ApiModelProperty("单位列表")
     @TableField("UNIT_LIST")
     private String unitList;
-
-    /**
-     * 属性单位
-     */
-    @ApiModelProperty("属性单位")
-    @TableField("PROPERTY_UNIT")
-    private String propertyUnit;
 
     /**
      * 默认值
