@@ -7,6 +7,7 @@ import lombok.Data;
 
 import javax.validation.Valid;
 import javax.validation.constraints.NotBlank;
+import javax.validation.constraints.NotNull;
 
 /**
  * @author limeijin@vire.cn
@@ -15,10 +16,11 @@ import javax.validation.constraints.NotBlank;
 @Data
 public class PlatformComponentAddForm {
     @ApiModelProperty(value = "想定id", required = true)
-    @NotBlank(message = "想定id不能为空")
+    @NotNull(message = "想定ID不能为空")
     private Long scenarioId;
 
     @ApiModelProperty(value = "平台ID")
+    @NotNull(message = "平台ID不能为空")
     private Long platformId;
 
     @ApiModelProperty("组件")

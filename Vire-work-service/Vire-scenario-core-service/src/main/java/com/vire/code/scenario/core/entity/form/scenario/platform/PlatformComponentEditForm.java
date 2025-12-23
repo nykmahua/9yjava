@@ -3,10 +3,19 @@ package com.vire.code.scenario.core.entity.form.scenario.platform;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
+import javax.validation.constraints.NotNull;
 import java.math.BigDecimal;
 
 @Data
 public class PlatformComponentEditForm {
+
+    @ApiModelProperty(value = "想定id", required = true)
+    @NotNull(message = "想定ID不能为空")
+    private Long scenarioId;
+
+    @ApiModelProperty(value = "平台ID")
+    @NotNull(message = "平台ID不能为空")
+    private Long platformId;
 
     @ApiModelProperty(value = "组件ID")
     private Long id;

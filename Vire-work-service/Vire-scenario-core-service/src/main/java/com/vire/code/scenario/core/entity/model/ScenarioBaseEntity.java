@@ -16,4 +16,11 @@ public class ScenarioBaseEntity extends BaseEntity{
     @ApiModelProperty("想定ID")
     @TableField("SCENARIO_ID")
     private Long scenarioId;
+
+    /**
+     * 版本ID
+     */
+    @ApiModelProperty(value = "版本ID")
+    @TableField("VERSION_ID")
+    private Long versionId;
 }

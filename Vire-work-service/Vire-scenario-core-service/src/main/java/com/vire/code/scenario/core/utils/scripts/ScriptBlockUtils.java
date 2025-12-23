@@ -5,6 +5,7 @@ import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.vire.code.exception.ServiceException;
+import com.vire.code.scenario.core.constans.CommConstants;
 import com.vire.code.scenario.core.entity.form.scenario.GoToPlatformPara;
 import com.vire.code.scenario.core.entity.form.scenario.area.ZoneAddGridForm;
 import com.vire.code.scenario.core.entity.model.scenario.*;
@@ -174,8 +175,8 @@ public class ScriptBlockUtils {
             return;
         }
         String routeName = routePlans.get(0).getRouteName();
-        String routeScript = buildRoutePlanScript(routePlans);
-        doWriteRoutePlanScript(routeScript,routeName,rootPath);
+//        String routeScript = buildGlobalRoutePlanScript(routePlans);
+//        doWriteRoutePlanScript(routeScript,routeName,rootPath);
     }
 
     private static void doWriteRoutePlanScript(String routeScript,String routeName, String rootPath) {
@@ -183,41 +184,42 @@ public class ScriptBlockUtils {
         replaceBlockAndWriteFile(routeScript,"route",routeName,routePath,true);
     }
 
-    public static String buildRoutePlanScript(List<RoutePlan> routePlans) {
+    public static String buildGlobalRoutePlanScript(List<RoutePlan> routePlans,Map<Long, List<RouteWayPoint>> routeWayPointMap) {
         StringBuilder sb = new StringBuilder();
-        // 此处是为了适配 GenerateScriptUtils.generateRoutePlanScript 方法
-        Map<String, List<RoutePlan>> routePlanMap = CollUtils.groupBy(routePlans, RoutePlan::getRouteName);
-        for (Map.Entry<String, List<RoutePlan>> entry : routePlanMap.entrySet()) {
-            String routePlanName = entry.getKey();
-            List<RoutePlan> routePlanList = entry.getValue();
+        for (RoutePlan routePlan : routePlans) {
             DSLBlock routeBlock = new DSLBlock();
-            routeBlock.setName("route " + routePlanName);
-            for (RoutePlan routePlan : routePlanList) {
-                routeBlock.addField("label",routePlan.getWaypointName());
-                routeBlock.addField("position",NumberUtils.processDecimalScaleFive(routePlan.getLatitude()) + "n " +
-                        NumberUtils.processDecimalScaleFive(routePlan.getLongitude()) + "w altitude " +
-                        NumberUtils.processDecimalScaleFive(routePlan.getAltitude()) + " " + routePlan.getAltitudeUnit() +
-                        (ObjectUtil.isNotNull(routePlan.getAltitudeReference()) ? " " + routePlan.getAltitudeReference() : "") +
-                        (ObjectUtil.isNotNull(routePlan.getSpeed()) ? " speed " + NumberUtils.processDecimalScaleFive(routePlan.getSpeed()) : "") + " " +
-                        (ObjectUtil.isNotNull(routePlan.getSpeedUnit()) ? routePlan.getSpeedUnit() : "") +
-                        (ObjectUtil.isNotNull(routePlan.getClimbRate()) ? " climb_rate " + NumberUtils.processDecimalScaleFive(routePlan.getClimbRate()) + " " + routePlan.getClimbRateUnit() : "") +
-                        (ObjectUtil.isNotNull(routePlan.getLinearAcceleration()) ? " linear_acceleration " + NumberUtils.processDecimalScaleFive(routePlan.getLinearAcceleration()) + " " + routePlan.getLinearAccelerationUnit() : "") +
-                        (ObjectUtil.isNotNull(routePlan.getRadialAcceleration()) ? " radial_acceleration " + NumberUtils.processDecimalScaleFive(routePlan.getRadialAcceleration()) + " " + routePlan.getRadialAccelerationUnit() : "") +
-                        (ObjectUtil.isNotNull(routePlan.getTurnDirection()) ? " turn " + routePlan.getTurnDirection() : "") +
-                        (ObjectUtil.isNotNull(routePlan.getRouteEnd()) ? routePlan.getRouteEnd() : "") +
-                        (ObjectUtil.isNotNull(routePlan.getWaypointMode()) ? routePlan.getWaypointMode() : "") +
-                        (ObjectUtil.isNotNull(routePlan.getAltitudeReference()) ? " ft " + routePlan.getAltitudeReference() : "")
-                );
-                if (StrUtil.isNotBlank(routePlan.getSkip())) {
-                    routeBlock.addField("goto",routePlan.getSkip());
-                }
+            routeBlock.setName("route " + routePlan.getRouteName());
+            if (routeWayPointMap.containsKey(routePlan.getId())) {
+                List<RouteWayPoint> routeWayPointList = routeWayPointMap.get(routePlan.getId());
+                buildRouteWayPointScript(routeBlock,routeWayPointList);
             }
             sb.append(System.lineSeparator()).append(routeBlock.format(0)).append(System.lineSeparator());
         }
-
         return sb.toString();
     }
 
+    private static void buildRouteWayPointScript(DSLBlock routeBlock, List<RouteWayPoint> routeWayPointList) {
+        for (RouteWayPoint wayPoint : routeWayPointList) {
+            routeBlock.addField("label",wayPoint.getWaypointName());
+            routeBlock.addField("position",NumberUtils.processDecimalScaleFive(wayPoint.getLatitude()) + "n " +
+                    NumberUtils.processDecimalScaleFive(wayPoint.getLongitude()) + "w altitude " +
+                    NumberUtils.processDecimalScaleFive(wayPoint.getAltitude()) + CommConstants.BLANK_SPACE + wayPoint.getAltitudeUnit() +
+                    (ObjectUtil.isNotNull(wayPoint.getAltitudeReference()) ? CommConstants.BLANK_SPACE + wayPoint.getAltitudeReference() : "") +
+                    (ObjectUtil.isNotNull(wayPoint.getSpeed()) ? " speed " + NumberUtils.processDecimalScaleFive(wayPoint.getSpeed()) : "") + CommConstants.BLANK_SPACE +
+                    (ObjectUtil.isNotNull(wayPoint.getSpeedUnit()) ? wayPoint.getSpeedUnit() : "") +
+                    (ObjectUtil.isNotNull(wayPoint.getClimbRate()) ? " climb_rate " + NumberUtils.processDecimalScaleFive(wayPoint.getClimbRate()) + CommConstants.BLANK_SPACE + wayPoint.getClimbRateUnit() : "") +
+                    (ObjectUtil.isNotNull(wayPoint.getLinearAcceleration()) ? " linear_acceleration " + NumberUtils.processDecimalScaleFive(wayPoint.getLinearAcceleration()) + CommConstants.BLANK_SPACE + wayPoint.getLinearAccelerationUnit() : "") +
+                    (ObjectUtil.isNotNull(wayPoint.getRadialAcceleration()) ? " radial_acceleration " + NumberUtils.processDecimalScaleFive(wayPoint.getRadialAcceleration()) + CommConstants.BLANK_SPACE + wayPoint.getRadialAccelerationUnit() : "") +
+                    (ObjectUtil.isNotNull(wayPoint.getTurnDirection()) ? " turn " + wayPoint.getTurnDirection() : "") +
+                    (ObjectUtil.isNotNull(wayPoint.getRouteEnd()) ? wayPoint.getRouteEnd() : "") +
+                    (ObjectUtil.isNotNull(wayPoint.getWaypointMode()) ? wayPoint.getWaypointMode() : "") +
+                    (ObjectUtil.isNotNull(wayPoint.getAltitudeReference()) ? " ft " + wayPoint.getAltitudeReference() : "")
+            );
+            if (StrUtil.isNotBlank(wayPoint.getSkip())) {
+                routeBlock.addField("goto",wayPoint.getSkip());
+            }
+        }
+    }
 
 
     // ---------------------------------------------------- 路径规划脚本-结束 ----------------------------------------------------
@@ -258,15 +260,15 @@ public class ScriptBlockUtils {
         }
 
         if (ObjectUtil.isNotNull(areaPlan.getMinAltitude())) {
-            areaBlock.addField("minimum_altitude",NumberUtils.processDecimalScaleFive(areaPlan.getMinAltitude()) + " " + areaPlan.getMinAltitudeUnit());
+            areaBlock.addField("minimum_altitude",NumberUtils.processDecimalScaleFive(areaPlan.getMinAltitude()) + CommConstants.BLANK_SPACE + areaPlan.getMinAltitudeUnit());
         }
 
         if (ObjectUtil.isNotNull(areaPlan.getMaxAltitude())) {
-            areaBlock.addField("maximum_altitude",NumberUtils.processDecimalScaleFive(areaPlan.getMaxAltitude()) + " " + areaPlan.getMaxAltitudeUnit());
+            areaBlock.addField("maximum_altitude",NumberUtils.processDecimalScaleFive(areaPlan.getMaxAltitude()) + CommConstants.BLANK_SPACE + areaPlan.getMaxAltitudeUnit());
         }
 
         if (ObjectUtil.isNotNull(areaPlan.getAzimuth())) {
-            areaBlock.addField("heading",NumberUtils.processDecimalScaleFive(areaPlan.getAzimuth()) + " " + areaPlan.getAzimuthUnit());
+            areaBlock.addField("heading",NumberUtils.processDecimalScaleFive(areaPlan.getAzimuth()) + CommConstants.BLANK_SPACE + areaPlan.getAzimuthUnit());
         }
 
         if (CollUtil.isEmpty(areaBoundaryPointList)) {
@@ -317,16 +319,16 @@ public class ScriptBlockUtils {
             areaBlock.addField("fill_color",zoneAddGridForm.getFill_color());
             areaBlock.addField("line_color",zoneAddGridForm.getLine_color());
             if (StrUtils.isNotBlank(zoneAddGridForm.getMinimum_altitude())) {
-                String[] split = StrUtils.splitValidate(zoneAddGridForm.getMinimum_altitude()," ",2);
-                areaBlock.addField("minimum_altitude",NumberUtils.processDecimalScaleFive(new BigDecimal(split[0])) + " " + split[1]);
+                String[] split = StrUtils.splitValidate(zoneAddGridForm.getMinimum_altitude(),CommConstants.BLANK_SPACE,2);
+                areaBlock.addField("minimum_altitude",NumberUtils.processDecimalScaleFive(new BigDecimal(split[0])) + CommConstants.BLANK_SPACE + split[1]);
             }
             if (StrUtils.isNotBlank(zoneAddGridForm.getMaximum_altitude())) {
-                String[] split = StrUtils.splitValidate(zoneAddGridForm.getMaximum_altitude()," ",2);
-                areaBlock.addField("maximum_altitude",NumberUtils.processDecimalScaleFive(new BigDecimal(split[0])) + " " + split[1]);
+                String[] split = StrUtils.splitValidate(zoneAddGridForm.getMaximum_altitude(),CommConstants.BLANK_SPACE,2);
+                areaBlock.addField("maximum_altitude",NumberUtils.processDecimalScaleFive(new BigDecimal(split[0])) + CommConstants.BLANK_SPACE + split[1]);
             }
             if (StrUtils.isNotBlank(zoneAddGridForm.getHeading())) {
-                String[] split = StrUtils.splitValidate(zoneAddGridForm.getHeading()," ",2);
-                areaBlock.addField("heading",NumberUtils.processDecimalScaleFive(new BigDecimal(split[0])) + " " + split[1]);
+                String[] split = StrUtils.splitValidate(zoneAddGridForm.getHeading(),CommConstants.BLANK_SPACE,2);
+                areaBlock.addField("heading",NumberUtils.processDecimalScaleFive(new BigDecimal(split[0])) + CommConstants.BLANK_SPACE + split[1]);
             }
 
             List<Point3D> area = lists.get(i);
@@ -369,10 +371,11 @@ public class ScriptBlockUtils {
         return platformBlock.format(0);
     }
 
-    public static String buildScenarioPlatformScript(List<ScenarioPlatform> scenarioPlatformList,Map<Long,List<ScenarioPlatformComponent>> platformComponentMap,Map<Long, ChainCommand> chainMap,Map<Long, ChainCommandPlatform> chainPlatformMap) {
+    public static String buildScenarioPlatformScript(List<ScenarioPlatform> scenarioPlatformList,Map<Long,List<ScenarioPlatformComponent>> platformComponentMap,Map<Long, RoutePlan> routePlanMap,Map<Long, List<RouteWayPoint>> routeWayPointMap,Map<Long, ChainCommand> chainMap,Map<Long, ChainCommandPlatform> chainPlatformMap) {
         StringBuilder sb = new StringBuilder();
         for (ScenarioPlatform scenarioPlatform : scenarioPlatformList) {
             DSLBlock platformBlock = buildBasicPlatformBlock(scenarioPlatform);
+            buildPlatformRoutePlanScript(platformBlock,routePlanMap,routeWayPointMap,scenarioPlatform.getId());
             // 处理指挥链
             if (chainPlatformMap.containsKey(scenarioPlatform.getId())) {
                 ChainCommandPlatform chainCommandPlatform = chainPlatformMap.get(scenarioPlatform.getId());
@@ -396,13 +399,29 @@ public class ScriptBlockUtils {
         return sb.toString();
     }
 
+    private static void buildPlatformRoutePlanScript(DSLBlock platformBlock, Map<Long, RoutePlan> routePlanMap,Map<Long, List<RouteWayPoint>> routeWayPointMap,Long platformId) {
+        if (!routePlanMap.containsKey(platformId)) {
+            return;
+        }
+        RoutePlan routePlan = routePlanMap.get(platformId);
+        if (!routeWayPointMap.containsKey(routePlan.getId())) {
+            return;
+        }
+        List<RouteWayPoint> routeWayPointList = routeWayPointMap.get(routePlan.getId());
+        DSLBlock routeBlock = new DSLBlock();
+        platformBlock.addSubBlock(routeBlock);
+        routeBlock.setName("route");
+        buildRouteWayPointScript(routeBlock,routeWayPointList);
+
+    }
+
     private static DSLBlock buildBasicPlatformBlock(ScenarioPlatform scenarioPlatform) {
         DSLBlock platformBlock = new DSLBlock();
-        platformBlock.setName("platform " + scenarioPlatform.getPlatformName() + " " + scenarioPlatform.getPlatformType());
+        platformBlock.setName("platform " + scenarioPlatform.getPlatformName() + CommConstants.BLANK_SPACE + scenarioPlatform.getPlatformType());
         if (StrUtil.isNotBlank(scenarioPlatform.getCamp())) {
             platformBlock.addField("side",scenarioPlatform.getCamp());
         }
-        platformBlock.addField("heading",scenarioPlatform.getHeading() + " " + scenarioPlatform.getHeadingUnit());
+        platformBlock.addField("heading",scenarioPlatform.getHeading() + CommConstants.BLANK_SPACE + scenarioPlatform.getHeadingUnit());
         platformBlock.addField("position",NumberUtils.processDecimalScaleFive(scenarioPlatform.getLatitude()) + "n " +
                 NumberUtils.processDecimalScaleFive(scenarioPlatform.getLongitude()) + "e altitude " +
                 NumberUtils.processDecimalScaleFive(scenarioPlatform.getAltitude()) + " meters " + scenarioPlatform.getAltitudeReference());
@@ -438,7 +457,7 @@ public class ScriptBlockUtils {
     private static DSLBlock buildScenarioPlatformComponentBlock(ScenarioPlatformComponent platformComponent) {
         DSLBlock componentBlock = new DSLBlock();
         String componentScriptName = PlatformComponentClassificationEnum.getComponentScriptName(platformComponent.getComponentType());
-        componentBlock.setName("add " + componentScriptName + " " + platformComponent.getComponentName() + " " + platformComponent.getComponentTypeName());
+        componentBlock.setName("add " + componentScriptName + CommConstants.BLANK_SPACE + platformComponent.getComponentName() + CommConstants.BLANK_SPACE + platformComponent.getComponentTypeName());
         return componentBlock;
     }
 

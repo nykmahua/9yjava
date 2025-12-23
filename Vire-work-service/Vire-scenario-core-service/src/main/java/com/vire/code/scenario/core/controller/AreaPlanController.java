@@ -28,13 +28,13 @@ public class AreaPlanController {
 
     @PostMapping
     @ApiOperation(value = "保存区域规划")
-    public void save(@Valid AreaPlanAddForm areaPlanAddForm) {
+    public void save(@Valid @RequestBody AreaPlanAddForm areaPlanAddForm) {
         areaPlanService.saveAreaPlan(areaPlanAddForm);
     }
 
     @PostMapping("/save-area-plan-grid")
     @ApiOperation(value = "保存区域规划-网格")
-    public void saveAreaPlanGrid(@Valid ZoneAddGridForm zoneAddGridForm) {
+    public void saveAreaPlanGrid(@Valid @RequestBody ZoneAddGridForm zoneAddGridForm) {
         areaPlanService.saveAreaPlanGrid(zoneAddGridForm);
     }
 

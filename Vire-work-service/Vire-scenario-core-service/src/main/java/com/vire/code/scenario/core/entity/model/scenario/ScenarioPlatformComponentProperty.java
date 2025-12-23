@@ -1,6 +1,7 @@
 package com.vire.code.scenario.core.entity.model.scenario;
 
 import com.baomidou.mybatisplus.annotation.*;
+import com.vire.code.scenario.core.entity.model.BaseEntity;
 import com.vire.code.scenario.core.entity.model.ScenarioBaseEntity;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
@@ -21,7 +22,7 @@ import java.time.LocalDateTime;
 @Data
 @TableName("SXD_SCENARIO_PLATFORM_COMPONENT_PROPERTY")
 @ApiModel(value = "ScenarioPlatformComponentProperty", description = "平台组件属性表实体类")
-public class ScenarioPlatformComponentProperty extends ScenarioBaseEntity {
+public class ScenarioPlatformComponentProperty extends BaseEntity {
     /**
      * 组件类型
      */

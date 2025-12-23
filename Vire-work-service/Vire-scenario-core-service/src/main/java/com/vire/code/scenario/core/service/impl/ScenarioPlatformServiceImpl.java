@@ -7,21 +7,15 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.fasterxml.jackson.databind.JsonNode;
 import com.vire.code.exception.ServiceException;
-import com.vire.code.scenario.core.aspect.ScenarioSync;
-import com.vire.code.scenario.core.constans.CommConstants;
-import com.vire.code.scenario.core.entity.form.scenario.GoToPlatformPara;
 import com.vire.code.scenario.core.entity.form.scenario.platform.*;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatform;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformComponent;
-import com.vire.code.scenario.core.entity.vo.PlatformScriptLocationVO;
 import com.vire.code.scenario.core.entity.vo.scenario.platform.PlatformVO;
 import com.vire.code.scenario.core.mapper.scenario.ScenarioPlatformMapper;
 import com.vire.code.scenario.core.service.IScenarioPlatformComponentService;
 import com.vire.code.scenario.core.service.IScenarioPlatformService;
 import com.vire.code.scenario.core.utils.*;
-import com.vire.code.scenario.core.utils.scripts.ScriptBlockUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -96,11 +90,10 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
             throw new ServiceException("修改参数为空");
         }
 
-        LambdaUpdateWrapper<ScenarioPlatform> updateWrapper = Wrappers.lambdaUpdate(ScenarioPlatform.class);
-        updateWrapper.eq(ScenarioPlatform::getScenarioId,scenarioId)
-                .eq(ScenarioPlatform::getPlatformName,editPara.getPlatName());
-
         ScenarioPlatform scenarioPlatform = new ScenarioPlatform();
+        scenarioPlatform.setId(editPara.getPlatformId());
+
+
         Class<? extends ScenarioPlatform> platformClass = scenarioPlatform.getClass();
 
         boolean isInner = true;
@@ -157,23 +150,7 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
         if (isInner) {
             throw new ServiceException("修改当前属性暂未实现,请联系管理员进行添加");
         }
-        update(scenarioPlatform,updateWrapper);
-    }
-
-    @Override
-    public PlatformScriptLocationVO goToPlatformScript(GoToPlatformPara para) {
-        Long scenarioId = para.getScenarioId();
-
-        Long platformId = getByPlatformNameAndScenarioId(para.getPlatformName(), scenarioId);
-        ScenarioPlatformComponent platformComponent = scenarioPlatformComponentService.getByPlatformComponentNameAndPlatformIdAndScenarioId(para.getComponentName(),platformId,scenarioId);
-
-        return ScriptBlockUtils.getPlatformScriptLocation(para,platformComponent,para.getLocalPath());
-    }
-
-    @Override
-    public JsonNode getPlatformComponent(PlatformComponentInfoForm para) {
-
-        return null;
+        updateById(scenarioPlatform);
     }
 
     private List<PlatformVO> convertPlatformVO(List<ScenarioPlatform> scenarioPlatformList,Map<Long,List<ScenarioPlatformComponent>> platformComponentMap) {
@@ -267,11 +244,6 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
             throw new ServiceException("获取平台为空");
         }
         return scenarioPlatform.getId();
-    }
-
-    @Override
-    public void addPlatformComponent(PlatformComponentAddForm para) {
-        scenarioPlatformComponentService.addPlatformComponent(para);
     }
 
     @Override

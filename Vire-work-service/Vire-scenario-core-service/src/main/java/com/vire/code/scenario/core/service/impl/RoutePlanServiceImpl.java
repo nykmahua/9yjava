@@ -1,5 +1,6 @@
 package com.vire.code.scenario.core.service.impl;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
@@ -9,19 +10,25 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.core.entity.form.scenario.route.RouteAddForm;
+import com.vire.code.scenario.core.entity.form.scenario.route.RouteDeleteForm;
 import com.vire.code.scenario.core.entity.form.scenario.route.RouteEditForm;
 import com.vire.code.scenario.core.entity.form.scenario.route.TrackAddForm;
 import com.vire.code.scenario.core.entity.model.scenario.RoutePlan;
+import com.vire.code.scenario.core.entity.model.scenario.RouteWayPoint;
 import com.vire.code.scenario.core.entity.vo.RouteVO;
 import com.vire.code.scenario.core.entity.vo.scenario.route.TrackVO;
 import com.vire.code.scenario.core.mapper.scenario.RoutePlanMapper;
 import com.vire.code.scenario.core.service.IRoutePlanService;
+import com.vire.code.scenario.core.service.IRouteWayPointService;
+import com.vire.code.scenario.core.utils.CollUtils;
 import com.vire.code.scenario.core.utils.NumberUtils;
 import com.vire.code.scenario.core.utils.StrUtils;
 import com.vire.code.scenario.core.utils.scripts.ScriptBlockUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.annotation.Resource;
+import javax.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -40,37 +47,42 @@ import java.util.stream.Collectors;
 @Service
 public class RoutePlanServiceImpl extends ServiceImpl<RoutePlanMapper, RoutePlan> implements IRoutePlanService {
 
+    @Resource
+    private IRouteWayPointService routeWayPointService;
+
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void saveRoutePlan(RouteAddForm routeAddForm) {
         Long scenarioId = routeAddForm.getScenarioId();
-        validateData(routeAddForm.getRouteName(),scenarioId);
-        List<RoutePlan> routePlans = convertRoutePlan(routeAddForm.getTrackList(),routeAddForm.getRouteName(),routeAddForm.getPlatformName(),scenarioId);
-        saveBatch(routePlans);
+        validateData(routeAddForm.getRouteName(),scenarioId,null);
+        RoutePlan routePlan = BeanUtil.toBean(routeAddForm, RoutePlan.class);
+        save(routePlan);
+        List<RouteWayPoint> routeWayPointList = convertWayPointList(routeAddForm.getTrackList(),scenarioId);
+        routeWayPointService.saveBatch(routeWayPointList);
     }
 
+
+
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void editRoutePlan(RouteEditForm editForm) {
         Long scenarioId = editForm.getScenarioId();
-        validateData(editForm.getRouteName(),scenarioId);
-        List<RoutePlan> routePlans = convertRoutePlan(editForm.getTrackList(),editForm.getRouteName(),editForm.getPlatformName(),scenarioId);
+        validateData(editForm.getRouteName(),scenarioId,editForm.getId());
 
-        if (CollUtil.isEmpty(routePlans)) {
-            throw new ServiceException("编辑数据为空");
-        }
-        for (RoutePlan routePlan : routePlans) {
-            LambdaUpdateWrapper<RoutePlan> updateWrapper = Wrappers.lambdaUpdate(RoutePlan.class)
-                    .eq(RoutePlan::getRouteName, routePlan.getRouteName())
-                    .eq(RoutePlan::getWaypointName, routePlan.getWaypointName());
-            update(routePlan,updateWrapper);
-        }
+        RoutePlan routePlan = BeanUtil.toBean(editForm, RoutePlan.class);
+        updateById(routePlan);
+
+        routeWayPointService.removeByRouteIdAndScenarioId(routePlan.getId(),routePlan.getScenarioId());
+        List<RouteWayPoint> routeWayPointList = convertWayPointList(editForm.getTrackList(),scenarioId);
+        routeWayPointService.saveBatch(routeWayPointList);
     }
 
     @Override
     public List<RouteVO> selectRoutePlanVOList(Long scenarioId) {
-        List<RoutePlan> routePlans = selectRoutePlanByScenarioId(scenarioId);
-        return convertRouteVO(routePlans);
+        List<RoutePlan> routePlans = selectListByScenarioId(scenarioId);
+        Map<Long,List<RouteWayPoint>> routeWayPointMap = routeWayPointService.selectMapByScenarioId(scenarioId);
+        return convertRouteVO(routePlans,routeWayPointMap);
     }
 
     @Override
@@ -80,152 +92,176 @@ public class RoutePlanServiceImpl extends ServiceImpl<RoutePlanMapper, RoutePlan
         return list(queryWrapper);
     }
 
-    private List<RouteVO> convertRouteVO(List<RoutePlan> routePlans) {
+    @Override
+    public List<RoutePlan> selectListGlobalRoutePlanByScenarioId(Long scenarioId) {
+        LambdaQueryWrapper<RoutePlan> queryWrapper = Wrappers.lambdaQuery(RoutePlan.class)
+                .eq(RoutePlan::getScenarioId, scenarioId)
+                .isNull(RoutePlan::getAllocToPlatform);
+        return list(queryWrapper);
+    }
+
+    @Override
+    public Map<Long, RoutePlan> selectMapPlatformRoutePlanByScenarioId(Long scenarioId) {
+        LambdaQueryWrapper<RoutePlan> queryWrapper = Wrappers.lambdaQuery(RoutePlan.class)
+                .eq(RoutePlan::getScenarioId, scenarioId)
+                .isNotNull(RoutePlan::getAllocToPlatform);
+        List<RoutePlan> routePlanList = list(queryWrapper);
+        return CollUtils.listToMap(routePlanList,RoutePlan::getAllocToPlatform);
+    }
+
+    @Override
+    public void delete(RouteDeleteForm routeDeleteForm) {
+        removeByRouteNameAndScenarioId(routeDeleteForm.getRouteName(),routeDeleteForm.getScenarioId());
+    }
+
+    private void removeByRouteNameAndScenarioId(String routeName,Long scenarioId) {
+        LambdaQueryWrapper<RoutePlan> queryWrapper = Wrappers.lambdaQuery(RoutePlan.class)
+                .eq(RoutePlan::getScenarioId, scenarioId)
+                .eq(RoutePlan::getRouteName, routeName);
+        remove(queryWrapper);
+    }
+
+    private List<RouteVO> convertRouteVO(List<RoutePlan> routePlans,Map<Long,List<RouteWayPoint>> routeWayPointMap) {
         if (CollUtil.isEmpty(routePlans)) {
             return Collections.emptyList();
         }
+
         List<RouteVO> result = new ArrayList<>();
-        Map<String, List<RoutePlan>> routePlanMap = routePlans.stream().collect(Collectors.groupingBy(RoutePlan::getRouteName));
+
         RouteVO routeVo;
-        for (Map.Entry<String, List<RoutePlan>> entry : routePlanMap.entrySet()) {
-            String routeName = entry.getKey();
-            List<RoutePlan> value = entry.getValue();
+        for (RoutePlan routePlan : routePlans) {
             routeVo = new RouteVO();
             result.add(routeVo);
-            routeVo.setRouteName(routeName);
-            String allocToPlatform = value.get(0).getAllocToPlatform();
-            if (StrUtil.isNotBlank(allocToPlatform)) {
-                routeVo.setPlatformName(allocToPlatform);
+            routeVo.setRouteName(routePlan.getRouteName());
+            routeVo.setPlatformId(routePlan.getAllocToPlatform());
+
+            if (routeWayPointMap.containsKey(routePlan.getId())) {
+                List<TrackVO> trackList = new ArrayList<>();
+                TrackVO trackVo;
+                List<RouteWayPoint> routeWayPointList = routeWayPointMap.get(routePlan.getId());
+                for (RouteWayPoint wayPoint : routeWayPointList) {
+                    trackVo = new TrackVO();
+                    trackVo.setAltitudeReference(wayPoint.getAltitudeReference());
+
+                    if (ObjectUtil.isNotNull(wayPoint.getClimbRate())) {
+                        trackVo.setClimbRate(NumberUtils.processDecimalScaleFive(wayPoint.getClimbRate()) + " " + wayPoint.getClimbRateUnit());
+                    }
+
+                    trackVo.setDiveRate("0 m/s");
+                    trackVo.setEndOfPath(wayPoint.getRouteEnd());
+
+                    if (ObjectUtil.isNotNull(wayPoint.getAltitude())) {
+                        trackVo.setHeight(NumberUtils.processDecimalScaleFive(wayPoint.getAltitude()) + " " + wayPoint.getAltitudeUnit());
+                    }
+
+                    trackVo.setLatitude(wayPoint.getLatitude());
+
+                    if (ObjectUtil.isNotNull(wayPoint.getLinearAcceleration())) {
+                        trackVo.setLinearAcceleration(NumberUtils.processDecimalScaleFive(wayPoint.getLinearAcceleration()) + " " + wayPoint.getLinearAccelerationUnit());
+                    }
+
+                    trackVo.setLongitude(wayPoint.getLongitude());
+
+                    if (ObjectUtil.isNotNull(wayPoint.getRadialAcceleration())) {
+                        trackVo.setRadialAcceleration(NumberUtils.processDecimalScaleFive(wayPoint.getRadialAcceleration()) + " " + wayPoint.getRadialAccelerationUnit());
+                    }
+
+                    trackVo.setSkip(wayPoint.getSkip());
+
+                    if (ObjectUtil.isNotNull(wayPoint.getSpeed())) {
+                        trackVo.setSpeed(NumberUtils.processDecimalScaleFive(wayPoint.getSpeed()) + " " + wayPoint.getSpeedUnit());
+                    }
+                    trackVo.setSwitchOnMode(wayPoint.getWaypointMode());
+                    trackVo.setTrajectoryName(wayPoint.getWaypointName());
+                    trackVo.setTurnMode(wayPoint.getTurnDirection());
+                    trackList.add(trackVo);
+                }
+                routeVo.setTrackList(trackList);
             }
-
-            List<TrackVO> trackList = new ArrayList<>();
-            TrackVO trackVo;
-            for (RoutePlan routePlan : value) {
-                trackVo = new TrackVO();
-                trackVo.setAltitudeReference(routePlan.getAltitudeReference());
-
-                if (ObjectUtil.isNotNull(routePlan.getClimbRate())) {
-                    trackVo.setClimbRate(NumberUtils.processDecimalScaleFive(routePlan.getClimbRate()) + " " + routePlan.getClimbRateUnit());
-                }
-
-                trackVo.setDiveRate("0 m/s");
-                trackVo.setEndOfPath(routePlan.getRouteEnd());
-
-                if (ObjectUtil.isNotNull(routePlan.getAltitude())) {
-                    trackVo.setHeight(NumberUtils.processDecimalScaleFive(routePlan.getAltitude()) + " " + routePlan.getAltitudeUnit());
-                }
-
-                trackVo.setLatitude(routePlan.getLatitude());
-
-                if (ObjectUtil.isNotNull(routePlan.getLinearAcceleration())) {
-                    trackVo.setLinearAcceleration(NumberUtils.processDecimalScaleFive(routePlan.getLinearAcceleration()) + " " + routePlan.getLinearAccelerationUnit());
-                }
-
-                trackVo.setLongitude(routePlan.getLongitude());
-
-                if (ObjectUtil.isNotNull(routePlan.getRadialAcceleration())) {
-                    trackVo.setRadialAcceleration(NumberUtils.processDecimalScaleFive(routePlan.getRadialAcceleration()) + " " + routePlan.getRadialAccelerationUnit());
-                }
-
-                trackVo.setSkip(routePlan.getSkip());
-
-                if (ObjectUtil.isNotNull(routePlan.getSpeed())) {
-                    trackVo.setSpeed(NumberUtils.processDecimalScaleFive(routePlan.getSpeed()) + " " + routePlan.getSpeedUnit());
-                }
-
-                trackVo.setSwitchOnMode(routePlan.getWaypointMode());
-                trackVo.setTrajectoryName(routePlan.getWaypointName());
-                trackVo.setTurnMode(routePlan.getTurnDirection());
-                trackList.add(trackVo);
-            }
-            routeVo.setTrackList(trackList);
         }
         return result;
     }
 
-    private List<RoutePlan> selectRoutePlanByScenarioId(Long scenarioId) {
-        LambdaQueryWrapper<RoutePlan> queryWrapper = Wrappers.lambdaQuery(RoutePlan.class)
-                .eq(RoutePlan::getScenarioId, scenarioId);
-        return list(queryWrapper);
-    }
-
-    private void validateData(String routeName,Long scenarioId) {
+    private void validateData(String routeName,Long scenarioId,Long id) {
         // 校验路径名称是否存在
-        validateNameExist(routeName,scenarioId);
+        validateNameExist(routeName,scenarioId,id);
         // TODO 校验平台是否有移动组件
     }
 
-    private void validateNameExist(String routeName, Long scenarioId) {
-        Wrappers.lambdaQuery(RoutePlan.class)
-                .eq(RoutePlan::getRouteName,routeName)
-                .eq(ObjectUtil.isNotNull(scenarioId),RoutePlan::getScenarioId,scenarioId)
-                .eq(RoutePlan::getIsDelete,"0");
+    private void validateNameExist(String routeName, Long scenarioId,Long id) {
+        LambdaQueryWrapper<RoutePlan> queryWrapper = Wrappers.lambdaQuery(RoutePlan.class)
+                .eq(RoutePlan::getRouteName, routeName)
+                .eq(ObjectUtil.isNotNull(scenarioId), RoutePlan::getScenarioId, scenarioId)
+                .isNull(RoutePlan::getAllocToPlatform)
+                .ne(ObjectUtil.isNotNull(id), RoutePlan::getId, id);
+
+        // 平台 ID非空不计入 allocToPlatform
+        if (count(queryWrapper) > 0) {
+            throw new ServiceException("路径名称已存在");
+        }
     }
 
-    private List<RoutePlan> convertRoutePlan(List<TrackAddForm> trackList, String routeName, String platformName, Long scenarioId) {
+    private List<RouteWayPoint> convertWayPointList(List<TrackAddForm> trackList, Long scenarioId) {
         if (CollUtil.isEmpty(trackList)) {
             return null;
         }
-
-        List<RoutePlan> result = new ArrayList<>();
-        RoutePlan routePlan;
+        List<RouteWayPoint> result = new ArrayList<>();
+        RouteWayPoint wayPoint;
         for (TrackAddForm trackAddForm : trackList) {
-            routePlan = new RoutePlan();
-            result.add(routePlan);
-            routePlan.setRouteName(routeName);
-            routePlan.setRouteEnd(trackAddForm.getEndOfPath());
-            routePlan.setAllocToPlatform(platformName);
-            routePlan.setScenarioId(scenarioId);
+            wayPoint = new RouteWayPoint();
+            result.add(wayPoint);
+            wayPoint.setRouteEnd(trackAddForm.getEndOfPath());
+            wayPoint.setScenarioId(scenarioId);
 
             // TODO 缺少入航点与出航点
 
-            routePlan.setWaypointName(trackAddForm.getTrajectoryName());
-            routePlan.setLongitude(trackAddForm.getLongitude());
-            routePlan.setLatitude(trackAddForm.getLatitude());
+            wayPoint.setWaypointName(trackAddForm.getTrajectoryName());
+            wayPoint.setLongitude(trackAddForm.getLongitude());
+            wayPoint.setLatitude(trackAddForm.getLatitude());
 
             String height = trackAddForm.getHeight();
             if (StrUtil.isNotBlank(height)) {
                 String[] split = StrUtils.splitValidate(height, " ", 2);
-                routePlan.setAltitude(new BigDecimal(split[0]));
-                routePlan.setAltitudeUnit(split[1]);
+                wayPoint.setAltitude(new BigDecimal(split[0]));
+                wayPoint.setAltitudeUnit(split[1]);
             }
-            routePlan.setAltitudeReference(trackAddForm.getAltitudeReference());
-            routePlan.setSkip(trackAddForm.getSkip());
+            wayPoint.setAltitudeReference(trackAddForm.getAltitudeReference());
+            wayPoint.setSkip(trackAddForm.getSkip());
 
             // 速度
             String speed = trackAddForm.getSpeed();
             if (StrUtil.isNotBlank(speed)) {
                 String[] split = StrUtils.splitValidate(speed, " ", 2);
-                routePlan.setSpeed(new BigDecimal(split[0]));
-                routePlan.setSpeedUnit(split[1]);
+                wayPoint.setSpeed(new BigDecimal(split[0]));
+                wayPoint.setSpeedUnit(split[1]);
             }
 
             // 爬升率
             String climbRate = trackAddForm.getClimbRate();
             if (StrUtil.isNotBlank(climbRate)) {
                 String[] split = StrUtils.splitValidate(climbRate, " ", 2);
-                routePlan.setClimbRate(new BigDecimal(split[0]));
-                routePlan.setClimbRateUnit(split[1]);
+                wayPoint.setClimbRate(new BigDecimal(split[0]));
+                wayPoint.setClimbRateUnit(split[1]);
             }
 
             // 线性加速度
             String linearAcceleration = trackAddForm.getLinearAcceleration();
             if (StrUtil.isNotBlank(linearAcceleration)) {
                 String[] split = StrUtils.splitValidate(linearAcceleration, " ", 2);
-                routePlan.setLinearAcceleration(new BigDecimal(split[0]));
-                routePlan.setLinearAccelerationUnit(split[1]);
+                wayPoint.setLinearAcceleration(new BigDecimal(split[0]));
+                wayPoint.setLinearAccelerationUnit(split[1]);
             }
 
             // 径向加速度
             String radialAcceleration = trackAddForm.getRadialAcceleration();
             if (StrUtil.isNotBlank(radialAcceleration)) {
                 String[] split = StrUtils.splitValidate(linearAcceleration, " ", 2);
-                routePlan.setRadialAcceleration(new BigDecimal(split[0]));
-                routePlan.setRadialAccelerationUnit(split[1]);
+                wayPoint.setRadialAcceleration(new BigDecimal(split[0]));
+                wayPoint.setRadialAccelerationUnit(split[1]);
             }
 
-            routePlan.setTurnDirection(trackAddForm.getTurnMode());
-            routePlan.setWaypointMode(trackAddForm.getSwitchOnMode());
+            wayPoint.setTurnDirection(trackAddForm.getTurnMode());
+            wayPoint.setWaypointMode(trackAddForm.getSwitchOnMode());
         }
         return result;
     }

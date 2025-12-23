@@ -14,6 +14,9 @@ import java.util.List;
 @ApiModel(value = "路径Vo", description = "路径Vo")
 public class RouteVO {
 
+    @ApiModelProperty(value = "平台ID")
+    private Long platformId;
+
     /**
      * 平台名称
      */

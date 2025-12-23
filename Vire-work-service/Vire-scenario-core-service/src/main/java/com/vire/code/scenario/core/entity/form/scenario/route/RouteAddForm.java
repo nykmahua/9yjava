@@ -27,21 +27,19 @@ public class RouteAddForm implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    @NotBlank(message = "想定id不能为空")
+    @NotNull(message = "想定id不能为空")
     private Long scenarioId;
     /**
      * 平台ID
      */
-    @ApiModelProperty(value = "平台名称")
-    @JsonProperty("platform")
-    @JsonAlias("platformName")
-    private String platformName = "";
+    @ApiModelProperty(value = "平台ID")
+    private Long platformId;
 
     /**
      * 路线名称
      */
     @ApiModelProperty(value = "路线名称", required = true)
-    @NotEmpty(message = "路线名称不能为空！")
+    @NotBlank(message = "路线名称不能为空！")
     private String routeName;
 
     /**

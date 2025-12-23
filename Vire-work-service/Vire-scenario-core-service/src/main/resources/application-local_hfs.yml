@@ -55,6 +55,11 @@ management:
 
 mybatis-plus:
   mapper-locations: classpath:/mappers/**/*Mapper.xml
+  global-config:
+    db-config:
+      logic-delete-field: IS_DELETE
+      logic-delete-value: 1
+      logic-not-delete-value: 0
 #  configuration:
 #     开启控制台sql日志打印
 #    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl

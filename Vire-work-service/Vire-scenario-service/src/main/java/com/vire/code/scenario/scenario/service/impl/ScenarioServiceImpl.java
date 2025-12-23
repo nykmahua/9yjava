@@ -19,6 +19,7 @@ import com.alibaba.fastjson.JSON;
 import com.baomidou.lock.LockInfo;
 import com.baomidou.lock.LockTemplate;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -3379,6 +3380,14 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         close(scenarioEditId);
 
         return vo;
+    }
+
+    @Override
+    public void updateScenario(Long scenarioId, Long field) {
+        LambdaUpdateWrapper<Scenario> updateWrapper = Wrappers.lambdaUpdate(Scenario.class)
+                .eq(Scenario::getId, scenarioId)
+                .eq(Scenario::getFileId, field);
+        update(updateWrapper);
     }
 
     private void removeOriDataCollectSchemes(

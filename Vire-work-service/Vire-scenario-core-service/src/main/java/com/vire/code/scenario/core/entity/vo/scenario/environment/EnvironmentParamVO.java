@@ -11,49 +11,38 @@ import lombok.Data;
 @Data
 public class EnvironmentParamVO {
     @ApiModelProperty(value = "云层范围",example = "3 m 4 m")
-    @JsonProperty("cloud_altitude_limits")
-    private String cloud_altitude_limits;
+    private String cloudAltitudeLimits;
 
     @ApiModelProperty(value = "含水密度",example = "5 kg/m^3")
-    @JsonProperty("cloud_water_density")
-    private String cloud_water_density;
+    private String cloudWaterDensity;
 
     @ApiModelProperty(value ="植被类型",example = "3 m 4 m", notes = "土地-general  城镇-urban  农业-agricultural  " +
             "牧场(草)-rangeland_herbaceous  牧场(灌木)-rangeland_shrub  森林(落叶)-forest-deciduous\n" +
             "森林(针叶)-forest_coniferous  森林(混合)-forest_mixed  森林(皆伐)-forest_clear_cut  " +
             "湿地(有森林)-wetland-forested  瘠地-barren  水系-water")
-    @JsonProperty("land_cover")
-    private String land_cover;
+    private String landCover;
 
     @ApiModelProperty(value = "地面",example = "hummocky",notes = "平坦-level  倾斜-inclined  起伏不平-undulating  丘陵-rolling  绵延起伏-hummocky  山脊-ridged  适度陡峭-moderately_steep  陡峭")
-    @JsonProperty("land_formation")
-    private String land_formation;
+    private String landFormation;
 
     @ApiModelProperty(value = "降雨高度",example = "6 m")
-    @JsonProperty("rain_altitude_limit")
-    private String rain_altitude_limit;
+    private String rainAltitudeLimit;
 
     @ApiModelProperty(value = "降雨速度",example =  "7 m/s")
-    @JsonProperty("rain_rate")
-    private String rain_rate;
+    private String rainRate;
 
     @ApiModelProperty(value = " 海况，0-6级",example = "3")
-    @JsonProperty("sea_state")
-    private String sea_state;
+    private String seaState;
 
     @ApiModelProperty(value = "风向",example = "2 deg")
-    @JsonProperty("wind_direction")
-    private String wind_direction;
+    private String windDirection;
 
     @ApiModelProperty(value = "风速",example = "1 m/s")
-    @JsonProperty("wind_speed")
-    private String wind_speed;
+    private String windSpeed;
 
     @ApiModelProperty(value = "能见度")
-    @JsonProperty("fog_visibility")
-    private String fog_visibility;
+    private String fogVisibility;
 
     @ApiModelProperty(value = "浓度")
-    @JsonProperty("fog_density")
-    private String fog_density;
+    private String fogDensity;
 }

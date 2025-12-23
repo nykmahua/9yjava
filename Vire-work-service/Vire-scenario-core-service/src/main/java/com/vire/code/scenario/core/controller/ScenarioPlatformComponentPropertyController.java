@@ -41,13 +41,13 @@ public class ScenarioPlatformComponentPropertyController {
     }
 
     @PostMapping
-    public Result<Void> save(PlatformComponentPropertyAddForm platformComponentPropertyAddForm) {
+    public Result<Void> save(@Valid @RequestBody PlatformComponentPropertyAddForm platformComponentPropertyAddForm) {
         platformComponentPropertyService.savePlatformComponentProperty(platformComponentPropertyAddForm);
         return Result.success();
     }
 
     @PutMapping
-    public Result<Void> edit(@Valid PlatformComponentPropertyEditForm platformComponentPropertyEditForm) {
+    public Result<Void> edit(@Valid @RequestBody PlatformComponentPropertyEditForm platformComponentPropertyEditForm) {
         platformComponentPropertyService.editPlatformComponentProperty(platformComponentPropertyEditForm);
         return Result.success();
     }

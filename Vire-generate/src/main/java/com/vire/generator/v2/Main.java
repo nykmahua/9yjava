@@ -12,7 +12,7 @@ public class Main {
     private static final String MODULE_NAME = "/Vire-work-service/Vire-scenario-core-service";
     private static final String PACKAGE_NAME = "scenario";
 
-    private static final List<String> TABLES = Arrays.asList("SXD_SCENARIO_PLATFORM_COMPONENT_VALUE");
+    private static final List<String> TABLES = Arrays.asList("SXD_ROUTE_WAY_POINT");
     private static final List<String> TABLE_PREFIXES = Arrays.asList("SXD");
 
     public static void main(String[] args) {

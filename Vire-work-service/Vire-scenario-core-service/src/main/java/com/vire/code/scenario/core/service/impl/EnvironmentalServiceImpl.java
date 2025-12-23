@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.exception.ServiceException;
+import com.vire.code.scenario.core.constans.CommConstants;
 import com.vire.code.scenario.core.entity.form.scenario.environment.EnvironmentEditForm;
 import com.vire.code.scenario.core.entity.model.scenario.Environmental;
 import com.vire.code.scenario.core.entity.vo.scenario.environment.EnvironmentParamVO;
@@ -60,15 +61,41 @@ public class EnvironmentalServiceImpl extends ServiceImpl<EnvironmentalMapper, E
         if (ObjectUtil.isNull(environmental)) {
             return vo;
         }
-        vo.setLand_cover(environmental.getLandCover());
-        vo.setLand_formation(environmental.getTerrain());
-        vo.setSea_state(environmental.getSeaState());
-        vo.setWind_speed(NumberUtils.processDecimalScaleFive(environmental.getWindSpeed()) + " m/s");
-        vo.setWind_direction(NumberUtils.processDecimalScaleFive(environmental.getWindDirection()) + " degrees");
-        vo.setCloud_altitude_limits(NumberUtils.processDecimalScaleFive(environmental.getCloudRangeMin()) + " m " + NumberUtils.processDecimalScaleFive(environmental.getCloudRangeMax()) + " m");
-        vo.setCloud_water_density(NumberUtils.processDecimalScaleFive(environmental.getWaterDensity()) + " kg/m^3");
-        vo.setRain_altitude_limit(NumberUtils.processDecimalScaleFive(environmental.getRainfallHeight()) + " m");
-        vo.setRain_rate(NumberUtils.processDecimalScaleFive(environmental.getRainfallRate()) + " m/s");
+        if (StrUtils.isNotBlank(environmental.getLandCover())) {
+            vo.setLandCover(environmental.getLandCover());
+        }
+
+        if (StrUtils.isNotBlank(environmental.getTerrain())) {
+            vo.setLandFormation(environmental.getTerrain());
+        }
+
+        if (StrUtils.isNotBlank(environmental.getSeaState())) {
+            vo.setSeaState(environmental.getSeaState());
+        }
+
+        if (ObjectUtil.isNotNull(environmental.getWindSpeed())) {
+            vo.setWindSpeed(NumberUtils.processDecimalScaleFive(environmental.getWindSpeed()) + " m/s");
+        }
+
+        if (ObjectUtil.isNotNull(environmental.getWindDirection())) {
+            vo.setWindDirection(NumberUtils.processDecimalScaleFive(environmental.getWindDirection()) + " degrees");
+        }
+
+        if (ObjectUtil.isNotNull(environmental.getCloudRangeMin()) || ObjectUtil.isNotNull(environmental.getCloudRangeMax())) {
+            vo.setCloudAltitudeLimits(NumberUtils.processDecimalScaleFive(environmental.getCloudRangeMin()) + " m " + NumberUtils.processDecimalScaleFive(environmental.getCloudRangeMax()) + " m");
+        }
+
+        if (ObjectUtil.isNotNull(environmental.getWaterDensity())) {
+            vo.setCloudWaterDensity(NumberUtils.processDecimalScaleFive(environmental.getWaterDensity()) + " kg/m^3");
+        }
+
+        if (ObjectUtil.isNotNull(environmental.getRainfallHeight())) {
+            vo.setRainAltitudeLimit(NumberUtils.processDecimalScaleFive(environmental.getRainfallHeight()) + " m");
+        }
+
+        if (ObjectUtil.isNotNull(environmental.getRainfallRate())) {
+            vo.setRainRate(NumberUtils.processDecimalScaleFive(environmental.getRainfallRate()) + " m/s");
+        }
         return vo;
     }
 
@@ -98,12 +125,12 @@ public class EnvironmentalServiceImpl extends ServiceImpl<EnvironmentalMapper, E
             }
 
             if (nameValueParam.getName().equals("wind_direction")) {
-                environmental.setWindSpeed(getParamValue(nameValueParam));
+                environmental.setWindDirection(getParamValue(nameValueParam));
             }
 
             if (nameValueParam.getName().equals("cloud_altitude_limits")) {
                 String value = nameValueParam.getValue();
-                String[] split = StrUtils.splitValidate(value, " ", 4);
+                String[] split = StrUtils.splitValidate(value, CommConstants.BLANK_SPACE, 4);
                 environmental.setCloudRangeMin(new BigDecimal(split[0]));
                 environmental.setCloudRangeMax(new BigDecimal(split[2]));
             }
@@ -125,7 +152,7 @@ public class EnvironmentalServiceImpl extends ServiceImpl<EnvironmentalMapper, E
 
     private BigDecimal getParamValue(EnvironmentEditForm.NameValueParam nameValueParam) {
         String value = nameValueParam.getValue();
-        String[] split = StrUtils.splitValidate(value, " ", 2);
+        String[] split = StrUtils.splitValidate(value, CommConstants.BLANK_SPACE, 2);
         return new BigDecimal(split[0]);
     }
 

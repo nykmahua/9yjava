@@ -12,6 +12,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
+import javax.validation.Valid;
 
 @RestController
 @RequestMapping("/platform-component")
@@ -30,13 +31,14 @@ public class ScenarioPlatformComponentController {
 
     @PostMapping
     @ApiOperation(value = "保存平台组件")
-    public Result<Void> save(PlatformComponentAddForm platformComponentAddForm) {
+    public Result<Void> save(@Valid @RequestBody PlatformComponentAddForm platformComponentAddForm) {
         platformComponentService.addPlatformComponent(platformComponentAddForm);
         return Result.success();
     }
 
     @PutMapping
-    public Result<Void> edit(PlatformComponentEditForm platformComponentEditForm) {
+    @ApiOperation(value = "编辑平台组件")
+    public Result<Void> edit(@Valid @RequestBody PlatformComponentEditForm platformComponentEditForm) {
         platformComponentService.editPlatformComponent(platformComponentEditForm);
         return Result.success();
     }

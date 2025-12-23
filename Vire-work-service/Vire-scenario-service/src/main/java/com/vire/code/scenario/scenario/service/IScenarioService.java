@@ -204,4 +204,11 @@ public interface IScenarioService extends IService<Scenario> {
     void setDataCollectScheme(DataCollectSchemeSetRequest request) throws IOException;
 
     PlatAndTypeListVo getPlatformAndTypes(Long id, String startupFile);
+
+    /**
+     * 更新想定文件ID
+     * @param scenarioId 想定ID
+     * @param field 文件ID
+     */
+    void updateScenario(Long scenarioId, Long field);
 }

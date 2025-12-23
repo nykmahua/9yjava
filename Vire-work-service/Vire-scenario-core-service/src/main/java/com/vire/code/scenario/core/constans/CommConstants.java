@@ -9,4 +9,16 @@ public interface CommConstants {
     Integer SYNC = 1;
 
     Integer NO_SYNC = 0;
+
+    String BLANK_SPACE = " ";
+
+    /**
+     * 想定
+     */
+    Integer IS_CASE_NO = 0;
+
+    /**
+     * 案例
+     */
+    Integer IS_CASE = 1;
 }

@@ -40,20 +40,6 @@ public interface IScenarioPlatformService extends IService<ScenarioPlatform> {
     void editPlatformParams(EditPlatformParamForm editPara) throws Exception;
 
     /**
-     * 转到平台脚本
-     * @param para
-     * @return
-     */
-    PlatformScriptLocationVO goToPlatformScript(GoToPlatformPara para);
-
-    /**
-     * 获取平台组件
-     * @param para
-     * @return
-     */
-    JsonNode getPlatformComponent(PlatformComponentInfoForm para);
-
-    /**
      * 根据想定 ID 获取所有平台名称
      * @param scenarioId 想定ID
      * @return
@@ -83,12 +69,6 @@ public interface IScenarioPlatformService extends IService<ScenarioPlatform> {
      * @return
      */
     Long getByPlatformNameAndScenarioId(String platform, Long scenarioId);
-
-    /**
-     * 添加平台组件
-     * @param para 数据
-     */
-    void addPlatformComponent(PlatformComponentAddForm para);
 
     /**
      * 根据想定 ID 查询平台列表

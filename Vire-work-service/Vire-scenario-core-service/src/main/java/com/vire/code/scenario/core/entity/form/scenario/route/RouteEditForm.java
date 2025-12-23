@@ -1,13 +1,10 @@
 package com.vire.code.scenario.core.entity.form.scenario.route;
 
-import com.fasterxml.jackson.annotation.JsonAlias;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
 import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.NotEmpty;
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.util.ArrayList;
@@ -23,22 +20,22 @@ public class RouteEditForm implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
+    private Long id;
+
     @ApiModelProperty(value = "想定编辑id", required = true)
-    @NotBlank(message = "想定id不能为空")
+    @NotNull(message = "想定id不能为空")
     private Long scenarioId;
     /**
      * 平台ID
      */
     @ApiModelProperty(value = "平台名称")
-    @JsonProperty("platform")
-    @JsonAlias("platformName")
-    private String platformName = "";
+    private Long platformId;
 
     /**
      * 路线名称
      */
     @ApiModelProperty(value = "路线名称",required = true)
-    @NotEmpty(message = "路线名称不能为空！")
+    @NotBlank(message = "路线名称不能为空！")
     private String routeName;
 
     /**

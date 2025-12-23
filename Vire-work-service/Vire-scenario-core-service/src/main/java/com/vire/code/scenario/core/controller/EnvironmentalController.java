@@ -7,10 +7,7 @@ import com.vire.code.scenario.core.service.IEnvironmentalService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
 import javax.validation.Valid;
@@ -26,7 +23,7 @@ public class EnvironmentalController {
 
     @PostMapping
     @ApiOperation(value = "保存环境")
-    public Result<Void> save(@Valid EnvironmentEditForm req) {
+    public Result<Void> save(@Valid @RequestBody EnvironmentEditForm req) {
         environmentalService.saveEnvironment(req);
         return Result.success();
     }

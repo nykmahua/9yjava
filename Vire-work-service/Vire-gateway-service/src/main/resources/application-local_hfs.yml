@@ -17,6 +17,14 @@ spring:
           filters:
             - StripPrefix=1
 
+      #想定管理微服务-新
+        - id: scenario-core-service
+          uri: lb://scenario-core-service
+          predicates:
+            - Path=/scenario-core-service/**
+          filters:
+            - StripPrefix=1
+
         - id: minio-service # 文件服务管理接口
           uri: lb://minio-service
           predicates:

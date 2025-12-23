@@ -18,29 +18,29 @@ import java.util.List;
  */
 @Data
 public class EditPlatformParamForm {
-    @ApiModelProperty("想定id")
-    @NotNull(message = "想定id不能为空")
-    private Long scenarioId;
-    @ApiModelProperty("平台名称")
-    @NotBlank(message = "平台名称不能为空")
-    private String platName;
 
-    @ApiModelProperty(value = "想定编辑id", required = true)
-    @NotBlank(message = "想定编辑id不能为空")
-    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
-    private String scenarioEditId;
+    @ApiModelProperty("想定ID")
+    @NotNull(message = "想定ID不能为空")
+    private Long scenarioId;
+
+    @ApiModelProperty("平台ID")
+    @NotBlank(message = "平台ID不能为空")
+    private Long platformId;
+
     @ApiModelProperty("参数")
     @Valid
     private List<Param> params = new ArrayList<>();
 
     @Data
-    @ApiModel("EditPlatformParamPara-Param")
+    @ApiModel("EditPlatformParamForm-Param")
     public static class Param {
+
         @ApiModelProperty("参数名称")
-        @NotEmpty(message = "参数名称不能为空")
+        @NotBlank(message = "参数名称不能为空")
         private String paramName;
+
         @ApiModelProperty("参数值")
-        @NotNull(message = "参数值不能为null")
+        @NotBlank(message = "参数值不能为null")
         private String value;
     }
 
