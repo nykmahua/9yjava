@@ -61,7 +61,7 @@ public class EnvironmentParamDTO {
     private Long replayRecordId;
 
     @ApiModelProperty(value = "蒙特卡洛仿真次数")
-    private String mrtkfzcs;
+    private String mtklfzcs;
 
     @ApiModelProperty(value = "状态")
     private String status;

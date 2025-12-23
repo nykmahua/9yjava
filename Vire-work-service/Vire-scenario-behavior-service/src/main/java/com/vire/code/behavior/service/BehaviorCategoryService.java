@@ -190,6 +190,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             if (BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_NODE.name().equals(queryForm.getType())) {
                 MAtomicActionDo mAtomicActionDo = activityDiagramNodeMap.get(behaviorCategoryVo.getId());
                 if (Objects.nonNull(mAtomicActionDo)) {
+                    behaviorCategoryVo.setName(mAtomicActionDo.getActionName());
                     behaviorCategoryVo.setMinioPath(mAtomicActionDo.getMinioPath());
                     behaviorCategoryVo.setFileName(mAtomicActionDo.getFileName());
                     behaviorCategoryVo.setJson(mAtomicActionDo.getJson());
@@ -198,6 +199,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             if (BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_CONDITION.name().equals(queryForm.getType())) {
                 MAtomicActionDo mAtomicActionDo = activityDiagramConditionMap.get(behaviorCategoryVo.getId());
                 if (Objects.nonNull(mAtomicActionDo)) {
+                    behaviorCategoryVo.setName(mAtomicActionDo.getActionName());
                     behaviorCategoryVo.setMinioPath(mAtomicActionDo.getMinioPath());
                     behaviorCategoryVo.setFileName(mAtomicActionDo.getFileName());
                     behaviorCategoryVo.setJson(mAtomicActionDo.getJson());
@@ -339,13 +341,6 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             mAtomicActionService.addOrUpdate(mAtomicActionVo);
         }
 
-        if ((BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_NODE.name().equals(addForm.getType()) || BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_CONDITION.name().equals(addForm.getType()))
-                && BehaviorCategoryNodeTypeEnum.DATA.name().equals(addForm.getNodeType())) {
-            MAtomicActionVo mAtomicActionVo = BeanUtil.copyProperties(addForm, MAtomicActionVo.class);
-            mAtomicActionVo.setId(behaviorCategory.getId());
-            mAtomicActionService.addOrUpdate(mAtomicActionVo);
-        }
-
         if (BehaviorCategoryDataTypeEnum.STATE_MACHINE_NODE.name().equals(addForm.getType()) && BehaviorCategoryNodeTypeEnum.DATA.name().equals(addForm.getNodeType())) {
             MAtomicActionVo mAtomicActionVo = BeanUtil.copyProperties(addForm, MAtomicActionVo.class);
             mAtomicActionVo.setId(behaviorCategory.getId());
@@ -354,19 +349,20 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             MAtomicActionVo mAtomicActionVo = BeanUtil.copyProperties(addForm, MAtomicActionVo.class);
             mAtomicActionVo.setId(behaviorCategory.getId());
             mAtomicActionUpdate(mAtomicActionVo, BehaviorCategoryDataTypeEnum.STATE_MACHINE_CONDITION.name());
+        } else if (BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_NODE.name().equals(addForm.getType())) {
+            MAtomicActionVo mAtomicActionVo = BeanUtil.copyProperties(addForm, MAtomicActionVo.class);
+            mAtomicActionVo.setId(behaviorCategory.getId());
+            mAtomicActionUpdate(mAtomicActionVo, BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_NODE.name());
+        } else if (BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_CONDITION.name().equals(addForm.getType())) {
+            MAtomicActionVo mAtomicActionVo = BeanUtil.copyProperties(addForm, MAtomicActionVo.class);
+            mAtomicActionVo.setId(behaviorCategory.getId());
+            mAtomicActionUpdate(mAtomicActionVo, BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_CONDITION.name());
         }
 
         // 保存行为
         if (BehaviorCategoryDataTypeEnum.BEHAVIOR.name().equals(addForm.getType()) && BehaviorCategoryNodeTypeEnum.DATA.name().equals(addForm.getNodeType())) {
             addMAtomicActionScheme(addForm, behaviorCategory.getId());
         }
-//        } else if (BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM.name().equals(addForm.getType()) && BehaviorCategoryNodeTypeEnum.DATA.name().equals(addForm.getNodeType())) {
-//            addMAtomicActionScheme(addForm, behaviorCategory.getId(), String.valueOf(BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM.getCode()));
-//        } else if (BehaviorCategoryDataTypeEnum.STATE_MACHINE.name().equals(addForm.getType()) && BehaviorCategoryNodeTypeEnum.DATA.name().equals(addForm.getNodeType())) {
-//            addMAtomicActionScheme(addForm, behaviorCategory.getId(), String.valueOf(BehaviorCategoryDataTypeEnum.STATE_MACHINE.getCode()));
-//        } else if (BehaviorCategoryDataTypeEnum.DECISION_TREE.name().equals(addForm.getType()) && BehaviorCategoryNodeTypeEnum.DATA.name().equals(addForm.getNodeType())) {
-//            addMAtomicActionScheme(addForm, behaviorCategory.getId(), String.valueOf(BehaviorCategoryDataTypeEnum.DECISION_TREE.getCode()));
-//        }
         return behaviorCategory;
     }
 
@@ -390,6 +386,8 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
                 state = dllLoadUtil.parserStateMachineNode(touch.getAbsolutePath());
             } else if (type.equals(BehaviorCategoryDataTypeEnum.STATE_MACHINE_CONDITION.name())) {
                 state = dllLoadUtil.parserStateMachineConditionNode(touch.getAbsolutePath());
+            } else if (type.equals(BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_NODE.name()) || type.equals(BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_CONDITION.name())) {
+                state = dllLoadUtil.parserActivityNode(touch.getAbsolutePath());
             }
             mAtomicActionDo.setJson(state);
             mAtomicActionDo.setActionName(originalFilename.split("\\.")[0]);
@@ -852,6 +850,10 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
                 JSONArray jsonArray = JSON.parseArray(parserBehavior);
                 jsonArray.forEach(e -> {
                     JSONObject parseObject = (JSONObject) e;
+                    if (((JSONObject) e).containsKey("outerScriptBlock")) {
+                        return;
+                    }
+
                     String behaviorNodeName = parseObject.getString("nodeChineseName");
                     String nodeName = parseObject.getString("nodeName");
                     String script = parseObject.getString("scriptBlock");

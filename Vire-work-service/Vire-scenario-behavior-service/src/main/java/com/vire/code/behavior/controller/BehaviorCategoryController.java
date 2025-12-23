@@ -39,10 +39,6 @@ public class BehaviorCategoryController {
     @ApiOperation(value = "分类树", notes = "分类树")
     @PostMapping("/tree")
     public Result<List<BehaviorCategoryVo>> modelTree(@Validated @RequestBody BehaviorCategoryQueryForm queryForm) {
-//        queryForm.setType(BehaviorCategoryDataTypeEnum.BEHAVIOR.name());
-//        queryForm.setActivityType(BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM.name());
-//        queryForm.setStateType(BehaviorCategoryDataTypeEnum.STATE_MACHINE.name());
-//        queryForm.setDecisionType(BehaviorCategoryDataTypeEnum.DECISION_TREE.name());
         queryForm.setType(BehaviorCategoryDataTypeEnum.BEHAVIOR.name());
         List<BehaviorCategoryVo> treeList = behaviorCategoryService.tree(queryForm);
         return Result.success(treeList);

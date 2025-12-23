@@ -21,4 +21,6 @@ public class SimpleSetTaskAddForm {
     private int[] simpleIndexes;
     @ApiModelProperty("仿真时长")
     private String fzsc;
+    @ApiModelProperty("蒙特卡洛仿真次数")
+    private String mtklfzcs;
 }

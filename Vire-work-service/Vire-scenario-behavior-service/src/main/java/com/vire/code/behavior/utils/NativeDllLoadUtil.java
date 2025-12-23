@@ -50,6 +50,12 @@ public class NativeDllLoadUtil {
         }
     }
 
+    /**
+     * 根据
+     *
+     * @param localPath
+     * @return
+     */
     public String parserStateMachineNode(String localPath) {
         try {
             return NATIVE_DLL.parserStateMachineNode(localPath);
@@ -62,6 +68,15 @@ public class NativeDllLoadUtil {
     public String parserStateMachineConditionNode(String localPath) {
         try {
             return NATIVE_DLL.parserStateMachineConditionNode(localPath);
+        } catch (Throwable e) {
+            log.error("路径为{}，解析文件失败", localPath, e);
+            throw e;
+        }
+    }
+
+    public String parserActivityNode(String localPath) {
+        try {
+            return NATIVE_DLL.parserActivityNode(localPath);
         } catch (Throwable e) {
             log.error("路径为{}，解析文件失败", localPath, e);
             throw e;

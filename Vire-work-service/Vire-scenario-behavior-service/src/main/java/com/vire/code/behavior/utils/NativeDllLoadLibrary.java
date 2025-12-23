@@ -17,6 +17,8 @@ public interface NativeDllLoadLibrary extends Library {
 
     String parserStateMachineConditionNode(String path);
 
+    String parserActivityNode(String path);
+
     /**
      * 根据文件txt本地路径解析为json字符串(批量)
      *
