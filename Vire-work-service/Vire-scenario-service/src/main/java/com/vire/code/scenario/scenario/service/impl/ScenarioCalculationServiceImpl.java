@@ -3,7 +3,7 @@ package com.vire.code.scenario.scenario.service.impl;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.service.IScenarioCalculationService;
 import com.vire.code.scenario.scenario.utils.EarthPositionCalculateUtil;
-import javafx.geometry.Point3D;
+import com.vire.code.scenario.scenario.utils.Point3D;
 import lombok.SneakyThrows;
 import org.springframework.stereotype.Service;
 
@@ -247,9 +247,9 @@ public class ScenarioCalculationServiceImpl implements IScenarioCalculationServi
         double perAngle = BigDecimal.valueOf(180).divide(BigDecimal.valueOf(size), 4, RoundingMode.HALF_UP).doubleValue();
 
         // 左边中心点
-        Point3D left = brokenLine(angle + 270, longitude, latitude, Math.sqrt(Math.pow(eightLong, 2) -  Math.pow(radius, 2)));
+        Point3D left = brokenLine(angle + 270, longitude, latitude, Math.sqrt(Math.pow(eightLong, 2) - Math.pow(radius, 2)));
         // 右边中心点
-        Point3D right = brokenLine(angle + 90, longitude, latitude, Math.sqrt(Math.pow(eightLong, 2) -  Math.pow(radius, 2)));
+        Point3D right = brokenLine(angle + 90, longitude, latitude, Math.sqrt(Math.pow(eightLong, 2) - Math.pow(radius, 2)));
 
         points.add(new Point3D(longitude, latitude, 0.0));
         for (int i = 1; i < size; i++) {

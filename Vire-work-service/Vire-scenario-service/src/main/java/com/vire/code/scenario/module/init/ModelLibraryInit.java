@@ -50,6 +50,7 @@ public class ModelLibraryInit implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
+        log.info("执行导入模型库...");
         //使用默认的vire账户
         LoginUtil.cacheUser(1L);
         SchemaHistory history = new SchemaHistory();

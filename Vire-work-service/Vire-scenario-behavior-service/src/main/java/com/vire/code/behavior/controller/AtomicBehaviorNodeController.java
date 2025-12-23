@@ -61,7 +61,7 @@ public class AtomicBehaviorNodeController {
         return Result.success();
     }
 
-    private void atomicAdd(BehaviorCategoryAddForm addForm) {
+    private void atomicAdd       (BehaviorCategoryAddForm addForm) {
         List<MultipartFile> files = addForm.getFiles();
         if (CollectionUtil.isNotEmpty(files)) {
             for (MultipartFile file : files) {

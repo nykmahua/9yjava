@@ -10,7 +10,6 @@ import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.vire.code.base.components.ApplicationContext;
 import com.vire.code.exception.ServiceException;
-import javafx.geometry.Point3D;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;

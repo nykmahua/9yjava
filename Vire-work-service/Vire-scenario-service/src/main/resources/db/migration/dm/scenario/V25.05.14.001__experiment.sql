@@ -16,8 +16,6 @@ comment on column "SXD_EXPERIMENT_SIMPLE_SET"."DATA_SET_NAME" is '样本集名�
 alter table "SXD_EXPERIMENT_SIMPLE_SET" add column("DATA_SIZE" BIGINT);
 comment on column"SXD_EXPERIMENT_SIMPLE_SET"."DATA_SIZE" is '样本数量';
 
--- 更新旧数据
-update SXD_EXPERIMENT_SIMPLE_SET set DATA_SIZE = (select count(*) from jsonb_array_elements(DATA)) where DATA_SIZE is null;
 --设置为非空
 alter table "SXD_EXPERIMENT_SIMPLE_SET" alter column "DATA_SIZE" set not null;
 

@@ -1,6 +1,5 @@
 package com.vire.code.scenario.scenario.utils;
 
-import javafx.geometry.Point3D;
 import org.jetbrains.annotations.NotNull;
 import org.locationtech.proj4j.*;
 
