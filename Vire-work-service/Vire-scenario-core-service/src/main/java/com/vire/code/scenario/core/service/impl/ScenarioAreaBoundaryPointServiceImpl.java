@@ -7,8 +7,10 @@ import com.vire.code.scenario.core.entity.model.scenario.ScenarioAreaBoundaryPoi
 import com.vire.code.scenario.core.mapper.scenario.ScenarioAreaBoundaryPointMapper;
 import com.vire.code.scenario.core.service.IScenarioAreaBoundaryPointService;
 import com.vire.code.scenario.core.utils.CollUtils;
+import com.vire.code.scenario.core.utils.cache.ScenarioCache;
 import org.springframework.stereotype.Service;
 
+import javax.annotation.Resource;
 import java.util.List;
 import java.util.Map;
 
@@ -24,6 +26,9 @@ import java.util.Map;
 @Service
 public class ScenarioAreaBoundaryPointServiceImpl extends ServiceImpl<ScenarioAreaBoundaryPointMapper, ScenarioAreaBoundaryPoint> implements IScenarioAreaBoundaryPointService {
 
+    @Resource
+    private ScenarioCache scenarioCache;
+
 
     @Override
     public Map<Long, List<ScenarioAreaBoundaryPoint>> selectMapByScenarioId(Long scenarioId) {
@@ -32,8 +37,14 @@ public class ScenarioAreaBoundaryPointServiceImpl extends ServiceImpl<ScenarioAr
     }
 
     private List<ScenarioAreaBoundaryPoint> selectListByScenarioId(Long scenarioId) {
-        LambdaQueryWrapper<ScenarioAreaBoundaryPoint> queryWrapper = Wrappers.lambdaQuery(ScenarioAreaBoundaryPoint.class)
-                .eq(ScenarioAreaBoundaryPoint::getScenarioId, scenarioId);
+        LambdaQueryWrapper<ScenarioAreaBoundaryPoint> queryWrapper = buildLambdaQueryWrapper(scenarioId);
         return list(queryWrapper);
+    }
+
+    private LambdaQueryWrapper<ScenarioAreaBoundaryPoint> buildLambdaQueryWrapper(Long scenarioId) {
+        Long versionId = scenarioCache.getCurrentVersionId(scenarioId);
+        return Wrappers.lambdaQuery(ScenarioAreaBoundaryPoint.class)
+                .eq(ScenarioAreaBoundaryPoint::getScenarioId, scenarioId)
+                .eq(ScenarioAreaBoundaryPoint::getVersionId,versionId);
     }
 }

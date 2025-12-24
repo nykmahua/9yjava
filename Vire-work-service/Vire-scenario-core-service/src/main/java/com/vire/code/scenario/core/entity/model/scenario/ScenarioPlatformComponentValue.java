@@ -49,4 +49,11 @@ public class ScenarioPlatformComponentValue extends ScenarioBaseEntity {
     @ApiModelProperty("单位值")
     @TableField("PROPERTY_UNIT")
     private String propertyUnit;
+
+    /**
+     * 平台 ID
+     */
+    @ApiModelProperty(value = "平台ID")
+    @TableField("PLATFORM_ID")
+    private Long platformId;
 }

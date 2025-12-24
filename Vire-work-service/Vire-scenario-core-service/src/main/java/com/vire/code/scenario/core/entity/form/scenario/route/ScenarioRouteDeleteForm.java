@@ -13,7 +13,7 @@ public class ScenarioRouteDeleteForm {
     @NotNull(message = "想定ID不能为空")
     private Long scenarioId;
 
-    @ApiModelProperty(value = "路径名称")
-    @NotBlank(message = "路径名称")
-    private String routeName;
+    @ApiModelProperty(value = "路径规划ID")
+    @NotBlank(message = "路径规划ID")
+    private Long routePlanId;
 }

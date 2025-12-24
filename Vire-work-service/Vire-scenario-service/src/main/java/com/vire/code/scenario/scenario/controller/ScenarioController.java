@@ -621,7 +621,7 @@ public class ScenarioController {
     }
 
     @PostMapping("/update-scenario")
-    public Result<Void> updateScenario(Long scenarioId,Long field) {
+    public Result<Void> updateScenario(@RequestParam(value = "scenarioId") Long scenarioId,@RequestParam(value = "field") Long field) {
         scenarioService.updateScenario(scenarioId,field);
         return Result.success();
     }

@@ -1,6 +1,7 @@
 package com.vire.code.scenario.core.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -67,13 +68,14 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     @Override
     public Long getUseVersion(Long scenarioId) {
         Scenario scenario = validateExist(scenarioId);
+        if (ObjectUtil.isNull(scenario.getVersionId())) {
+            throw new ServiceException("想定版本不存在");
+        }
         return scenario.getVersionId();
     }
 
     private List<Scenario> selectListByGroupIdAndIsCase(Long groupId,Integer isCase) {
-        LambdaQueryWrapper<Scenario> queryWrapper = Wrappers.lambdaQuery(Scenario.class)
-                .eq(Scenario::getGroupId, groupId)
-                .eq(Scenario::getIsCase, isCase);
+        LambdaQueryWrapper<Scenario> queryWrapper = buildLambdaQueryWrapper(groupId, isCase);
         return list(queryWrapper);
     }
 
@@ -88,5 +90,11 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
     private void validateNameExist(String scenarioName,Integer isCase,Long scenarioId) {
 
+    }
+
+    private LambdaQueryWrapper<Scenario> buildLambdaQueryWrapper(Long groupId,Integer isCase) {
+        return  Wrappers.lambdaQuery(Scenario.class)
+                .eq(Scenario::getGroupId, groupId)
+                .eq(Scenario::getIsCase, isCase);
     }
 }

@@ -2,6 +2,7 @@ package com.vire.code.scenario.core.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentAddForm;
+import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentDeleteForm;
 import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentEditForm;
 import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentSearchForm;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformComponent;
@@ -62,4 +63,11 @@ public interface IScenarioPlatformComponentService extends IService<ScenarioPlat
      * @return
      */
     List<ScenarioPlatformComponent> selectPlatformComponentListByPlatformIdAndScenarioId(Long platformId, Long scenarioId);
+
+    /**
+     * 删除平台组件
+     * @param scenarioPlatformComponentDeleteForm 删除条件数据
+     */
+    void deletePlatformComponent(ScenarioPlatformComponentDeleteForm scenarioPlatformComponentDeleteForm);
+
 }

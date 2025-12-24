@@ -2,6 +2,7 @@ package com.vire.code.scenario.core.controller;
 
 import com.vire.code.entity.vo.Result;
 import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentAddForm;
+import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentDeleteForm;
 import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentEditForm;
 import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentSearchForm;
 import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformComponentInfoVO;
@@ -15,7 +16,7 @@ import javax.annotation.Resource;
 import javax.validation.Valid;
 
 @RestController
-@RequestMapping("/platform-component")
+@RequestMapping("/scenario-platform-component")
 @Validated
 @Api(value = "想定平台组件-新", tags = "想定平台组件-新")
 public class ScenarioPlatformComponentController {
@@ -40,6 +41,13 @@ public class ScenarioPlatformComponentController {
     @ApiOperation(value = "编辑平台组件")
     public Result<Void> edit(@Valid @RequestBody ScenarioPlatformComponentEditForm platformComponentEditForm) {
         platformComponentService.editPlatformComponent(platformComponentEditForm);
+        return Result.success();
+    }
+
+    @DeleteMapping
+    @ApiOperation(value = "删除平台组件")
+    public Result<Void> delete(ScenarioPlatformComponentDeleteForm scenarioPlatformComponentDeleteForm) {
+        platformComponentService.deletePlatformComponent(scenarioPlatformComponentDeleteForm);
         return Result.success();
     }
 }

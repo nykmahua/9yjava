@@ -3410,7 +3410,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     public void updateScenario(Long scenarioId, Long field) {
         LambdaUpdateWrapper<Scenario> updateWrapper = Wrappers.lambdaUpdate(Scenario.class)
                 .eq(Scenario::getId, scenarioId)
-                .eq(Scenario::getFileId, field);
+                .set(Scenario::getFileId, field);
         update(updateWrapper);
     }
 

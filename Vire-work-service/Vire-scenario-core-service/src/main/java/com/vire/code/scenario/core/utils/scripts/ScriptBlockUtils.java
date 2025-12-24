@@ -208,9 +208,9 @@ public class ScriptBlockUtils {
                     (ObjectUtil.isNotNull(wayPoint.getClimbRate()) ? " climb_rate " + NumberUtils.processDecimalScaleFive(wayPoint.getClimbRate()) + CommConstants.BLANK_SPACE + wayPoint.getClimbRateUnit() : "") +
                     (ObjectUtil.isNotNull(wayPoint.getLinearAcceleration()) ? " linear_acceleration " + NumberUtils.processDecimalScaleFive(wayPoint.getLinearAcceleration()) + CommConstants.BLANK_SPACE + wayPoint.getLinearAccelerationUnit() : "") +
                     (ObjectUtil.isNotNull(wayPoint.getRadialAcceleration()) ? " radial_acceleration " + NumberUtils.processDecimalScaleFive(wayPoint.getRadialAcceleration()) + CommConstants.BLANK_SPACE + wayPoint.getRadialAccelerationUnit() : "") +
-                    (ObjectUtil.isNotNull(wayPoint.getTurnDirection()) ? " turn " + wayPoint.getTurnDirection() : "") +
-                    (ObjectUtil.isNotNull(wayPoint.getRouteEnd()) ? wayPoint.getRouteEnd() : "") +
-                    (ObjectUtil.isNotNull(wayPoint.getWaypointMode()) ? wayPoint.getWaypointMode() : "") +
+                    (ObjectUtil.isNotNull(wayPoint.getTurnDirection()) ? " turn " + wayPoint.getTurnDirection() : CommConstants.BLANK_SPACE) +
+                    (ObjectUtil.isNotNull(wayPoint.getRouteEnd()) ? wayPoint.getRouteEnd() + CommConstants.BLANK_SPACE : CommConstants.BLANK_SPACE) +
+                    (ObjectUtil.isNotNull(wayPoint.getWaypointMode()) ? wayPoint.getWaypointMode() + CommConstants.BLANK_SPACE : CommConstants.BLANK_SPACE) +
                     (ObjectUtil.isNotNull(wayPoint.getAltitudeReference()) ? " ft " + wayPoint.getAltitudeReference() : "")
             );
             if (StrUtil.isNotBlank(wayPoint.getSkip())) {
@@ -373,7 +373,15 @@ public class ScriptBlockUtils {
         StringBuilder sb = new StringBuilder();
         for (ScenarioPlatform scenarioPlatform : scenarioPlatformList) {
             DSLBlock platformBlock = buildBasicPlatformBlock(scenarioPlatform);
-            buildPlatformRoutePlanScript(platformBlock,routePlanMap,routeWayPointMap,scenarioPlatform.getId());
+            // 处理组件
+            if (platformComponentMap.containsKey(scenarioPlatform.getId())) {
+                List<ScenarioPlatformComponent> platformComponentList = platformComponentMap.get(scenarioPlatform.getId());
+                for (ScenarioPlatformComponent platformComponent : platformComponentList) {
+                    DSLBlock componentBlock = buildScenarioPlatformComponentBlock(platformComponent);
+                    platformBlock.addSubBlock(componentBlock);
+                }
+            }
+
             // 处理指挥链
             if (chainPlatformMap.containsKey(scenarioPlatform.getId())) {
                 ScenarioCommandChainPlatform chainCommandPlatform = chainPlatformMap.get(scenarioPlatform.getId());
@@ -384,14 +392,7 @@ public class ScriptBlockUtils {
                 platformBlock.addField("command_chain",chainCommand.getCommandChainName() + " SELF");
             }
 
-            // 处理组件
-            if (platformComponentMap.containsKey(scenarioPlatform.getId())) {
-                List<ScenarioPlatformComponent> platformComponentList = platformComponentMap.get(scenarioPlatform.getId());
-                for (ScenarioPlatformComponent platformComponent : platformComponentList) {
-                    DSLBlock componentBlock = buildScenarioPlatformComponentBlock(platformComponent);
-                    platformBlock.addSubBlock(componentBlock);
-                }
-            }
+            buildPlatformRoutePlanScript(platformBlock,routePlanMap,routeWayPointMap,scenarioPlatform.getId());
             sb.append(System.lineSeparator()).append(platformBlock.format(0)).append(System.lineSeparator());
         }
         return sb.toString();
@@ -454,8 +455,9 @@ public class ScriptBlockUtils {
 
     private static DSLBlock buildScenarioPlatformComponentBlock(ScenarioPlatformComponent platformComponent) {
         DSLBlock componentBlock = new DSLBlock();
+        componentBlock.setAddPrefix(true);
         String componentScriptName = PlatformComponentClassificationEnum.getComponentScriptName(platformComponent.getComponentType());
-        componentBlock.setName("add " + componentScriptName + CommConstants.BLANK_SPACE + platformComponent.getComponentName() + CommConstants.BLANK_SPACE + platformComponent.getComponentTypeName());
+        componentBlock.setName(componentScriptName + CommConstants.BLANK_SPACE + platformComponent.getComponentTypeName());
         return componentBlock;
     }
 

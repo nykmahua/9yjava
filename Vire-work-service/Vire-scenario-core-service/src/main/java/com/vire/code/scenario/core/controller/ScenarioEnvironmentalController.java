@@ -13,7 +13,7 @@ import javax.annotation.Resource;
 import javax.validation.Valid;
 
 @RestController
-@RequestMapping("/environmental")
+@RequestMapping("/scenario-environmental")
 @Validated
 @Api(value = "环境-新", tags = "环境-新")
 public class ScenarioEnvironmentalController {

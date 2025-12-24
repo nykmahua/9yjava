@@ -6,17 +6,9 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 
-/**
- * <p>
- * 航迹表 VO 实体类
- * </p>
- *
- * @author vire
- * @since 2024-05-11 09:52:09
- */
 @Data
 @ApiModel(value = "航迹表Vo对象", description = "航迹表")
-public class TrackVO {
+public class ScenarioRouteWayPointVO {
 
     /**
      * 名称

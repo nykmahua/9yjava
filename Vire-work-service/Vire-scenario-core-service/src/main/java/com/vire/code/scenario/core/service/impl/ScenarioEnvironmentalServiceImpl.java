@@ -14,9 +14,11 @@ import com.vire.code.scenario.core.mapper.scenario.ScenarioEnvironmentalMapper;
 import com.vire.code.scenario.core.service.IScenarioEnvironmentalService;
 import com.vire.code.scenario.core.utils.NumberUtils;
 import com.vire.code.scenario.core.utils.StrUtils;
+import com.vire.code.scenario.core.utils.cache.ScenarioCache;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.annotation.Resource;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -30,6 +32,9 @@ import java.util.List;
  */
 @Service
 public class ScenarioEnvironmentalServiceImpl extends ServiceImpl<ScenarioEnvironmentalMapper, ScenarioEnvironmental> implements IScenarioEnvironmentalService {
+
+    @Resource
+    private ScenarioCache scenarioCache;
 
 
     @Override
@@ -47,8 +52,7 @@ public class ScenarioEnvironmentalServiceImpl extends ServiceImpl<ScenarioEnviro
 
     @Override
     public ScenarioEnvironmental getEnvironmentalByScenarioId(Long scenarioId) {
-        LambdaQueryWrapper<ScenarioEnvironmental> queryWrapper = Wrappers.lambdaQuery(ScenarioEnvironmental.class)
-                .eq(ScenarioEnvironmental::getScenarioId, scenarioId);
+        LambdaQueryWrapper<ScenarioEnvironmental> queryWrapper = buildLambdaQueryWrapper(scenarioId);
         return getOne(queryWrapper);
     }
 
@@ -153,8 +157,7 @@ public class ScenarioEnvironmentalServiceImpl extends ServiceImpl<ScenarioEnviro
     }
 
     public ScenarioEnvironmental getEnvironmentalOrInitByScenarioId(Long scenarioId) {
-        LambdaQueryWrapper<ScenarioEnvironmental> queryWrapper = Wrappers.lambdaQuery(ScenarioEnvironmental.class)
-                .eq(ScenarioEnvironmental::getScenarioId, scenarioId);
+        LambdaQueryWrapper<ScenarioEnvironmental> queryWrapper = buildLambdaQueryWrapper(scenarioId);
         ScenarioEnvironmental environmental = getOne(queryWrapper);
 
         if (ObjectUtil.isNull(environmental)) {
@@ -162,5 +165,13 @@ public class ScenarioEnvironmentalServiceImpl extends ServiceImpl<ScenarioEnviro
             environmental.setScenarioId(scenarioId);
         }
         return environmental;
+    }
+
+    public LambdaQueryWrapper<ScenarioEnvironmental> buildLambdaQueryWrapper(Long scenarioId) {
+        Long versionId = scenarioCache.getCurrentVersionId(scenarioId);
+        return Wrappers.lambdaQuery(ScenarioEnvironmental.class)
+                .eq(ScenarioEnvironmental::getScenarioId, scenarioId)
+                .eq(ScenarioEnvironmental::getVersionId,versionId);
+
     }
 }

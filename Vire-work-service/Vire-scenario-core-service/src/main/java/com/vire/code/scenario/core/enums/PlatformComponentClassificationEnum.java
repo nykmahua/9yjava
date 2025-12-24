@@ -16,7 +16,7 @@ public enum PlatformComponentClassificationEnum {
     COMMUNICATION("通信",""),
     WEAPON("",""),
     PROCESSOR("",""),
-    MOVEMENT("",""),
+    MOVEMENT("推进器","mover"),
     FUEL("","")
 
     ;

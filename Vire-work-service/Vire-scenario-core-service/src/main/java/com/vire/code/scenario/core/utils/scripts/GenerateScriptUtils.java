@@ -1,12 +1,14 @@
 package com.vire.code.scenario.core.utils.scripts;
 
 import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.io.file.PathUtil;
 import cn.hutool.core.lang.UUID;
 import cn.hutool.core.util.ObjectUtil;
 import com.vire.code.base.utils.CommonUtil;
 import com.vire.code.base.utils.MinioUtil;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.core.entity.model.scenario.*;
+import com.vire.code.scenario.core.feign.ScenarioFeign;
 import com.vire.code.scenario.core.service.*;
 import com.vire.code.scenario.core.utils.CollUtils;
 import com.vire.code.scenario.core.utils.StrUtils;
@@ -17,15 +19,13 @@ import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import javax.annotation.Resource;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.FileVisitResult;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.SimpleFileVisitor;
+import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.List;
 import java.util.Map;
@@ -60,6 +60,9 @@ public class GenerateScriptUtils {
 
     private final IScenarioCommandChainPlatformService chainCommandPlatformService;
 
+    @Resource
+    private ScenarioFeign scenarioFeign;
+
     @Value("${init_script_dir:}")
     private String initScriptDir;
 
@@ -76,8 +79,9 @@ public class GenerateScriptUtils {
     }
 
 
-    public void generateScenarioScript(Long scenarioId) {
-        File file = new File(FileUtil.getTmpDirPath(), UUID.fastUUID().toString(true) + ".zip");
+    public void generateScenarioScript(Long scenarioId) throws IOException {
+        Path path = Paths.get(FileUtil.getTmpDirPath(), "project");
+        PathUtil.mkdir(path);
         // 1.生成平台脚本
         String platformScript = generatePlatformScript(scenarioId);
         // 2.生成全局路径规划脚本
@@ -87,35 +91,44 @@ public class GenerateScriptUtils {
         // 4.生成环境脚本
         String environmentalScript = generateEnvironmentalScript(scenarioId);
 
-
         String startUpFile = initFiles();
         StringBuilder sb = new StringBuilder();
-        try(ZipOutputStream zos = new ZipOutputStream(
-                new FileOutputStream(file),
-                StandardCharsets.UTF_8)){
-            if (StrUtils.isNotBlank(platformScript)) {
-                sb.append("include_once ").append(ScriptBlockUtils.PLATFORM_PATH + "/" + ScriptBlockUtils.PLATFORM_FILE_NAME).append("\n");
-                ZipUtils.writeFile(zos,ScriptBlockUtils.PLATFORM_PATH + "/" + ScriptBlockUtils.PLATFORM_FILE_NAME,platformScript);
-            }
-            if (StrUtils.isNotBlank(routePlanScript)) {
-                sb.append("include_once ").append(ScriptBlockUtils.ROUTE_PATH + "/" + ScriptBlockUtils.ROUTE_FILE_NAME).append("\n");
-                ZipUtils.writeFile(zos,ScriptBlockUtils.ROUTE_PATH + "/" + ScriptBlockUtils.ROUTE_FILE_NAME,routePlanScript);
-            }
-            if (StrUtils.isNotBlank(areaPlanScript)) {
-                sb.append("include_once ").append(ScriptBlockUtils.ZONE_PATH + "/" + ScriptBlockUtils.ZONE_FILE_NAME).append("\n");
-                ZipUtils.writeFile(zos,ScriptBlockUtils.ZONE_PATH + "/" + ScriptBlockUtils.ZONE_FILE_NAME,areaPlanScript);
-            }
-            sb.append(startUpFile).append("\n");
-            if (StrUtils.isNotBlank(environmentalScript)) {
-                sb.append(environmentalScript);
-            }
-            ZipUtils.writeFile(zos,"startup.txt",sb.toString());
-        }catch (FileNotFoundException e) {
-            throw new RuntimeException(e);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
+
+        if (StrUtils.isNotBlank(platformScript)) {
+            sb.append("include_once ").append(ScriptBlockUtils.PLATFORM_PATH + "/" + ScriptBlockUtils.PLATFORM_FILE_NAME).append("\n");
+            Path platformPath = path.resolve(ScriptBlockUtils.PLATFORM_PATH);
+            PathUtil.mkdir(platformPath);
+            Path platformFile = platformPath.resolve(ScriptBlockUtils.PLATFORM_FILE_NAME);
+            Files.write(platformFile,platformScript.getBytes(StandardCharsets.UTF_8));
         }
-        Long fileId = MinioUtil.zipAndUploadScenarioIgnoreLib(file, null, true);
+
+        if (StrUtils.isNotBlank(routePlanScript)) {
+            sb.append("include_once ").append(ScriptBlockUtils.ROUTE_PATH + "/" + ScriptBlockUtils.ROUTE_FILE_NAME).append("\n");
+            Path routePath = path.resolve(ScriptBlockUtils.ROUTE_PATH);
+            PathUtil.mkdir(routePath);
+            Path routeFile = routePath.resolve(ScriptBlockUtils.ROUTE_FILE_NAME);
+            Files.write(routeFile,routePlanScript.getBytes(StandardCharsets.UTF_8));
+        }
+
+        if (StrUtils.isNotBlank(areaPlanScript)) {
+            sb.append("include_once ").append(ScriptBlockUtils.ZONE_PATH + "/" + ScriptBlockUtils.ZONE_FILE_NAME).append("\n");
+            Path zonePath = path.resolve(ScriptBlockUtils.ZONE_PATH);
+            PathUtil.mkdir(zonePath);
+            Path zoneFile = zonePath.resolve(ScriptBlockUtils.ZONE_FILE_NAME);
+            Files.write(zoneFile,areaPlanScript.getBytes(StandardCharsets.UTF_8));
+        }
+
+        sb.append(startUpFile).append("\n");
+
+        if (StrUtils.isNotBlank(environmentalScript)) {
+            sb.append(environmentalScript);
+        }
+
+        Path startupFile = path.resolve("startup.txt");
+        Files.write(startupFile,sb.toString().getBytes(StandardCharsets.UTF_8));
+
+        Long fileId = MinioUtil.zipAndUploadScenarioIgnoreLib(path.toFile(), null, true);
+        scenarioFeign.updateScenario(scenarioId,fileId);
     }
 
     private String initFiles() {

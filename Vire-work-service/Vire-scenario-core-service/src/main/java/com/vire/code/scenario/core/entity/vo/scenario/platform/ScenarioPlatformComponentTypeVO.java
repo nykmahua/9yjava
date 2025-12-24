@@ -29,4 +29,6 @@ public class ScenarioPlatformComponentTypeVO {
 
     @ApiModelProperty(value = "武器组件类型")
     private List<String> weaponTypeList;
+
+    private Boolean destructible = Boolean.TRUE;
 }

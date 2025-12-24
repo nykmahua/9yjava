@@ -14,7 +14,7 @@ import javax.validation.Valid;
 import java.util.List;
 
 @RestController
-@RequestMapping("/chain")
+@RequestMapping("/scenario-command-chain")
 @Validated
 @Api(value = "指挥链-新", tags = "指挥链-新")
 public class ScenarioCommandChainController {

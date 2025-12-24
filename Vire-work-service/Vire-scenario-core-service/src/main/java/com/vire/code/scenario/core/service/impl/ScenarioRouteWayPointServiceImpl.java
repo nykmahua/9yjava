@@ -8,8 +8,10 @@ import com.vire.code.scenario.core.entity.model.scenario.ScenarioRouteWayPoint;
 import com.vire.code.scenario.core.mapper.scenario.ScenarioRouteWayPointMapper;
 import com.vire.code.scenario.core.service.IScenarioRouteWayPointService;
 import com.vire.code.scenario.core.utils.CollUtils;
+import com.vire.code.scenario.core.utils.cache.ScenarioCache;
 import org.springframework.stereotype.Service;
 
+import javax.annotation.Resource;
 import java.util.List;
 import java.util.Map;
 
@@ -23,6 +25,9 @@ import java.util.Map;
  */
 @Service
 public class ScenarioRouteWayPointServiceImpl extends ServiceImpl<ScenarioRouteWayPointMapper, ScenarioRouteWayPoint> implements IScenarioRouteWayPointService {
+
+    @Resource
+    private ScenarioCache scenarioCache;
 
 
     @Override
@@ -49,8 +54,10 @@ public class ScenarioRouteWayPointServiceImpl extends ServiceImpl<ScenarioRouteW
     }
 
     private LambdaQueryWrapper<ScenarioRouteWayPoint> buildLambdaQueryWrapper(Long scenarioId,Long routePlanId) {
+        Long versionId = scenarioCache.getCurrentVersionId(scenarioId);
         return Wrappers.lambdaQuery(ScenarioRouteWayPoint.class)
                 .eq(ScenarioRouteWayPoint::getScenarioId, scenarioId)
+                .eq(ScenarioRouteWayPoint::getVersionId,versionId)
                 .eq(ObjectUtil.isNotNull(routePlanId),ScenarioRouteWayPoint::getRoutePlanId,routePlanId);
     }
 

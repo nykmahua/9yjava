@@ -12,9 +12,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import javax.annotation.Resource;
 import javax.validation.Valid;
+import java.io.IOException;
 
 @RestController
-@RequestMapping("/script")
+@RequestMapping("/scenario-script")
 @Validated
 @Api(value = "脚本服务", tags = "脚本服务")
 public class GenerateScriptController {
@@ -24,7 +25,7 @@ public class GenerateScriptController {
 
     @PostMapping
     @ApiOperation(value = "生成脚本并保存至minio")
-    public Result<Void> generateScript(@Valid ScenarioPlatformGenerateScriptForm platformGenerateScriptForm) {
+    public Result<Void> generateScript(@Valid ScenarioPlatformGenerateScriptForm platformGenerateScriptForm) throws IOException {
         generateScriptUtils.generateScenarioScript(platformGenerateScriptForm.getScenarioId());
         return Result.success();
     }

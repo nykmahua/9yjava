@@ -1,6 +1,7 @@
 package com.vire.code.scenario.core.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -8,8 +9,10 @@ import com.vire.code.scenario.core.entity.model.scenario.ScenarioCommandChainPla
 import com.vire.code.scenario.core.mapper.scenario.ScenarioCommandChainPlatformMapper;
 import com.vire.code.scenario.core.service.IScenarioCommandChainPlatformService;
 import com.vire.code.scenario.core.utils.CollUtils;
+import com.vire.code.scenario.core.utils.cache.ScenarioCache;
 import org.springframework.stereotype.Service;
 
+import javax.annotation.Resource;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -26,13 +29,13 @@ import java.util.Map;
 @Service
 public class ScenarioCommandChainPlatformServiceImpl extends ServiceImpl<ScenarioCommandChainPlatformMapper, ScenarioCommandChainPlatform> implements IScenarioCommandChainPlatformService {
 
+    @Resource
+    private ScenarioCache scenarioCache;
+
     @Override
     public Map<Long, List<ScenarioCommandChainPlatform>> selectMapByScenarioId(Long scenarioId) {
         List<ScenarioCommandChainPlatform> chainCommandPlatformList = selectListByScenarioId(scenarioId);
-
-        return CollUtil.isEmpty(chainCommandPlatformList) ?
-                Collections.emptyMap() :
-                CollUtils.groupBy(chainCommandPlatformList, ScenarioCommandChainPlatform::getCommandChainId);
+        return CollUtils.groupBy(chainCommandPlatformList, ScenarioCommandChainPlatform::getCommandChainId);
     }
 
     @Override
@@ -45,18 +48,23 @@ public class ScenarioCommandChainPlatformServiceImpl extends ServiceImpl<Scenari
     }
 
     @Override
-    public void deleteChainPlatform(Long platformId, Long chainId, Long scenarioId) {
-        LambdaQueryWrapper<ScenarioCommandChainPlatform> queryWrapper = Wrappers.lambdaQuery(ScenarioCommandChainPlatform.class)
-                .eq(ScenarioCommandChainPlatform::getPlatformId, platformId)
-                .eq(ScenarioCommandChainPlatform::getCommandChainId, chainId)
-                .eq(ScenarioCommandChainPlatform::getScenarioId, scenarioId);
+    public void deleteChainPlatform(Long platformId, Long commandChainId, Long scenarioId) {
+        LambdaQueryWrapper<ScenarioCommandChainPlatform> queryWrapper = buildLambdaQueryWrapper(scenarioId, commandChainId, platformId);
         remove(queryWrapper);
     }
 
     @Override
     public List<ScenarioCommandChainPlatform> selectListByScenarioId(Long scenarioId) {
-        LambdaQueryWrapper<ScenarioCommandChainPlatform> queryWrapper = Wrappers.lambdaQuery(ScenarioCommandChainPlatform.class)
-                .eq(ScenarioCommandChainPlatform::getScenarioId, scenarioId);
+        LambdaQueryWrapper<ScenarioCommandChainPlatform> queryWrapper = buildLambdaQueryWrapper(scenarioId,null,null);
         return list(queryWrapper);
+    }
+
+    public LambdaQueryWrapper<ScenarioCommandChainPlatform> buildLambdaQueryWrapper(Long scenarioId,Long commandChainId,Long platformId) {
+        Long versionId = scenarioCache.getCurrentVersionId(scenarioId);
+        return Wrappers.lambdaQuery(ScenarioCommandChainPlatform.class)
+                .eq(ScenarioCommandChainPlatform::getScenarioId, scenarioId)
+                .eq(ScenarioCommandChainPlatform::getVersionId,versionId)
+                .eq(ObjectUtil.isNotNull(commandChainId),ScenarioCommandChainPlatform::getCommandChainId,commandChainId)
+                .eq(ObjectUtil.isNotNull(platformId),ScenarioCommandChainPlatform::getPlatformId,platformId);
     }
 }

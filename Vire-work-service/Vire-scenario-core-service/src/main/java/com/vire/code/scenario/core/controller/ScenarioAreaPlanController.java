@@ -12,7 +12,7 @@ import javax.annotation.Resource;
 import javax.validation.Valid;
 
 @RestController
-@RequestMapping("/area-plan")
+@RequestMapping("/scenario-area-plan")
 @Validated
 @Api(value = "区域规划-新", tags = "区域规划-新")
 public class ScenarioAreaPlanController {

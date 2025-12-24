@@ -16,6 +16,7 @@ import com.vire.code.scenario.core.service.IScenarioCommandChainService;
 import com.vire.code.scenario.core.service.IScenarioPlatformService;
 import com.vire.code.scenario.core.utils.CollUtils;
 import com.vire.code.scenario.core.utils.StrUtils;
+import com.vire.code.scenario.core.utils.cache.ScenarioCache;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,6 +39,9 @@ public class ScenarioCommandChainServiceImpl extends ServiceImpl<ScenarioCommand
 
     @Resource
     private IScenarioPlatformService scenarioPlatformService;
+
+    @Resource
+    private ScenarioCache scenarioCache;
 
 
     @Override
@@ -74,7 +78,6 @@ public class ScenarioCommandChainServiceImpl extends ServiceImpl<ScenarioCommand
 
         Map<Long,List<ScenarioCommandChainPlatform>> chainPlatformMap = chainCommandPlatformService.selectMapByScenarioId(scenarioId);
 
-
         List<ScenarioCommandChainListVO> result = new ArrayList<>();
         ScenarioCommandChainListVO chainCommandListVO;
         for (ScenarioCommandChain chainCommand : chainCommandList) {
@@ -93,15 +96,12 @@ public class ScenarioCommandChainServiceImpl extends ServiceImpl<ScenarioCommand
 
     @Override
     public List<ScenarioCommandChain> selectListByScenarioId(Long scenarioId) {
-        LambdaQueryWrapper<ScenarioCommandChain> queryWrapper = Wrappers.lambdaQuery(ScenarioCommandChain.class)
-                .eq(ScenarioCommandChain::getScenarioId, scenarioId);
+        LambdaQueryWrapper<ScenarioCommandChain> queryWrapper = buildLambdaQueryWrapper(scenarioId,null);
         return list(queryWrapper);
     }
 
     private void initDefault(Long scenarioId) {
-        LambdaQueryWrapper<ScenarioCommandChain> queryWrapper = Wrappers.lambdaQuery(ScenarioCommandChain.class)
-                .eq(ScenarioCommandChain::getScenarioId, scenarioId)
-                .eq(ScenarioCommandChain::getCommandChainName,"default");
+        LambdaQueryWrapper<ScenarioCommandChain> queryWrapper = buildLambdaQueryWrapper(scenarioId,"default");
         if (count(queryWrapper) > 0) {
             return;
         }
@@ -151,14 +151,20 @@ public class ScenarioCommandChainServiceImpl extends ServiceImpl<ScenarioCommand
         return Collections.emptyList();
     }
 
-    private Long getByChainNameAndScenarioId(String chainName,Long scenarioId) {
-        LambdaQueryWrapper<ScenarioCommandChain> queryWrapper = Wrappers.lambdaQuery(ScenarioCommandChain.class)
-                .eq(ScenarioCommandChain::getScenarioId, scenarioId)
-                .eq(ScenarioCommandChain::getCommandChainName, chainName);
-        ScenarioCommandChain chainCommand = getOne(queryWrapper);
-        if (ObjectUtil.isNull(chainName)) {
+    private Long getByChainNameAndScenarioId(String commandChainName,Long scenarioId) {
+        LambdaQueryWrapper<ScenarioCommandChain> queryWrapper = buildLambdaQueryWrapper(scenarioId, commandChainName);
+        ScenarioCommandChain scenarioCommandChain = getOne(queryWrapper);
+        if (ObjectUtil.isNull(scenarioCommandChain)) {
             throw new ServiceException("指挥链数据为空");
         }
-        return chainCommand.getId();
+        return scenarioCommandChain.getId();
+    }
+
+    private LambdaQueryWrapper<ScenarioCommandChain> buildLambdaQueryWrapper(Long scenarioId,String commandChainName) {
+        Long versionId = scenarioCache.getCurrentVersionId(scenarioId);
+        return Wrappers.lambdaQuery(ScenarioCommandChain.class)
+                .eq(ScenarioCommandChain::getScenarioId, scenarioId)
+                .eq(ScenarioCommandChain::getVersionId,versionId)
+                .eq(StrUtils.isNotBlank(commandChainName),ScenarioCommandChain::getCommandChainName,commandChainName);
     }
 }

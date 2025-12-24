@@ -4,7 +4,8 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
 import javax.validation.constraints.NotNull;
-import java.math.BigDecimal;
+import java.util.List;
+
 
 @Data
 public class ScenarioPlatformComponentEditForm {
@@ -18,56 +19,22 @@ public class ScenarioPlatformComponentEditForm {
     private Long platformId;
 
     @ApiModelProperty(value = "组件ID")
-    private Long id;
+    private Long componentId;
 
-    /**
-     * 方位角旋转最大值
-     */
-    @ApiModelProperty(value = "方位角旋转最大值")
-    private BigDecimal azimuthalMaximum;
+    @ApiModelProperty(value = "属性列表")
+    private List<Property> propertyList;
 
-    /**
-     * 方位角旋转最小值
-     */
-    @ApiModelProperty(value = "方位角旋转最小值")
-    private BigDecimal azimuthalMinimum;
+    @Data
+    public static class Property {
 
-    /**
-     * 俯仰角旋转最大值
-     */
-    @ApiModelProperty(value = "俯仰角旋转最大值")
-    private BigDecimal anglePitchMaximum;
+        @ApiModelProperty(value = "属性ID")
+        private Long id;
 
-    /**
-     * 俯仰角旋转最小值
-     */
-    @ApiModelProperty(value = "俯仰角旋转最小值")
-    private BigDecimal anglePitchMinimum;
+        @ApiModelProperty(value = "属性值")
+        private String value;
 
-    /**
-     * 开关
-     */
-    @ApiModelProperty(value = "开关")
-    private String on;
+        @ApiModelProperty(value = "单位")
+        private String unit;
 
-    /**
-     * 俯仰角
-     */
-    @ApiModelProperty(value = "俯仰角")
-    private BigDecimal pitchAngle;
-
-    /**
-     * 滚转角
-     */
-    @ApiModelProperty(value = "滚转角")
-    private BigDecimal rollAngle;
-
-    @ApiModelProperty(value = "倾斜角")
-    private BigDecimal inclinationAngle;
-
-    /**
-     * 偏航角
-     */
-    @ApiModelProperty(value = "偏航角")
-    private BigDecimal yawAngle;
+    }
 }

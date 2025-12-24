@@ -5,7 +5,8 @@ import com.vire.code.scenario.core.entity.form.scenario.route.ScenarioRouteAddFo
 import com.vire.code.scenario.core.entity.form.scenario.route.ScenarioRouteDeleteForm;
 import com.vire.code.scenario.core.entity.form.scenario.route.ScenarioRouteEditForm;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioRoutePlan;
-import com.vire.code.scenario.core.entity.vo.RouteVO;
+import com.vire.code.scenario.core.entity.model.scenario.ScenarioRouteWayPoint;
+import com.vire.code.scenario.core.entity.vo.scenario.route.ScenarioRoutePlanVO;
 
 import java.util.List;
 import java.util.Map;
@@ -39,7 +40,7 @@ public interface IScenarioRoutePlanService extends IService<ScenarioRoutePlan> {
      * @param scenarioId 想定编辑 ID
      * @return
      */
-    List<RouteVO> selectRoutePlanVOList(Long scenarioId);
+    List<ScenarioRoutePlanVO> selectRoutePlanVOList(Long scenarioId);
 
     /**
      * 根据想定 ID 查询路径规划数据
@@ -78,4 +79,19 @@ public interface IScenarioRoutePlanService extends IService<ScenarioRoutePlan> {
      * @return 区域规划
      */
     ScenarioRoutePlan getByPlatformIdAndScenarioId(Long platformId, Long scenarioId);
+
+    /**
+     * 查询全局路径规划列表
+     * @param scenarioId 想定 ID
+     * @return 全局路径规划列表
+     */
+    List<ScenarioRoutePlanVO> selectGlobalRoutePlanVOList(Long scenarioId);
+
+    /**
+     * 转换为 VO 对象
+     * @param routePlans 路径规划数据
+     * @param routeWayPointMap 航点 Map
+     * @return
+     */
+    List<ScenarioRoutePlanVO> convertScenarioRoutePlanVO(List<ScenarioRoutePlan> routePlans, Map<Long,List<ScenarioRouteWayPoint>> routeWayPointMap);
 }

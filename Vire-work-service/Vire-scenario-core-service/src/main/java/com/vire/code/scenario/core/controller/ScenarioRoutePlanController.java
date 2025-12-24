@@ -4,7 +4,7 @@ import com.vire.code.entity.vo.Result;
 import com.vire.code.scenario.core.entity.form.scenario.route.ScenarioRouteAddForm;
 import com.vire.code.scenario.core.entity.form.scenario.route.ScenarioRouteDeleteForm;
 import com.vire.code.scenario.core.entity.form.scenario.route.ScenarioRouteEditForm;
-import com.vire.code.scenario.core.entity.vo.RouteVO;
+import com.vire.code.scenario.core.entity.vo.scenario.route.ScenarioRoutePlanVO;
 import com.vire.code.scenario.core.service.IScenarioRoutePlanService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -16,7 +16,7 @@ import javax.validation.Valid;
 import java.util.List;
 
 @RestController
-@RequestMapping("/route-plan")
+@RequestMapping("/scenario-route-plan")
 @Validated
 @Api(value = "路径规划-新", tags = "路径规划-新")
 public class ScenarioRoutePlanController {
@@ -25,9 +25,9 @@ public class ScenarioRoutePlanController {
     private IScenarioRoutePlanService routePlanService;
 
     @GetMapping
-    @ApiOperation(value = "获取路径规划列表")
-    public Result<List<RouteVO>> list(Long scenarioId) {
-        return Result.success(routePlanService.selectRoutePlanVOList(scenarioId));
+    @ApiOperation(value = "获取全局路径规划列表")
+    public Result<List<ScenarioRoutePlanVO>> selectGlobalList(Long scenarioId) {
+        return Result.success(routePlanService.selectGlobalRoutePlanVOList(scenarioId));
     }
 
     @PostMapping

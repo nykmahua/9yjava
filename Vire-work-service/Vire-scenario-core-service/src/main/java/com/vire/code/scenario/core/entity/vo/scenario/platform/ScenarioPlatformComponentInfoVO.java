@@ -22,6 +22,8 @@ public class ScenarioPlatformComponentInfoVO {
 
     private Component radarSignature = new Component();
 
+    private Boolean destructible = Boolean.TRUE;
+
     @Data
     public static class Component {
 

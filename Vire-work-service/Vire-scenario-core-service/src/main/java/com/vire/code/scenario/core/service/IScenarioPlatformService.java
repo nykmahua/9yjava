@@ -28,20 +28,20 @@ public interface IScenarioPlatformService extends IService<ScenarioPlatform> {
     /**
      * 查询想定平台列表
      * @param platformSearchForm 数据
-     * @return
+     * @return 平台列表 VO
      */
     List<ScenarioPlatformVO> selectScenarioPlatformVOList(ScenarioPlatformSearchForm platformSearchForm);
 
     /**
      * 编辑平台参数
-     * @param editPara
+     * @param editPara 编辑参数
      */
     void editPlatformParams(ScenarioEditPlatformParamForm editPara) throws Exception;
 
     /**
      * 根据想定 ID 获取所有平台名称
      * @param scenarioId 想定ID
-     * @return
+     * @return 平台名称列表
      */
     List<String> selectScenarioPlatformNameByScenarioId(Long scenarioId);
 
@@ -49,7 +49,7 @@ public interface IScenarioPlatformService extends IService<ScenarioPlatform> {
      * 根据平台 ID 和想定 ID 查询平台列表
      * @param platformIdList 平台 ID
      * @param scenarioId 想定 ID
-     * @return
+     * @return 平台列表
      */
     List<ScenarioPlatform> selectScenarioPlatformByPlatformId(List<Long> platformIdList,Long scenarioId);
 
@@ -57,7 +57,7 @@ public interface IScenarioPlatformService extends IService<ScenarioPlatform> {
      * 根据平台 ID 和想定 ID 查询平台列表
      * @param platformIdList 平台 ID
      * @param scenarioId 想定 ID
-     * @return
+     * @return 平台名称列表
      */
     List<String> selectScenarioPlatformNameByPlatformIdAndScenarioId(List<Long> platformIdList,Long scenarioId);
 
@@ -65,14 +65,14 @@ public interface IScenarioPlatformService extends IService<ScenarioPlatform> {
      * 根据平台名称 和 想定 ID 查询平台 ID
      * @param platform 平台名称
      * @param scenarioId 想定 ID
-     * @return
+     * @return 平台 ID
      */
     Long getByPlatformNameAndScenarioId(String platform, Long scenarioId);
 
     /**
      * 根据想定 ID 查询平台列表
      * @param scenarioId 想定 ID
-     * @return
+     * @return 想定平台列表数据
      */
     List<ScenarioPlatform> selectListByScenarioId(Long scenarioId);
 
@@ -86,11 +86,10 @@ public interface IScenarioPlatformService extends IService<ScenarioPlatform> {
 
     /**
      * 获取平台类型
-     * @param scenarioId 想定 ID
-     * @param platformId 平台 ID
-     * @return
+     * @param scenarioPlatformTypeForm 查询数据
+     * @return 平台类型列表
      */
-    List<String> getPlatformType(Long scenarioId, Long platformId);
+    List<String> getPlatformType(ScenarioPlatformTypeForm scenarioPlatformTypeForm);
 
     /**
      * 获取组件类型列表
@@ -99,4 +98,6 @@ public interface IScenarioPlatformService extends IService<ScenarioPlatform> {
      * @return 组件类型列表数据
      */
     ScenarioPlatformComponentTypeVO getComponentTypeList(Long scenarioId, Long platformId);
+
+    List<ScenarioPlatformVO> getNotAllocatedRoutePlanPlatform(Long scenarioId);
 }

@@ -1,6 +1,6 @@
 package com.vire.code.scenario.core.entity.vo.scenario.platform;
 
-import com.vire.code.scenario.core.entity.vo.RouteVO;
+import com.vire.code.scenario.core.entity.vo.scenario.route.ScenarioRoutePlanVO;
 import com.vire.code.scenario.core.entity.vo.scenario.area.ScenarioAreaPlanVO;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
@@ -55,7 +55,7 @@ public class ScenarioPlatformInfoVO {
     private List<Component> components;
 
     @ApiModelProperty(value = "路径规划")
-    private List<RouteVO> route;
+    private List<ScenarioRoutePlanVO> route;
 
     @ApiModelProperty(value = "区域规划")
     private List<ScenarioAreaPlanVO> zoneList;

@@ -4,6 +4,7 @@ import com.vire.code.scenario.core.entity.form.scenario.scenario.ScenarioAddForm
 import com.vire.code.scenario.core.enums.VersionBusinessTypeEnum;
 import com.vire.code.scenario.core.service.IScenarioService;
 import com.vire.code.scenario.core.service.impl.AbstractVersionServiceImpl;
+import com.vire.code.scenario.core.utils.cache.ScenarioCache;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,8 +21,11 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
 
     private final IScenarioService scenarioService;
 
-    public ScenarioFacade(IScenarioService scenarioService) {
+    private final ScenarioCache scenarioCache;
+
+    public ScenarioFacade(IScenarioService scenarioService, ScenarioCache scenarioCache) {
         this.scenarioService = scenarioService;
+        this.scenarioCache = scenarioCache;
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -32,6 +36,8 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
         Long versionId = initial(businessId, VersionBusinessTypeEnum.SCENARIO.getBusinessType());
         // 更改想定版本
         scenarioService.editUseVersion(businessId,versionId);
+        // 添加进缓存
+        scenarioCache.setCurrentVersionId(businessId,versionId);
     }
 
     @Override

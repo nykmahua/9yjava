@@ -2,7 +2,7 @@ package com.vire.code.scenario.core.entity.vo.scenario.platform;
 
 import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.vire.code.scenario.core.entity.vo.RouteVO;
+import com.vire.code.scenario.core.entity.vo.scenario.route.ScenarioRoutePlanVO;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
@@ -139,7 +139,7 @@ public class ScenarioPlatformVO {
      * 路径
      */
     @ApiModelProperty("路径")
-    private RouteVO route;
+    private ScenarioRoutePlanVO route;
 
     /**
      * 路径

@@ -6,6 +6,12 @@ import lombok.Data;
 @Data
 public class ScenarioPlatformComponentPropertyVO {
 
+    @ApiModelProperty(value = "属性ID")
+    private Long id;
+
+    @ApiModelProperty(value = "业务ID")
+    private Long businessId;
+
     /**
      * 组件类型
      */
@@ -16,13 +22,18 @@ public class ScenarioPlatformComponentPropertyVO {
      * 属性名称
      */
     @ApiModelProperty("属性名称")
-    private String propertyName;
+    private String name;
+
+    /**
+     * 显示值
+     */
+    private String label;
 
     /**
      * 显示类型
      */
     @ApiModelProperty("显示类型")
-    private String labelType;
+    private String type;
 
     /**
      * 是否存在单位
@@ -34,13 +45,13 @@ public class ScenarioPlatformComponentPropertyVO {
      * 单位列表
      */
     @ApiModelProperty("单位列表")
-    private String unitList;
+    private String enumOptions;
 
     /**
      * 属性单位
      */
     @ApiModelProperty("属性单位")
-    private String propertyUnit;
+    private String unit;
 
     /**
      * 默认值
@@ -58,7 +69,7 @@ public class ScenarioPlatformComponentPropertyVO {
      * 是否显示
      */
     @ApiModelProperty("是否显示")
-    private String isVisible;
+    private Boolean isVisible;
 
     /**
      * 脚本代码
@@ -70,5 +81,11 @@ public class ScenarioPlatformComponentPropertyVO {
      * 属于
      */
     @ApiModelProperty("属于")
-    private String beLongTo;
+    private String belongTo;
+
+    @ApiModelProperty(value = "值")
+    private String value;
+
+    @ApiModelProperty(value = "单位类型")
+    private String valueType;
 }

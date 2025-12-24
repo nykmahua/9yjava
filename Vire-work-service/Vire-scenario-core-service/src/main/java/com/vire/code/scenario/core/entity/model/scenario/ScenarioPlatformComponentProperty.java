@@ -52,13 +52,6 @@ public class ScenarioPlatformComponentProperty extends BaseEntity {
     private String labelType;
 
     /**
-     * 是否存在单位
-     */
-    @ApiModelProperty("是否存在单位")
-    @TableField("EXIST_UNIT")
-    private String existUnit;
-
-    /**
      * 单位列表
      */
     @ApiModelProperty("单位列表")
@@ -97,6 +90,6 @@ public class ScenarioPlatformComponentProperty extends BaseEntity {
      * 属于
      */
     @ApiModelProperty("属于")
-    @TableField("BE_LONG_TO")
-    private String beLongTo;
+    @TableField("BELONG_TO")
+    private String belongTo;
 }
