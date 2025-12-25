@@ -2,7 +2,6 @@ package com.vire.code.scenario.scenario.service;
 
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.ExperimentDesign;
-import com.vire.code.scenario.scenario.entity.vo.ExperimentDesignBatchVoToLc;
 import com.vire.code.scenario.scenario.entity.vo.ExperimentDesignVo;
 import com.vire.code.scenario.scenario.entity.vo.ExperimentDesignVoToLc;
 
@@ -42,10 +41,4 @@ public interface IExperimentDesignService {
     void copyDesignToLc(CopyExperimentDesignParaToLc para);
 
     List<ExperimentDesignVoToLc> listToLc(Long scenarioId, String searchKey);
-
-    void editDesignBatchToLc(EditExperimentDesignBatchParaToLc para);
-
-    void addDesignBatchToLc(EditExperimentDesignBatchParaToLc para);
-
-    List<ExperimentDesignBatchVoToLc> listBatchToLc(Long scenarioId, String searchKey);
 }

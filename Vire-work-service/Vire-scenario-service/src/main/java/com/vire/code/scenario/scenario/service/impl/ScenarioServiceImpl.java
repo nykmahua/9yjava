@@ -72,7 +72,6 @@ import com.vire.code.scenario.scenario.entity.dto.TerrainDTO;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.*;
 import com.vire.code.scenario.scenario.entity.vo.*;
-import com.vire.code.scenario.scenario.mapper.ExperimentDesignBatchScenarioMapper;
 import com.vire.code.scenario.scenario.mapper.MetricsInfoMapper;
 import com.vire.code.scenario.scenario.mapper.ScenarioLibraryLinkMapper;
 import com.vire.code.scenario.scenario.mapper.ScenarioMapper;
@@ -232,9 +231,6 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
     @Autowired
     private GlobalConfigMapper globalConfigMapper;
-
-    @Autowired
-    private ExperimentDesignBatchScenarioMapper experimentDesignBatchScenarioMapper;
 
     @Value("${scenario.terrain}")
     private String terrain;
@@ -1821,11 +1817,6 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             throw new ServiceException("样本不存在");
         }
         ExperimentDesign design = designProvider.getById(simpleSet.getDesignId());
-        if (!StringUtils.isEmpty(design.getStartupFile())) {
-            ExperimentDesignBatchScenario batchScenario = experimentDesignBatchScenarioMapper.selectOne(new LambdaQueryWrapper<ExperimentDesignBatchScenario>().eq(ExperimentDesignBatchScenario::getDesignId, simpleSet.getDesignId())
-                    .eq(ExperimentDesignBatchScenario::getScenarioId, scenarioId));
-            design.setStartupFile(batchScenario.getStartupFile());
-        }
         if (design == null) {
             throw new ServiceException("方案找不到");
         }
