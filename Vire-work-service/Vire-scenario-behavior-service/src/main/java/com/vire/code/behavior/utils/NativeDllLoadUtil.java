@@ -43,9 +43,9 @@ public class NativeDllLoadUtil {
      * @param localPath
      * @return
      */
-    public String parserBehavior(String localPath) {
+    public String parserActionOrConditionNode(String localPath) {
         try {
-            return NATIVE_DLL.parserBehavior(localPath);
+            return NATIVE_DLL.parserActionOrConditionNode(localPath);
         } catch (Throwable e) {
             log.error("路径为{}，解析文件失败", localPath, e);
             throw e;
@@ -155,7 +155,7 @@ public class NativeDllLoadUtil {
 //        System.out.println(processorVar);
 
         String filePath = "D:\\workspace_lhr\\tmp\\cue_to_target.txt";
-        String processorVar = nativeDllLoadUtil.parserBehavior(filePath);
+        String processorVar = nativeDllLoadUtil.parserActionOrConditionNode(filePath);
         System.out.println();
     }
 }
