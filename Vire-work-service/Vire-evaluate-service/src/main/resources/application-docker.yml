@@ -12,3 +12,6 @@ auto-migration:
     enable: true
     dbaUser: ${AUTO_MIGRATION_DBAUSER:SYSDBA}
     dbaPassword: ${AUTO_MIGRATION_DBAPASSWORD:SYSDBA001}
+
+python:
+  bin: python3
