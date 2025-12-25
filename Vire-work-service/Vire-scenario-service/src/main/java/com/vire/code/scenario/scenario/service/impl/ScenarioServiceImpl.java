@@ -1821,7 +1821,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             throw new ServiceException("样本不存在");
         }
         ExperimentDesign design = designProvider.getById(simpleSet.getDesignId());
-        if (StringUtils.isEmpty(design.getStartupFile())) {
+        if (!StringUtils.isEmpty(design.getStartupFile())) {
             ExperimentDesignBatchScenario batchScenario = experimentDesignBatchScenarioMapper.selectOne(new LambdaQueryWrapper<ExperimentDesignBatchScenario>().eq(ExperimentDesignBatchScenario::getDesignId, simpleSet.getDesignId())
                     .eq(ExperimentDesignBatchScenario::getScenarioId, scenarioId));
             design.setStartupFile(batchScenario.getStartupFile());

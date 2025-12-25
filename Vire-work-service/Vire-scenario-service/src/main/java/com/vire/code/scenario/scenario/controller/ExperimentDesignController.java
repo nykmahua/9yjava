@@ -2,20 +2,16 @@ package com.vire.code.scenario.scenario.controller;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.ExperimentDesign;
-import com.vire.code.scenario.scenario.entity.model.ExperimentDesignBatchScenario;
 import com.vire.code.scenario.scenario.entity.vo.ExperimentDesignBatchVoToLc;
 import com.vire.code.scenario.scenario.entity.vo.ExperimentDesignVo;
 import com.vire.code.scenario.scenario.entity.vo.ExperimentDesignVoToLc;
-import com.vire.code.scenario.scenario.mapper.ExperimentDesignBatchScenarioMapper;
 import com.vire.code.scenario.scenario.service.IExperimentDesignService;
 import com.vire.code.scenario.scenario.service.provider.ExperimentDesignProvider;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -39,8 +35,6 @@ public class ExperimentDesignController {
     private IExperimentDesignService experimentDesignService;
     @Autowired
     private ExperimentDesignProvider designProvider;
-    @Autowired
-    private ExperimentDesignBatchScenarioMapper experimentDesignBatchScenarioMapper;
 
     @ApiOperation(value = "添加实验方案")
     @PostMapping("/addDesign")
@@ -74,14 +68,9 @@ public class ExperimentDesignController {
 
     @ApiOperation(value = "方案详情")
     @GetMapping("/getById")
-    public Result<ExperimentDesignVo> getById(@RequestParam Long designId, @RequestParam(required = false) Long scenarioId) {
+    public Result<ExperimentDesignVo> getById(@RequestParam Long designId) {
         ExperimentDesign design = designProvider.getById(designId);
         ExperimentDesignVo experimentDesignVo = BeanUtil.copyProperties(design, ExperimentDesignVo.class);
-        if (StringUtils.isEmpty(experimentDesignVo.getStartupFile())) {
-            ExperimentDesignBatchScenario batchScenario = experimentDesignBatchScenarioMapper.selectOne(new LambdaQueryWrapper<ExperimentDesignBatchScenario>()
-                    .eq(ExperimentDesignBatchScenario::getDesignId, designId).eq(ExperimentDesignBatchScenario::getScenarioId, scenarioId));
-            experimentDesignVo.setStartupFile(batchScenario.getStartupFile());
-        }
         return Result.success(experimentDesignVo);
     }
 
