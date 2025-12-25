@@ -43,9 +43,6 @@ public class ReplayFileInfoDto {
         private String fileName;
 
         private Long fileId;
-
-        public FileInfo() {
-        }
     }
 
     public Set<Long> getFileIdSet() {
