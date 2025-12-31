@@ -1,10 +1,8 @@
 package com.vire.code.scenario.core.controller;
 
 import com.vire.code.entity.vo.Result;
-import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioEditPlatformParamForm;
-import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformAddForm;
-import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformSearchForm;
-import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformTypeForm;
+import com.vire.code.scenario.core.entity.form.scenario.platform.*;
+import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformBaseVO;
 import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformComponentTypeVO;
 import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformInfoVO;
 import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformVO;
@@ -47,6 +45,18 @@ public class ScenarioPlatformController {
         return Result.success();
     }
 
+    @DeleteMapping
+    public Result<Void> delete(@Valid @RequestBody ScenarioPlatformDeleteForm scenarioPlatformDeleteForm) {
+        scenarioPlatformService.delete(scenarioPlatformDeleteForm);
+        return Result.success();
+    }
+
+    @GetMapping("/general-platform-name")
+    @ApiOperation(value = "生成平台名称")
+    public Result<String> generalPlatformName(@RequestParam(value = "scenarioId") Long scenarioId,@RequestParam(value = "platformType") String platformType) {
+        return Result.success(scenarioPlatformService.generalPlatformName(scenarioId,platformType));
+    }
+
     @GetMapping("/get-platform-info")
     @ApiOperation(value = "获取平台详细信息")
     public Result<ScenarioPlatformInfoVO> getScenarioInfoVO(Long scenarioId, Long platformId) {
@@ -67,7 +77,7 @@ public class ScenarioPlatformController {
 
     @GetMapping("/get-not-allocated-route-plan-platform")
     @ApiOperation(value = "获取未分配路径规划的平台")
-    public Result<List<ScenarioPlatformVO>> getNotAllocatedRoutePlanPlatform(@RequestParam(value = "scenarioId") Long scenarioId) {
+    public Result<List<ScenarioPlatformBaseVO>> getNotAllocatedRoutePlanPlatform(@RequestParam(value = "scenarioId") Long scenarioId) {
         return Result.success(scenarioPlatformService.getNotAllocatedRoutePlanPlatform(scenarioId));
     }
 

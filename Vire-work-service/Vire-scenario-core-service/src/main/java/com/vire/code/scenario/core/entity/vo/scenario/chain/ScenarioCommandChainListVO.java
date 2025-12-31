@@ -18,26 +18,37 @@ import java.util.List;
 @ApiModel(value = "ChainCommandListVO", description = "指挥链列表VO类")
 public class ScenarioCommandChainListVO {
 
-    private String chainName;
+    @ApiModelProperty(value = "指挥链ID")
+    private Long id;
 
-    private List<Chain> subChains;
+    @ApiModelProperty(value = "指挥链名称")
+    private String commandChainName;
+
+    private List<CommandChain> subChains;
 
 
     @Data
-    public static class Chain {
+    public static class CommandChain {
 
         private String rootName;
 
-        private List<Platform> platList;
+        private List<Platform> platformList;
     }
 
     @Data
     public static class Platform {
 
-        private String platCommander;
+        @ApiModelProperty(value = "指挥官ID")
+        private Long commander;
+
+        @ApiModelProperty(value = "指挥官")
+        private String platformCommander;
+
+        @ApiModelProperty(value = "平台ID")
+        private Long platformId;
 
         @ApiModelProperty(value = "平台名称")
-        private String platName;
+        private String platformName;
 
         @ApiModelProperty(value = "阵营")
         private String side;

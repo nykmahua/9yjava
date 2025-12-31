@@ -1,7 +1,7 @@
 package com.vire.code.scenario.core.controller;
 
 import com.vire.code.scenario.core.aware.BusinessAware;
-import com.vire.code.scenario.core.enums.VersionBusinessTypeEnum;
+import com.vire.code.scenario.core.enums.BusinessTypeEnum;
 import com.vire.code.scenario.core.service.IVersionService;
 import io.swagger.annotations.Api;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -30,6 +30,6 @@ public class ScenarioVersionController extends AbstractVersionController{
 
     @Override
     protected void initialBusiness(BusinessAware form) {
-        form.setBusinessType(VersionBusinessTypeEnum.SCENARIO.getBusinessType());
+        form.setBusinessType(BusinessTypeEnum.SCENARIO.getBusinessType());
     }
 }

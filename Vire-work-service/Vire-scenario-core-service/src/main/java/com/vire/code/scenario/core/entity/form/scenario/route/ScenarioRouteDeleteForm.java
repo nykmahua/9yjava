@@ -14,6 +14,6 @@ public class ScenarioRouteDeleteForm {
     private Long scenarioId;
 
     @ApiModelProperty(value = "路径规划ID")
-    @NotBlank(message = "路径规划ID")
+    @NotNull(message = "路径规划ID不能为空")
     private Long routePlanId;
 }

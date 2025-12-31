@@ -3,11 +3,14 @@ package com.vire.code.scenario.core.service;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.vire.code.scenario.core.entity.form.scenario.platform.*;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatform;
+import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformBaseVO;
 import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformComponentTypeVO;
 import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformInfoVO;
 import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformVO;
 
+import javax.validation.Valid;
 import java.util.List;
+import java.util.Map;
 
 /**
  * <p>
@@ -47,19 +50,27 @@ public interface IScenarioPlatformService extends IService<ScenarioPlatform> {
 
     /**
      * 根据平台 ID 和想定 ID 查询平台列表
-     * @param platformIdList 平台 ID
      * @param scenarioId 想定 ID
+     * @param platformIdList 平台 ID
      * @return 平台列表
      */
-    List<ScenarioPlatform> selectScenarioPlatformByPlatformId(List<Long> platformIdList,Long scenarioId);
+    List<ScenarioPlatform> selectListByScenarioIdAndPlatformId(Long scenarioId,List<Long> platformIdList);
 
     /**
      * 根据平台 ID 和想定 ID 查询平台列表
-     * @param platformIdList 平台 ID
      * @param scenarioId 想定 ID
+     * @param platformIdList 平台 ID
      * @return 平台名称列表
      */
-    List<String> selectScenarioPlatformNameByPlatformIdAndScenarioId(List<Long> platformIdList,Long scenarioId);
+    List<String> selectListNameByScenarioIdAndPlatformId(Long scenarioId,List<Long> platformIdList);
+
+    /**
+     * 根据平台 ID 和想定 ID 查询平台 Map
+     * @param scenarioId 想定 ID
+     * @param platformIdList 平台 ID
+     * @return 平台 Map
+     */
+    Map<Long,ScenarioPlatform> selectMapByScenarioIdAndPlatformId(Long scenarioId, List<Long> platformIdList);
 
     /**
      * 根据平台名称 和 想定 ID 查询平台 ID
@@ -99,5 +110,35 @@ public interface IScenarioPlatformService extends IService<ScenarioPlatform> {
      */
     ScenarioPlatformComponentTypeVO getComponentTypeList(Long scenarioId, Long platformId);
 
-    List<ScenarioPlatformVO> getNotAllocatedRoutePlanPlatform(Long scenarioId);
+    List<ScenarioPlatformBaseVO> getNotAllocatedRoutePlanPlatform(Long scenarioId);
+
+    /**
+     * 删除平台
+     * @param scenarioPlatformDeleteForm 删除条件数据
+     */
+    void delete(ScenarioPlatformDeleteForm scenarioPlatformDeleteForm);
+
+    /**
+     * copy
+     * @param scenarioId 想定 ID
+     * @param newScenarioId 新想定 ID
+     * @param versionId 版本 ID
+     */
+    void copy(Long scenarioId, Long newScenarioId,Long versionId);
+
+    /**
+     * 生成平台名称
+     * @param scenarioId 想定 ID
+     * @param platformType 平台类型
+     * @return
+     */
+    String generalPlatformName(Long scenarioId, String platformType);
+
+    /**
+     * 校验名称是否存在
+     * @param businessId 业务 ID
+     * @param businessName 业务名称
+     * @return 是否存在
+     */
+    boolean externalValidateNameExist(Long businessId, String businessName);
 }

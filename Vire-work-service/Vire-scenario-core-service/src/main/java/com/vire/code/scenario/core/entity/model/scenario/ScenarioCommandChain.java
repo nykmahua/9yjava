@@ -26,11 +26,4 @@ public class ScenarioCommandChain extends ScenarioBaseEntity {
     @ApiModelProperty("指挥链名称")
     @TableField("COMMAND_CHAIN_NAME")
     private String commandChainName;
-
-    /**
-     * 指挥官
-     */
-    @ApiModelProperty("指挥官")
-    @TableField("COMMANDER")
-    private String commander;
 }

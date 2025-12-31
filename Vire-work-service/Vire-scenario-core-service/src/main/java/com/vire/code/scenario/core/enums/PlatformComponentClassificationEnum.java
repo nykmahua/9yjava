@@ -13,11 +13,11 @@ import lombok.Getter;
 public enum PlatformComponentClassificationEnum {
 
     SENSOR("传感器","sensor"),
-    COMMUNICATION("通信",""),
-    WEAPON("",""),
-    PROCESSOR("",""),
+    COMMUNICATION("通信","comm"),
+    WEAPON("武器","weapon"),
+    PROCESSOR("处理器","processor"),
     MOVEMENT("推进器","mover"),
-    FUEL("","")
+    FUEL("燃料","fuel")
 
     ;
 

@@ -14,6 +14,7 @@ import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformCompone
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformComponentValue;
 import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformComponentPropertyVO;
 import com.vire.code.scenario.core.enums.LabelTypeEnum;
+import com.vire.code.scenario.core.enums.UnitTypeEnum;
 import com.vire.code.scenario.core.mapper.scenario.ScenarioPlatformComponentPropertyMapper;
 import com.vire.code.scenario.core.service.IScenarioPlatformComponentPropertyService;
 import com.vire.code.scenario.core.service.IScenarioPlatformComponentValueService;
@@ -68,6 +69,9 @@ public class ScenarioPlatformComponentPropertyServiceImpl extends ServiceImpl<Sc
 
     @Override
     public Map<String, List<ScenarioPlatformComponentProperty>> selectMapByComponentTypeList(List<String> componentTypeList) {
+        if (CollUtils.isEmpty(componentTypeList)) {
+            return Collections.emptyMap();
+        }
         List<ScenarioPlatformComponentProperty> componentPropertyList = selectListByComponentTypeList(componentTypeList);
         return CollUtils.groupBy(componentPropertyList,ScenarioPlatformComponentProperty::getComponentType);
     }
@@ -85,6 +89,7 @@ public class ScenarioPlatformComponentPropertyServiceImpl extends ServiceImpl<Sc
             componentPropertyVO.setIsVisible(CommConstants.NO.equals(scenarioPlatformComponentProperty.getIsVisible()));
             componentPropertyVO.setValue(scenarioPlatformComponentProperty.getDefaultValue());
             componentPropertyVO.setUnit(scenarioPlatformComponentProperty.getDefaultUnit());
+            componentPropertyVO.setValueType(scenarioPlatformComponentProperty.getUnitType());
 
             if (platformComponentValueMap.containsKey(scenarioPlatformComponentProperty.getId())) {
                 ScenarioPlatformComponentValue componentValue = platformComponentValueMap.get(scenarioPlatformComponentProperty.getId());

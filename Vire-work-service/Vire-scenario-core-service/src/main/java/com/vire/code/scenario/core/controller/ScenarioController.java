@@ -2,19 +2,22 @@ package com.vire.code.scenario.core.controller;
 
 import com.vire.code.entity.vo.Result;
 import com.vire.code.scenario.core.constans.CommConstants;
-import com.vire.code.scenario.core.entity.form.scenario.scenario.ScenarioAddForm;
-import com.vire.code.scenario.core.entity.form.scenario.scenario.ScenarioEditForm;
-import com.vire.code.scenario.core.entity.form.scenario.scenario.ScenarioSearchForm;
+import com.vire.code.scenario.core.entity.form.scenario.scenario.*;
+import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioComponentVO;
+import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioInfoVO;
+import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioPlatformTypeVO;
 import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioVO;
 import com.vire.code.scenario.core.service.IScenarioService;
 import com.vire.code.scenario.core.service.facade.ScenarioFacade;
 import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
 import javax.validation.Valid;
 import java.util.List;
+import java.util.Map;
 
 /**
  * <p>
@@ -37,18 +40,26 @@ public class ScenarioController {
     private ScenarioFacade scenarioFacade;
 
     @GetMapping
+    @ApiOperation(value = "想定列表")
     public Result<List<ScenarioVO>> list(ScenarioSearchForm scenarioSearchForm) {
-        return Result.success(scenarioService.selectScenarioVOList(scenarioSearchForm));
+        return Result.success(scenarioFacade.selectScenarioVOList(scenarioSearchForm));
     }
 
     @PostMapping
-    public Result<Void> save(@Valid @RequestBody ScenarioAddForm scenarioAddForm) {
+    @ApiOperation(value = "保存想定")
+    public Result<ScenarioInfoVO> save(@Valid @RequestBody ScenarioAddForm scenarioAddForm) {
         scenarioAddForm.setIsCase(CommConstants.IS_CASE_NO);
-        scenarioFacade.saveScenario(scenarioAddForm);
-        return Result.success();
+        return Result.success(scenarioFacade.saveScenario(scenarioAddForm));
+    }
+
+    @GetMapping("/info")
+    @ApiOperation(value = "获取想定详情")
+    public Result<ScenarioInfoVO> getInfo(@RequestParam(value = "id") Long scenarioId) {
+        return Result.success(scenarioFacade.getInfo(scenarioId));
     }
 
     @PutMapping
+    @ApiOperation(value = "编辑想定")
     public Result<Void> edit(@Valid @RequestBody ScenarioEditForm scenarioEditForm) {
         scenarioEditForm.setIsCase(CommConstants.IS_CASE_NO);
         scenarioService.editScenario(scenarioEditForm);
@@ -56,8 +67,28 @@ public class ScenarioController {
     }
 
     @DeleteMapping
+    @ApiOperation(value = "删除想定")
     public Result<Void> delete(@RequestParam(value = "id")Long scenarioId) {
         scenarioService.deleteScenario(scenarioId);
         return Result.success();
+    }
+
+    @PostMapping("/save-as")
+    @ApiOperation(value = "另存想定")
+    public Result<Void> saveAs(@Valid @RequestBody ScenarioSaveAsForm scenarioSaveAsForm) {
+        scenarioFacade.saveAs(scenarioSaveAsForm);
+        return Result.success();
+    }
+
+    @GetMapping("/get-platform-types")
+    @ApiOperation(value = "获取想定平台类型")
+    public Result<List<ScenarioPlatformTypeVO>> getPlatformTypes(ScenarioGeneralSearchForm scenarioGeneralSearchForm) {
+        return Result.success(scenarioService.getPlatformTypes(scenarioGeneralSearchForm));
+    }
+
+    @GetMapping("/get-component-list")
+    @ApiOperation(value = "获取想定组件列表")
+    public Result<Map<String,List<ScenarioComponentVO>>> getComponentList(ScenarioGeneralSearchForm scenarioGeneralSearchForm) {
+        return Result.success(scenarioService.getComponentList(scenarioGeneralSearchForm));
     }
 }

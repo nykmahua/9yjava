@@ -1,17 +1,18 @@
-package com.vire.code.scenario.core.service.impl;
+package com.vire.code.scenario.core.service;
 
 import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.exception.ServiceException;
-import com.vire.code.scenario.core.entity.form.version.VersionAddForm;
-import com.vire.code.scenario.core.entity.form.version.VersionEditForm;
-import com.vire.code.scenario.core.entity.form.version.VersionSearchForm;
+import com.vire.code.scenario.core.entity.form.common.version.VersionAddForm;
+import com.vire.code.scenario.core.entity.form.common.version.VersionEditForm;
+import com.vire.code.scenario.core.entity.form.common.version.VersionSearchForm;
 import com.vire.code.scenario.core.entity.model.version.Version;
 import com.vire.code.scenario.core.entity.vo.version.VersionVO;
 import com.vire.code.scenario.core.mapper.VersionMapper;
-import com.vire.code.scenario.core.service.IVersionService;
+import com.vire.code.scenario.core.utils.CollUtils;
+import com.vire.code.scenario.core.utils.StrUtils;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -66,21 +67,26 @@ public abstract class AbstractVersionServiceImpl extends ServiceImpl<VersionMapp
         return version.getId();
     }
 
-    private List<Version> selectListByBusinessIdAndBusinessType(Long businessId,String businessType) {
-        LambdaQueryWrapper<Version> queryWrapper = Wrappers.lambdaQuery(Version.class)
-                .eq(Version::getBusinessId, businessId)
-                .eq(Version::getBusinessType, businessType);
+    protected List<Version> selectListByBusinessIdAndBusinessType(Long businessId,String businessType) {
+        LambdaQueryWrapper<Version> queryWrapper = buildLambdaQueryWrapper(CollUtils.convert(businessId), businessType, null);
         return list(queryWrapper);
     }
 
-    private void validateExist(Long businessId,String businessType,String versionNumber) {
-        LambdaQueryWrapper<Version> queryWrapper = Wrappers.lambdaQuery(Version.class)
-                .eq(Version::getBusinessId, businessId)
-                .eq(Version::getBusinessType, businessType)
-                .eq(Version::getVersionNumber, versionNumber);
+    protected void validateExist(Long businessId,String businessType,String versionNumber) {
+        LambdaQueryWrapper<Version> queryWrapper = buildLambdaQueryWrapper(CollUtils.convert(businessId), businessType, versionNumber);
         if (count(queryWrapper) > 0) {
             throw new ServiceException("当前版本已存在");
         }
+    }
+
+    protected LambdaQueryWrapper<Version> buildLambdaQueryWrapper(List<Long> businessIdList,String businessType,String versionNumber) {
+        if (CollUtils.isEmpty(businessIdList)) {
+            throw new ServiceException("业务ID不能为空");
+        }
+        return Wrappers.lambdaQuery(Version.class)
+                .in(Version::getBusinessId, businessIdList)
+                .eq(Version::getBusinessType, businessType)
+                .eq(StrUtils.isNotBlank(versionNumber),Version::getVersionNumber, versionNumber);
     }
 
     protected abstract void handler(Long versionId,Long businessId);

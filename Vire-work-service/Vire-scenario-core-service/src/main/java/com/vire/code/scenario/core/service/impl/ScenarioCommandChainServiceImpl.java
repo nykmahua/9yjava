@@ -1,14 +1,18 @@
 package com.vire.code.scenario.core.service.impl;
 
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.exception.ServiceException;
+import com.vire.code.scenario.core.entity.form.scenario.chain.ScenarioCommandChainAddForm;
+import com.vire.code.scenario.core.entity.form.scenario.chain.ScenarioCommandChainDeleteForm;
 import com.vire.code.scenario.core.entity.form.scenario.chain.ScenarioCommandChainEditForm;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioCommandChain;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioCommandChainPlatform;
+import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatform;
 import com.vire.code.scenario.core.entity.vo.scenario.chain.ScenarioCommandChainListVO;
 import com.vire.code.scenario.core.mapper.scenario.ScenarioCommandChainMapper;
 import com.vire.code.scenario.core.service.IScenarioCommandChainPlatformService;
@@ -21,6 +25,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
+import javax.validation.constraints.NotBlank;
 import java.util.*;
 
 /**
@@ -35,7 +40,7 @@ import java.util.*;
 public class ScenarioCommandChainServiceImpl extends ServiceImpl<ScenarioCommandChainMapper, ScenarioCommandChain> implements IScenarioCommandChainService {
 
     @Resource
-    private IScenarioCommandChainPlatformService chainCommandPlatformService;
+    private IScenarioCommandChainPlatformService commandChainPlatformService;
 
     @Resource
     private IScenarioPlatformService scenarioPlatformService;
@@ -48,23 +53,14 @@ public class ScenarioCommandChainServiceImpl extends ServiceImpl<ScenarioCommand
     @Transactional(rollbackFor = Exception.class)
     public void editChainCommand(ScenarioCommandChainEditForm para) {
         Long scenarioId = para.getScenarioId();
-
+        Long commandChainId = para.getCommandChainId();
+        commandChainPlatformService.deleteByCommandChainIdAndScenarioId(commandChainId,scenarioId);
         List<ScenarioCommandChainEditForm.CommanderChain> relationList = para.getRelationList();
+        if (CollUtils.isEmpty(relationList)) {
+            throw new ServiceException("指挥链平台数据为空");
+        }
         for (ScenarioCommandChainEditForm.CommanderChain commanderChain : relationList) {
-            Long commandChainId = getByChainNameAndScenarioId(commanderChain.getChainName(), scenarioId);
-            Long platformId = scenarioPlatformService.getByPlatformNameAndScenarioId(commanderChain.getPlatform(),scenarioId);
-            // 为空时添加为分配
-            if (StrUtils.isBlank(commanderChain.getOperator())) {
-                chainCommandPlatformService.saveChainPlatform(platformId,commandChainId,scenarioId);
-            } else if ("delete_node".equals(commanderChain.getOperator())) {
-                chainCommandPlatformService.deleteChainPlatform(platformId,commandChainId,scenarioId);
-            } else if ("add_chain".equals(commanderChain.getOperator())) {
-                ScenarioCommandChain chainCommand = new ScenarioCommandChain();
-                chainCommand.setScenarioId(scenarioId);
-                chainCommand.setCommandChainName(commanderChain.getChainName());
-                chainCommand.setCommander(commanderChain.getPlatform());
-                save(chainCommand);
-            }
+            commandChainPlatformService.saveChainPlatform(commanderChain.getCommander(),commanderChain.getPlatformId(),para.getCommandChainId(),scenarioId);
         }
     }
 
@@ -74,30 +70,146 @@ public class ScenarioCommandChainServiceImpl extends ServiceImpl<ScenarioCommand
         initDefault(scenarioId);
 
         List<ScenarioCommandChain> chainCommandList = selectListByScenarioId(scenarioId);
-        List<String> scenarioPlatformNames = scenarioPlatformService.selectScenarioPlatformNameByScenarioId(scenarioId);
+        // 所有平台
+        List<ScenarioPlatform> scenarioPlatformList = scenarioPlatformService.selectListByScenarioId(scenarioId);
+        Map<Long, ScenarioPlatform> platformMap = CollUtils.listToMap(scenarioPlatformList, ScenarioPlatform::getId);
 
-        Map<Long,List<ScenarioCommandChainPlatform>> chainPlatformMap = chainCommandPlatformService.selectMapByScenarioId(scenarioId);
+        Map<Long,List<ScenarioCommandChainPlatform>> chainPlatformMap = commandChainPlatformService.selectMapByScenarioId(scenarioId);
 
         List<ScenarioCommandChainListVO> result = new ArrayList<>();
         ScenarioCommandChainListVO chainCommandListVO;
         for (ScenarioCommandChain chainCommand : chainCommandList) {
             chainCommandListVO = new ScenarioCommandChainListVO();
             result.add(chainCommandListVO);
-            // 已分配平台名称
-            List<String> allocatedPlatformName = getAllocatedPlatform(chainCommand, chainPlatformMap, scenarioId);
-            // 未分配平台名称
-            Collection<String> subtractPlatformName = CollUtils.subtract(scenarioPlatformNames, allocatedPlatformName);
+            chainCommandListVO.setId(chainCommand.getId());
+            chainCommandListVO.setCommandChainName(chainCommand.getCommandChainName());
 
-            chainCommandListVO.setChainName(chainCommand.getCommandChainName());
-            chainCommandListVO.setSubChains(processChains(allocatedPlatformName,subtractPlatformName));
+            List<ScenarioCommandChainListVO.CommandChain> commandChainList = new ArrayList<>();
+            chainCommandListVO.setSubChains(commandChainList);
+
+            handlerChildrenCommandChainPlatform(scenarioId,chainCommand,chainPlatformMap,platformMap,scenarioPlatformList,commandChainList);
         }
         return result;
+    }
+
+    private void handlerChildrenCommandChainPlatform(Long scenarioId,ScenarioCommandChain chainCommand, Map<Long, List<ScenarioCommandChainPlatform>> chainPlatformMap, Map<Long, ScenarioPlatform> platformMap,List<ScenarioPlatform> scenarioPlatformList, List<ScenarioCommandChainListVO.CommandChain> commandChainList) {
+        List<ScenarioCommandChainPlatform> commandChainPlatforms = chainPlatformMap.get(chainCommand.getId());
+        // 获取已分配平台
+        List<ScenarioPlatform> allocatedPlatform = getAllocatedPlatform(commandChainPlatforms, scenarioId);
+        // 计算未分配平台
+        List<ScenarioPlatform> notAllocatedPlatform = CollUtils.diffByKey(scenarioPlatformList, allocatedPlatform, ScenarioPlatform::getPlatformName);
+        handlerNotAllocatedPlatform(notAllocatedPlatform,commandChainList);
+        List<ScenarioCommandChainPlatform> rootCommandChainList = CollUtils.filterToList(commandChainPlatforms, item -> ObjectUtil.isNull(item.getCommander()));
+        List<ScenarioCommandChainPlatform> childrenCommandChainList = CollUtils.filterToList(commandChainPlatforms, item -> ObjectUtil.isNotNull(item.getCommander()));
+        Map<Long, List<ScenarioCommandChainPlatform>> childrenCommandChainMap = CollUtils.groupBy(childrenCommandChainList, ScenarioCommandChainPlatform::getCommander);
+
+        ScenarioCommandChainListVO.CommandChain commandChain;
+        for (ScenarioCommandChainPlatform scenarioCommandChainPlatform : rootCommandChainList) {
+            commandChain = new ScenarioCommandChainListVO.CommandChain();
+            commandChainList.add(commandChain);
+            ScenarioPlatform platform = platformMap.getOrDefault(scenarioCommandChainPlatform.getPlatformId(), new ScenarioPlatform());
+            commandChain.setRootName(platform.getPlatformName());
+
+            List<ScenarioCommandChainListVO.Platform> platformList = new ArrayList<>();
+            commandChain.setPlatformList(platformList);
+
+            ScenarioCommandChainListVO.Platform plat = new ScenarioCommandChainListVO.Platform();
+            platformList.add(plat);
+            plat.setPlatformId(platform.getId());
+            plat.setPlatformName(platform.getPlatformName());
+
+            if (!childrenCommandChainMap.containsKey(scenarioCommandChainPlatform.getPlatformId())) {
+                continue;
+            }
+            doHandlerChildrenCommandChainPlatform(childrenCommandChainMap,platformMap,scenarioCommandChainPlatform.getPlatformId(),platformList);
+        }
+    }
+
+    private void doHandlerChildrenCommandChainPlatform(Map<Long, List<ScenarioCommandChainPlatform>> childrenCommandChainMap,Map<Long, ScenarioPlatform> platformMap, Long platformId, List<ScenarioCommandChainListVO.Platform> platformList) {
+        List<ScenarioCommandChainPlatform> commandChainPlatformList = childrenCommandChainMap.get(platformId);
+        if (CollUtils.isEmpty(commandChainPlatformList)) {
+            return;
+        }
+        // 一级子级
+        ScenarioCommandChainListVO.Platform plat;
+        ScenarioPlatform platform;
+        for (ScenarioCommandChainPlatform commandChainPlatform : commandChainPlatformList) {
+            plat = new ScenarioCommandChainListVO.Platform();
+            platformList.add(plat);
+            plat.setPlatformId(commandChainPlatform.getPlatformId());
+            plat.setCommander(commandChainPlatform.getCommander());
+
+            platform = platformMap.getOrDefault(commandChainPlatform.getPlatformId(), new ScenarioPlatform());
+            plat.setPlatformName(platform.getPlatformName());
+
+            platform = platformMap.getOrDefault(commandChainPlatform.getCommander(), new ScenarioPlatform());
+            plat.setPlatformCommander(platform.getPlatformName());
+
+            // 递归查询子级
+            doHandlerChildrenCommandChainPlatform(childrenCommandChainMap,platformMap,commandChainPlatform.getPlatformId(),platformList);
+        }
+    }
+
+    private void handlerNotAllocatedPlatform(List<ScenarioPlatform> notAllocatedPlatform, List<ScenarioCommandChainListVO.CommandChain> commandChainList) {
+
+        ScenarioCommandChainListVO.CommandChain commandChain = new ScenarioCommandChainListVO.CommandChain();
+        commandChainList.add(commandChain);
+        commandChain.setRootName("unallocated platform");
+
+        List<ScenarioCommandChainListVO.Platform> result = new ArrayList<>();
+        commandChain.setPlatformList(result);
+        ScenarioCommandChainListVO.Platform platform;
+        for (ScenarioPlatform scenarioPlatform : notAllocatedPlatform) {
+            platform = new ScenarioCommandChainListVO.Platform();
+            result.add(platform);
+            platform.setPlatformName(scenarioPlatform.getPlatformName());
+            platform.setPlatformId(scenarioPlatform.getId());
+        }
     }
 
     @Override
     public List<ScenarioCommandChain> selectListByScenarioId(Long scenarioId) {
         LambdaQueryWrapper<ScenarioCommandChain> queryWrapper = buildLambdaQueryWrapper(scenarioId,null);
         return list(queryWrapper);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void delete(ScenarioCommandChainDeleteForm scenarioCommandChainDeleteForm) {
+        removeById(scenarioCommandChainDeleteForm.getId());
+        commandChainPlatformService.deleteByCommandChainIdAndScenarioId(scenarioCommandChainDeleteForm.getId(),scenarioCommandChainDeleteForm.getScenarioId());
+    }
+
+    @Override
+    public void save(ScenarioCommandChainAddForm scenarioCommandChainAddForm) {
+        validateNameExist(scenarioCommandChainAddForm.getScenarioId(),scenarioCommandChainAddForm.getCommandChainName(),null);
+        ScenarioCommandChain scenarioCommandChain = BeanUtil.toBean(scenarioCommandChainAddForm, ScenarioCommandChain.class);
+        save(scenarioCommandChain);
+
+        // 保存指挥链平台数据
+        commandChainPlatformService.saveChainPlatform(null,scenarioCommandChainAddForm.getCommander(),scenarioCommandChain.getId(),scenarioCommandChainAddForm.getScenarioId());
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void copy(Long scenarioId, Long newScenarioId, Long versionId) {
+        List<ScenarioCommandChain> scenarioCommandChains = selectListByScenarioId(scenarioId);
+        for (ScenarioCommandChain scenarioCommandChain : scenarioCommandChains) {
+            Long commandChainId = scenarioCommandChain.getId();
+            scenarioCommandChain.reset();
+            scenarioCommandChain.setScenarioId(newScenarioId);
+            scenarioCommandChain.setVersionId(versionId);
+            save(scenarioCommandChain);
+            commandChainPlatformService.copy(scenarioId,newScenarioId,versionId,commandChainId,scenarioCommandChain.getId());
+        }
+    }
+
+    private void validateNameExist(Long scenarioId,String commandChainName, Long id) {
+        LambdaQueryWrapper<ScenarioCommandChain> queryWrapper = buildLambdaQueryWrapper(scenarioId, commandChainName);
+        queryWrapper.ne(ObjectUtil.isNotNull(id),ScenarioCommandChain::getId,id);
+        if (count(queryWrapper) > 0) {
+            throw new ServiceException("指挥链名称重复");
+        }
     }
 
     private void initDefault(Long scenarioId) {
@@ -111,53 +223,13 @@ public class ScenarioCommandChainServiceImpl extends ServiceImpl<ScenarioCommand
         save(chainCommand);
     }
 
-    private List<ScenarioCommandChainListVO.Chain> processChains(List<String> allocatedPlatformName, Collection<String> subtractPlatformName) {
-        List<ScenarioCommandChainListVO.Chain> result = new ArrayList<>(doProcessChains(allocatedPlatformName, true));
-        result.addAll(doProcessChains(subtractPlatformName,false));
-        return result;
-    }
-
-    private List<ScenarioCommandChainListVO.Chain> doProcessChains(Collection<String> platformNameList, boolean isAllocated) {
-        List<ScenarioCommandChainListVO.Chain> result = new ArrayList<>();
-        if (CollUtils.isNotEmpty(platformNameList)) {
-            ScenarioCommandChainListVO.Chain chain;
-            ScenarioCommandChainListVO.Platform platform;
-            for (String platformName : platformNameList) {
-                chain = new ScenarioCommandChainListVO.Chain();
-                result.add(chain);
-                // TODO 设置为平台名称，暂时不清楚这块是否是指挥官
-                if (isAllocated) {
-                    chain.setRootName(platformName);
-                } else {
-                    chain.setRootName("unallocated platform");
-                }
-                platform = new ScenarioCommandChainListVO.Platform();
-                chain.setPlatList(Collections.singletonList(platform));
-                platform.setPlatName(platformName);
-                platform.setSide("");
-                platform.setPlatCommander("");
-            }
+    private List<ScenarioPlatform> getAllocatedPlatform(List<ScenarioCommandChainPlatform> chainCommandPlatformList, Long scenarioId) {
+        if (CollUtils.isEmpty(chainCommandPlatformList)) {
+            return new ArrayList<>();
         }
-        return result;
-    }
+        List<Long> platformIdList = CollUtils.mapToList(chainCommandPlatformList, ScenarioCommandChainPlatform::getPlatformId);
+        return scenarioPlatformService.selectListByScenarioIdAndPlatformId(scenarioId,platformIdList);
 
-    private List<String> getAllocatedPlatform(ScenarioCommandChain chainCommand, Map<Long, List<ScenarioCommandChainPlatform>> chainPlatformMap, Long scenarioId) {
-        if (chainPlatformMap.containsKey(chainCommand.getId())) {
-            // 已分配平台数据
-            List<ScenarioCommandChainPlatform> chainCommandPlatformList = chainPlatformMap.get(chainCommand.getId());
-            List<Long> platformIdList = CollUtils.mapToList(chainCommandPlatformList, ScenarioCommandChainPlatform::getPlatformId);
-            return scenarioPlatformService.selectScenarioPlatformNameByPlatformIdAndScenarioId(platformIdList,scenarioId);
-        }
-        return Collections.emptyList();
-    }
-
-    private Long getByChainNameAndScenarioId(String commandChainName,Long scenarioId) {
-        LambdaQueryWrapper<ScenarioCommandChain> queryWrapper = buildLambdaQueryWrapper(scenarioId, commandChainName);
-        ScenarioCommandChain scenarioCommandChain = getOne(queryWrapper);
-        if (ObjectUtil.isNull(scenarioCommandChain)) {
-            throw new ServiceException("指挥链数据为空");
-        }
-        return scenarioCommandChain.getId();
     }
 
     private LambdaQueryWrapper<ScenarioCommandChain> buildLambdaQueryWrapper(Long scenarioId,String commandChainName) {

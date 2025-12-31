@@ -46,7 +46,7 @@ public class ScenarioPlatformComponentController {
 
     @DeleteMapping
     @ApiOperation(value = "删除平台组件")
-    public Result<Void> delete(ScenarioPlatformComponentDeleteForm scenarioPlatformComponentDeleteForm) {
+    public Result<Void> delete(@Valid @RequestBody ScenarioPlatformComponentDeleteForm scenarioPlatformComponentDeleteForm) {
         platformComponentService.deletePlatformComponent(scenarioPlatformComponentDeleteForm);
         return Result.success();
     }

@@ -10,15 +10,15 @@ import java.util.List;
 @Data
 public class ScenarioAreaPlanAddForm {
 
-    @ApiModelProperty(value = "想定ID")
+    @ApiModelProperty(value = "想定ID",required = true)
     @NotNull(message = "想定ID不能为空")
     private Long scenarioId;
 
-    @ApiModelProperty(value = "区域名称")
+    @ApiModelProperty(value = "区域名称",required = true)
     @NotBlank(message = "区域名称不能为空")
     private String zoneName;
 
-    @ApiModelProperty(value = "区域类型")
+    @ApiModelProperty(value = "区域类型",required = true)
     private String zoneType;
 
     @ApiModelProperty(value = "中心经度")
@@ -54,10 +54,10 @@ public class ScenarioAreaPlanAddForm {
     @ApiModelProperty(value = "方位角")
     private String heading;
 
-    @ApiModelProperty(value = "填充颜色")
+    @ApiModelProperty(value = "填充颜色",required = true)
     private String fillColor;
 
-    @ApiModelProperty(value = "边界颜色")
+    @ApiModelProperty(value = "边界颜色",required = true)
     private String lineColor;
 
     @ApiModelProperty(value = "边界点")

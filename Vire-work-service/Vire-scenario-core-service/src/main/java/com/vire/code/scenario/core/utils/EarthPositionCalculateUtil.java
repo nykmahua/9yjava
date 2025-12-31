@@ -1,8 +1,11 @@
 package com.vire.code.scenario.core.utils;
 
+import cn.hutool.core.date.StopWatch;
 import javafx.geometry.Point3D;
 import org.jetbrains.annotations.NotNull;
 import org.locationtech.proj4j.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -15,9 +18,12 @@ public class EarthPositionCalculateUtil {
 
     private static final CoordinateConverter converter4326 = new CoordinateConverter("EPSG:4326", "EPSG:3857");
     private static final CoordinateConverter converter3857 = new CoordinateConverter("EPSG:3857", "EPSG:4326");
+    private static final Logger log = LoggerFactory.getLogger(EarthPositionCalculateUtil.class);
 
 
     public static List<List<Point3D>> pointListByGrid(double longitude, double latitude, double distance, int xCount, int yCount) {
+        StopWatch stopWatch = new StopWatch("计算区域规划网格");
+        stopWatch.start("开始执行计算网格");
         List<List<Point3D>> result = new ArrayList<>();
 
         double[] originPoint = ll2xy(longitude, latitude);
@@ -46,7 +52,8 @@ public class EarthPositionCalculateUtil {
                 ));
             }
         }
-
+        stopWatch.stop();
+        log.info("计算网格耗时:{}",stopWatch.getTotalTimeSeconds());
         return result;
     }
 

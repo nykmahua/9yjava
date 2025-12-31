@@ -21,4 +21,6 @@ public interface CommConstants {
      * 案例
      */
     Integer IS_CASE = 1;
+
+    String LINE = "_";
 }

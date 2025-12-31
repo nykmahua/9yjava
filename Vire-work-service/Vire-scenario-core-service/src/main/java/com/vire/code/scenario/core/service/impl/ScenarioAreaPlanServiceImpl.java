@@ -1,23 +1,30 @@
 package com.vire.code.scenario.core.service.impl;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.ObjectUtil;
+import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.vire.code.scenario.core.aspect.ScenarioSync;
 import com.vire.code.scenario.core.constans.CommConstants;
 import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioAreaPlanAddForm;
-import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioZoneAddGridForm;
+import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioAreaPlanAddGridForm;
+import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioAreaPlanDeleteForm;
+import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioAreaPlanSearchForm;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioAreaBoundaryPoint;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioAreaPlan;
+import com.vire.code.scenario.core.entity.vo.scenario.Point;
 import com.vire.code.scenario.core.entity.vo.scenario.area.ScenarioAreaPlanVO;
+import com.vire.code.scenario.core.enums.AreaPlanTypeEnum;
 import com.vire.code.scenario.core.mapper.scenario.ScenarioAreaPlanMapper;
 import com.vire.code.scenario.core.service.IScenarioAreaBoundaryPointService;
 import com.vire.code.scenario.core.service.IScenarioAreaPlanService;
+import com.vire.code.scenario.core.utils.CollUtils;
 import com.vire.code.scenario.core.utils.EarthPositionCalculateUtil;
+import com.vire.code.scenario.core.utils.NumberUtils;
 import com.vire.code.scenario.core.utils.StrUtils;
 import com.vire.code.scenario.core.utils.cache.ScenarioCache;
-import com.vire.code.scenario.core.utils.scripts.ScriptBlockUtils;
 import javafx.geometry.Point3D;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +33,8 @@ import javax.annotation.Resource;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * <p>
@@ -46,30 +55,43 @@ public class ScenarioAreaPlanServiceImpl extends ServiceImpl<ScenarioAreaPlanMap
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @ScenarioSync
     public void saveAreaPlan(ScenarioAreaPlanAddForm areaPlanAddForm) {
         // 保存区域规划
         ScenarioAreaPlan areaPlan = convertAreaPlan(areaPlanAddForm);
+        initDefault(areaPlan);
         save(areaPlan);
 
         // 保存方位角
         List<ScenarioAreaBoundaryPoint> areaBoundaryPointList = convertAreaBoundaryPoint(areaPlanAddForm,areaPlan.getId());
-        areaBoundaryPointService.saveBatch(areaBoundaryPointList);
+        if (CollUtil.isNotEmpty(areaBoundaryPointList)) {
+            areaBoundaryPointService.saveBatch(areaBoundaryPointList);
+        }
+    }
+
+    private void initDefault(ScenarioAreaPlan areaPlan) {
+        // 椭圆 或 圆柱体
+        if (AreaPlanTypeEnum.CYLINDROID.getCode().equals(areaPlan.getAreaType()) || AreaPlanTypeEnum.CYLINDER.getCode().equals(areaPlan.getAreaType())) {
+            if (ObjectUtil.isNull(areaPlan.getStartAngle())) {
+                areaPlan.setStartAngle(new BigDecimal("0"));
+                areaPlan.setStartAngleUnit("degrees");
+            }
+            if (ObjectUtil.isNull(areaPlan.getEndAngle())) {
+                areaPlan.setEndAngle(new BigDecimal("360"));
+                areaPlan.setEndAngleUnit("degrees");
+            }
+        }
     }
 
     @Override
-    public List<ScenarioAreaPlanVO> getGlobalAreaPlan(Long scenarioId) {
-        List<ScenarioAreaPlan> areaPlanList = selectListByScenarioId(scenarioId);
-        if (CollUtil.isEmpty(areaPlanList)) {
-            return null;
-        }
-
-        return null;
+    public List<ScenarioAreaPlanVO> getGlobalAreaPlan(ScenarioAreaPlanSearchForm scenarioAreaPlanSearchForm) {
+        List<ScenarioAreaPlan> areaPlanList = selectListByScenarioId(scenarioAreaPlanSearchForm.getScenarioId());
+        Map<Long, List<ScenarioAreaBoundaryPoint>> areaBoundaryPointMap = areaBoundaryPointService.selectMapByScenarioId(scenarioAreaPlanSearchForm.getScenarioId());
+        return convertScenarioAreaPlanVO(areaPlanList,areaBoundaryPointMap);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void saveAreaPlanGrid(ScenarioZoneAddGridForm zoneAddGridForm) {
+    public void saveAreaPlanGrid(ScenarioAreaPlanAddGridForm zoneAddGridForm) {
         doSaveAreaPlanGrid(zoneAddGridForm);
     }
 
@@ -79,11 +101,31 @@ public class ScenarioAreaPlanServiceImpl extends ServiceImpl<ScenarioAreaPlanMap
         return list(queryWrapper);
     }
 
-    private void doSaveAreaPlanGrid(ScenarioZoneAddGridForm zoneAddGridForm) {
+    @Override
+    public void delete(ScenarioAreaPlanDeleteForm areaPlanDeleteForm) {
+        removeById(areaPlanDeleteForm.getId());
+        areaBoundaryPointService.removeByAreaPlanId(areaPlanDeleteForm.getScenarioId(),areaPlanDeleteForm.getId());
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void copy(Long scenarioId, Long newScenarioId, Long versionId) {
+        List<ScenarioAreaPlan> scenarioAreaPlans = selectListByScenarioId(scenarioId);
+        for (ScenarioAreaPlan scenarioAreaPlan : scenarioAreaPlans) {
+            Long areaPlanId = scenarioAreaPlan.getId();
+            scenarioAreaPlan.reset();
+            scenarioAreaPlan.setScenarioId(newScenarioId);
+            scenarioAreaPlan.setVersionId(versionId);
+            save(scenarioAreaPlan);
+            areaBoundaryPointService.copy(scenarioId,newScenarioId,versionId,areaPlanId,scenarioAreaPlan.getId());
+        }
+    }
+
+    private void doSaveAreaPlanGrid(ScenarioAreaPlanAddGridForm zoneAddGridForm) {
         // 单位m
         Double cellLength = zoneAddGridForm.getCellLength();
         // 左上角顶点的坐标
-        ScenarioZoneAddGridForm.Point leftPoint = zoneAddGridForm.getLeftPoint();
+        ScenarioAreaPlanAddGridForm.Point leftPoint = zoneAddGridForm.getLeftPoint();
         Double longitude = leftPoint.getLongitude();
         Double latitude = leftPoint.getLatitude();
         Integer xCount = zoneAddGridForm.getXaxisCount();
@@ -92,20 +134,20 @@ public class ScenarioAreaPlanServiceImpl extends ServiceImpl<ScenarioAreaPlanMap
         ScenarioAreaPlan areaPlan = new ScenarioAreaPlan();
         areaPlan.setScenarioId(zoneAddGridForm.getScenarioId());
         areaPlan.setAreaName(zoneAddGridForm.getZoneNamePrefix());
-        areaPlan.setAreaType("polygon"); // TODO 区域类型
+        areaPlan.setAreaType(AreaPlanTypeEnum.GRID.getCode());
         areaPlan.setLeftLongitude(new BigDecimal(longitude));
         areaPlan.setLeftLatitude(new BigDecimal(latitude));
         areaPlan.setGridLength(new BigDecimal(zoneAddGridForm.getCellLength()));
         areaPlan.setCrosswise(xCount);
         areaPlan.setLengthways(yCount);
 
-        if (StrUtils.isNotBlank(zoneAddGridForm.getMinimum_altitude())) {
-            String[] split = StrUtils.splitValidate(zoneAddGridForm.getMinimum_altitude(), CommConstants.BLANK_SPACE, 2);
+        if (StrUtils.isNotBlank(zoneAddGridForm.getMinimumAltitude())) {
+            String[] split = StrUtils.splitValidate(zoneAddGridForm.getMinimumAltitude(), CommConstants.BLANK_SPACE, 2);
             areaPlan.setMinAltitude(new BigDecimal(split[0]));
             areaPlan.setMinAltitudeUnit(split[1]);
         }
-        if (StrUtils.isNotBlank(zoneAddGridForm.getMaximum_altitude())) {
-            String[] split = StrUtils.splitValidate(zoneAddGridForm.getMaximum_altitude(), CommConstants.BLANK_SPACE, 2);
+        if (StrUtils.isNotBlank(zoneAddGridForm.getMaximumAltitude())) {
+            String[] split = StrUtils.splitValidate(zoneAddGridForm.getMaximumAltitude(), CommConstants.BLANK_SPACE, 2);
             areaPlan.setMaxAltitude(new BigDecimal(split[0]));
             areaPlan.setMaxAltitudeUnit(split[1]);
         }
@@ -114,18 +156,20 @@ public class ScenarioAreaPlanServiceImpl extends ServiceImpl<ScenarioAreaPlanMap
             areaPlan.setAzimuth(new BigDecimal(split[0]));
             areaPlan.setAzimuthUnit(split[1]);
         }
-        areaPlan.setFillColor(zoneAddGridForm.getFill_color());
-        areaPlan.setBoundaryColor(zoneAddGridForm.getLine_color());
+        areaPlan.setFillColor(zoneAddGridForm.getFillColor());
+        areaPlan.setBoundaryColor(zoneAddGridForm.getLineColor());
         save(areaPlan);
-//
-//        // 计算出来的区域数
-//        return EarthPositionCalculateUtil.pointListByGrid(longitude, latitude, cellLength, xCount, yCount);
+
+
     }
 
     private List<ScenarioAreaBoundaryPoint> convertAreaBoundaryPoint(ScenarioAreaPlanAddForm areaPlanAddForm, Long areaPlanId) {
         List<ScenarioAreaBoundaryPoint> result = new ArrayList<>();
         ScenarioAreaBoundaryPoint areaBoundaryPoint;
         List<ScenarioAreaPlanAddForm.Point> pointLists = areaPlanAddForm.getPointLists();
+        if (CollUtil.isEmpty(pointLists)) {
+            return result;
+        }
         for (ScenarioAreaPlanAddForm.Point point : pointLists) {
             areaBoundaryPoint = new ScenarioAreaBoundaryPoint();
             areaBoundaryPoint.setScenarioId(areaPlanAddForm.getScenarioId());
@@ -140,6 +184,111 @@ public class ScenarioAreaPlanServiceImpl extends ServiceImpl<ScenarioAreaPlanMap
         return result;
     }
 
+    private List<ScenarioAreaPlanVO> convertScenarioAreaPlanVO(List<ScenarioAreaPlan> areaPlanList,Map<Long, List<ScenarioAreaBoundaryPoint>> areaBoundaryPointMap) {
+        if (CollUtil.isEmpty(areaPlanList)) {
+            return null;
+        }
+        List<ScenarioAreaPlanVO> result = new ArrayList<>();
+        ScenarioAreaPlanVO areaPlanVO;
+        ScenarioAreaPlanVO.Color color;
+        for (int i = 0; i < areaPlanList.size(); i++) {
+            ScenarioAreaPlan scenarioAreaPlan = areaPlanList.get(i);
+            areaPlanVO = new ScenarioAreaPlanVO();
+
+
+            areaPlanVO.setId(scenarioAreaPlan.getId());
+            areaPlanVO.setZoneName(scenarioAreaPlan.getAreaName());
+            areaPlanVO.setZoneType(scenarioAreaPlan.getAreaType());
+            Point areaPlanPoint = new Point();
+            areaPlanVO.setPosition(areaPlanPoint);
+
+            if (ObjectUtil.isNotNull(scenarioAreaPlan.getMaxAltitude())) {
+                areaPlanVO.setMaximum_altitude(NumberUtils.processDecimalScaleFive(scenarioAreaPlan.getMaxAltitude()) + CommConstants.BLANK_SPACE + scenarioAreaPlan.getMaxAltitudeUnit());
+            }
+            if (ObjectUtil.isNotNull(scenarioAreaPlan.getMinAltitude())) {
+                areaPlanVO.setMinimum_altitude(NumberUtils.processDecimalScaleFive(scenarioAreaPlan.getMinAltitude()) + CommConstants.BLANK_SPACE + scenarioAreaPlan.getMinAltitudeUnit());
+            }
+            if (ObjectUtil.isNotNull(scenarioAreaPlan.getAzimuth())) {
+                areaPlanVO.setHeading(NumberUtils.processDecimalScaleFive(scenarioAreaPlan.getAzimuth()) + CommConstants.BLANK_SPACE + scenarioAreaPlan.getAzimuthUnit());
+            }
+            if (ObjectUtil.isNotNull(scenarioAreaPlan.getCenterLatitude())) {
+                areaPlanPoint.setLatitude(NumberUtils.roundDecimals(scenarioAreaPlan.getCenterLatitude(),4));
+                areaPlanVO.setPosition_lat(NumberUtils.roundDecimals(scenarioAreaPlan.getCenterLatitude(),4));
+            }
+            if (ObjectUtil.isNotNull(scenarioAreaPlan.getCenterLongitude())) {
+                areaPlanPoint.setLongitude(NumberUtils.roundDecimals(scenarioAreaPlan.getCenterLongitude(),4));
+                areaPlanVO.setPosition_lon(NumberUtils.roundDecimals(scenarioAreaPlan.getCenterLongitude(),4));
+            }
+            // 横轴长度
+            if (ObjectUtil.isNotNull(scenarioAreaPlan.getHorizontalLength())) {
+                areaPlanVO.setLateral_axis(NumberUtils.processDecimalScaleFive(scenarioAreaPlan.getHorizontalLength()) + CommConstants.BLANK_SPACE + scenarioAreaPlan.getHorizontalLengthUnit());
+            }
+            // 纵轴长度
+            if (ObjectUtil.isNotNull(scenarioAreaPlan.getVerticalLength())) {
+                areaPlanVO.setLongitudinal_axis(NumberUtils.processDecimalScaleFive(scenarioAreaPlan.getVerticalLength()) + CommConstants.BLANK_SPACE + scenarioAreaPlan.getVerticalLengthUnit());
+            }
+            // 最大半径单位
+            if (ObjectUtil.isNotNull(scenarioAreaPlan.getMaximumRadius())) {
+                areaPlanVO.setMaximum_radius(NumberUtils.processDecimalScaleFive(scenarioAreaPlan.getMaximumRadius()) + CommConstants.BLANK_SPACE + scenarioAreaPlan.getMaximumRadiusUnit());
+            }
+            // 最小半径单位
+            if (ObjectUtil.isNotNull(scenarioAreaPlan.getMinimumRadius())) {
+                areaPlanVO.setMinimum_radius(NumberUtils.processDecimalScaleFive(scenarioAreaPlan.getMinimumRadius()) + CommConstants.BLANK_SPACE + scenarioAreaPlan.getMinimumRadiusUnit());
+            }
+            // 填充颜色
+            String fillColor = scenarioAreaPlan.getFillColor();
+            color = buildColor(fillColor);
+            areaPlanVO.setFill_color(color);
+
+            // 边界颜色
+            String boundaryColor = scenarioAreaPlan.getBoundaryColor();
+            color = buildColor(boundaryColor);
+            areaPlanVO.setLine_color(color);
+
+            if (AreaPlanTypeEnum.GRID.getCode().equals(scenarioAreaPlan.getAreaType())) {
+                List<List<Point3D>> lists = EarthPositionCalculateUtil.pointListByGrid(scenarioAreaPlan.getLeftLongitude().doubleValue(), scenarioAreaPlan.getLeftLatitude().doubleValue(), scenarioAreaPlan.getGridLength().doubleValue(), scenarioAreaPlan.getCrosswise(), scenarioAreaPlan.getLengthways());
+                for (int j = 0; j < lists.size(); j++) {
+                    List<Point3D> list = lists.get(j);
+                    // copy
+                    ScenarioAreaPlanVO areaPlanGrid = BeanUtil.toBean(areaPlanVO, ScenarioAreaPlanVO.class);
+                    // 列表设置回
+                    areaPlanGrid.setZoneType(AreaPlanTypeEnum.POLYHEDRON.getCode());
+                    areaPlanGrid.setZoneName(scenarioAreaPlan.getAreaName() + "_" + (j + 1));
+                    List<Point> pointList = list.stream().map(item -> {
+                        Point point = new Point();
+                        point.setLatitude(new BigDecimal(item.getX()));
+                        point.setLongitude(new BigDecimal(item.getY()));
+                        return point;
+                    }).collect(Collectors.toList());
+                    areaPlanGrid.setPointLists(pointList);
+                    result.add(areaPlanGrid);
+                }
+                continue;
+            }
+            result.add(areaPlanVO);
+            if (!areaBoundaryPointMap.containsKey(scenarioAreaPlan.getId())) {
+                continue;
+            }
+            List<ScenarioAreaBoundaryPoint> scenarioAreaBoundaryPoints = areaBoundaryPointMap.get(scenarioAreaPlan.getId());
+            List<Point> points = BeanUtil.copyToList(scenarioAreaBoundaryPoints, Point.class);
+            areaPlanVO.setPointLists(points);
+        }
+        return result;
+    }
+
+    private ScenarioAreaPlanVO.Color buildColor(String colorStr) {
+        ScenarioAreaPlanVO.Color color = null;
+        if (StrUtils.isNotBlank(colorStr)) {
+            String[] split = StrUtils.splitValidate(colorStr, CommConstants.BLANK_SPACE, 4);
+            color = new ScenarioAreaPlanVO.Color();
+            color.setR(split[0]);
+            color.setG(split[1]);
+            color.setB(split[2]);
+            color.setA(split[3]);
+        }
+        return color;
+    }
+
     private ScenarioAreaPlan convertAreaPlan(ScenarioAreaPlanAddForm areaPlanAddForm) {
         ScenarioAreaPlan areaPlan = new ScenarioAreaPlan();
         areaPlan.setScenarioId(areaPlanAddForm.getScenarioId());
@@ -151,11 +300,17 @@ public class ScenarioAreaPlanServiceImpl extends ServiceImpl<ScenarioAreaPlanMap
 
         // 中心经度
         String centerLongitude = areaPlanAddForm.getPositionLon();
-        areaPlan.setCenterLongitude(new BigDecimal(centerLongitude));
+        if (StrUtils.isNotBlank(centerLongitude)) {
+            areaPlan.setCenterLongitude(new BigDecimal(centerLongitude));
+        }
+
 
         // 中心纬度
         String centerLatitude = areaPlanAddForm.getPositionLat();
-        areaPlan.setCenterLatitude(new BigDecimal(centerLatitude));
+        if (StrUtils.isNotBlank(centerLatitude)) {
+            areaPlan.setCenterLatitude(new BigDecimal(centerLatitude));
+        }
+
 
         // 最小半径
         String minimumRadius = areaPlanAddForm.getMinimumRadius();

@@ -7,6 +7,7 @@ import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatfor
 import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentSearchForm;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformComponent;
 import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformComponentInfoVO;
+import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformComponentPropertyVO;
 
 import java.util.List;
 import java.util.Map;
@@ -58,8 +59,8 @@ public interface IScenarioPlatformComponentService extends IService<ScenarioPlat
 
     /**
      * 查询平台组件列表
-     * @param platformId
-     * @param scenarioId
+     * @param platformId 平台 ID
+     * @param scenarioId 想定 ID
      * @return
      */
     List<ScenarioPlatformComponent> selectPlatformComponentListByPlatformIdAndScenarioId(Long platformId, Long scenarioId);
@@ -70,4 +71,29 @@ public interface IScenarioPlatformComponentService extends IService<ScenarioPlat
      */
     void deletePlatformComponent(ScenarioPlatformComponentDeleteForm scenarioPlatformComponentDeleteForm);
 
+    /**
+     * 获取平台组件属性 Map
+     * @param platformComponents 组件信息
+     * @param scenarioId 想定 ID
+     * @param platformId 平台 ID
+     * @return
+     */
+    Map<Long,List<ScenarioPlatformComponentPropertyVO>> getComponentPlatformComponentPropertyVOMap(List<ScenarioPlatformComponent> platformComponents, Long scenarioId, Long platformId);
+
+    /**
+     * 校验是否存在移动组件
+     * @param scenarioId 想定 ID
+     * @param platformId 平台 ID
+     */
+    void validateExistMover(Long scenarioId, Long platformId);
+
+    /**
+     * copy
+     * @param scenarioId 想定 ID
+     * @param newScenarioId 新想定 ID
+     * @param versionId 版本 ID
+     * @param platformId 平台 ID
+     * @param newPlatformId 新平台 ID
+     */
+    void copy(Long scenarioId, Long newScenarioId, Long versionId, Long platformId, Long newPlatformId);
 }

@@ -46,14 +46,24 @@ public class ScenarioEnvironmentalServiceImpl extends ServiceImpl<ScenarioEnviro
 
     @Override
     public ScenarioEnvironmentInfoVO getEnvironmental(Long scenarioId) {
-        ScenarioEnvironmental environmental = getEnvironmentalByScenarioId(scenarioId);
+        ScenarioEnvironmental environmental = getByScenarioId(scenarioId);
         return convertEnvironmentalParamVO(environmental);
     }
 
     @Override
-    public ScenarioEnvironmental getEnvironmentalByScenarioId(Long scenarioId) {
+    public ScenarioEnvironmental getByScenarioId(Long scenarioId) {
         LambdaQueryWrapper<ScenarioEnvironmental> queryWrapper = buildLambdaQueryWrapper(scenarioId);
         return getOne(queryWrapper);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void copy(Long scenarioId, Long newScenarioId, Long versionId) {
+        ScenarioEnvironmental scenarioEnvironmental = getByScenarioId(scenarioId);
+        scenarioEnvironmental.reset();
+        scenarioEnvironmental.setScenarioId(newScenarioId);
+        scenarioEnvironmental.setVersionId(versionId);
+        save(scenarioEnvironmental);
     }
 
     private ScenarioEnvironmentInfoVO convertEnvironmentalParamVO(ScenarioEnvironmental environmental) {

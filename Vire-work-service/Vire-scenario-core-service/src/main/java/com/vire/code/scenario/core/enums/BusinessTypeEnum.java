@@ -9,10 +9,9 @@ import lombok.Getter;
 
 @Getter
 @AllArgsConstructor
-public enum VersionBusinessTypeEnum {
+public enum BusinessTypeEnum {
 
     SCENARIO("SCENARIO"),
-
     ;
 
     private final String businessType;

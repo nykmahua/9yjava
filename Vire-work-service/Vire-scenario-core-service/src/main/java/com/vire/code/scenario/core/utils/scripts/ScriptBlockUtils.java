@@ -6,10 +6,11 @@ import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.core.constans.CommConstants;
-import com.vire.code.scenario.core.entity.form.scenario.GoToPlatformPara;
-import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioZoneAddGridForm;
+import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioAreaPlanAddGridForm;
 import com.vire.code.scenario.core.entity.model.scenario.*;
+import com.vire.code.scenario.core.enums.AreaPlanTypeEnum;
 import com.vire.code.scenario.core.enums.PlatformComponentClassificationEnum;
+import com.vire.code.scenario.core.utils.CollUtils;
 import com.vire.code.scenario.core.utils.NumberUtils;
 import com.vire.code.scenario.core.utils.StrUtils;
 import javafx.geometry.Point3D;
@@ -208,10 +209,10 @@ public class ScriptBlockUtils {
                     (ObjectUtil.isNotNull(wayPoint.getClimbRate()) ? " climb_rate " + NumberUtils.processDecimalScaleFive(wayPoint.getClimbRate()) + CommConstants.BLANK_SPACE + wayPoint.getClimbRateUnit() : "") +
                     (ObjectUtil.isNotNull(wayPoint.getLinearAcceleration()) ? " linear_acceleration " + NumberUtils.processDecimalScaleFive(wayPoint.getLinearAcceleration()) + CommConstants.BLANK_SPACE + wayPoint.getLinearAccelerationUnit() : "") +
                     (ObjectUtil.isNotNull(wayPoint.getRadialAcceleration()) ? " radial_acceleration " + NumberUtils.processDecimalScaleFive(wayPoint.getRadialAcceleration()) + CommConstants.BLANK_SPACE + wayPoint.getRadialAccelerationUnit() : "") +
-                    (ObjectUtil.isNotNull(wayPoint.getTurnDirection()) ? " turn " + wayPoint.getTurnDirection() : CommConstants.BLANK_SPACE) +
+                    (ObjectUtil.isNotNull(wayPoint.getTurnDirection()) ? " turn " + wayPoint.getTurnDirection() + CommConstants.BLANK_SPACE : CommConstants.BLANK_SPACE) +
                     (ObjectUtil.isNotNull(wayPoint.getRouteEnd()) ? wayPoint.getRouteEnd() + CommConstants.BLANK_SPACE : CommConstants.BLANK_SPACE) +
-                    (ObjectUtil.isNotNull(wayPoint.getWaypointMode()) ? wayPoint.getWaypointMode() + CommConstants.BLANK_SPACE : CommConstants.BLANK_SPACE) +
-                    (ObjectUtil.isNotNull(wayPoint.getAltitudeReference()) ? " ft " + wayPoint.getAltitudeReference() : "")
+                    (ObjectUtil.isNotNull(wayPoint.getWaypointMode()) ? wayPoint.getWaypointMode() + CommConstants.BLANK_SPACE : CommConstants.BLANK_SPACE)
+//                    (ObjectUtil.isNotNull(wayPoint.getAltitudeReference()) ? " ft " + wayPoint.getAltitudeReference() : "")
             );
             if (StrUtil.isNotBlank(wayPoint.getSkip())) {
                 routeBlock.addField("goto",wayPoint.getSkip());
@@ -246,7 +247,7 @@ public class ScriptBlockUtils {
         areaBlock.setName("zone " + areaPlan.getAreaName());
 
         if (StrUtil.isNotBlank(areaPlan.getAreaType())) {
-            areaBlock.addField(areaPlan.getAreaType(),"");
+            areaBlock.addField(AreaPlanTypeEnum.getScriptByCode(areaPlan.getAreaType()),"");
         }
 
         if (StrUtil.isNotBlank(areaPlan.getFillColor())) {
@@ -291,7 +292,7 @@ public class ScriptBlockUtils {
     }
 
 
-    public static void writeAreaPlanGridScript(ScenarioZoneAddGridForm zoneAddGridForm, List<List<Point3D>> lists) {
+    public static void writeAreaPlanGridScript(ScenarioAreaPlanAddGridForm zoneAddGridForm, List<List<Point3D>> lists) {
         String areaPlanGridScript = buildAreaPlanGridScript(zoneAddGridForm,lists);
 //        doWriteAreaPlanGridScript(areaPlanGridScript,zoneAddGridForm.getLocalPath());
     }
@@ -307,21 +308,21 @@ public class ScriptBlockUtils {
         }
     }
 
-    private static String buildAreaPlanGridScript(ScenarioZoneAddGridForm zoneAddGridForm, List<List<Point3D>> lists) {
+    private static String buildAreaPlanGridScript(ScenarioAreaPlanAddGridForm zoneAddGridForm, List<List<Point3D>> lists) {
         StringBuilder sb = new StringBuilder(System.lineSeparator());
         DSLBlock areaBlock;
         for (int i = 0; i < lists.size(); i++) {
             areaBlock = new DSLBlock();
             areaBlock.setName("zone " + zoneAddGridForm.getZoneNamePrefix() + "_" + (i + 1));
             areaBlock.addField("polygonal");
-            areaBlock.addField("fill_color",zoneAddGridForm.getFill_color());
-            areaBlock.addField("line_color",zoneAddGridForm.getLine_color());
-            if (StrUtils.isNotBlank(zoneAddGridForm.getMinimum_altitude())) {
-                String[] split = StrUtils.splitValidate(zoneAddGridForm.getMinimum_altitude(),CommConstants.BLANK_SPACE,2);
+            areaBlock.addField("fill_color",zoneAddGridForm.getFillColor());
+            areaBlock.addField("line_color",zoneAddGridForm.getLineColor());
+            if (StrUtils.isNotBlank(zoneAddGridForm.getMinimumAltitude())) {
+                String[] split = StrUtils.splitValidate(zoneAddGridForm.getMinimumAltitude(),CommConstants.BLANK_SPACE,2);
                 areaBlock.addField("minimum_altitude",NumberUtils.processDecimalScaleFive(new BigDecimal(split[0])) + CommConstants.BLANK_SPACE + split[1]);
             }
-            if (StrUtils.isNotBlank(zoneAddGridForm.getMaximum_altitude())) {
-                String[] split = StrUtils.splitValidate(zoneAddGridForm.getMaximum_altitude(),CommConstants.BLANK_SPACE,2);
+            if (StrUtils.isNotBlank(zoneAddGridForm.getMaximumAltitude())) {
+                String[] split = StrUtils.splitValidate(zoneAddGridForm.getMaximumAltitude(),CommConstants.BLANK_SPACE,2);
                 areaBlock.addField("maximum_altitude",NumberUtils.processDecimalScaleFive(new BigDecimal(split[0])) + CommConstants.BLANK_SPACE + split[1]);
             }
             if (StrUtils.isNotBlank(zoneAddGridForm.getHeading())) {
@@ -371,6 +372,7 @@ public class ScriptBlockUtils {
 
     public static String buildScenarioPlatformScript(List<ScenarioPlatform> scenarioPlatformList, Map<Long,List<ScenarioPlatformComponent>> platformComponentMap, Map<Long, ScenarioRoutePlan> routePlanMap, Map<Long, List<ScenarioRouteWayPoint>> routeWayPointMap, Map<Long, ScenarioCommandChain> chainMap, Map<Long, ScenarioCommandChainPlatform> chainPlatformMap) {
         StringBuilder sb = new StringBuilder();
+        Map<Long, String> platformNameMap = CollUtils.listToMap(scenarioPlatformList, ScenarioPlatform::getId, ScenarioPlatform::getPlatformName);
         for (ScenarioPlatform scenarioPlatform : scenarioPlatformList) {
             DSLBlock platformBlock = buildBasicPlatformBlock(scenarioPlatform);
             // 处理组件
@@ -388,8 +390,9 @@ public class ScriptBlockUtils {
                 if (!chainMap.containsKey(chainCommandPlatform.getCommandChainId())) {
                     throw new ServiceException("构建脚本失败,生成指挥链失败");
                 }
+                String self = platformNameMap.getOrDefault(chainCommandPlatform.getCommander(), "SELF");
                 ScenarioCommandChain chainCommand = chainMap.get(chainCommandPlatform.getCommandChainId());
-                platformBlock.addField("command_chain",chainCommand.getCommandChainName() + " SELF");
+                platformBlock.addField("command_chain",chainCommand.getCommandChainName() + CommConstants.BLANK_SPACE + self);
             }
 
             buildPlatformRoutePlanScript(platformBlock,routePlanMap,routeWayPointMap,scenarioPlatform.getId());

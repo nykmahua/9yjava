@@ -47,7 +47,7 @@ public class ScenarioPlatformComponentValueServiceImpl extends ServiceImpl<Scena
     }
 
     @Override
-    public Map<Long, List<ScenarioPlatformComponentValue>> selectMapByScenarioIdAndVersionIdAndPlatformId(Long scenarioId, Long platformId) {
+    public Map<Long, List<ScenarioPlatformComponentValue>> selectMapByScenarioIdAndPlatformId(Long scenarioId, Long platformId) {
         LambdaQueryWrapper<ScenarioPlatformComponentValue> queryWrapper = buildLambdaQueryWrapper(scenarioId, platformId,null,null);
         List<ScenarioPlatformComponentValue> componentValueList = list(queryWrapper);
         return CollUtils.groupBy(componentValueList,ScenarioPlatformComponentValue::getComponentId);

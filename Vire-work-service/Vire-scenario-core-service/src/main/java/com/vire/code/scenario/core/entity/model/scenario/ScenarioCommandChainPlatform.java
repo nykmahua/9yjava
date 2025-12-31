@@ -30,6 +30,13 @@ public class ScenarioCommandChainPlatform extends ScenarioBaseEntity {
     private Long platformId;
 
     /**
+     * 指挥官ID
+     */
+    @ApiModelProperty(value = "指挥官ID")
+    @TableField("COMMANDER")
+    private Long commander;
+
+    /**
      * 指挥链ID
      */
     @ApiModelProperty("指挥链ID")

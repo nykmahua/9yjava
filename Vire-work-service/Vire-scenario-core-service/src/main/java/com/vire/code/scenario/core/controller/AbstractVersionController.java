@@ -2,9 +2,9 @@ package com.vire.code.scenario.core.controller;
 
 import com.vire.code.entity.vo.Result;
 import com.vire.code.scenario.core.aware.BusinessAware;
-import com.vire.code.scenario.core.entity.form.version.VersionAddForm;
-import com.vire.code.scenario.core.entity.form.version.VersionEditForm;
-import com.vire.code.scenario.core.entity.form.version.VersionSearchForm;
+import com.vire.code.scenario.core.entity.form.common.version.VersionAddForm;
+import com.vire.code.scenario.core.entity.form.common.version.VersionEditForm;
+import com.vire.code.scenario.core.entity.form.common.version.VersionSearchForm;
 import com.vire.code.scenario.core.entity.vo.version.VersionVO;
 import com.vire.code.scenario.core.service.IVersionService;
 import io.swagger.annotations.ApiOperation;
@@ -37,6 +37,7 @@ public abstract class AbstractVersionController {
     }
 
     @PostMapping
+    @ApiOperation(value = "保存版本")
     public Result<Void> save(@Valid @RequestBody VersionAddForm versionAddForm) {
         initialBusiness(versionAddForm);
         versionService.save(versionAddForm);
@@ -44,6 +45,7 @@ public abstract class AbstractVersionController {
     }
 
     @PutMapping
+    @ApiOperation(value = "编辑版本")
     public Result<Void> edit(@Valid @RequestBody VersionEditForm versionEditForm) {
         initialBusiness(versionEditForm);
         versionService.edit(versionEditForm);
@@ -51,6 +53,7 @@ public abstract class AbstractVersionController {
     }
 
     @DeleteMapping
+    @ApiOperation(value = "删除版本")
     public Result<Void> delete(@RequestParam(value = "id")Long id) {
         versionService.delete(id);
         return Result.success();

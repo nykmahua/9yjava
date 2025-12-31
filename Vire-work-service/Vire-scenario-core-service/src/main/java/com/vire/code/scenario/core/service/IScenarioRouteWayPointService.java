@@ -38,4 +38,14 @@ public interface IScenarioRouteWayPointService extends IService<ScenarioRouteWay
      * @return 航点
      */
     List<ScenarioRouteWayPoint> selectListByScenarioIdAndRoutePlanId(Long scenarioId, Long routePlanId);
+
+    /**
+     * copy
+     * @param scenarioId 想定 ID
+     * @param newScenarioId 新想定 ID
+     * @param versionId 版本 ID
+     * @param routePlanId 路径规划 ID
+     * @param newRoutePlanId 新路径规划 ID
+     */
+    void copy(Long scenarioId, Long newScenarioId, Long versionId, Long routePlanId, Long newRoutePlanId);
 }

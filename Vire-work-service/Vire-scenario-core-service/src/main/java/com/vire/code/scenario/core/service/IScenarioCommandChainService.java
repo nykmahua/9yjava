@@ -1,10 +1,13 @@
 package com.vire.code.scenario.core.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.vire.code.scenario.core.entity.form.scenario.chain.ScenarioCommandChainAddForm;
+import com.vire.code.scenario.core.entity.form.scenario.chain.ScenarioCommandChainDeleteForm;
 import com.vire.code.scenario.core.entity.form.scenario.chain.ScenarioCommandChainEditForm;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioCommandChain;
 import com.vire.code.scenario.core.entity.vo.scenario.chain.ScenarioCommandChainListVO;
 
+import javax.validation.Valid;
 import java.util.List;
 
 
@@ -21,21 +24,41 @@ public interface IScenarioCommandChainService extends IService<ScenarioCommandCh
 
     /**
      * 修改指挥链
-     * @param para
+     * @param para 修改参数
      */
     void editChainCommand(ScenarioCommandChainEditForm para);
 
     /**
      * 获取指挥链数据
-     * @param scenarioId
-     * @return
+     * @param scenarioId 想定 ID
+     * @return 指挥链ListVO
      */
     List<ScenarioCommandChainListVO> selectChainCommandByScenarioId(Long scenarioId);
 
     /**
      * 根据想定 ID 查询指挥链数据
-     * @param scenarioId
-     * @return
+     * @param scenarioId 想定 ID
+     * @return 指挥链实体集合
      */
     List<ScenarioCommandChain> selectListByScenarioId(Long scenarioId);
+
+    /**
+     * 删除指挥链
+     * @param scenarioCommandChainDeleteForm 删除条件
+     */
+    void delete(ScenarioCommandChainDeleteForm scenarioCommandChainDeleteForm);
+
+    /**
+     * 保存指挥链
+     * @param scenarioCommandChainAddForm 指挥链数据
+     */
+    void save(ScenarioCommandChainAddForm scenarioCommandChainAddForm);
+
+    /**
+     * copy
+     * @param scenarioId 想定 ID
+     * @param newScenarioId 新想定 ID
+     * @param versionId 版本 ID
+     */
+    void copy(Long scenarioId, Long newScenarioId, Long versionId);
 }

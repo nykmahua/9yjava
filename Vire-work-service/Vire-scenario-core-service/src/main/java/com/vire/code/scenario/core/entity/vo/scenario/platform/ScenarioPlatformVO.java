@@ -139,7 +139,7 @@ public class ScenarioPlatformVO {
      * 路径
      */
     @ApiModelProperty("路径")
-    private ScenarioRoutePlanVO route;
+    private ScenarioRoutePlanVO route = new ScenarioRoutePlanVO();
 
     /**
      * 路径
@@ -197,8 +197,13 @@ public class ScenarioPlatformVO {
     @Data
     @ApiModel("PlatformVo-ComponentListVo")
     public static class ComponentListVo {
+
+        private Long id;
         private String name;
         private String type;
+
+        @ApiModelProperty(value = "参数列表")
+        private List<ScenarioPlatformComponentPropertyVO> componentParameters;
     }
 
     public void setHeading(String heading) {

@@ -3,9 +3,9 @@ package com.vire.code.scenario.core.service;
 
 
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.vire.code.scenario.core.entity.form.version.VersionAddForm;
-import com.vire.code.scenario.core.entity.form.version.VersionEditForm;
-import com.vire.code.scenario.core.entity.form.version.VersionSearchForm;
+import com.vire.code.scenario.core.entity.form.common.version.VersionAddForm;
+import com.vire.code.scenario.core.entity.form.common.version.VersionEditForm;
+import com.vire.code.scenario.core.entity.form.common.version.VersionSearchForm;
 import com.vire.code.scenario.core.entity.model.version.Version;
 import com.vire.code.scenario.core.entity.vo.version.VersionVO;
 

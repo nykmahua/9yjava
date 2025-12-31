@@ -3,6 +3,7 @@ package com.vire.code.scenario.core.service;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioCommandChainPlatform;
 
+import javax.validation.constraints.NotNull;
 import java.util.List;
 import java.util.Map;
 
@@ -26,11 +27,12 @@ public interface IScenarioCommandChainPlatformService extends IService<ScenarioC
 
     /**
      * 保存分配信息
-     * @param platformId 平台名称
+     * @param commander 指挥官 ID
+     * @param platformId 平台 ID
      * @param commandChainId 指挥链 ID
      * @param scenarioId 想定 ID
      */
-    void saveChainPlatform(Long platformId, Long commandChainId, Long scenarioId);
+    void saveChainPlatform(Long commander,Long platformId, Long commandChainId, Long scenarioId);
 
     /**
      * 删除分配信息
@@ -46,4 +48,21 @@ public interface IScenarioCommandChainPlatformService extends IService<ScenarioC
      * @return 指挥链列表
      */
     List<ScenarioCommandChainPlatform> selectListByScenarioId(Long scenarioId);
+
+    /**
+     * 删除分配信息
+     * @param commandChainId 指挥链ID
+     * @param scenarioId 想定ID
+     */
+    void deleteByCommandChainIdAndScenarioId(Long commandChainId,Long scenarioId);
+
+    /**
+     * copy
+     * @param scenarioId 想定 ID
+     * @param newScenarioId 新想定 ID
+     * @param versionId 版本 ID
+     * @param commandChainId 指挥链 ID
+     * @param newCommandChainId 新指挥链 ID
+     */
+    void copy(Long scenarioId, Long newScenarioId, Long versionId, Long commandChainId, Long newCommandChainId);
 }

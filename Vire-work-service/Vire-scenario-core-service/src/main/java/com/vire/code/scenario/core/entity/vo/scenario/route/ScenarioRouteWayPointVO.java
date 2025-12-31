@@ -14,7 +14,7 @@ public class ScenarioRouteWayPointVO {
      * 名称
      */
     @ApiModelProperty("名称")
-    private String trajectoryName;
+    private String wayPointName;
 
     /**
      * 经度
@@ -80,7 +80,7 @@ public class ScenarioRouteWayPointVO {
      * 最大过载
      */
     @ApiModelProperty("最大过载")
-    private String maximunOverdrive;
+    private String maximumOverdrive;
 
     /**
      * 转弯方式

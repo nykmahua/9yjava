@@ -19,7 +19,7 @@ import java.time.LocalDateTime;
  */
 @EqualsAndHashCode(callSuper = true)
 @Data
-@TableName("SXD_VERSION")
+@TableName("VERSION")
 @ApiModel(value = "Version", description = "版本表实体类")
 public class Version extends BaseEntity {
     /**

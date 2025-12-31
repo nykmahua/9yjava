@@ -1,5 +1,6 @@
 package com.vire.code.scenario.core.service.impl;
 
+import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -9,6 +10,7 @@ import com.vire.code.scenario.core.service.IScenarioAreaBoundaryPointService;
 import com.vire.code.scenario.core.utils.CollUtils;
 import com.vire.code.scenario.core.utils.cache.ScenarioCache;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
 import java.util.List;
@@ -36,15 +38,42 @@ public class ScenarioAreaBoundaryPointServiceImpl extends ServiceImpl<ScenarioAr
         return CollUtils.groupBy(boundaryPointList, ScenarioAreaBoundaryPoint::getAreaPlanId);
     }
 
-    private List<ScenarioAreaBoundaryPoint> selectListByScenarioId(Long scenarioId) {
-        LambdaQueryWrapper<ScenarioAreaBoundaryPoint> queryWrapper = buildLambdaQueryWrapper(scenarioId);
+    @Override
+    public void removeByAreaPlanId(Long scenarioId,Long id) {
+        LambdaQueryWrapper<ScenarioAreaBoundaryPoint> queryWrapper = buildLambdaQueryWrapper(scenarioId, id);
+        remove(queryWrapper);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void copy(Long scenarioId, Long newScenarioId, Long versionId, Long areaPlanId, Long newAreaPlanId) {
+        List<ScenarioAreaBoundaryPoint> scenarioAreaBoundaryPoints = selectListByScenarioIdAndAreaPlanId(scenarioId,areaPlanId);
+        if (CollUtils.isEmpty(scenarioAreaBoundaryPoints)) {
+            return;
+        }
+        for (ScenarioAreaBoundaryPoint scenarioAreaBoundaryPoint : scenarioAreaBoundaryPoints) {
+            scenarioAreaBoundaryPoint.reset();
+            scenarioAreaBoundaryPoint.setScenarioId(newScenarioId);
+            scenarioAreaBoundaryPoint.setVersionId(versionId);
+            scenarioAreaBoundaryPoint.setAreaPlanId(newAreaPlanId);
+        }
+        saveBatch(scenarioAreaBoundaryPoints);
+    }
+
+    private List<ScenarioAreaBoundaryPoint> selectListByScenarioIdAndAreaPlanId(Long scenarioId, Long areaPlanId) {
+        LambdaQueryWrapper<ScenarioAreaBoundaryPoint> queryWrapper = buildLambdaQueryWrapper(scenarioId, areaPlanId);
         return list(queryWrapper);
     }
 
-    private LambdaQueryWrapper<ScenarioAreaBoundaryPoint> buildLambdaQueryWrapper(Long scenarioId) {
+    private List<ScenarioAreaBoundaryPoint> selectListByScenarioId(Long scenarioId) {
+        return selectListByScenarioIdAndAreaPlanId(scenarioId,null);
+    }
+
+    private LambdaQueryWrapper<ScenarioAreaBoundaryPoint> buildLambdaQueryWrapper(Long scenarioId,Long areaPlanId) {
         Long versionId = scenarioCache.getCurrentVersionId(scenarioId);
         return Wrappers.lambdaQuery(ScenarioAreaBoundaryPoint.class)
                 .eq(ScenarioAreaBoundaryPoint::getScenarioId, scenarioId)
-                .eq(ScenarioAreaBoundaryPoint::getVersionId,versionId);
+                .eq(ScenarioAreaBoundaryPoint::getVersionId,versionId)
+                .eq(ObjectUtil.isNotNull(areaPlanId),ScenarioAreaBoundaryPoint::getAreaPlanId,areaPlanId);
     }
 }

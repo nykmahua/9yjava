@@ -9,7 +9,7 @@ import javax.validation.constraints.NotNull;
 
 @ApiModel(value = "按网格添加区域的请求参数")
 @Data
-public class ScenarioZoneAddGridForm {
+public class ScenarioAreaPlanAddGridForm {
     @ApiModelProperty(value = "区域名称前缀", required = true)
     @NotBlank(message = "区域名称前缀不能为空")
     private String zoneNamePrefix = "";
@@ -28,15 +28,15 @@ public class ScenarioZoneAddGridForm {
     private Integer yaxisCount;
 
     @ApiModelProperty(value = "最小高度", example = "10 meters")
-    private String maximum_altitude;
+    private String maximumAltitude;
     @ApiModelProperty(value = "最大高度", example = "10 meters")
-    private String minimum_altitude;
+    private String minimumAltitude;
     @ApiModelProperty(value = "方位角", example = "10 degrees")
     private String heading;
     @ApiModelProperty(value = "填充颜色", example = "180 200 60 128")
-    private String fill_color;
+    private String fillColor;
     @ApiModelProperty(value = "边界颜色", example = "180 200 60 128")
-    private String line_color;
+    private String lineColor;
 
     @Data
     public static class Point {

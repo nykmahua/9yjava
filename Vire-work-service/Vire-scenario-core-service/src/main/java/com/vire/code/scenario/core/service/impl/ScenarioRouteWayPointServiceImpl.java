@@ -10,6 +10,7 @@ import com.vire.code.scenario.core.service.IScenarioRouteWayPointService;
 import com.vire.code.scenario.core.utils.CollUtils;
 import com.vire.code.scenario.core.utils.cache.ScenarioCache;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
 import java.util.List;
@@ -46,6 +47,22 @@ public class ScenarioRouteWayPointServiceImpl extends ServiceImpl<ScenarioRouteW
     public List<ScenarioRouteWayPoint> selectListByScenarioIdAndRoutePlanId(Long scenarioId, Long routePlanId) {
         LambdaQueryWrapper<ScenarioRouteWayPoint> queryWrapper = buildLambdaQueryWrapper(scenarioId, routePlanId);
         return list(queryWrapper);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void copy(Long scenarioId, Long newScenarioId, Long versionId, Long routePlanId, Long newRoutePlanId) {
+        List<ScenarioRouteWayPoint> routeWayPoints = selectListByScenarioIdAndRoutePlanId(scenarioId, routePlanId);
+        if (CollUtils.isEmpty(routeWayPoints)) {
+            return;
+        }
+        for (ScenarioRouteWayPoint routeWayPoint : routeWayPoints) {
+            routeWayPoint.reset();
+            routeWayPoint.setScenarioId(newScenarioId);
+            routeWayPoint.setVersionId(versionId);
+            routeWayPoint.setRoutePlanId(newRoutePlanId);
+        }
+        saveBatch(routeWayPoints);
     }
 
     private List<ScenarioRouteWayPoint> selectListByScenarioId(Long scenarioId) {

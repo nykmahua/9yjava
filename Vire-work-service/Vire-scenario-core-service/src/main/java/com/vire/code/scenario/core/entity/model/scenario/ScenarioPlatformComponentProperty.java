@@ -92,4 +92,11 @@ public class ScenarioPlatformComponentProperty extends BaseEntity {
     @ApiModelProperty("属于")
     @TableField("BELONG_TO")
     private String belongTo;
+
+    /**
+     * 单位类型
+     */
+    @ApiModelProperty(value = "单位类型")
+    @TableField("UNIT_TYPE")
+    private String unitType;
 }

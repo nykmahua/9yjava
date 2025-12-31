@@ -1,7 +1,12 @@
 package com.vire.code.scenario.core.controller;
 
+import com.vire.code.entity.vo.Result;
 import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioAreaPlanAddForm;
-import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioZoneAddGridForm;
+import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioAreaPlanAddGridForm;
+import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioAreaPlanDeleteForm;
+import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioAreaPlanSearchForm;
+import com.vire.code.scenario.core.entity.form.scenario.route.ScenarioRouteDeleteForm;
+import com.vire.code.scenario.core.entity.vo.scenario.area.ScenarioAreaPlanVO;
 import com.vire.code.scenario.core.service.IScenarioAreaPlanService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -10,6 +15,7 @@ import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
 import javax.validation.Valid;
+import java.util.List;
 
 @RestController
 @RequestMapping("/scenario-area-plan")
@@ -22,20 +28,29 @@ public class ScenarioAreaPlanController {
 
     @GetMapping
     @ApiOperation(value = "获取全局区域规划列表")
-    public void list(Long scenarioId) {
-        areaPlanService.getGlobalAreaPlan(scenarioId);
+    public Result<List<ScenarioAreaPlanVO>> list(ScenarioAreaPlanSearchForm scenarioAreaPlanSearchForm) {
+        return Result.success(areaPlanService.getGlobalAreaPlan(scenarioAreaPlanSearchForm));
     }
 
     @PostMapping
     @ApiOperation(value = "保存区域规划")
-    public void save(@Valid @RequestBody ScenarioAreaPlanAddForm areaPlanAddForm) {
+    public Result<Void> save(@Valid @RequestBody ScenarioAreaPlanAddForm areaPlanAddForm) {
         areaPlanService.saveAreaPlan(areaPlanAddForm);
+        return Result.success();
     }
 
     @PostMapping("/save-area-plan-grid")
     @ApiOperation(value = "保存区域规划-网格")
-    public void saveAreaPlanGrid(@Valid @RequestBody ScenarioZoneAddGridForm zoneAddGridForm) {
+    public Result<Void> saveAreaPlanGrid(@Valid @RequestBody ScenarioAreaPlanAddGridForm zoneAddGridForm) {
         areaPlanService.saveAreaPlanGrid(zoneAddGridForm);
+        return Result.success();
+    }
+
+    @DeleteMapping
+    @ApiOperation(value = "删除区域规划")
+    public Result<Void> delete(@Valid @RequestBody ScenarioAreaPlanDeleteForm areaPlanDeleteForm) {
+        areaPlanService.delete(areaPlanDeleteForm);
+        return Result.success();
     }
 
 

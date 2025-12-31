@@ -94,4 +94,19 @@ public interface IScenarioRoutePlanService extends IService<ScenarioRoutePlan> {
      * @return
      */
     List<ScenarioRoutePlanVO> convertScenarioRoutePlanVO(List<ScenarioRoutePlan> routePlans, Map<Long,List<ScenarioRouteWayPoint>> routeWayPointMap);
+
+    /**
+     * 查询平台路径规划数据
+     * @param scenarioId 想定 ID
+     * @return 平台路径规划  key : 平台ID；value : 路径规划
+     */
+    Map<Long, ScenarioRoutePlan> selectPlatformRoutePlanByScenarioId(Long scenarioId);
+
+    /**
+     * copy
+     * @param scenarioId 想定 ID
+     * @param newScenarioId 新想定 ID
+     * @param versionId 版本 ID
+     */
+    void copy(Long scenarioId, Long newScenarioId, Long versionId);
 }

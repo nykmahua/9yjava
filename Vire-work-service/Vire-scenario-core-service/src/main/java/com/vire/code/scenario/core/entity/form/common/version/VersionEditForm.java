@@ -1,4 +1,4 @@
-package com.vire.code.scenario.core.entity.form.version;
+package com.vire.code.scenario.core.entity.form.common.version;
 
 import com.vire.code.scenario.core.aware.BusinessAware;
 import io.swagger.annotations.ApiModelProperty;

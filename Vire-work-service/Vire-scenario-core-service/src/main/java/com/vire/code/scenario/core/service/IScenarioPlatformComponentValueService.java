@@ -30,7 +30,7 @@ public interface IScenarioPlatformComponentValueService extends IService<Scenari
      * @param platformId 平台 ID
      * @return 组件值数据 key：组件 ID ； value ： 组件属性
      */
-    Map<Long, List<ScenarioPlatformComponentValue>> selectMapByScenarioIdAndVersionIdAndPlatformId(Long scenarioId, Long platformId);
+    Map<Long, List<ScenarioPlatformComponentValue>> selectMapByScenarioIdAndPlatformId(Long scenarioId, Long platformId);
 
     /**
      * 删除属性数据

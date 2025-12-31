@@ -18,6 +18,7 @@ import com.vire.code.scenario.core.entity.model.scenario.ScenarioRouteWayPoint;
 import com.vire.code.scenario.core.entity.vo.scenario.route.ScenarioRoutePlanVO;
 import com.vire.code.scenario.core.entity.vo.scenario.route.ScenarioRouteWayPointVO;
 import com.vire.code.scenario.core.mapper.scenario.ScenarioRoutePlanMapper;
+import com.vire.code.scenario.core.service.IScenarioPlatformComponentService;
 import com.vire.code.scenario.core.service.IScenarioRoutePlanService;
 import com.vire.code.scenario.core.service.IScenarioRouteWayPointService;
 import com.vire.code.scenario.core.utils.CollUtils;
@@ -49,6 +50,9 @@ public class ScenarioRoutePlanServiceImpl extends ServiceImpl<ScenarioRoutePlanM
     private IScenarioRouteWayPointService routeWayPointService;
 
     @Resource
+    private IScenarioPlatformComponentService scenarioPlatformComponentService;
+
+    @Resource
     private ScenarioCache scenarioCache;
 
 
@@ -56,7 +60,7 @@ public class ScenarioRoutePlanServiceImpl extends ServiceImpl<ScenarioRoutePlanM
     @Transactional(rollbackFor = Exception.class)
     public void saveRoutePlan(ScenarioRouteAddForm routeAddForm) {
         Long scenarioId = routeAddForm.getScenarioId();
-        validateData(routeAddForm.getRouteName(),scenarioId,null);
+        validateData(routeAddForm.getRouteName(),scenarioId,null,routeAddForm.getPlatformId());
         ScenarioRoutePlan routePlan = BeanUtil.toBean(routeAddForm, ScenarioRoutePlan.class);
         save(routePlan);
         List<ScenarioRouteWayPoint> routeWayPointList = convertWayPointList(routeAddForm.getTrackList(),scenarioId,routePlan.getId());
@@ -69,7 +73,7 @@ public class ScenarioRoutePlanServiceImpl extends ServiceImpl<ScenarioRoutePlanM
     @Transactional(rollbackFor = Exception.class)
     public void editRoutePlan(ScenarioRouteEditForm editForm) {
         Long scenarioId = editForm.getScenarioId();
-        validateData(editForm.getRouteName(),scenarioId,editForm.getId());
+        validateData(editForm.getRouteName(),scenarioId,editForm.getId(),editForm.getPlatformId());
 
         ScenarioRoutePlan routePlan = BeanUtil.toBean(editForm, ScenarioRoutePlan.class);
         updateById(routePlan);
@@ -135,6 +139,7 @@ public class ScenarioRoutePlanServiceImpl extends ServiceImpl<ScenarioRoutePlanM
         for (ScenarioRoutePlan routePlan : routePlans) {
             routeVo = new ScenarioRoutePlanVO();
             result.add(routeVo);
+            routeVo.setId(routePlan.getId());
             routeVo.setRouteName(routePlan.getRouteName());
             routeVo.setPlatformId(routePlan.getPlatformId());
 
@@ -147,58 +152,97 @@ public class ScenarioRoutePlanServiceImpl extends ServiceImpl<ScenarioRoutePlanM
                     wayPointVO.setAltitudeReference(wayPoint.getAltitudeReference());
 
                     if (ObjectUtil.isNotNull(wayPoint.getClimbRate())) {
-                        wayPointVO.setClimbRate(NumberUtils.processDecimalScaleFive(wayPoint.getClimbRate()) + " " + wayPoint.getClimbRateUnit());
+                        wayPointVO.setClimbRate(NumberUtils.processDecimalScaleFive(wayPoint.getClimbRate()) + CommConstants.BLANK_SPACE + wayPoint.getClimbRateUnit());
                     }
 
                     wayPointVO.setDiveRate("0 m/s");
                     wayPointVO.setEndOfPath(wayPoint.getRouteEnd());
 
                     if (ObjectUtil.isNotNull(wayPoint.getAltitude())) {
-                        wayPointVO.setHeight(NumberUtils.processDecimalScaleFive(wayPoint.getAltitude()) + " " + wayPoint.getAltitudeUnit());
+                        wayPointVO.setHeight(NumberUtils.processDecimalScaleFive(wayPoint.getAltitude()) + CommConstants.BLANK_SPACE + wayPoint.getAltitudeUnit());
                     }
 
                     wayPointVO.setLatitude(wayPoint.getLatitude());
 
                     if (ObjectUtil.isNotNull(wayPoint.getLinearAcceleration())) {
-                        wayPointVO.setLinearAcceleration(NumberUtils.processDecimalScaleFive(wayPoint.getLinearAcceleration()) + " " + wayPoint.getLinearAccelerationUnit());
+                        wayPointVO.setLinearAcceleration(NumberUtils.processDecimalScaleFive(wayPoint.getLinearAcceleration()) + CommConstants.BLANK_SPACE + wayPoint.getLinearAccelerationUnit());
                     }
 
                     wayPointVO.setLongitude(wayPoint.getLongitude());
 
                     if (ObjectUtil.isNotNull(wayPoint.getRadialAcceleration())) {
-                        wayPointVO.setRadialAcceleration(NumberUtils.processDecimalScaleFive(wayPoint.getRadialAcceleration()) + " " + wayPoint.getRadialAccelerationUnit());
+                        wayPointVO.setRadialAcceleration(NumberUtils.processDecimalScaleFive(wayPoint.getRadialAcceleration()) + CommConstants.BLANK_SPACE + wayPoint.getRadialAccelerationUnit());
                     }
 
                     wayPointVO.setSkip(wayPoint.getSkip());
 
                     if (ObjectUtil.isNotNull(wayPoint.getSpeed())) {
-                        wayPointVO.setSpeed(NumberUtils.processDecimalScaleFive(wayPoint.getSpeed()) + " " + wayPoint.getSpeedUnit());
+                        wayPointVO.setSpeed(NumberUtils.processDecimalScaleFive(wayPoint.getSpeed()) + CommConstants.BLANK_SPACE + wayPoint.getSpeedUnit());
                     }
                     wayPointVO.setSwitchOnMode(wayPoint.getWaypointMode());
-                    wayPointVO.setTrajectoryName(wayPoint.getWaypointName());
+                    wayPointVO.setWayPointName(wayPoint.getWaypointName());
                     wayPointVO.setTurnMode(wayPoint.getTurnDirection());
                     wayPointList.add(wayPointVO);
                 }
-                routeVo.setWayPointList(wayPointList);
+                routeVo.setTrackList(wayPointList);
             }
         }
         return result;
     }
 
-    private void validateData(String routeName,Long scenarioId,Long id) {
+    @Override
+    public Map<Long, ScenarioRoutePlan> selectPlatformRoutePlanByScenarioId(Long scenarioId) {
+        LambdaQueryWrapper<ScenarioRoutePlan> queryWrapper = buildLambdaQueryWrapper(scenarioId, null);
+        queryWrapper.isNotNull(ScenarioRoutePlan::getPlatformId);
+        List<ScenarioRoutePlan> routePlanList = list(queryWrapper);
+        return CollUtils.listToMap(routePlanList,ScenarioRoutePlan::getPlatformId);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void copy(Long scenarioId, Long newScenarioId, Long versionId) {
+        List<ScenarioRoutePlan> scenarioRoutePlans = selectListByScenarioId(scenarioId);
+        for (ScenarioRoutePlan scenarioRoutePlan : scenarioRoutePlans) {
+            Long routePlanId = scenarioRoutePlan.getId();
+            scenarioRoutePlan.reset();
+            scenarioRoutePlan.setScenarioId(newScenarioId);
+            scenarioRoutePlan.setVersionId(versionId);
+            save(scenarioRoutePlan);
+            routeWayPointService.copy(scenarioId,newScenarioId,versionId,routePlanId,scenarioRoutePlan.getId());
+        }
+    }
+
+    private void validateData(String routeName,Long scenarioId,Long id,Long platformId) {
         // 校验路径名称是否存在
         validateNameExist(routeName,scenarioId,id);
-        // TODO 校验平台是否有移动组件
+        // 校验当前平台是否存在路径规划
+        validatePlatformExist(scenarioId,id,platformId);
+        validatePlatformExistMover(scenarioId,platformId);
+
+    }
+
+    private void validatePlatformExistMover(Long scenarioId, Long platformId) {
+        scenarioPlatformComponentService.validateExistMover(scenarioId,platformId);
+    }
+
+    private void validatePlatformExist(Long scenarioId, Long id, Long platformId) {
+        if (ObjectUtil.isNull(platformId)) {
+            return;
+        }
+        LambdaQueryWrapper<ScenarioRoutePlan> queryWrapper = buildLambdaQueryWrapper(scenarioId, platformId);
+        queryWrapper.ne(ObjectUtil.isNotNull(id),ScenarioRoutePlan::getId,id);
+        if (count(queryWrapper) > 0) {
+            throw new ServiceException("该平台已添加路径规划");
+        }
     }
 
     private void validateNameExist(String routeName, Long scenarioId,Long id) {
-        LambdaQueryWrapper<ScenarioRoutePlan> queryWrapper = Wrappers.lambdaQuery(ScenarioRoutePlan.class)
-                .eq(ScenarioRoutePlan::getRouteName, routeName)
-                .eq(ObjectUtil.isNotNull(scenarioId), ScenarioRoutePlan::getScenarioId, scenarioId)
+        LambdaQueryWrapper<ScenarioRoutePlan> queryWrapper = buildLambdaQueryWrapper(scenarioId, null);
+        queryWrapper.eq(ScenarioRoutePlan::getRouteName, routeName)
                 .isNull(ScenarioRoutePlan::getPlatformId)
                 .ne(ObjectUtil.isNotNull(id), ScenarioRoutePlan::getId, id);
 
-        // 平台 ID非空不计入 allocToPlatform
+        // 平台 ID非空不计入
         if (count(queryWrapper) > 0) {
             throw new ServiceException("路径名称已存在");
         }
@@ -219,7 +263,7 @@ public class ScenarioRoutePlanServiceImpl extends ServiceImpl<ScenarioRoutePlanM
 
             // TODO 缺少入航点与出航点
 
-            wayPoint.setWaypointName(trackAddForm.getTrajectoryName());
+            wayPoint.setWaypointName(trackAddForm.getWayPointName());
             wayPoint.setLongitude(trackAddForm.getLongitude());
             wayPoint.setLatitude(trackAddForm.getLatitude());
 

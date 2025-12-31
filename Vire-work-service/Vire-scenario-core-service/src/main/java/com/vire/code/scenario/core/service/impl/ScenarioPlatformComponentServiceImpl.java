@@ -30,10 +30,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * <p>
@@ -71,7 +68,7 @@ public class ScenarioPlatformComponentServiceImpl extends ServiceImpl<ScenarioPl
 
     @Override
     public ScenarioPlatformComponent getByPlatformComponentNameAndPlatformIdAndScenarioId(String componentName, Long platformId, Long scenarioId) {
-        LambdaQueryWrapper<ScenarioPlatformComponent> queryWrapper = buildLambdaQueryWrapper(scenarioId, platformId, componentName,null);
+        LambdaQueryWrapper<ScenarioPlatformComponent> queryWrapper = buildLambdaQueryWrapper(scenarioId, CollUtils.convert(platformId), componentName,null);
         return getOne(queryWrapper);
     }
 
@@ -84,15 +81,14 @@ public class ScenarioPlatformComponentServiceImpl extends ServiceImpl<ScenarioPl
     @Override
     public ScenarioPlatformComponentInfoVO selectPlatformComponentList(ScenarioPlatformComponentSearchForm platformComponentSearchForm) {
         List<ScenarioPlatformComponent> platformComponents = selectListByScenarioIdAndPlatformId(platformComponentSearchForm.getScenarioId(), platformComponentSearchForm.getPlatformId());
-        // 组件类型列表
-        List<String> componentTypeList = CollUtils.mapToList(platformComponents, ScenarioPlatformComponent::getComponentTypeName);
-        Map<Long, List<ScenarioPlatformComponentValue>> platformComponentValueMap = scenarioPlatformComponentValueService.selectMapByScenarioIdAndVersionIdAndPlatformId(platformComponentSearchForm.getScenarioId(),platformComponentSearchForm.getPlatformId());
-        return buildPlatformComponentInfoVO(platformComponents,componentTypeList,platformComponentValueMap);
+        Map<Long, List<ScenarioPlatformComponentPropertyVO>> componentPropertyMap = getComponentPlatformComponentPropertyVOMap(platformComponents, platformComponentSearchForm.getScenarioId(), platformComponentSearchForm.getPlatformId());
+        return buildPlatformComponentInfoVO(platformComponents,componentPropertyMap);
     }
 
     @Override
     public List<ScenarioPlatformComponent> selectPlatformComponentListByPlatformIdAndScenarioId(Long platformId, Long scenarioId) {
-        return Collections.emptyList();
+        LambdaQueryWrapper<ScenarioPlatformComponent> queryWrapper = buildLambdaQueryWrapper(scenarioId, CollUtils.convert(platformId), null, null);
+        return list(queryWrapper);
     }
 
     @Override
@@ -102,13 +98,11 @@ public class ScenarioPlatformComponentServiceImpl extends ServiceImpl<ScenarioPl
         scenarioPlatformComponentValueService.remove(scenarioPlatformComponentDeleteForm.getScenarioId(),scenarioPlatformComponentDeleteForm.getPlatformId(),scenarioPlatformComponentDeleteForm.getComponentId());
     }
 
-    private ScenarioPlatformComponentInfoVO buildPlatformComponentInfoVO(List<ScenarioPlatformComponent> platformComponents,List<String> componentTypeList,Map<Long, List<ScenarioPlatformComponentValue>> platformComponentValueMap) {
+    private ScenarioPlatformComponentInfoVO buildPlatformComponentInfoVO(List<ScenarioPlatformComponent> platformComponents,Map<Long, List<ScenarioPlatformComponentPropertyVO>> componentPropertyMap) {
         ScenarioPlatformComponentInfoVO platformComponentInfoVO = new ScenarioPlatformComponentInfoVO();
         if (CollUtils.isEmpty(platformComponents)) {
             return platformComponentInfoVO;
         }
-
-        Map<String,List<ScenarioPlatformComponentProperty>> componentPropertyMap = platformComponentPropertyService.selectMapByComponentTypeList(componentTypeList);
 
         List<ScenarioPlatformComponentVO> platformComponentVOList = new ArrayList<>();
         platformComponentInfoVO.setPlatformComponents(platformComponentVOList);
@@ -116,14 +110,76 @@ public class ScenarioPlatformComponentServiceImpl extends ServiceImpl<ScenarioPl
             ScenarioPlatformComponentVO componentVO = BeanUtil.toBean(platformComponent, ScenarioPlatformComponentVO.class);
             platformComponentVOList.add(componentVO);
             // 处理属性
-            if (componentPropertyMap.containsKey(componentVO.getComponentTypeName())) {
-                List<ScenarioPlatformComponentValue> componentValueList = platformComponentValueMap.getOrDefault(platformComponent.getId(),new ArrayList<>());
-                List<ScenarioPlatformComponentProperty> componentPropertyList = componentPropertyMap.get(componentVO.getComponentTypeName());
-                List<ScenarioPlatformComponentPropertyVO> propertyVOS = platformComponentPropertyService.convertScenarioPlatformComponentPropertyVO(componentPropertyList,componentValueList);
-                componentVO.setComponentParameters(propertyVOS);
+            if (componentPropertyMap.containsKey(platformComponent.getId())) {
+                componentVO.setComponentParameters(componentPropertyMap.get(platformComponent.getId()));
             }
         }
         return platformComponentInfoVO;
+    }
+
+    @Override
+    public Map<Long,List<ScenarioPlatformComponentPropertyVO>> getComponentPlatformComponentPropertyVOMap(List<ScenarioPlatformComponent> platformComponents,Long scenarioId,Long platformId) {
+        // 组件类型列表
+        List<String> componentTypeList = CollUtils.mapToList(platformComponents, ScenarioPlatformComponent::getComponentTypeName);
+        Map<String,List<ScenarioPlatformComponentProperty>> componentPropertyMap = platformComponentPropertyService.selectMapByComponentTypeList(componentTypeList);
+        Map<Long, List<ScenarioPlatformComponentValue>> platformComponentValueMap = scenarioPlatformComponentValueService.selectMapByScenarioIdAndPlatformId(scenarioId,platformId);
+        return buildScenarioPlatformComponentPropertyMap(platformComponents,componentPropertyMap,platformComponentValueMap);
+    }
+
+    @Override
+    public void validateExistMover(Long scenarioId, Long platformId) {
+        if (ObjectUtil.isNull(platformId)) {
+            return;
+        }
+        LambdaQueryWrapper<ScenarioPlatformComponent> queryWrapper = buildLambdaQueryWrapper(scenarioId, CollUtils.convert(platformId), "mover", "推进器");
+        if (count(queryWrapper) < 1) {
+            throw new ServiceException("该平台不存在移动组件,请添加移动组件后再次尝试");
+        }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void copy(Long scenarioId, Long newScenarioId, Long versionId, Long platformId, Long newPlatformId) {
+        List<ScenarioPlatformComponent> platformComponents = selectListByScenarioIdAndPlatformId(scenarioId, platformId);
+        if (CollUtils.isEmpty(platformComponents)) {
+            return;
+        }
+        Map<Long, List<ScenarioPlatformComponentValue>> platformComponentValueMap = scenarioPlatformComponentValueService.selectMapByScenarioIdAndPlatformId(scenarioId, platformId);
+        platformComponents.forEach(platformComponent -> {
+            Long componentId = platformComponent.getId();
+            platformComponent.reset();
+            platformComponent.setScenarioId(newScenarioId);
+            platformComponent.setPlatformId(newPlatformId);
+            platformComponent.setVersionId(versionId);
+            save(platformComponent);
+
+            // 保存属性信息
+            if (platformComponentValueMap.containsKey(componentId)) {
+                List<ScenarioPlatformComponentValue> componentValueList = platformComponentValueMap.get(componentId);
+                componentValueList.forEach(componentValue -> {
+                    componentValue.reset();
+                    componentValue.setComponentId(platformComponent.getId());
+                    componentValue.setScenarioId(newScenarioId);
+                    componentValue.setVersionId(versionId);
+                    componentValue.setPlatformId(newPlatformId);
+                });
+                scenarioPlatformComponentValueService.saveBatch(componentValueList);
+            }
+        });
+    }
+
+    private Map<Long,List<ScenarioPlatformComponentPropertyVO>> buildScenarioPlatformComponentPropertyMap(List<ScenarioPlatformComponent> platformComponents,Map<String,List<ScenarioPlatformComponentProperty>> componentPropertyMap,Map<Long, List<ScenarioPlatformComponentValue>> platformComponentValueMap) {
+        Map<Long,List<ScenarioPlatformComponentPropertyVO>> componentPropertyVOMap = new HashMap<>();
+        for (ScenarioPlatformComponent platformComponent : platformComponents) {
+            // 处理属性
+            if (componentPropertyMap.containsKey(platformComponent.getComponentTypeName())) {
+                List<ScenarioPlatformComponentValue> componentValueList = platformComponentValueMap.getOrDefault(platformComponent.getId(),new ArrayList<>());
+                List<ScenarioPlatformComponentProperty> componentPropertyList = componentPropertyMap.get(platformComponent.getComponentTypeName());
+                List<ScenarioPlatformComponentPropertyVO> propertyVOS = platformComponentPropertyService.convertScenarioPlatformComponentPropertyVO(componentPropertyList,componentValueList);
+                componentPropertyVOMap.put(platformComponent.getId(),propertyVOS);
+            }
+        }
+        return componentPropertyVOMap;
     }
 
     private ScenarioPlatformComponent convertPlatformComponent(ScenarioPlatformComponentAddForm para) {
@@ -142,7 +198,7 @@ public class ScenarioPlatformComponentServiceImpl extends ServiceImpl<ScenarioPl
             throw new ServiceException("添加组件数据为空");
         }
         ScenarioPlatformComponentAddForm.Component component = para.getComponent();
-        LambdaQueryWrapper<ScenarioPlatformComponent> queryWrapper = buildLambdaQueryWrapper(scenarioId, para.getPlatformId(), component.getComponentName(),null);
+        LambdaQueryWrapper<ScenarioPlatformComponent> queryWrapper = buildLambdaQueryWrapper(scenarioId, CollUtils.convert(para.getPlatformId()), component.getComponentName(),null);
         if (count(queryWrapper) > 0) {
             throw new ServiceException("当前平台已存在该组件名称");
         }
@@ -157,16 +213,16 @@ public class ScenarioPlatformComponentServiceImpl extends ServiceImpl<ScenarioPl
     }
 
     private List<ScenarioPlatformComponent> selectListByScenarioIdAndPlatformId(Long scenarioId,Long platformId) {
-        LambdaQueryWrapper<ScenarioPlatformComponent> queryWrapper = buildLambdaQueryWrapper(scenarioId, platformId,null,null);
+        LambdaQueryWrapper<ScenarioPlatformComponent> queryWrapper = buildLambdaQueryWrapper(scenarioId, CollUtils.convert(platformId),null,null);
         return list(queryWrapper);
     }
 
-    private LambdaQueryWrapper<ScenarioPlatformComponent> buildLambdaQueryWrapper(Long scenarioId,Long platformId,String componentName,String componentType) {
+    private LambdaQueryWrapper<ScenarioPlatformComponent> buildLambdaQueryWrapper(Long scenarioId,List<Long> platformIdList,String componentName,String componentType) {
         Long versionId = scenarioCache.getCurrentVersionId(scenarioId);
         return Wrappers.lambdaQuery(ScenarioPlatformComponent.class)
                 .eq(ScenarioPlatformComponent::getScenarioId, scenarioId)
                 .eq(ScenarioPlatformComponent::getVersionId,versionId)
-                .eq(ObjectUtil.isNotNull(platformId),ScenarioPlatformComponent::getPlatformId,platformId)
+                .in(ObjectUtil.isNotNull(platformIdList),ScenarioPlatformComponent::getPlatformId,platformIdList)
                 .eq(StrUtils.isNotBlank(componentName),ScenarioPlatformComponent::getComponentName,componentName);
     }
 }

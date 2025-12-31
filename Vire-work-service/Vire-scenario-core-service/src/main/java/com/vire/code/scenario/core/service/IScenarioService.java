@@ -3,11 +3,16 @@ package com.vire.code.scenario.core.service;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.vire.code.scenario.core.entity.form.scenario.scenario.ScenarioAddForm;
 import com.vire.code.scenario.core.entity.form.scenario.scenario.ScenarioEditForm;
+import com.vire.code.scenario.core.entity.form.scenario.scenario.ScenarioGeneralSearchForm;
 import com.vire.code.scenario.core.entity.form.scenario.scenario.ScenarioSearchForm;
 import com.vire.code.scenario.core.entity.model.scenario.Scenario;
+import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioComponentVO;
+import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioInfoVO;
+import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioPlatformTypeVO;
 import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioVO;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * <p>
@@ -59,4 +64,23 @@ public interface IScenarioService extends IService<Scenario> {
      */
     Long getUseVersion(Long scenarioId);
 
+    /**
+     * copy 想定
+     * @param scenarioId 想定
+     */
+    Long copy(Long scenarioId);
+
+    /**
+     * 获取平台类型
+     * @param scenarioGeneralSearchForm 查询数据
+     * @return 平台类型数据
+     */
+    List<ScenarioPlatformTypeVO> getPlatformTypes(ScenarioGeneralSearchForm scenarioGeneralSearchForm);
+
+    /**
+     * 获取组件列表
+     * @param scenarioGeneralSearchForm 查询数据
+     * @return
+     */
+    Map<String, List<ScenarioComponentVO>> getComponentList(ScenarioGeneralSearchForm scenarioGeneralSearchForm);
 }

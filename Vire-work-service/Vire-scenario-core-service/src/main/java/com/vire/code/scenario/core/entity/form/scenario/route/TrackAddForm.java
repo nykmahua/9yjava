@@ -25,7 +25,7 @@ public class TrackAddForm implements Serializable {
      * 名称
      */
     @ApiModelProperty("名称")
-    private String trajectoryName;
+    private String wayPointName;
 
     /**
      * 经度

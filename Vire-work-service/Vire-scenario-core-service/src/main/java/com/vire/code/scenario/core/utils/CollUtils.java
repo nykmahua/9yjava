@@ -4,10 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import com.vire.code.exception.ServiceException;
 import lombok.extern.slf4j.Slf4j;
 
-import java.util.Collection;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -63,5 +60,22 @@ public class CollUtils extends CollUtil {
             return Collections.emptyList();
         }
         return collection.stream().map(mapper).collect(Collectors.toList());
+    }
+
+    public static <T> List<T> convert(T t) {
+        if (Objects.isNull(t)) {
+            return null;
+        }
+        return Collections.singletonList(t);
+    }
+
+    public static <T,K> List<T> diffByKey(Collection<T> source,Collection<T> target,Function<T,K> keyExtractor) {
+        Set<K> targetKeys = target.stream()
+                .map(keyExtractor)
+                .collect(Collectors.toSet());
+
+        return source.stream()
+                .filter(e -> !targetKeys.contains(keyExtractor.apply(e)))
+                .collect(Collectors.toList());
     }
 }

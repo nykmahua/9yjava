@@ -1,4 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.vire.code.scenario.scenario.mapper.ScenarioPlatformMapper">
+<mapper namespace="com.vire.code.scenario.core.mapper.scenario.ScenarioPlatformMapper">
+
+
+    <select id="selectNotAllocatedRoutePlanPlatform" resultType="com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatform">
+        SELECT ID,PLATFORM_NAME,PLATFORM_TYPE FROM SCENARIO_PLATFORM p
+        WHERE p.SCENARIO_ID = #{scenarioId}  AND p.VERSION_ID = #{versionId} AND NOT EXISTS (
+            SELECT 1 FROM SCENARIO_ROUTE_PLAN a
+            WHERE a.PLATFORM_ID = p.ID AND p.SCENARIO_ID = #{scenarioId} AND p.VERSION_ID = #{versionId}
+        )
+    </select>
 </mapper>

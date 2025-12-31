@@ -11,6 +11,7 @@ import com.vire.code.scenario.core.service.IScenarioCommandChainPlatformService;
 import com.vire.code.scenario.core.utils.CollUtils;
 import com.vire.code.scenario.core.utils.cache.ScenarioCache;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
 import java.util.Collections;
@@ -39,8 +40,9 @@ public class ScenarioCommandChainPlatformServiceImpl extends ServiceImpl<Scenari
     }
 
     @Override
-    public void saveChainPlatform(Long platformId, Long chainId, Long scenarioId) {
+    public void saveChainPlatform(Long commander,Long platformId, Long chainId, Long scenarioId) {
         ScenarioCommandChainPlatform chainCommandPlatform = new ScenarioCommandChainPlatform();
+        chainCommandPlatform.setCommander(commander);
         chainCommandPlatform.setPlatformId(platformId);
         chainCommandPlatform.setCommandChainId(chainId);
         chainCommandPlatform.setScenarioId(scenarioId);
@@ -56,6 +58,33 @@ public class ScenarioCommandChainPlatformServiceImpl extends ServiceImpl<Scenari
     @Override
     public List<ScenarioCommandChainPlatform> selectListByScenarioId(Long scenarioId) {
         LambdaQueryWrapper<ScenarioCommandChainPlatform> queryWrapper = buildLambdaQueryWrapper(scenarioId,null,null);
+        return list(queryWrapper);
+    }
+
+    @Override
+    public void deleteByCommandChainIdAndScenarioId(Long commandChainId, Long scenarioId) {
+        LambdaQueryWrapper<ScenarioCommandChainPlatform> queryWrapper = buildLambdaQueryWrapper(scenarioId, commandChainId, null);
+        remove(queryWrapper);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void copy(Long scenarioId, Long newScenarioId, Long versionId, Long commandChainId, Long newCommandChainId) {
+        List<ScenarioCommandChainPlatform> commandChainPlatforms = selectListByScenarioIdAndCommandChainId(scenarioId, commandChainId);
+        if (CollUtils.isEmpty(commandChainPlatforms)) {
+            return;
+        }
+        for (ScenarioCommandChainPlatform commandChainPlatform : commandChainPlatforms) {
+            commandChainPlatform.reset();
+            commandChainPlatform.setScenarioId(scenarioId);
+            commandChainPlatform.setVersionId(versionId);
+            commandChainPlatform.setCommandChainId(newCommandChainId);
+        }
+        saveBatch(commandChainPlatforms);
+    }
+
+    private List<ScenarioCommandChainPlatform> selectListByScenarioIdAndCommandChainId(Long scenarioId,Long commandChainId) {
+        LambdaQueryWrapper<ScenarioCommandChainPlatform> queryWrapper = buildLambdaQueryWrapper(scenarioId, commandChainId, null);
         return list(queryWrapper);
     }
 

@@ -34,5 +34,13 @@ public interface IScenarioEnvironmentalService extends IService<ScenarioEnvironm
      * @param scenarioId 想定ID
      * @return
      */
-    ScenarioEnvironmental getEnvironmentalByScenarioId(Long scenarioId);
+    ScenarioEnvironmental getByScenarioId(Long scenarioId);
+
+    /**
+     * copy
+     * @param scenarioId 想定 ID
+     * @param newScenarioId 新想定 ID
+     * @param versionId 版本 ID
+     */
+    void copy(Long scenarioId, Long newScenarioId, Long versionId);
 }

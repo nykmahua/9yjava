@@ -1,5 +1,7 @@
 package com.vire.code.scenario.core.entity.vo.scenario.scenario;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
+import com.vire.code.scenario.core.entity.vo.version.VersionVO;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
@@ -12,6 +14,9 @@ import java.util.List;
 
 @Data
 public class ScenarioVO {
+
+    @ApiModelProperty(value = "想定ID")
+    private Long id;
 
     /**
      * 想定名称
@@ -47,11 +52,27 @@ public class ScenarioVO {
      * 创建时间
      */
     @ApiModelProperty("创建时间")
+    @JsonFormat(pattern = "yyyy/MM/dd")
     private LocalDateTime createdTime;
 
     /**
      * 作者
      */
     @ApiModelProperty("作者")
-    private String createdBy;
+    private Long createdBy;
+
+    @ApiModelProperty(value = "作者")
+    private String authorName;
+
+    /**
+     * 当前版本ID
+     */
+    @ApiModelProperty(value = "当前版本ID")
+    private Long versionId;
+
+    /**
+     * 版本列表
+     */
+    @ApiModelProperty(value = "版本列表")
+    private List<VersionVO> versionList;
 }

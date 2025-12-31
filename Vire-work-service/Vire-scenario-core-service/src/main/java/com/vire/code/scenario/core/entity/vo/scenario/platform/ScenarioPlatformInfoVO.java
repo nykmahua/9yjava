@@ -15,6 +15,9 @@ import java.util.List;
 @Data
 public class ScenarioPlatformInfoVO {
 
+    @ApiModelProperty(value = "平台ID")
+    private Long id;
+
     @ApiModelProperty(value = "高度")
     private String altitude;
 
@@ -34,7 +37,7 @@ public class ScenarioPlatformInfoVO {
     private BigDecimal longitude;
 
     @ApiModelProperty(value = "平台名称")
-    private String name;
+    private String platformName;
 
     @ApiModelProperty(value = "俯仰角")
     private String pitch;
@@ -55,13 +58,16 @@ public class ScenarioPlatformInfoVO {
     private List<Component> components;
 
     @ApiModelProperty(value = "路径规划")
-    private List<ScenarioRoutePlanVO> route;
+    private ScenarioRoutePlanVO route;
 
     @ApiModelProperty(value = "区域规划")
     private List<ScenarioAreaPlanVO> zoneList;
 
     @Data
     public static class Component {
+
+        @ApiModelProperty(value = "组件ID")
+        private Long id;
 
         @ApiModelProperty(value = "组件名称")
         private String name;
