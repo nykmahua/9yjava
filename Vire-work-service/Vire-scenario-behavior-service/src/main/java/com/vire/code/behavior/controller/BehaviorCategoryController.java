@@ -1,6 +1,7 @@
 package com.vire.code.behavior.controller;
 
 import com.vire.code.behavior.entity.form.*;
+import com.vire.code.behavior.entity.model.BehaviorCategory;
 import com.vire.code.behavior.entity.vo.BehaviorCategoryVo;
 import com.vire.code.behavior.enums.BehaviorCategoryDataTypeEnum;
 import com.vire.code.behavior.service.BehaviorCategoryService;
@@ -17,6 +18,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
 import java.util.List;
+import java.util.Map;
 
 
 /**
@@ -120,5 +122,11 @@ public class BehaviorCategoryController {
     public Result<?> export(@RequestBody BehaviorTreeScriptExportForm exportForm, HttpServletResponse response) {
         behaviorCategoryService.export(exportForm, response);
         return Result.success();
+    }
+
+    @ApiOperation(value = "获取行为详情")
+    @GetMapping("/select-behavior-map")
+    public Result<Map<Long,BehaviorCategory>> selectMapBehaviorByIdList(@RequestParam(value = "behaviorIdList") List<Long> behaviorIdList) {
+        return Result.success(behaviorCategoryService.selectMapBehaviorByIdList(behaviorIdList));
     }
 }

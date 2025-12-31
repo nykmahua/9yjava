@@ -1,6 +1,7 @@
 package com.vire.code.behavior.service;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.ZipUtil;
@@ -63,6 +64,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -1117,5 +1119,18 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
+
+    /**
+     * 获取行为 map
+     * @param behaviorIdList 行为 ID
+     * @return 行为 map； key : 行为 ID；value : 行为实体
+     */
+    public Map<Long,BehaviorCategory> selectMapBehaviorByIdList(List<Long> behaviorIdList) {
+        List<BehaviorCategory> behaviorCategories = listByIds(behaviorIdList);
+        if (CollUtil.isEmpty(behaviorCategories)) {
+            return Collections.emptyMap();
+        }
+        return behaviorCategories.stream().collect(Collectors.toMap(BehaviorCategory::getId, Function.identity()));
     }
 }

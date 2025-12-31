@@ -7,6 +7,8 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 
+import com.vire.code.entity.vo.Result;
+import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.core.entity.form.scenario.task.ScenarioTaskAllocationAddForm;
 import com.vire.code.scenario.core.entity.form.scenario.task.ScenarioTaskAllocationDeleteForm;
 import com.vire.code.scenario.core.entity.form.scenario.task.ScenarioTaskAllocationEditForm;
@@ -14,6 +16,8 @@ import com.vire.code.scenario.core.entity.form.scenario.task.ScenarioTaskAllocat
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatform;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioTaskAllocation;
 import com.vire.code.scenario.core.entity.vo.scenario.task.ScenarioTaskAllocationVO;
+import com.vire.code.scenario.core.feign.BehaviorFeign;
+import com.vire.code.scenario.core.feign.vo.Behavior;
 import com.vire.code.scenario.core.mapper.scenario.ScenarioTaskAllocationMapper;
 import com.vire.code.scenario.core.service.IScenarioPlatformService;
 import com.vire.code.scenario.core.service.IScenarioTaskAllocationService;
@@ -45,15 +49,20 @@ public class ScenarioTaskAllocationServiceImpl extends ServiceImpl<ScenarioTaskA
     @Resource
     private IScenarioPlatformService scenarioPlatformService;
 
+    @Resource
+    private BehaviorFeign behaviorFeign;
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void create(ScenarioTaskAllocationAddForm scenarioTaskAllocationAddForm) {
+        Long versionId = scenarioCache.getCurrentVersionId(scenarioTaskAllocationAddForm.getScenarioId());
         List<Long> platformIdList = scenarioTaskAllocationAddForm.getPlatformIdList();
         List<ScenarioTaskAllocation> saveList = new ArrayList<>();
         ScenarioTaskAllocation scenarioTaskAllocation;
         for (Long platformId : platformIdList) {
             scenarioTaskAllocation = BeanUtil.toBean(scenarioTaskAllocationAddForm, ScenarioTaskAllocation.class);
             scenarioTaskAllocation.setPlatformId(platformId);
+            scenarioTaskAllocation.setVersionId(versionId);
             saveList.add(scenarioTaskAllocation);
         }
         saveBatch(saveList);
@@ -65,6 +74,15 @@ public class ScenarioTaskAllocationServiceImpl extends ServiceImpl<ScenarioTaskA
         if (CollUtils.isEmpty(scenarioTaskAllocations)) {
             return Collections.emptyMap();
         }
+
+        // 调用行为服务获取行为 map
+        List<Long> behaviorIdList = CollUtils.mapToList(scenarioTaskAllocations, ScenarioTaskAllocation::getBehaviorId);
+        Result<Map<Long, Behavior>> result = behaviorFeign.selectMapByIdList(behaviorIdList);
+        if (result.getCode() != 1) {
+            throw new ServiceException("调用行为服务失败");
+        }
+        Map<Long, Behavior> behaviorMap = result.getData();
+
         Map<String, List<ScenarioTaskAllocationVO>> resultMap = new HashMap<>();
         Map<Long, List<ScenarioTaskAllocation>> taskAllocationMap = CollUtils.groupBy(scenarioTaskAllocations, ScenarioTaskAllocation::getPlatformId);
         Set<Long> platformIdSet = taskAllocationMap.keySet();
@@ -80,10 +98,13 @@ public class ScenarioTaskAllocationServiceImpl extends ServiceImpl<ScenarioTaskA
                 ScenarioTaskAllocationVO taskAllocationVO = new ScenarioTaskAllocationVO();
                 taskAllocationVO.setEndTime(NumberUtils.processDecimalScaleFive(item.getEndTime()));
                 taskAllocationVO.setPlatformName(scenarioPlatform.getPlatformName());
-                taskAllocationVO.setProcessorName(null);
                 taskAllocationVO.setStartTime(NumberUtils.processDecimalScaleFive(item.getStartTime()));
                 taskAllocationVO.setBehaviorId(item.getBehaviorId());
                 taskAllocationVO.setPlatformId(item.getPlatformId());
+
+                if (behaviorMap.containsKey(item.getBehaviorId())) {
+                    taskAllocationVO.setProcessorName(behaviorMap.get(item.getBehaviorId()).getName());
+                }
                 return taskAllocationVO;
             }).collect(Collectors.toList());
 

@@ -195,15 +195,17 @@ public class GenerateScriptUtils {
 
         StringBuilder sb = new StringBuilder();
         String config = simulationParameterConfig.getConfig();
-        JSONObject jsonObject = JSONObject.parse(config);
-        DSLBlock block = new DSLBlock();
-        block.setName("event_output");
-        for (Map.Entry<String, Object> entry : jsonObject.entrySet()) {
-            String key = entry.getKey();
-            Object value = entry.getValue();
-            block.addField(key,value.toString());
+        if (StrUtils.isNotBlank(config)) {
+            JSONObject jsonObject = JSONObject.parse(config);
+            DSLBlock block = new DSLBlock();
+            block.setName("event_output");
+            for (Map.Entry<String, Object> entry : jsonObject.entrySet()) {
+                String key = entry.getKey();
+                Object value = entry.getValue();
+                block.addField(key,value.toString());
+            }
+            sb.append(block.format(0));
         }
-        sb.append(block.format(0));
         if (StrUtils.isNotBlank(generalScript)) {
             sb.append(generalScript);
         }
