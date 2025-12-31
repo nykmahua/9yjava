@@ -11,7 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
-@Api(tags = "全局配置接口", value = "全局配置接口")
+@Api(tags = "全局配置接口")
 @RestController
 @RequestMapping("/global-config")
 public class GlobalConfigController {

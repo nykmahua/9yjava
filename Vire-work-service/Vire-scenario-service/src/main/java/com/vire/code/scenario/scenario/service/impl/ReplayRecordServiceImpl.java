@@ -49,7 +49,6 @@ import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.*;
 import com.vire.code.scenario.scenario.entity.vo.*;
 import com.vire.code.scenario.scenario.enums.ReplayRecordStateEnum;
-import com.vire.code.scenario.scenario.mapper.ExperimentDesignMapper;
 import com.vire.code.scenario.scenario.mapper.ReplayRecordMapper;
 import com.vire.code.scenario.scenario.service.IGroupService;
 import com.vire.code.scenario.scenario.service.IReplayRecordGroupService;
@@ -57,12 +56,10 @@ import com.vire.code.scenario.scenario.service.IReplayRecordService;
 import com.vire.code.scenario.scenario.service.IScenarioService;
 import com.vire.code.scenario.scenario.service.provider.ExperimentDesignProvider;
 import com.vire.code.scenario.scenario.service.provider.ExperimentSimpleSetProvider;
-import com.vire.code.scenario.scenario.utils.BeanMainUtil;
 import com.vire.code.scenario.scenario.utils.PageableCsvReader;
 import com.vire.code.scenario.scenario.utils.networkreplay.NetworkComm;
 import com.vire.code.scenario.scenario.utils.networkreplay.NetworkData;
 import com.vire.code.scenario.scenario.utils.networkreplay.NetworkTypology;
-import com.vire.code.utils.HttpUtils;
 import com.vire.code.utils.StringUtils;
 import feign.Response;
 import lombok.Data;
@@ -77,7 +74,6 @@ import org.apache.poi.util.BoundedInputStream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
@@ -141,15 +137,6 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
 
     @Autowired
     private EvaluateFeignClient evaluateFeignClient;
-
-    @Autowired
-    private ExperimentDesignMapper experimentDesignMapper;
-
-    @Value("${scenario.replay-csvPath}")
-    private String replayCsvPath;
-
-    @Value("${zhpgxt.post-url}")
-    private String zhpgxtPostUrl;
 
     @Override
     public List<String> checkCanAdd(ReplayRecordCheckReq req) {
@@ -400,53 +387,7 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
         }
 
         createOriginDataset(fileMap);
-
-        downloadReplayCsv(fileMap, req.getExperimentBatchId(), req.getUniqueId());
         return id;
-    }
-
-    /**
-     * 获取回放csv数据
-     *
-     * @param fileMap
-     * @param experimentBatchId
-     * @param uniqueId
-     */
-    private void downloadReplayCsv(Map<String, ReplayFileInfoDto> fileMap, String experimentBatchId, String uniqueId) {
-        log.info("上传回放文件， fileMap：{}", fileMap);
-        try {
-            List<ZhpgParamsDTO> params = new ArrayList<>();
-            String firstPath = experimentBatchId.substring(experimentBatchId.lastIndexOf("#") + 1);
-            ReplayFileInfoDto fileInfoDto = fileMap.get("csv");
-            for (ReplayFileInfoDto.FileInfo fileInfo : fileInfoDto.getFiles()) {
-                Long designId = Long.valueOf(experimentBatchId.split("#")[0]);
-                ExperimentDesign experimentDesign = experimentDesignMapper.selectOne(new LambdaQueryWrapper<ExperimentDesign>().eq(ExperimentDesign::getId, designId));
-                String twoPath = experimentDesign.getName();
-                String csvPath = firstPath + "/" + twoPath + "-" + uniqueId + "/" + fileInfo.getFileName();
-                File csvFile = Paths.get(replayCsvPath, csvPath).toAbsolutePath().normalize().toFile();
-                if (!csvFile.exists()) {
-                    Files.createDirectories(csvFile.toPath().getParent());
-                }
-
-                InputStream in = minioFeignClient.downloadFile(fileInfo.getFileId());
-                log.info("打印下载csv路径:{}", csvPath);
-                Files.copy(in, Paths.get(csvFile.getPath()), StandardCopyOption.REPLACE_EXISTING);
-
-                ZhpgParamsDTO zhpgParamsDTO = new ZhpgParamsDTO();
-                zhpgParamsDTO.setName(twoPath + "-" + uniqueId);
-                String beanUrl = firstPath + "/" + twoPath + "-" + uniqueId;
-                zhpgParamsDTO.setUrl(Paths.get(replayCsvPath, beanUrl).toAbsolutePath().normalize().toFile().toString());
-                params.add(zhpgParamsDTO);
-                log.info("评估系统接口入参:{}", params);
-            }
-            log.info("评估系统接口地址:{}", zhpgxtPostUrl);
-            if (!org.apache.commons.lang3.StringUtils.isEmpty(zhpgxtPostUrl)) {
-                String request = HttpUtils.postRequest(zhpgxtPostUrl, params);
-                log.info("调用接口返回:{}", request);
-            }
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
     }
 
     // 查询任务当中的设计方案，查询到当前回访数据，更新试验样本里的data数据

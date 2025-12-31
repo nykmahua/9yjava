@@ -28,10 +28,12 @@ public class PlatformComponentUtil {
     public void init() {
         try {
             boolean win = System.getProperty("os.name").toLowerCase().contains("win");
+            Native.setProtected(true);
             if (win) {
-                Native.setProtected(true);
                 String dllPath = Paths.get(modelToolPath, "ParamEdit.dll").toAbsolutePath().toString();
                 PLATFORM_COMPONENT_EDIT_INSTANCE = Native.load(dllPath, PlatformComponentEdit.class);
+            }else {
+                PLATFORM_COMPONENT_EDIT_INSTANCE = Native.load("ParamEdit", PlatformComponentEdit.class);
             }
         } catch (Throwable e) {
             log.error("路径为{}，初始化ParamEdit.dll文件失败{}", modelToolPath, e);

@@ -19,7 +19,7 @@ scenario:
     retain-count: 10
 
 ewx:
-  bin-path: /app/bin
+  bin-path:
 
 auto-migration:
   db:

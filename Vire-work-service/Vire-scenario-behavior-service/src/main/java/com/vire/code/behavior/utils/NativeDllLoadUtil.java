@@ -1,14 +1,13 @@
 package com.vire.code.behavior.utils;
 
 
-import com.alibaba.fastjson.JSON;
 import com.sun.jna.Native;
+import com.sun.jna.Platform;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.PostConstruct;
-import java.io.File;
 import java.nio.file.Paths;
 
 
@@ -27,9 +26,12 @@ public class NativeDllLoadUtil {
     @PostConstruct
     public void init() {
         try {
-//            boolean win = System.getProperty("os.name").toLowerCase().contains("win");
             Native.setProtected(true);
-            NATIVE_DLL = Native.load(Paths.get(modelToolPath, "Parser").toAbsolutePath().toString(), NativeDllLoadLibrary.class);
+            if (Platform.isWindows()) {
+                NATIVE_DLL = Native.load(Paths.get(modelToolPath, "Parser").toAbsolutePath().toString(), NativeDllLoadLibrary.class);
+            } else {
+                NATIVE_DLL = Native.load("Parser", NativeDllLoadLibrary.class);
+            }
         } catch (Throwable e) {
             log.error("路径为{}，初始化Parser.dll文件失败{}", modelToolPath, e);
         }
@@ -41,9 +43,9 @@ public class NativeDllLoadUtil {
      * @param localPath
      * @return
      */
-    public String parserBehavior(String localPath) {
+    public String parserActionOrConditionNode(String localPath) {
         try {
-            return NATIVE_DLL.parserBehavior(localPath);
+            return NATIVE_DLL.parserActionOrConditionNode(localPath);
         } catch (Throwable e) {
             log.error("路径为{}，解析文件失败", localPath, e);
             throw e;
@@ -153,7 +155,7 @@ public class NativeDllLoadUtil {
 //        System.out.println(processorVar);
 
         String filePath = "D:\\workspace_lhr\\tmp\\cue_to_target.txt";
-        String processorVar = nativeDllLoadUtil.parserBehavior(filePath);
+        String processorVar = nativeDllLoadUtil.parserActionOrConditionNode(filePath);
         System.out.println();
     }
 }

@@ -11,7 +11,7 @@ public interface NativeDllLoadLibrary extends Library {
      * @param path
      * @return
      */
-    String parserBehavior(String path);
+    String parserActionOrConditionNode(String path);
 
     String parserStateMachineNode(String path);
 

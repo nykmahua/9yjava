@@ -3,7 +3,6 @@ package com.vire.code.behavior.service.master.impl;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.IdUtil;
-import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -18,7 +17,6 @@ import com.vire.code.behavior.entity.model.model.MAtomicActionDo;
 import com.vire.code.behavior.entity.model.model.MAtomicActionSchemeDo;
 import com.vire.code.behavior.entity.vo.model.MAtomicActionParseVo;
 import com.vire.code.behavior.entity.vo.model.MAtomicActionVo;
-import com.vire.code.behavior.enums.BehaviorCategoryDataTypeEnum;
 import com.vire.code.behavior.mapper.model.MAtomicActionMapper;
 import com.vire.code.behavior.service.master.MAtomicActionSchemeService;
 import com.vire.code.behavior.service.master.MAtomicActionService;
@@ -74,7 +72,7 @@ public class MAtomicActionServiceImpl extends ServiceImpl<MAtomicActionMapper, M
             File newFile = FileUtil.newFile(dir + File.separator + originalFilename);
             File touch = FileUtil.touch(newFile);
             file.transferTo(touch);
-            String behavior = dllLoadUtil.parserBehavior(touch.getAbsolutePath());
+            String behavior = dllLoadUtil.parserActionOrConditionNode(touch.getAbsolutePath());
             mAtomicActionDo.setJson(behavior);
 
             // 上传minio
@@ -273,7 +271,7 @@ public class MAtomicActionServiceImpl extends ServiceImpl<MAtomicActionMapper, M
             } catch (IOException e) {
                 e.printStackTrace();
             }
-            parserBehavior = dllLoadUtil.parserBehavior(touch.getAbsolutePath());
+            parserBehavior = dllLoadUtil.parserActionOrConditionNode(touch.getAbsolutePath());
 
             // 上传minio
             String path = minioUtils.uploadFile(FileUtils.fileToMultipartFile(touch), minioConfig.getBucketNameModel(), FileUtils.randomFileNameByDate());

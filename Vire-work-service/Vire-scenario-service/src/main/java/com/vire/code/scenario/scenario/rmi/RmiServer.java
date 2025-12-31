@@ -11,6 +11,7 @@ import ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy;
 import ch.qos.logback.core.util.FileSize;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.slf4j.LoggerFactory;
 
 import java.nio.file.Paths;
@@ -74,12 +75,22 @@ public class RmiServer {
         List<String> list = classPaths.stream().distinct().collect(Collectors.toList());
         log.info("加载额外动态库：{}", list);
         for (String classPath : list) {
-            Class<RemoteLibrary> forName = (Class<RemoteLibrary>) Class.forName(classPath);
-            if (!forName.isInterface()) {
+            if (StringUtils.isBlank(classPath)) {
+                continue;
+            }
+            log.info("加载额外动态库:{}", classPath);
+            Class<RemoteLibrary> clz;
+            try {
+                clz = (Class<RemoteLibrary>) Class.forName(classPath);
+            } catch (ClassNotFoundException e) {
+                log.error("class not found:{}", classPath);
+                continue;
+            }
+            if (!clz.isInterface()) {
                 log.error("{}不是一个接口", classPath);
             }
             //绑定其他服务
-            bindOtherInterface(registry, forName, name);
+            bindOtherInterface(registry, clz, name);
         }
 
         log.info("启动完成,服务名称:{}", name);

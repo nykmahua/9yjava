@@ -132,11 +132,4 @@ public class ExperimentSimpleSetController {
         simpleSetService.updateDesign(simpleSetId);
         return Result.success("更新成功");
     }
-
-    @ApiOperation(value = "样本id查询分页样本数据-想定")
-    @PostMapping("/getPagedSimpleSetByIdAndScenario")
-    public Result<ResultPage<Map<String, Object>>> getPagedSimpleSetByIdAndScenario(@Validated @RequestBody SimpleSetScenarioPara para) {
-        ResultPage<Map<String, Object>> resultPage = simpleSetService.getPagedSimpleSetByIdAndScenario(para);
-        return Result.success(resultPage);
-    }
 }

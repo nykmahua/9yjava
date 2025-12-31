@@ -64,6 +64,14 @@ spring:
           filters:
             - StripPrefix=1
 
+        # 行为服务
+        - id: scenario-behavior-service
+          uri: lb://scenario-behavior-service
+          predicates:
+            - Path=/scenario-behavior-service/**
+          filters:
+            - StripPrefix=1
+
         # c++仿真运行服务
         - id: runner-service-websocket
           uri: ws://runner-service:8123/ws
@@ -79,6 +87,21 @@ spring:
           filters:
             - StripPrefix=1
 
+        # c++仿真运行服务
+        - id: runner-service2-websocket
+          uri: ws://runner-service-2:8123/ws
+          predicates:
+            - Path=/runner-service-2/ws/**
+          filters:
+            - StripPrefix=1
+        # c++仿真运行服务
+        - id: runner-service2
+          uri: http://runner-service-2:8123
+          predicates:
+            - Path=/runner-service-2/**
+          filters:
+            - StripPrefix=1
+
           # c++仿真回放服务
         - id: reviewer-service-websocket
           uri: ws://reviewer-service:6888/ws
@@ -91,13 +114,5 @@ spring:
           uri: http://reviewer-service:6888
           predicates:
             - Path=/reviewer-service/**
-          filters:
-            - StripPrefix=1
-
-        # python模型开发工具服务
-        - id: model-dev-service
-          uri: lb://model-dev-service
-          predicates:
-            - Path=/integrate-service/**
           filters:
             - StripPrefix=1

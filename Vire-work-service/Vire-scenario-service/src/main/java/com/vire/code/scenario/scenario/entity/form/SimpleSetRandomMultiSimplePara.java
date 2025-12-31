@@ -30,7 +30,5 @@ public class SimpleSetRandomMultiSimplePara {
     /**
      * 蒙特卡洛仿真次数
      */
-    private String mtklfzcs;
-
-
+    private String mrtkfzcs;
 }

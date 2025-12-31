@@ -92,7 +92,7 @@ public class TaskMServiceImpl extends ServiceImpl<TaskMMapper, TaskM> implements
         save(taskM);
 
         log.info("获取大样本试验方案:{}", extra);
-        ExperimentDesignVo designVo = ResultHandleUtil.handle(() -> scenarioFeignClient.getById(simpleSetById.getData().getDesignId(), simpleSetTaskAddForm.getScenarioId()), "获取试验方案失败");
+        ExperimentDesignVo designVo = ResultHandleUtil.handle(() -> scenarioFeignClient.getById(simpleSetById.getData().getDesignId()), "获取试验方案失败");
         String startupFile = designVo.getStartupFile();
         String uuid = UUID.fastUUID().toString(true);
         String cacheDir = Paths.get(Constants.TASK_CACHE_TMP_PATH, uuid).toAbsolutePath().toString();
@@ -106,7 +106,7 @@ public class TaskMServiceImpl extends ServiceImpl<TaskMMapper, TaskM> implements
             simpleIndexesStr = ArrayUtil.join(simpleIndexes, ",");
         }
         try (Response response = scenarioFeignClient.downloadWithSimpleSet(simpleSetTaskAddForm.getScenarioId(),
-                simpleSetTaskAddForm.getSimpleSetId(), simpleIndexesStr, simpleSetTaskAddForm.getFzsc(), simpleSetTaskAddForm.getMtklfzcs())) {
+                simpleSetTaskAddForm.getSimpleSetId(), simpleIndexesStr, simpleSetTaskAddForm.getFzsc())) {
 
             InputStream inputStream = response.body().asInputStream();
             FileUtil.writeFromStream(inputStream, file);

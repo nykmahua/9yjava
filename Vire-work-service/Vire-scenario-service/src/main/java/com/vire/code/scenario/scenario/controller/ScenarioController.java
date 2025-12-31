@@ -156,13 +156,12 @@ public class ScenarioController {
                                       @RequestParam Long simpleSetId,
                                       @RequestParam(required = false) String simpleIndexes,
                                       @RequestParam(required = false) String fzsc,
-                                      @RequestParam(required = false) String mtklfzcs,
                                       HttpServletResponse response) {
         int[] simpleIndexArray = null;
         if (StringUtils.isNotBlank(simpleIndexes)) {
             simpleIndexArray = Arrays.stream(simpleIndexes.split(",")).mapToInt(Integer::parseInt).toArray();
         }
-        scenarioService.downloadWithSimpleSet(scenarioId, simpleSetId, simpleIndexArray, fzsc, mtklfzcs, response);
+        scenarioService.downloadWithSimpleSet(scenarioId, simpleSetId, simpleIndexArray, fzsc, response);
     }
 
     /**
