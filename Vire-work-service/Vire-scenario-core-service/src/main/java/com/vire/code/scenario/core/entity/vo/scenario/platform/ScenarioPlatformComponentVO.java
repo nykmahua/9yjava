@@ -1,5 +1,6 @@
 package com.vire.code.scenario.core.entity.vo.scenario.platform;
 
+import com.vire.code.scenario.core.entity.vo.scenario.component.ScenarioPlatformComponentParamVO;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
@@ -21,6 +22,6 @@ public class ScenarioPlatformComponentVO {
     private String componentTypeName;
 
     @ApiModelProperty(value = "属性列表")
-    private List<ScenarioPlatformComponentPropertyVO> componentParameters;
+    private List<ScenarioPlatformComponentParamVO> componentParameters;
 
 }

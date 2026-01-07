@@ -36,4 +36,7 @@ public class ScenarioInfoVO {
 
     @ApiModelProperty(value = "版本集合")
     List<VersionVO> versions;
+
+    @ApiModelProperty(value = "启动文件")
+    private String startUpFile;
 }

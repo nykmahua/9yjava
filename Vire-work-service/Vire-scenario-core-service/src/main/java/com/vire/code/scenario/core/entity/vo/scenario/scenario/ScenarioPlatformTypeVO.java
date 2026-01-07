@@ -8,6 +8,8 @@ import java.util.List;
 @Data
 public class ScenarioPlatformTypeVO {
 
+    private Long id;
+
     private String adjustAngle;
 
     private String described;

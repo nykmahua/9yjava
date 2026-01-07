@@ -4,7 +4,7 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
 @Data
-public class ScenarioPlatformComponentSearchForm {
+public class ScenarioPlatformParamSearchForm {
 
     @ApiModelProperty(value = "想定ID")
     private Long scenarioId;

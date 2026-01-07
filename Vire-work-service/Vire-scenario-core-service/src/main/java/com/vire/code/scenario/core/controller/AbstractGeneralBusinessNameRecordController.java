@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.*;
  */
 public abstract class AbstractGeneralBusinessNameRecordController {
 
-    private final IGeneralBusinessNameRecordService generalBusinessNameRecordService;
+    protected final IGeneralBusinessNameRecordService generalBusinessNameRecordService;
 
     protected AbstractGeneralBusinessNameRecordController(IGeneralBusinessNameRecordService generalBusinessNameRecordService) {
         this.generalBusinessNameRecordService = generalBusinessNameRecordService;

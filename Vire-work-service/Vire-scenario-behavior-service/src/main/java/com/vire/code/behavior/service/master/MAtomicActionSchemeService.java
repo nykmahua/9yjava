@@ -5,6 +5,7 @@ import com.vire.code.behavior.entity.model.model.MAtomicActionSchemeDo;
 import com.vire.code.behavior.entity.resp.KVPair;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 原子行为树方案表
@@ -18,5 +19,12 @@ public interface MAtomicActionSchemeService extends IService<MAtomicActionScheme
     void deleteActionScheme(Long id);
 
     void removeInfo(List<Long> asList);
+
+    /**
+     * 根据行为 ID 查询行为树
+     * @param behaviorIdList 行为 ID
+     * @return
+     */
+    Map<Long, MAtomicActionSchemeDo> selectMapByBehaviorIdList(List<Long> behaviorIdList);
 }
 

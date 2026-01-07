@@ -4,7 +4,7 @@ import com.vire.code.entity.vo.Result;
 import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentAddForm;
 import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentDeleteForm;
 import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentEditForm;
-import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentSearchForm;
+import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentParamSearchForm;
 import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformComponentInfoVO;
 import com.vire.code.scenario.core.service.IScenarioPlatformComponentService;
 import io.swagger.annotations.Api;
@@ -26,7 +26,7 @@ public class ScenarioPlatformComponentController {
 
     @GetMapping
     @ApiOperation(value = "查询平台组件信息")
-    public Result<ScenarioPlatformComponentInfoVO> list(ScenarioPlatformComponentSearchForm platformComponentSearchForm) {
+    public Result<ScenarioPlatformComponentInfoVO> list(ScenarioPlatformComponentParamSearchForm platformComponentSearchForm) {
         return Result.success(platformComponentService.selectPlatformComponentList(platformComponentSearchForm));
     }
 

@@ -6,8 +6,12 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.base.utils.CommonUtil;
+import com.vire.code.base.utils.MinioUtil;
+import com.vire.code.base.utils.ParallelUtil;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
+import com.vire.code.scenario.core.constans.ErrorConstants;
 import com.vire.code.scenario.core.entity.form.scenario.scenario.ScenarioAddForm;
 import com.vire.code.scenario.core.entity.form.scenario.scenario.ScenarioEditForm;
 import com.vire.code.scenario.core.entity.form.scenario.scenario.ScenarioGeneralSearchForm;
@@ -18,17 +22,29 @@ import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioInfoVO;
 import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioPlatformTypeVO;
 import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioVO;
 import com.vire.code.scenario.core.entity.vo.version.VersionVO;
+import com.vire.code.scenario.core.feign.PlatformTypeFeign;
 import com.vire.code.scenario.core.feign.UserFeign;
+import com.vire.code.scenario.core.feign.vo.Behavior;
+import com.vire.code.scenario.core.feign.vo.PlatformTypeVO;
 import com.vire.code.scenario.core.mapper.scenario.ScenarioMapper;
 import com.vire.code.scenario.core.service.IScenarioService;
 import com.vire.code.scenario.core.service.facade.ScenarioFacade;
 import com.vire.code.scenario.core.utils.CollUtils;
+import com.vire.code.scenario.core.utils.FeignUtils;
+import com.vire.code.scenario.core.utils.cache.ScenarioCache;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
+import javax.servlet.ServletOutputStream;
+import javax.servlet.http.HttpServletResponse;
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * <p>
@@ -44,6 +60,9 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     @Resource
     private UserFeign userFeign;
 
+    @Resource
+    private PlatformTypeFeign platformTypeFeign;
+
     @Override
     public List<ScenarioVO> selectScenarioVOList(ScenarioSearchForm scenarioSearchForm) {
         List<Scenario> scenarioList = selectListByGroupIdAndIsCase(scenarioSearchForm.getGroupId(), scenarioSearchForm.getIsCase());
@@ -52,12 +71,8 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
         List<ScenarioVO> scenarioVOS = BeanUtil.copyToList(scenarioList, ScenarioVO.class);
         List<Long> userIds = CollUtils.mapToList(scenarioVOS, ScenarioVO::getCreatedBy);
-        Result<Map<Long, String>> userNameMapResult = userFeign.userNameMap(userIds);
-        Integer code = userNameMapResult.getCode();
-        if (code != 1) {
-            throw new ServiceException("调用用户服务异常");
-        }
-        Map<Long, String> userNameMap = userNameMapResult.getData();
+
+        Map<Long, String> userNameMap = FeignUtils.invokeAndGetData(() -> userFeign.userNameMap(userIds), ErrorConstants.USER_FEIGN_ERROR_MESSAGE);
         scenarioVOS.forEach(item -> {
             if (userNameMap.containsKey(item.getCreatedBy())) {
                 item.setAuthorName(userNameMap.get(item.getCreatedBy()));
@@ -115,9 +130,30 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     @Override
     public List<ScenarioPlatformTypeVO> getPlatformTypes(ScenarioGeneralSearchForm scenarioGeneralSearchForm) {
         List<ScenarioPlatformTypeVO> result = new ArrayList<>();
-        initDefaultPlatformTypeVO(result);
-        // TODO
+        ScenarioPlatformTypeVO scenarioPlatformTypeVO = initDefaultPlatformTypeVO(result);
+        List<PlatformTypeVO> platformTypeVOS = FeignUtils.invokeAndGetData(() -> platformTypeFeign.getPlatformTypeList(scenarioGeneralSearchForm.getSearchKey()), ErrorConstants.SCENARIO_FEIGN_ERROR_MESSAGE);
+        buildScenarioPlatformTypeVO(scenarioPlatformTypeVO,platformTypeVOS);
         return result;
+    }
+
+    private void buildScenarioPlatformTypeVO(ScenarioPlatformTypeVO scenarioPlatformTypeVO, List<PlatformTypeVO> platformTypeList) {
+        if (CollUtils.isEmpty(platformTypeList)) {
+            return;
+        }
+
+        List<ScenarioPlatformTypeVO> result = new ArrayList<>();
+        ScenarioPlatformTypeVO scenarioPlatformType;
+        for (PlatformTypeVO platformType : platformTypeList) {
+            scenarioPlatformType = new ScenarioPlatformTypeVO();
+            // TODO icon
+            scenarioPlatformType.setId(platformType.getId());
+            scenarioPlatformType.setName(platformType.getName());
+            scenarioPlatformType.setSide(platformType.getSide());
+            scenarioPlatformType.setSpatialDomain(platformType.getSpatialDomain());
+            scenarioPlatformType.setState(platformType.getState());
+            result.add(scenarioPlatformType);
+        }
+        scenarioPlatformTypeVO.setChildren(result);
     }
 
     @Override
@@ -131,11 +167,55 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         return resultMap;
     }
 
-    private void initDefaultPlatformTypeVO(List<ScenarioPlatformTypeVO> result) {
+    @Override
+    public void updateScenario(Long scenarioId,Long fileId,String startUpFile) {
+        Scenario scenario = new Scenario();
+        scenario.setId(scenarioId);
+        scenario.setFileId(fileId);
+        scenario.setStartUpTxt(startUpFile);
+        updateById(scenario);
+    }
+
+    @Override
+    public void download(Long scenarioId, HttpServletResponse response) throws IOException {
+        Scenario scenario = validateExist(scenarioId);
+
+        // 是否处于编辑状态
+        ServletOutputStream outputStream = response.getOutputStream();
+
+        String srcDir = null;
+        String startupFile = scenario.getUseStartTxt();
+
+        //无模型库,转发到minio服务
+        File file = MinioUtil.downloadAndUnzipFile(scenario.getFileId(), ScenarioCache.getScenarioCacheUuidPath());
+        String[] list = file.list();
+        assert list != null;
+        if (list.length != 1) {
+            throw new ServiceException("想定文件结构错误");
+        }
+        srcDir = file.getAbsolutePath() + "/" + list[0];
+
+        String dstDir = null;
+        try {
+            // 进行转换
+//            dstDir = ScenarioFormatTransferUtil.exportTo(srcDir, type, startupFile, linkLibraryList);
+
+            CommonUtil.setHeaderFileName(response, scenario.getScenarioName() + ".zip");
+            ParallelUtil.zip(outputStream, StandardCharsets.UTF_8, true, pathName -> true, new File(dstDir));
+        } finally {
+            ScenarioCache.safeCleanCache(srcDir);
+            ScenarioCache.safeCleanCache(dstDir);
+        }
+        outputStream.flush();
+        outputStream.close();
+    }
+
+    private ScenarioPlatformTypeVO initDefaultPlatformTypeVO(List<ScenarioPlatformTypeVO> result) {
         ScenarioPlatformTypeVO platformType = new ScenarioPlatformTypeVO();
         platformType.setName("WSF_PLATFORM");
         platformType.setSpatialDomain("其他平台");
         result.add(platformType);
+        return platformType;
     }
 
     private List<Scenario> selectListByGroupIdAndIsCase(Long groupId,Integer isCase) {

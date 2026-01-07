@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 
 import java.util.List;
+import java.util.Map;
 
 
 public interface IPlatComponentParamService extends IService<PlatComponentParam> {
@@ -22,5 +23,11 @@ public interface IPlatComponentParamService extends IService<PlatComponentParam>
     void modify(Long id, PlatComponentParamModifyRequest request);
 
     void remove(Long id);
-    
+
+    /**
+     * 获取组件参数 Map
+     * @param componentIdList 组件 ID 集合
+     * @return 组件参数 Map
+     */
+    Map<Long, List<PlatComponentParam>> selectMapByPlatformComponentId(List<Long> componentIdList);
 }

@@ -1,11 +1,9 @@
 package com.vire.code.scenario.core.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.vire.code.scenario.core.entity.form.scenario.task.ScenarioTaskAllocationAddForm;
-import com.vire.code.scenario.core.entity.form.scenario.task.ScenarioTaskAllocationDeleteForm;
-import com.vire.code.scenario.core.entity.form.scenario.task.ScenarioTaskAllocationEditForm;
-import com.vire.code.scenario.core.entity.form.scenario.task.ScenarioTaskAllocationSearchForm;
+import com.vire.code.scenario.core.entity.form.scenario.task.*;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioTaskAllocation;
+import com.vire.code.scenario.core.entity.vo.scenario.task.ScenarioTaskAllocationInfoVO;
 import com.vire.code.scenario.core.entity.vo.scenario.task.ScenarioTaskAllocationVO;
 
 import javax.validation.Valid;
@@ -46,4 +44,18 @@ public interface IScenarioTaskAllocationService extends IService<ScenarioTaskAll
      * @param scenarioTaskAllocationDeleteForm 删除任务分配数据
      */
     void delete(ScenarioTaskAllocationDeleteForm scenarioTaskAllocationDeleteForm);
+
+    /**
+     * 获取任务分配详情
+     * @param scenarioTaskAllocationInfoForm 任务分配查询数据
+     * @return 任务分配详情
+     */
+    ScenarioTaskAllocationInfoVO getInfo(ScenarioTaskAllocationInfoForm scenarioTaskAllocationInfoForm);
+
+    /**
+     * 查询任务分配数据
+     * @param scenarioId 想定 ID
+     * @return 任务分配列表
+     */
+    List<ScenarioTaskAllocation> selectListByScenarioId(Long scenarioId);
 }

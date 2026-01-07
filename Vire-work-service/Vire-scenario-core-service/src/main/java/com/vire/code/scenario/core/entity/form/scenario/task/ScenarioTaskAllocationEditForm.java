@@ -9,6 +9,10 @@ import java.math.BigDecimal;
 @Data
 public class ScenarioTaskAllocationEditForm {
 
+    @ApiModelProperty(value = "ID")
+    @NotNull(message = "ID不能为空")
+    private Long id;
+
     @ApiModelProperty(value = "想定ID")
     @NotNull(message = "想定ID不能为空")
     private Long scenarioId;

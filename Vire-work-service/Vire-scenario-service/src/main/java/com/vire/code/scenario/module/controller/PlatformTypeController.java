@@ -1,10 +1,13 @@
 package com.vire.code.scenario.module.controller;
 
 import cn.hutool.core.util.URLUtil;
+import com.vire.code.base.entity.vo.ModelVO;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.scenario.module.entity.form.*;
 import com.vire.code.scenario.module.entity.vo.PlatTypeTreeVo;
 import com.vire.code.scenario.module.entity.vo.PlatTypeVo;
+import com.vire.code.scenario.module.entity.vo.core.PlatformTypeInfoVO;
+import com.vire.code.scenario.module.entity.vo.core.PlatformTypeVO;
 import com.vire.code.scenario.module.service.IPlatComponentService;
 import com.vire.code.scenario.module.service.IPlatTypeService;
 import com.vire.code.scenario.module.service.IScriptGenerateService;
@@ -172,6 +175,25 @@ public class PlatformTypeController {
     ) {
         String msg = scriptGenerateService.validatePlatformType(id);
         return Result.success(msg);
+    }
+
+    @ApiOperation("获取模型库平台类型列表")
+    @GetMapping("/get-platform-type")
+    public Result<List<PlatformTypeVO>> getPlatformTypeList(@RequestParam(value = "name",required = false) String name) {
+        List<PlatformTypeVO> platformTypeList = platTypeService.getPlatformTypeList(name);
+        return Result.success(platformTypeList);
+    }
+
+    @ApiOperation("获取模型库平台类型详情-想定使用")
+    @GetMapping("/get-platform-type-info")
+    public Result<PlatformTypeInfoVO> getPlatformTypeInfo(@RequestParam(value = "id")Long id) {
+        return Result.success(platTypeService.getPlatformTypeInfo(id));
+    }
+
+    @ApiOperation("获取所有模型")
+    @GetMapping("/get-model-all")
+    public Result<ModelVO> getModelAll() {
+        return Result.success(platTypeService.getModelAll());
     }
 
 }

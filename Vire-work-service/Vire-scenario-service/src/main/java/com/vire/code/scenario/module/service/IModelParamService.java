@@ -8,7 +8,9 @@ import com.vire.code.scenario.module.entity.vo.ModelParamVo;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public interface IModelParamService extends IService<ModelParam> {
 
@@ -22,4 +24,10 @@ public interface IModelParamService extends IService<ModelParam> {
 
     void remove(Long id);
 
+    /**
+     * 根据模型ID查询模型参数 map
+     * @param modelIdList 模型 ID
+     * @return 模型参数 Map
+     */
+    Map<Long, List<ModelParam>> selectMapByModelId(List<Long> modelIdList);
 }

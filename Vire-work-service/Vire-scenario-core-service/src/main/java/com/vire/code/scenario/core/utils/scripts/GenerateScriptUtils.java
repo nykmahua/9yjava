@@ -7,18 +7,23 @@ import cn.hutool.core.util.ObjectUtil;
 import com.alibaba.fastjson2.JSONObject;
 import com.vire.code.base.utils.CommonUtil;
 import com.vire.code.base.utils.MinioUtil;
+import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.core.constans.CommConstants;
+import com.vire.code.scenario.core.constans.ErrorConstants;
 import com.vire.code.scenario.core.entity.model.scenario.*;
 import com.vire.code.scenario.core.enums.GeneralSettingFieldEnum;
+import com.vire.code.scenario.core.feign.BehaviorFeign;
+import com.vire.code.scenario.core.feign.PlatformTypeFeign;
 import com.vire.code.scenario.core.feign.ScenarioFeign;
+import com.vire.code.scenario.core.feign.vo.Behavior;
+import com.vire.code.scenario.core.feign.vo.ModelVO;
+import com.vire.code.scenario.core.feign.vo.PlatformTypeVO;
 import com.vire.code.scenario.core.service.*;
-import com.vire.code.scenario.core.utils.CollUtils;
-import com.vire.code.scenario.core.utils.DateUtils;
-import com.vire.code.scenario.core.utils.StrUtils;
-import com.vire.code.scenario.core.utils.ZipUtils;
+import com.vire.code.scenario.core.utils.*;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FileUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -31,6 +36,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.zip.ZipOutputStream;
@@ -45,6 +51,8 @@ import java.util.zip.ZipOutputStream;
 @Slf4j
 @Component
 public class GenerateScriptUtils {
+
+    private final IScenarioService scenarioService;
 
     private final IScenarioPlatformService platformService;
 
@@ -66,13 +74,20 @@ public class GenerateScriptUtils {
 
     private final IScenarioSimulationParameterConfigService scenarioSimulationParameterConfigService;
 
+    private final IScenarioTaskAllocationService scenarioTaskAllocationService;
+
+    private final BehaviorFeign behaviorFeign;
+
+    private final PlatformTypeFeign platformTypeFeign;
+
     @Resource
     private ScenarioFeign scenarioFeign;
 
     @Value("${init_script_dir:}")
     private String initScriptDir;
 
-    public GenerateScriptUtils(IScenarioPlatformService platformService, IScenarioPlatformComponentService platformComponentService, IScenarioEnvironmentalService environmentalService, IScenarioRoutePlanService routePlanService, IScenarioRouteWayPointService routeWayPointService, IScenarioAreaPlanService areaPlanService, IScenarioAreaBoundaryPointService areaBoundaryPointService, IScenarioCommandChainService chainCommandService, IScenarioCommandChainPlatformService chainCommandPlatformService, IScenarioSimulationParameterConfigService scenarioSimulationParameterConfigService) {
+    public GenerateScriptUtils(IScenarioService scenarioService, IScenarioPlatformService platformService, IScenarioPlatformComponentService platformComponentService, IScenarioEnvironmentalService environmentalService, IScenarioRoutePlanService routePlanService, IScenarioRouteWayPointService routeWayPointService, IScenarioAreaPlanService areaPlanService, IScenarioAreaBoundaryPointService areaBoundaryPointService, IScenarioCommandChainService chainCommandService, IScenarioCommandChainPlatformService chainCommandPlatformService, IScenarioSimulationParameterConfigService scenarioSimulationParameterConfigService, IScenarioTaskAllocationService scenarioTaskAllocationService, BehaviorFeign behaviorFeign, PlatformTypeFeign platformTypeFeign) {
+        this.scenarioService = scenarioService;
         this.platformService = platformService;
         this.platformComponentService = platformComponentService;
         this.environmentalService = environmentalService;
@@ -83,6 +98,9 @@ public class GenerateScriptUtils {
         this.chainCommandService = chainCommandService;
         this.chainCommandPlatformService = chainCommandPlatformService;
         this.scenarioSimulationParameterConfigService = scenarioSimulationParameterConfigService;
+        this.scenarioTaskAllocationService = scenarioTaskAllocationService;
+        this.behaviorFeign = behaviorFeign;
+        this.platformTypeFeign = platformTypeFeign;
     }
 
 
@@ -99,53 +117,156 @@ public class GenerateScriptUtils {
         String environmentalScript = generateEnvironmentalScript(scenarioId);
         // 5.生成事件脚本
         String eventScript = generateEventScript(scenarioId);
+        // 6.生成行为脚本
+        String processorScript = generateProcessorScript(scenarioId);
+        // 7.生成模型库
+        generateModelLibrary(path);
 
-        String startUpFile = initFiles();
         StringBuilder sb = new StringBuilder();
+        writeFile(sb,path,ScriptBlockUtils.PLATFORM_PATH, ScriptBlockUtils.PLATFORM_FILE_NAME,platformScript);
+        writeFile(sb,path,ScriptBlockUtils.ROUTE_PATH, ScriptBlockUtils.ROUTE_FILE_NAME,routePlanScript);
+        writeFile(sb,path,ScriptBlockUtils.ZONE_PATH, ScriptBlockUtils.ZONE_FILE_NAME,areaPlanScript);
+        writeFile(sb,path,ScriptBlockUtils.PROCESSOR_PATH, ScriptBlockUtils.PROCESSOR_FILE_NAME,processorScript);
 
-        if (StrUtils.isNotBlank(platformScript)) {
-            sb.append("include_once ").append(ScriptBlockUtils.PLATFORM_PATH + "/" + ScriptBlockUtils.PLATFORM_FILE_NAME).append(System.lineSeparator());
-            Path platformPath = path.resolve(ScriptBlockUtils.PLATFORM_PATH);
-            PathUtil.mkdir(platformPath);
-            Path platformFile = platformPath.resolve(ScriptBlockUtils.PLATFORM_FILE_NAME);
-            Files.write(platformFile,platformScript.getBytes(StandardCharsets.UTF_8));
+        sb.append(ScriptBlockUtils.START_FILE_CONTENT).append(System.lineSeparator());
+
+        // 事件
+        if (StrUtils.isNotBlank(eventScript)) {
+            sb.append(eventScript);
+        } else {
+            // 事件为空时默认添加仿真时长
+            sb.append("end_time 1 h");
         }
 
-        if (StrUtils.isNotBlank(routePlanScript)) {
-            sb.append("include_once ").append(ScriptBlockUtils.ROUTE_PATH + "/" + ScriptBlockUtils.ROUTE_FILE_NAME).append(System.lineSeparator());
-            Path routePath = path.resolve(ScriptBlockUtils.ROUTE_PATH);
-            PathUtil.mkdir(routePath);
-            Path routeFile = routePath.resolve(ScriptBlockUtils.ROUTE_FILE_NAME);
-            Files.write(routeFile,routePlanScript.getBytes(StandardCharsets.UTF_8));
-        }
-
-        if (StrUtils.isNotBlank(areaPlanScript)) {
-            sb.append("include_once ").append(ScriptBlockUtils.ZONE_PATH + "/" + ScriptBlockUtils.ZONE_FILE_NAME).append(System.lineSeparator());
-            Path zonePath = path.resolve(ScriptBlockUtils.ZONE_PATH);
-            PathUtil.mkdir(zonePath);
-            Path zoneFile = zonePath.resolve(ScriptBlockUtils.ZONE_FILE_NAME);
-            Files.write(zoneFile,areaPlanScript.getBytes(StandardCharsets.UTF_8));
-        }
-
-        sb.append(startUpFile).append(System.lineSeparator());
-
+        // 环境
         if (StrUtils.isNotBlank(environmentalScript)) {
             sb.append(environmentalScript);
         }
 
-        if (StrUtils.isNotBlank(eventScript)) {
-            sb.append(eventScript);
-        }
-
-        Path startupFile = path.resolve("startup.txt");
+        String startUp = "startup.txt";
+        Path startupFile = path.resolve(startUp);
         Files.write(startupFile,sb.toString().getBytes(StandardCharsets.UTF_8));
 
         FileUtils.copyDirectory(path.toFile(),new File("E:\\xk_work\\file_export"));
 
         Long fileId = MinioUtil.zipAndUploadScenarioIgnoreLib(path.toFile(), null, true);
-        scenarioFeign.updateScenario(scenarioId,fileId);
+        scenarioService.updateScenario(scenarioId,fileId,startUp);
     }
 
+    private void generateModelLibrary(Path rootPath) throws IOException {
+        ModelVO modelVO = FeignUtils.invokeAndGetData(platformTypeFeign::getModelAll, ErrorConstants.SCENARIO_FEIGN_ERROR_MESSAGE);
+        if (ObjectUtil.isEmpty(modelVO)) {
+            return;
+        }
+        Path modelLibraryPath = rootPath.resolve(ScriptBlockUtils.MODEL_LIBRARY);
+
+        List<ModelVO.PlatformType> platformTypeList = modelVO.getPlatformTypeList();
+        generateModelLibraryPlatformType(platformTypeList,modelLibraryPath);
+
+        List<ModelVO.PlatformTypeComponent> componentList = modelVO.getComponentList();
+        generateModelLibraryPlatformTypeComponent(componentList,modelLibraryPath);
+    }
+
+    private void generateModelLibraryPlatformTypeComponent(List<ModelVO.PlatformTypeComponent> componentList,Path modelLibraryPath) throws IOException {
+        if (CollUtils.isEmpty(componentList)) {
+            return;
+        }
+        Map<String, List<ModelVO.PlatformTypeComponent>> componentMap = CollUtils.groupBy(componentList, ModelVO.PlatformTypeComponent::getComponentType);
+        for (Map.Entry<String, List<ModelVO.PlatformTypeComponent>> entry : componentMap.entrySet()) {
+            String key = entry.getKey();
+            Path componentPath = modelLibraryPath.resolve(key);
+            List<ModelVO.PlatformTypeComponent> platformTypeComponentList = entry.getValue();
+
+            for (ModelVO.PlatformTypeComponent platformTypeComponent : platformTypeComponentList) {
+                String name = platformTypeComponent.getName();
+                Path componentFileName = componentPath.resolve(name + ".txt");
+
+                String type = platformTypeComponent.getType();
+                String template = platformTypeComponent.getTemplate();
+                Map<String, String> params = platformTypeComponent.getParams();
+
+                template = StringUtils.replace(template, ScriptBlockUtils.BLOCK_NAME, name);
+                template = StringUtils.replace(template, ScriptBlockUtils.BLOCK_TYPE, type);
+                template = replaceParams(template,params);
+
+                Files.write(componentFileName,template.getBytes(StandardCharsets.UTF_8));
+            }
+        }
+    }
+
+    private void generateModelLibraryPlatformType(List<ModelVO.PlatformType> platformTypeList,Path modelLibraryPath) throws IOException {
+        if (CollUtils.isEmpty(platformTypeList)) {
+            return;
+        }
+
+        Path platformPath = modelLibraryPath.resolve(ScriptBlockUtils.PLATFORM_PATH);
+
+        String script;
+        for (ModelVO.PlatformType platformType : platformTypeList) {
+            script = platformType.getTemplate();
+            String name = platformType.getName();
+            String type = platformType.getType();
+
+            Path platformTypeFileName = platformPath.resolve(name + ".txt");
+
+            script = StringUtils.replace(script, ScriptBlockUtils.BLOCK_NAME, name);
+            script = StringUtils.replace(script, ScriptBlockUtils.BLOCK_TYPE, type);
+            script = replaceParams(script,platformType.getParams());
+
+            List<ModelVO.PlatformTypeComponent> components = platformType.getComponents();
+            if (CollUtils.isEmpty(components)) {
+                continue;
+            }
+            StringBuilder sb = new StringBuilder();
+            for (ModelVO.PlatformTypeComponent component : components) {
+                String componentName = component.getName();
+                String componentType = component.getType();
+                String template = component.getTemplate();
+
+                template = StringUtils.replace(template, ScriptBlockUtils.BLOCK_NAME, componentName);
+                template = StringUtils.replace(template, ScriptBlockUtils.BLOCK_TYPE, componentType);
+                template = replaceParams(template,component.getParams());
+                sb.append(template).append(System.lineSeparator());
+            }
+            script = StringUtils.replace(script, ScriptBlockUtils.BLOCK_COMPONENT, sb.toString());
+
+            Files.write(platformTypeFileName,script.getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
+    private String replaceParams(String script,Map<String,String> params) {
+        for (String paramName : params.keySet()) {
+            script = script.replaceAll("\\$" + paramName + ".*?\\$", params.get(paramName));
+        }
+        return script;
+    }
+
+    private void writeFile(StringBuilder sb,Path rootPath,String filePath,String fileName,String script) throws IOException {
+        if (StrUtils.isBlank(script)) {
+            return;
+        }
+        sb.append("include_once ").append(filePath).append("/").append(fileName).append(System.lineSeparator());
+        Path childrenPath = rootPath.resolve(filePath);
+        PathUtil.mkdir(childrenPath);
+        Path file = childrenPath.resolve(fileName);
+        Files.write(file,script.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private String generateProcessorScript(Long scenarioId) {
+        List<ScenarioTaskAllocation> scenarioTaskAllocations = scenarioTaskAllocationService.selectListByScenarioId(scenarioId);
+        List<Long> behaviorIdList = CollUtils.mapToList(scenarioTaskAllocations, ScenarioTaskAllocation::getBehaviorId);
+        Map<Long, Behavior> behaviorMap = getBehaviorMap(behaviorIdList);
+
+        StringBuilder sb = new StringBuilder();
+        for (Behavior value : behaviorMap.values()) {
+            String content = value.getContent();
+            if (StrUtils.isBlank(content)) {
+                continue;
+            }
+            sb.append(content).append(System.lineSeparator());
+        }
+        return sb.toString();
+    }
 
 
     private String initFiles() {
@@ -215,6 +336,7 @@ public class GenerateScriptUtils {
     private String buildGeneralConfigScript(String generalConfig) {
         StringBuilder sb = new StringBuilder();
         if (StrUtils.isBlank(generalConfig)) {
+            sb.append("end_time 1 h");
             return sb.toString();
         }
         JSONObject jsonObject = JSONObject.parse(generalConfig);
@@ -232,7 +354,13 @@ public class GenerateScriptUtils {
             sb.append("start_time").append(CommConstants.BLANK_SPACE).append(value).append(System.lineSeparator());
         }
 
-        // TODO 仿真时长 end_time
+        if (jsonObject.containsKey(GeneralSettingFieldEnum.END_TIME.getFieldName())) {
+            value = jsonObject.get(GeneralSettingFieldEnum.END_TIME.getFieldName()).toString();
+            sb.append("end_time").append(CommConstants.BLANK_SPACE).append(value).append(System.lineSeparator());
+        } else {
+            // 不包含默认
+            sb.append("end_time 1 h");
+        }
         // 启用仿真线程
         if (jsonObject.containsKey(GeneralSettingFieldEnum.MULTI_THREAD.getFieldName())) {
             value = jsonObject.get(GeneralSettingFieldEnum.MULTI_THREAD.getFieldName()).toString();
@@ -312,6 +440,20 @@ public class GenerateScriptUtils {
         Map<Long, ScenarioCommandChain> chainMap = CollUtils.listToMap(chainCommandList, ScenarioCommandChain::getId);
         List<ScenarioCommandChainPlatform> chainCommandPlatformList = chainCommandPlatformService.selectListByScenarioId(scenarioId);
         Map<Long, ScenarioCommandChainPlatform> chainPlatformMap = CollUtils.listToMap(chainCommandPlatformList, ScenarioCommandChainPlatform::getPlatformId);
-        return ScriptBlockUtils.buildScenarioPlatformScript(scenarioPlatformList, platformComponentMap,routePlanMap,routeWayPointMap, chainMap,chainPlatformMap);
+        // 获取任务分配
+        List<ScenarioTaskAllocation> scenarioTaskAllocations = scenarioTaskAllocationService.selectListByScenarioId(scenarioId);
+        Map<Long, ScenarioTaskAllocation> platformAllocationMap = CollUtils.listToMap(scenarioTaskAllocations, ScenarioTaskAllocation::getPlatformId);
+        List<Long> behaviorIdList = CollUtils.mapToList(scenarioTaskAllocations, ScenarioTaskAllocation::getBehaviorId);
+        Map<Long, Behavior> behaviorMap = getBehaviorMap(behaviorIdList);
+        return ScriptBlockUtils.buildScenarioPlatformScript(scenarioPlatformList, platformComponentMap,routePlanMap,routeWayPointMap, chainMap,chainPlatformMap,platformAllocationMap,behaviorMap);
+    }
+
+    private Map<Long,Behavior> getBehaviorMap(List<Long> behaviorIdList) {
+        if (CollUtils.isEmpty(behaviorIdList)) {
+            return Collections.emptyMap();
+        }
+        Result<Map<Long, Behavior>> result = behaviorFeign.selectMapByIdList(behaviorIdList);
+        FeignUtils.validateSuccess(result,"调用行为编辑服务失败");
+        return result.getData();
     }
 }

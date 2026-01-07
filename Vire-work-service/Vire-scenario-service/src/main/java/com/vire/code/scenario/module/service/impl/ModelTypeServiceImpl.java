@@ -14,11 +14,13 @@ import com.vire.code.scenario.module.entity.vo.ModelVo;
 import com.vire.code.scenario.module.mapper.ModelMapper;
 import com.vire.code.scenario.module.service.IModelTypeService;
 import com.vire.code.scenario.module.mapper.ModelTypeMapper;
+import com.vire.code.scenario.scenario.utils.CollUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -104,6 +106,12 @@ public class ModelTypeServiceImpl extends ServiceImpl<ModelTypeMapper, ModelType
     @Override
     public void remove(Long id) {
         baseMapper.deleteById(id);
+    }
+
+    @Override
+    public Map<Long, ModelType> selectMap() {
+        List<ModelType> list = list();
+        return CollUtils.listToMap(list,ModelType::getId);
     }
 
 }

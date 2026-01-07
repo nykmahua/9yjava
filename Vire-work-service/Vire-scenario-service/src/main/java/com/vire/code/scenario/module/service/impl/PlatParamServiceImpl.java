@@ -10,11 +10,14 @@ import com.vire.code.scenario.module.entity.model.PlatParam;
 import com.vire.code.scenario.module.entity.vo.PlatParamVo;
 import com.vire.code.scenario.module.service.IPlatParamService;
 import com.vire.code.scenario.module.mapper.PlatParamMapper;
+import com.vire.code.scenario.scenario.utils.CollUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -69,6 +72,23 @@ public class PlatParamServiceImpl extends ServiceImpl<PlatParamMapper, PlatParam
     @Override
     public void remove(Long id) {
         baseMapper.deleteById(id);
+    }
+
+    @Override
+    public Map<Long, List<PlatParam>> selectMapByPlatTypeId(List<Long> platformTypeIdList) {
+        List<PlatParam> platParamList = selectListByPlatTypeId(platformTypeIdList);
+        return CollUtils.groupBy(platParamList,PlatParam::getPlatTypeId);
+    }
+
+    @Override
+    public List<PlatParam> selectListByPlatTypeId(Long id) {
+        return selectListByPlatTypeId(Collections.singletonList(id));
+    }
+
+    public List<PlatParam> selectListByPlatTypeId(List<Long> platformTypeIdList) {
+        LambdaQueryWrapper<PlatParam> queryWrapper = Wrappers.lambdaQuery(PlatParam.class)
+                .in(PlatParam::getPlatTypeId, platformTypeIdList);
+        return list(queryWrapper);
     }
 
 }

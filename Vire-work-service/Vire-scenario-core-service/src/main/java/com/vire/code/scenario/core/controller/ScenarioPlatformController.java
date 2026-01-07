@@ -38,12 +38,20 @@ public class ScenarioPlatformController {
         return Result.success();
     }
 
+    @PutMapping
+    @ApiOperation(value = "修改平台")
+    public Result<Void> update(@Valid @RequestBody ScenarioPlatformEditForm platformEditForm) {
+        scenarioPlatformService.update(platformEditForm);
+        return Result.success();
+    }
+
     @PutMapping("/edit-platform-params")
     @ApiOperation(value = "编辑平台")
     public Result<Void> editPlatformParams(@Valid @RequestBody ScenarioEditPlatformParamForm editPlatformParamForm) throws Exception {
         scenarioPlatformService.editPlatformParams(editPlatformParamForm);
         return Result.success();
     }
+
 
     @DeleteMapping
     public Result<Void> delete(@Valid @RequestBody ScenarioPlatformDeleteForm scenarioPlatformDeleteForm) {

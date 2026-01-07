@@ -1,8 +1,15 @@
 package com.vire.code.scenario.core.utils.cache;
 
+import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.lang.UUID;
 import com.vire.code.scenario.core.service.IScenarioService;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
+import java.io.File;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -11,10 +18,16 @@ import java.util.concurrent.ConcurrentHashMap;
  * @author xuek@vire.cn
  * @date 2025-12-24 12:18:38
  */
+@Slf4j
 @Component
 public class ScenarioCache {
 
     private final IScenarioService scenarioService;
+
+    /**
+     * 想定本地缓存目录
+     */
+    private static final Path SCENARIO_CACHE_PATH_PARENT = Paths.get(FileUtil.getTmpDirPath(), "scenarioNewCache").toAbsolutePath();
 
     /**
      * 想定版本 MAP
@@ -40,7 +53,6 @@ public class ScenarioCache {
 
     }
 
-
     /**
      * 设备版本缓存
      * 添加想定时或发布版本时调用此方法
@@ -50,5 +62,27 @@ public class ScenarioCache {
      */
     public void setCurrentVersionId(Long scenarioId,Long versionId) {
         SCENARIO_CURRENT_USE_VERSION_MAP.put(scenarioId,versionId);
+    }
+
+    /**
+     * 获取一个想定缓存目录
+     */
+    public static File getScenarioCacheUuidPath() {
+        return SCENARIO_CACHE_PATH_PARENT.resolve(UUID.fastUUID().toString(true)).toFile();
+    }
+
+    /**
+     * 删除想定缓存
+     */
+    public static void safeCleanCache(String path) {
+        try {
+            if (StringUtils.isEmpty(path)) {
+                return;
+            }
+            FileUtil.del(FileUtil.getParent(path, 1));
+            log.info("删除想定缓存：{}", path);
+        } catch (Exception e) {
+            log.error("删除想定缓存失败,路径:{}：{}", path, e.getMessage());
+        }
     }
 }

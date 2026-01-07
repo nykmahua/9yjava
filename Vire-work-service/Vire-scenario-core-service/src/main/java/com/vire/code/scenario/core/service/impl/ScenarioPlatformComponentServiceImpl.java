@@ -5,24 +5,22 @@ import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.base.entity.vo.ParameterVO;
 import com.vire.code.exception.ServiceException;
-import com.vire.code.scenario.core.constans.CommConstants;
 import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentAddForm;
 import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentDeleteForm;
 import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentEditForm;
-import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentSearchForm;
+import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentParamSearchForm;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformComponent;
-import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformComponentProperty;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformComponentValue;
+import com.vire.code.scenario.core.entity.vo.scenario.component.ScenarioPlatformComponentParamVO;
 import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformComponentInfoVO;
-import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformComponentPropertyVO;
 import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformComponentVO;
+import com.vire.code.scenario.core.enums.ComponentTypeEnum;
 import com.vire.code.scenario.core.enums.PlatformComponentClassificationEnum;
+import com.vire.code.scenario.core.feign.vo.PlatformTypeInfoVO;
 import com.vire.code.scenario.core.mapper.scenario.ScenarioPlatformComponentMapper;
-import com.vire.code.scenario.core.service.IScenarioPlatformComponentPropertyService;
-import com.vire.code.scenario.core.service.IScenarioPlatformComponentService;
-import com.vire.code.scenario.core.service.IScenarioPlatformComponentValueService;
-import com.vire.code.scenario.core.service.IScenarioService;
+import com.vire.code.scenario.core.service.*;
 import com.vire.code.scenario.core.utils.CollUtils;
 import com.vire.code.scenario.core.utils.StrUtils;
 import com.vire.code.scenario.core.utils.cache.ScenarioCache;
@@ -48,6 +46,9 @@ public class ScenarioPlatformComponentServiceImpl extends ServiceImpl<ScenarioPl
 
     @Resource
     private IScenarioPlatformComponentValueService scenarioPlatformComponentValueService;
+
+    @Resource
+    private IScenarioPlatformComponentParamService scenarioPlatformComponentParamService;
 
     @Resource
     private ScenarioCache scenarioCache;
@@ -79,10 +80,10 @@ public class ScenarioPlatformComponentServiceImpl extends ServiceImpl<ScenarioPl
     }
 
     @Override
-    public ScenarioPlatformComponentInfoVO selectPlatformComponentList(ScenarioPlatformComponentSearchForm platformComponentSearchForm) {
+    public ScenarioPlatformComponentInfoVO selectPlatformComponentList(ScenarioPlatformComponentParamSearchForm platformComponentSearchForm) {
         List<ScenarioPlatformComponent> platformComponents = selectListByScenarioIdAndPlatformId(platformComponentSearchForm.getScenarioId(), platformComponentSearchForm.getPlatformId());
-        Map<Long, List<ScenarioPlatformComponentPropertyVO>> componentPropertyMap = getComponentPlatformComponentPropertyVOMap(platformComponents, platformComponentSearchForm.getScenarioId(), platformComponentSearchForm.getPlatformId());
-        return buildPlatformComponentInfoVO(platformComponents,componentPropertyMap);
+        Map<Long, List<ScenarioPlatformComponentParamVO>> platformComponentParamMap = selectPlatformComponentParamMap(platformComponents, platformComponentSearchForm.getScenarioId(), platformComponentSearchForm.getPlatformId());
+        return buildPlatformComponentInfoVO(platformComponents,platformComponentParamMap);
     }
 
     @Override
@@ -98,7 +99,7 @@ public class ScenarioPlatformComponentServiceImpl extends ServiceImpl<ScenarioPl
         scenarioPlatformComponentValueService.remove(scenarioPlatformComponentDeleteForm.getScenarioId(),scenarioPlatformComponentDeleteForm.getPlatformId(),scenarioPlatformComponentDeleteForm.getComponentId());
     }
 
-    private ScenarioPlatformComponentInfoVO buildPlatformComponentInfoVO(List<ScenarioPlatformComponent> platformComponents,Map<Long, List<ScenarioPlatformComponentPropertyVO>> componentPropertyMap) {
+    private ScenarioPlatformComponentInfoVO buildPlatformComponentInfoVO(List<ScenarioPlatformComponent> platformComponents,Map<Long, List<ScenarioPlatformComponentParamVO>> platformComponentParamMap) {
         ScenarioPlatformComponentInfoVO platformComponentInfoVO = new ScenarioPlatformComponentInfoVO();
         if (CollUtils.isEmpty(platformComponents)) {
             return platformComponentInfoVO;
@@ -110,20 +111,11 @@ public class ScenarioPlatformComponentServiceImpl extends ServiceImpl<ScenarioPl
             ScenarioPlatformComponentVO componentVO = BeanUtil.toBean(platformComponent, ScenarioPlatformComponentVO.class);
             platformComponentVOList.add(componentVO);
             // 处理属性
-            if (componentPropertyMap.containsKey(platformComponent.getId())) {
-                componentVO.setComponentParameters(componentPropertyMap.get(platformComponent.getId()));
+            if (platformComponentParamMap.containsKey(platformComponent.getId())) {
+                componentVO.setComponentParameters(platformComponentParamMap.get(platformComponent.getId()));
             }
         }
         return platformComponentInfoVO;
-    }
-
-    @Override
-    public Map<Long,List<ScenarioPlatformComponentPropertyVO>> getComponentPlatformComponentPropertyVOMap(List<ScenarioPlatformComponent> platformComponents,Long scenarioId,Long platformId) {
-        // 组件类型列表
-        List<String> componentTypeList = CollUtils.mapToList(platformComponents, ScenarioPlatformComponent::getComponentTypeName);
-        Map<String,List<ScenarioPlatformComponentProperty>> componentPropertyMap = platformComponentPropertyService.selectMapByComponentTypeList(componentTypeList);
-        Map<Long, List<ScenarioPlatformComponentValue>> platformComponentValueMap = scenarioPlatformComponentValueService.selectMapByScenarioIdAndPlatformId(scenarioId,platformId);
-        return buildScenarioPlatformComponentPropertyMap(platformComponents,componentPropertyMap,platformComponentValueMap);
     }
 
     @Override
@@ -168,23 +160,40 @@ public class ScenarioPlatformComponentServiceImpl extends ServiceImpl<ScenarioPl
         });
     }
 
-    private Map<Long,List<ScenarioPlatformComponentPropertyVO>> buildScenarioPlatformComponentPropertyMap(List<ScenarioPlatformComponent> platformComponents,Map<String,List<ScenarioPlatformComponentProperty>> componentPropertyMap,Map<Long, List<ScenarioPlatformComponentValue>> platformComponentValueMap) {
-        Map<Long,List<ScenarioPlatformComponentPropertyVO>> componentPropertyVOMap = new HashMap<>();
-        for (ScenarioPlatformComponent platformComponent : platformComponents) {
-            // 处理属性
-            if (componentPropertyMap.containsKey(platformComponent.getComponentTypeName())) {
-                List<ScenarioPlatformComponentValue> componentValueList = platformComponentValueMap.getOrDefault(platformComponent.getId(),new ArrayList<>());
-                List<ScenarioPlatformComponentProperty> componentPropertyList = componentPropertyMap.get(platformComponent.getComponentTypeName());
-                List<ScenarioPlatformComponentPropertyVO> propertyVOS = platformComponentPropertyService.convertScenarioPlatformComponentPropertyVO(componentPropertyList,componentValueList);
-                componentPropertyVOMap.put(platformComponent.getId(),propertyVOS);
-            }
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void create(List<PlatformTypeInfoVO.ComponentInfo> components,Long platformId,Long scenarioId,Long versionId) {
+        if (CollUtils.isEmpty(components)) {
+            return;
         }
-        return componentPropertyVOMap;
+        ScenarioPlatformComponent platformComponent;
+        for (PlatformTypeInfoVO.ComponentInfo component : components) {
+            platformComponent = new ScenarioPlatformComponent();
+            platformComponent.setComponentName(ComponentTypeEnum.getComponentName(component.getModelTypeName(),component.getCustomName()));
+            platformComponent.setComponentType(ComponentTypeEnum.getDestName(component.getModelTypeName()));
+            platformComponent.setComponentTypeName(component.getType());
+            platformComponent.setPlatformId(platformId);
+            platformComponent.setScenarioId(scenarioId);
+            platformComponent.setVersionId(versionId);
+            platformComponent.setComponentOriginalName(component.getName());
+
+            save(platformComponent);
+
+            List<ParameterVO> parameters = component.getParameters();
+            scenarioPlatformComponentParamService.create(parameters,platformComponent.getId(),scenarioId,versionId,platformId);
+        }
+    }
+
+    @Override
+    public Map<Long, List<ScenarioPlatformComponentParamVO>> selectPlatformComponentParamMap(List<ScenarioPlatformComponent> platformComponentList, Long scenarioId, Long platformId) {
+        List<Long> componentIdList = CollUtils.mapToList(platformComponentList, ScenarioPlatformComponent::getId);
+        return scenarioPlatformComponentParamService.selectMapByScenarioIdAndPlatformIdAndComponentId(componentIdList,scenarioId,platformId);
     }
 
     private ScenarioPlatformComponent convertPlatformComponent(ScenarioPlatformComponentAddForm para) {
         ScenarioPlatformComponentAddForm.Component component = para.getComponent();
         ScenarioPlatformComponent scenarioPlatformComponent = new ScenarioPlatformComponent();
+        scenarioPlatformComponent.setComponentOriginalName(component.getComponentOriginalName());
         scenarioPlatformComponent.setComponentName(component.getComponentName());
         scenarioPlatformComponent.setComponentType(component.getComponentType());
         scenarioPlatformComponent.setComponentTypeName(component.getComponentTypeName());

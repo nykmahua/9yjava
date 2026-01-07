@@ -12,9 +12,12 @@ import com.vire.code.scenario.module.entity.model.PlatCategory;
 import com.vire.code.scenario.module.entity.vo.PlatCategoryTreeVo;
 import com.vire.code.scenario.module.mapper.PlatCategoryMapper;
 import com.vire.code.scenario.module.service.IPlatCategoryService;
+import com.vire.code.scenario.scenario.utils.CollUtils;
 import org.springframework.stereotype.Service;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 
 @Service
@@ -62,6 +65,12 @@ public class PlatCategoryServiceImpl extends ServiceImpl<PlatCategoryMapper, Pla
         requireNoChild(id);
 
         baseMapper.deleteById(id);
+    }
+
+    @Override
+    public Map<Long, PlatCategory> selectMapByIds(List<Long> categoryIdList) {
+        List<PlatCategory> platCategoryList = listByIds(categoryIdList);
+        return CollUtils.listToMap(platCategoryList,PlatCategory::getId);
     }
 
     private void requireUniqueName(Long id, String name) {

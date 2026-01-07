@@ -3,6 +3,7 @@ package com.vire.code.behavior.controller;
 import com.vire.code.behavior.entity.form.*;
 import com.vire.code.behavior.entity.model.BehaviorCategory;
 import com.vire.code.behavior.entity.vo.BehaviorCategoryVo;
+import com.vire.code.behavior.entity.dto.BehaviorCategoryDTO;
 import com.vire.code.behavior.enums.BehaviorCategoryDataTypeEnum;
 import com.vire.code.behavior.service.BehaviorCategoryService;
 import com.vire.code.entity.vo.Result;
@@ -17,6 +18,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -124,9 +127,15 @@ public class BehaviorCategoryController {
         return Result.success();
     }
 
-    @ApiOperation(value = "获取行为详情")
+    @ApiOperation(value = "获取行为Map")
     @GetMapping("/select-behavior-map")
-    public Result<Map<Long,BehaviorCategory>> selectMapBehaviorByIdList(@RequestParam(value = "behaviorIdList") List<Long> behaviorIdList) {
+    public Result<Map<Long, BehaviorCategoryDTO>> selectMapBehaviorByIdList(@RequestParam(value = "behaviorIdList") List<Long> behaviorIdList) throws IOException {
         return Result.success(behaviorCategoryService.selectMapBehaviorByIdList(behaviorIdList));
+    }
+
+    @ApiOperation(value = "获取行为详情")
+    @GetMapping("/get-info")
+    public Result<BehaviorCategory> getInfo(@RequestParam(value = "id")Long behaviorId) {
+        return Result.success(behaviorCategoryService.getById(behaviorId));
     }
 }

@@ -2,6 +2,8 @@ package com.vire.code.scenario.core.entity.vo.scenario.platform;
 
 import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.vire.code.base.entity.vo.ParameterVO;
+import com.vire.code.scenario.core.entity.vo.scenario.component.ScenarioPlatformComponentParamVO;
 import com.vire.code.scenario.core.entity.vo.scenario.route.ScenarioRoutePlanVO;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
@@ -188,37 +190,30 @@ public class ScenarioPlatformVO {
     @ApiModelProperty(value = "调整角度")
     private Integer adjustAngle;
 
+    @ApiModelProperty(value = "平台参数列表")
+    private List<ScenarioPlatformParamVO> parameters;
+
     /**
      * 组件
      */
     @ApiModelProperty("组件")
-    private List<ComponentListVo> components = new ArrayList<>();
+    private List<ComponentListVO> components = new ArrayList<>();
 
     @Data
     @ApiModel("PlatformVo-ComponentListVo")
-    public static class ComponentListVo {
+    public static class ComponentListVO {
 
+        @ApiModelProperty(value = "组件ID")
         private Long id;
+
+        @ApiModelProperty(value = "组件名称")
         private String name;
+
+        @ApiModelProperty(value = "组件类型")
         private String type;
 
         @ApiModelProperty(value = "参数列表")
-        private List<ScenarioPlatformComponentPropertyVO> componentParameters;
-    }
-
-    public void setHeading(String heading) {
-        this.heading = heading;
-//        this.setHeadingDeg(UnitUtil.convertToAngle(heading));
-    }
-
-    public void setPitch(String pitch) {
-        this.pitch = pitch;
-//        this.setPitchDeg(UnitUtil.convertToAngle(pitch));
-    }
-
-    public void setRoll(String roll) {
-        this.roll = roll;
-//        this.setRollDeg(UnitUtil.convertToAngle(roll));
+        private List<ScenarioPlatformComponentParamVO> parameters;
     }
 
     public String getSide() {

@@ -156,6 +156,7 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
         List<Version> versionList = selectListByBusinessIdAndBusinessType(scenarioInfoVO.getId(),BusinessTypeEnum.SCENARIO.getBusinessType());
         List<VersionVO> versionVOList = BeanUtil.copyToList(versionList, VersionVO.class);
         scenarioInfoVO.setVersions(versionVOList);
+        scenarioInfoVO.setStartUpFile(scenario.getStartUpTxt());
         return scenarioInfoVO;
     }
 }

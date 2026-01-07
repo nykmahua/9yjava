@@ -3,6 +3,7 @@ package com.vire.code.scenario.module.service.impl;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.module.entity.model.*;
+import com.vire.code.scenario.module.entity.vo.PlatTypeVo;
 import com.vire.code.scenario.module.mapper.*;
 import com.vire.code.scenario.module.service.IScriptGenerateService;
 import com.vire.code.scenario.module.utils.script.*;
@@ -13,10 +14,7 @@ import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.io.OutputStream;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 @Slf4j
 @Service

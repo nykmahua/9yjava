@@ -11,11 +11,14 @@ import com.vire.code.scenario.module.entity.model.PlatComponentParam;
 import com.vire.code.scenario.module.entity.vo.PlatComponentParamVo;
 import com.vire.code.scenario.module.service.IPlatComponentParamService;
 import com.vire.code.scenario.module.mapper.PlatComponentParamMapper;
+import com.vire.code.scenario.scenario.utils.CollUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -70,6 +73,18 @@ public class PlatComponentParamServiceImpl extends ServiceImpl<PlatComponentPara
     @Override
     public void remove(Long id) {
         baseMapper.deleteById(id);
+    }
+
+    @Override
+    public Map<Long, List<PlatComponentParam>> selectMapByPlatformComponentId(List<Long> componentIdList) {
+        List<PlatComponentParam> platComponentParamList = selectListByComponentId(componentIdList);
+        return CollUtils.groupBy(platComponentParamList,PlatComponentParam::getComponentId);
+    }
+
+    public List<PlatComponentParam> selectListByComponentId(List<Long> componentIdList) {
+        LambdaQueryWrapper<PlatComponentParam> queryWrapper = Wrappers.lambdaQuery(PlatComponentParam.class)
+                .in(PlatComponentParam::getComponentId, componentIdList);
+        return list(queryWrapper);
     }
 
 }

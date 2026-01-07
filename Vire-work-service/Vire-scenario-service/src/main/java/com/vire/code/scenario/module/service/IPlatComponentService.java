@@ -5,10 +5,12 @@ import com.vire.code.scenario.module.entity.form.PlatComponentCreateRequest;
 import com.vire.code.scenario.module.entity.form.PlatComponentModifyRequest;
 import com.vire.code.scenario.module.entity.model.PlatComponent;
 import com.vire.code.scenario.module.entity.vo.PlatComponentVo;
+import com.vire.code.scenario.module.entity.vo.core.PlatformComponentInfoVO;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 
 import java.util.List;
+import java.util.Map;
 
 public interface IPlatComponentService extends IService<PlatComponent> {
 
@@ -22,4 +24,17 @@ public interface IPlatComponentService extends IService<PlatComponent> {
 
     void remove(Long id);
 
+    /**
+     * 根据平台类型ID 查询平台类型组件
+     * @param id 平台类型 ID
+     * @return 平台组件详情
+     */
+    List<PlatformComponentInfoVO> selectListByPlatTypeId(Long id);
+
+    /**
+     * 获取平台组件以及参数
+     * @param platformTypeIdList 平台类型 ID
+     * @return 平台组件以及参数
+     */
+    Map<Long, List<PlatformComponentInfoVO>> selectMapByPlatTypeId(List<Long> platformTypeIdList);
 }

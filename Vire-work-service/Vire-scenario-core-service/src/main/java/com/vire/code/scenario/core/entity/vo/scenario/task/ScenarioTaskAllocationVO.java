@@ -6,6 +6,9 @@ import lombok.Data;
 @Data
 public class ScenarioTaskAllocationVO {
 
+    @ApiModelProperty(value = "ID")
+    private Long id;
+
     private String actionJson;
 
     @ApiModelProperty(value = "结束时间")

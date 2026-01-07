@@ -1,12 +1,15 @@
 package com.vire.code.scenario.module.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.vire.code.base.entity.vo.ModelVO;
 import com.vire.code.scenario.module.entity.form.PlatTypeCreateFromTplRequest;
 import com.vire.code.scenario.module.entity.form.PlatTypeCreateRequest;
 import com.vire.code.scenario.module.entity.form.PlatTypeModifyRequest;
 import com.vire.code.scenario.module.entity.model.PlatType;
 import com.vire.code.scenario.module.entity.vo.PlatTypeTreeVo;
 import com.vire.code.scenario.module.entity.vo.PlatTypeVo;
+import com.vire.code.scenario.module.entity.vo.core.PlatformTypeInfoVO;
+import com.vire.code.scenario.module.entity.vo.core.PlatformTypeVO;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.RequestBody;
 
@@ -34,4 +37,23 @@ public interface IPlatTypeService extends IService<PlatType> {
 
     void remove(Long id);
 
+    /**
+     * 获取平台类型列表
+     * @param name 名称筛选
+     * @return 平台类型列表
+     */
+    List<PlatformTypeVO> getPlatformTypeList(String name);
+
+    /**
+     * 根据平台类型获取平台类型详情
+     * @param id 平台类型 ID
+     * @return 类型详情
+     */
+    PlatformTypeInfoVO getPlatformTypeInfo(Long id);
+
+    /**
+     * 获取所有模型数据
+     * @return 模型数据
+     */
+    ModelVO getModelAll();
 }

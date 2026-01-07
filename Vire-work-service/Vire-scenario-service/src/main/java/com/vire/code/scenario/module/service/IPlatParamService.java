@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 
 import java.util.List;
+import java.util.Map;
 
 public interface IPlatParamService extends IService<PlatParam> {
 
@@ -22,4 +23,17 @@ public interface IPlatParamService extends IService<PlatParam> {
 
     void remove(Long id);
 
+    /**
+     * 根据平台类型 ID 查询平台类型参数
+     * @param platformTypeIdList 平台类型ID集合
+     * @return 平台参数 map;  key : 平台类型 ID； value : 平台参数
+     */
+    Map<Long,List<PlatParam>> selectMapByPlatTypeId(List<Long> platformTypeIdList);
+
+    /**
+     * 查询平台类型参数
+     * @param id 平台类型 ID
+     * @return 平台类型参数列表
+     */
+    List<PlatParam> selectListByPlatTypeId(Long id);
 }

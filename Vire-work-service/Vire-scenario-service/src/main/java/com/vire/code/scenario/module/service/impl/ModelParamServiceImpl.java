@@ -10,11 +10,14 @@ import com.vire.code.scenario.module.entity.model.ModelParam;
 import com.vire.code.scenario.module.entity.vo.ModelParamVo;
 import com.vire.code.scenario.module.service.IModelParamService;
 import com.vire.code.scenario.module.mapper.ModelParamMapper;
+import com.vire.code.scenario.scenario.utils.CollUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -71,6 +74,13 @@ public class ModelParamServiceImpl extends ServiceImpl<ModelParamMapper, ModelPa
         baseMapper.deleteById(id);
     }
 
+    @Override
+    public Map<Long, List<ModelParam>> selectMapByModelId(List<Long> modelIdList) {
+        LambdaQueryWrapper<ModelParam> queryWrapper = Wrappers.lambdaQuery(ModelParam.class)
+                .in(ModelParam::getModelId, modelIdList);
+        List<ModelParam> modelParamList = list(queryWrapper);
+        return CollUtils.groupBy(modelParamList,ModelParam::getModelId);
+    }
 }
 
 

@@ -30,6 +30,12 @@ public class ScenarioPlatformComponentAddForm {
     @ApiModel("PlatformComponentAddForm-Component")
     public static class Component {
 
+        @ApiModelProperty(value = "组件原名称")
+        private String componentOriginalName;
+
+        @ApiModelProperty(value = "模板")
+        private String template;
+
         @ApiModelProperty("组件名称")
         @NotBlank(message = "组件名称不能为空")
         private String componentName;

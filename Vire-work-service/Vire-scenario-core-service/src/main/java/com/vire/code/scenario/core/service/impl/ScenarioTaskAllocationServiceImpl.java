@@ -9,12 +9,11 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
-import com.vire.code.scenario.core.entity.form.scenario.task.ScenarioTaskAllocationAddForm;
-import com.vire.code.scenario.core.entity.form.scenario.task.ScenarioTaskAllocationDeleteForm;
-import com.vire.code.scenario.core.entity.form.scenario.task.ScenarioTaskAllocationEditForm;
-import com.vire.code.scenario.core.entity.form.scenario.task.ScenarioTaskAllocationSearchForm;
+import com.vire.code.scenario.core.entity.form.scenario.task.*;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatform;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioTaskAllocation;
+import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformInfoVO;
+import com.vire.code.scenario.core.entity.vo.scenario.task.ScenarioTaskAllocationInfoVO;
 import com.vire.code.scenario.core.entity.vo.scenario.task.ScenarioTaskAllocationVO;
 import com.vire.code.scenario.core.feign.BehaviorFeign;
 import com.vire.code.scenario.core.feign.vo.Behavior;
@@ -22,6 +21,7 @@ import com.vire.code.scenario.core.mapper.scenario.ScenarioTaskAllocationMapper;
 import com.vire.code.scenario.core.service.IScenarioPlatformService;
 import com.vire.code.scenario.core.service.IScenarioTaskAllocationService;
 import com.vire.code.scenario.core.utils.CollUtils;
+import com.vire.code.scenario.core.utils.FeignUtils;
 import com.vire.code.scenario.core.utils.NumberUtils;
 import com.vire.code.scenario.core.utils.cache.ScenarioCache;
 import org.springframework.stereotype.Service;
@@ -78,9 +78,7 @@ public class ScenarioTaskAllocationServiceImpl extends ServiceImpl<ScenarioTaskA
         // 调用行为服务获取行为 map
         List<Long> behaviorIdList = CollUtils.mapToList(scenarioTaskAllocations, ScenarioTaskAllocation::getBehaviorId);
         Result<Map<Long, Behavior>> result = behaviorFeign.selectMapByIdList(behaviorIdList);
-        if (result.getCode() != 1) {
-            throw new ServiceException("调用行为服务失败");
-        }
+        FeignUtils.validateSuccess(result,"行为服务调用失败");
         Map<Long, Behavior> behaviorMap = result.getData();
 
         Map<String, List<ScenarioTaskAllocationVO>> resultMap = new HashMap<>();
@@ -101,6 +99,7 @@ public class ScenarioTaskAllocationServiceImpl extends ServiceImpl<ScenarioTaskA
                 taskAllocationVO.setStartTime(NumberUtils.processDecimalScaleFive(item.getStartTime()));
                 taskAllocationVO.setBehaviorId(item.getBehaviorId());
                 taskAllocationVO.setPlatformId(item.getPlatformId());
+                taskAllocationVO.setId(item.getId());
 
                 if (behaviorMap.containsKey(item.getBehaviorId())) {
                     taskAllocationVO.setProcessorName(behaviorMap.get(item.getBehaviorId()).getName());
@@ -116,34 +115,47 @@ public class ScenarioTaskAllocationServiceImpl extends ServiceImpl<ScenarioTaskA
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void update(ScenarioTaskAllocationEditForm scenarioTaskAllocationEditForm) {
-        Long versionId = scenarioCache.getCurrentVersionId(scenarioTaskAllocationEditForm.getScenarioId());
-        LambdaUpdateWrapper<ScenarioTaskAllocation> updateWrapper = Wrappers.lambdaUpdate(ScenarioTaskAllocation.class)
-                .eq(ScenarioTaskAllocation::getScenarioId, scenarioTaskAllocationEditForm.getScenarioId())
-                .eq(ScenarioTaskAllocation::getVersionId, versionId)
-                .eq(ScenarioTaskAllocation::getPlatformId, scenarioTaskAllocationEditForm.getPlatformId())
-                .eq(ScenarioTaskAllocation::getBehaviorId, scenarioTaskAllocationEditForm.getBehaviorId())
-                .set(ScenarioTaskAllocation::getStartTime, NumberUtils.roundDecimals(scenarioTaskAllocationEditForm.getStartTime(), 5))
-                .set(ScenarioTaskAllocation::getEndTime, NumberUtils.roundDecimals(scenarioTaskAllocationEditForm.getEndTime(), 5));
-        update(updateWrapper);
+        ScenarioTaskAllocation scenarioTaskAllocation = BeanUtil.toBean(scenarioTaskAllocationEditForm, ScenarioTaskAllocation.class);
+        updateById(scenarioTaskAllocation);
+
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void delete(ScenarioTaskAllocationDeleteForm scenarioTaskAllocationDeleteForm) {
-        LambdaQueryWrapper<ScenarioTaskAllocation> queryWrapper = buildLambdaQueryWrapper(scenarioTaskAllocationDeleteForm.getScenarioId());
-        queryWrapper.eq(ScenarioTaskAllocation::getPlatformId,scenarioTaskAllocationDeleteForm.getPlatformId());
+        LambdaQueryWrapper<ScenarioTaskAllocation> queryWrapper = buildLambdaQueryWrapper(scenarioTaskAllocationDeleteForm.getScenarioId(),scenarioTaskAllocationDeleteForm.getPlatformIdList(),scenarioTaskAllocationDeleteForm.getBehaviorId());
+        queryWrapper.in(ScenarioTaskAllocation::getPlatformId,scenarioTaskAllocationDeleteForm.getPlatformIdList());
         remove(queryWrapper);
     }
 
-    private List<ScenarioTaskAllocation> selectListByScenarioId(Long scenarioId) {
-        LambdaQueryWrapper<ScenarioTaskAllocation> queryWrapper = buildLambdaQueryWrapper(scenarioId);
+    @Override
+    public ScenarioTaskAllocationInfoVO getInfo(ScenarioTaskAllocationInfoForm scenarioTaskAllocationInfoForm) {
+        LambdaQueryWrapper<ScenarioTaskAllocation> queryWrapper = buildLambdaQueryWrapper(scenarioTaskAllocationInfoForm.getScenarioId(), CollUtils.convert(scenarioTaskAllocationInfoForm.getPlatformId()), scenarioTaskAllocationInfoForm.getBehaviorId());
+        ScenarioTaskAllocation scenarioTaskAllocation = getOne(queryWrapper);
+        ScenarioTaskAllocationInfoVO taskAllocationInfoVO = BeanUtil.toBean(scenarioTaskAllocation, ScenarioTaskAllocationInfoVO.class);
+
+        Result<Behavior> result = behaviorFeign.getInfo(taskAllocationInfoVO.getBehaviorId());
+        FeignUtils.validateSuccess(result,"行为服务调用失败");
+        Behavior behavior = result.getData();
+
+        ScenarioPlatformInfoVO scenarioPlatformInfoVO = scenarioPlatformService.getScenarioPlatformInfoVO(scenarioTaskAllocationInfoForm.getScenarioId(), scenarioTaskAllocationInfoForm.getPlatformId());
+        taskAllocationInfoVO.setPlatName(scenarioPlatformInfoVO.getPlatformName());
+        taskAllocationInfoVO.setProcessorName(behavior.getName());
+        return taskAllocationInfoVO;
+    }
+
+    @Override
+    public List<ScenarioTaskAllocation> selectListByScenarioId(Long scenarioId) {
+        LambdaQueryWrapper<ScenarioTaskAllocation> queryWrapper = buildLambdaQueryWrapper(scenarioId,null,null);
         return list(queryWrapper);
     }
 
-    private LambdaQueryWrapper<ScenarioTaskAllocation> buildLambdaQueryWrapper(Long scenarioId) {
+    private LambdaQueryWrapper<ScenarioTaskAllocation> buildLambdaQueryWrapper(Long scenarioId,List<Long> platformIdList,Long behaviorId) {
         Long versionId = scenarioCache.getCurrentVersionId(scenarioId);
         return Wrappers.lambdaQuery(ScenarioTaskAllocation.class)
                 .eq(ScenarioTaskAllocation::getScenarioId,scenarioId)
-                .eq(ScenarioTaskAllocation::getVersionId,versionId);
+                .eq(ScenarioTaskAllocation::getVersionId,versionId)
+                .in(CollUtils.isNotEmpty(platformIdList),ScenarioTaskAllocation::getPlatformId,platformIdList)
+                .eq(ObjectUtil.isNotNull(behaviorId),ScenarioTaskAllocation::getBehaviorId,behaviorId);
     }
 }

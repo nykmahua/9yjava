@@ -7,19 +7,22 @@ import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.base.entity.vo.ParameterVO;
+import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
+import com.vire.code.scenario.core.constans.ErrorConstants;
 import com.vire.code.scenario.core.entity.form.scenario.platform.*;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatform;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformComponent;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioRoutePlan;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioRouteWayPoint;
+import com.vire.code.scenario.core.entity.vo.scenario.component.ScenarioPlatformComponentParamVO;
 import com.vire.code.scenario.core.entity.vo.scenario.platform.*;
 import com.vire.code.scenario.core.entity.vo.scenario.route.ScenarioRoutePlanVO;
+import com.vire.code.scenario.core.feign.PlatformTypeFeign;
+import com.vire.code.scenario.core.feign.vo.PlatformTypeInfoVO;
 import com.vire.code.scenario.core.mapper.scenario.ScenarioPlatformMapper;
-import com.vire.code.scenario.core.service.IScenarioRoutePlanService;
-import com.vire.code.scenario.core.service.IScenarioRouteWayPointService;
-import com.vire.code.scenario.core.service.IScenarioPlatformComponentService;
-import com.vire.code.scenario.core.service.IScenarioPlatformService;
+import com.vire.code.scenario.core.service.*;
 import com.vire.code.scenario.core.utils.*;
 import com.vire.code.scenario.core.utils.cache.ScenarioCache;
 import org.springframework.stereotype.Service;
@@ -42,6 +45,9 @@ import java.util.*;
 public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMapper, ScenarioPlatform> implements IScenarioPlatformService {
 
     @Resource
+    private IScenarioPlatformParamService scenarioPlatformParamService;
+
+    @Resource
     private IScenarioPlatformComponentService platformComponentService;
 
     @Resource
@@ -52,6 +58,9 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
 
     @Resource
     private ScenarioCache scenarioCache;
+
+    @Resource
+    private PlatformTypeFeign platformTypeFeign;
 
     /** 带单位字段名映射 */
     private static final Map<String,String> EDIT_PARAMS_UNIT_MAP = new HashMap<>();
@@ -75,10 +84,15 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void saveScenarioPlatform(ScenarioPlatformAddForm data) {
+        Long versionId = scenarioCache.getCurrentVersionId(data.getScenarioId());
         validateNameExist(data.getScenarioId(),data.getName());
         ScenarioPlatform scenarioPlatform = convertScenarioPlatform(data,data.getScenarioId());
         save(scenarioPlatform);
+
+        // 处理模型管理工具数据
+        handlerPlatformType(data.getPlatformTypeId(),scenarioPlatform.getId(),data.getScenarioId(),versionId);
     }
+
 
     @Override
     public List<ScenarioPlatformVO> selectScenarioPlatformVOList(ScenarioPlatformSearchForm para) {
@@ -172,6 +186,10 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
         List<ScenarioPlatformVO> result = new ArrayList<>();
 
         ScenarioPlatformVO platformVO;
+
+        List<Long> platformIdList = CollUtils.mapToList(scenarioPlatformList, ScenarioPlatform::getId);
+        Map<Long,List<ScenarioPlatformParamVO>> platformParameterMap = scenarioPlatformParamService.selectMapByScenarioIdAndPlatformId(scenarioId,platformIdList);
+
         for (ScenarioPlatform scenarioPlatform : scenarioPlatformList) {
             platformVO = new ScenarioPlatformVO();
             result.add(platformVO);
@@ -188,22 +206,26 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
             platformVO.setSide(scenarioPlatform.getCamp());
             platformVO.setIcon(scenarioPlatform.getIcon());
 
+            if (platformParameterMap.containsKey(scenarioPlatform.getId())) {
+                List<ScenarioPlatformParamVO> platformParamList = platformParameterMap.get(scenarioPlatform.getId());
+                platformVO.setParameters(platformParamList);
+            }
+
             if (platformComponentMap.containsKey(scenarioPlatform.getId())) {
-                List<ScenarioPlatformVO.ComponentListVo> componentList = new ArrayList<>();
-                ScenarioPlatformVO.ComponentListVo component;
+                List<ScenarioPlatformVO.ComponentListVO> componentList = new ArrayList<>();
+                ScenarioPlatformVO.ComponentListVO component;
                 List<ScenarioPlatformComponent> platformComponentList = platformComponentMap.get(scenarioPlatform.getId());
-                Map<Long, List<ScenarioPlatformComponentPropertyVO>> componentPropertyVOMap = platformComponentService.getComponentPlatformComponentPropertyVOMap(platformComponentList, scenarioId, scenarioPlatform.getId());
+                Map<Long,List<ScenarioPlatformComponentParamVO>> componentParamMap =  platformComponentService.selectPlatformComponentParamMap(platformComponentList,scenarioId,scenarioPlatform.getId());
                 for (ScenarioPlatformComponent scenarioPlatformComponent : platformComponentList) {
-                    component = new ScenarioPlatformVO.ComponentListVo();
+                    component = new ScenarioPlatformVO.ComponentListVO();
                     componentList.add(component);
                     component.setId(scenarioPlatformComponent.getId());
                     component.setName(scenarioPlatformComponent.getComponentName());
                     component.setType(scenarioPlatformComponent.getComponentType());
 
-                    if (componentPropertyVOMap.containsKey(scenarioPlatformComponent.getId())) {
-                        component.setComponentParameters(componentPropertyVOMap.get(scenarioPlatformComponent.getId()));
+                    if (componentParamMap.containsKey(scenarioPlatformComponent.getId())) {
+                        component.setParameters(componentParamMap.get(scenarioPlatformComponent.getId()));
                     }
-
                 }
                 platformVO.setComponents(componentList);
             }
@@ -273,7 +295,7 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
 
     @Override
     public Long getByPlatformNameAndScenarioId(String platformName, Long scenarioId) {
-        LambdaQueryWrapper<ScenarioPlatform> queryWrapper = buildLambdaQueryWrapper(scenarioId, null, platformName);
+        LambdaQueryWrapper<ScenarioPlatform> queryWrapper = buildLambdaQueryWrapper(scenarioId, null, CollUtils.convert(platformName));
         ScenarioPlatform scenarioPlatform = getOne(queryWrapper);
         if (ObjectUtil.isNull(scenarioPlatform)) {
             throw new ServiceException("获取平台为空");
@@ -511,6 +533,18 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
         return "";
     }
 
+    private void handlerPlatformType(Long platformTypeId, Long id,Long scenarioId,Long versionId) {
+        if (ObjectUtil.isNull(platformTypeId)) {
+            return;
+        }
+        PlatformTypeInfoVO platformTypeInfo = FeignUtils.invokeAndGetData(() -> platformTypeFeign.getPlatformTypeInfo(platformTypeId), ErrorConstants.SCENARIO_FEIGN_ERROR_MESSAGE);
+        List<ParameterVO> parameters = platformTypeInfo.getParameters();
+        scenarioPlatformParamService.saveBatch(parameters,id,scenarioId, versionId);
+
+        List<PlatformTypeInfoVO.ComponentInfo> components = platformTypeInfo.getComponents();
+        platformComponentService.create(components,id,scenarioId,versionId);
+    }
+
     private ScenarioPlatformInfoVO convertScenarioPlatformInfoVO(ScenarioPlatform scenarioPlatform, List<ScenarioPlatformComponent> platformComponentList, ScenarioRoutePlan scenarioRoutePlan, List<ScenarioRouteWayPoint> scenarioRouteWayPointList) {
         ScenarioPlatformInfoVO platformInfoVO = BeanUtil.toBean(scenarioPlatform, ScenarioPlatformInfoVO.class);
 
@@ -555,16 +589,56 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
 
     @Override
     public boolean externalValidateNameExist(Long businessId,String platformName) {
-        LambdaQueryWrapper<ScenarioPlatform> queryWrapper = buildLambdaQueryWrapper(businessId, null, platformName);
+        LambdaQueryWrapper<ScenarioPlatform> queryWrapper = buildLambdaQueryWrapper(businessId, null, CollUtils.convert(platformName));
         return count(queryWrapper) > 0;
     }
 
-    private LambdaQueryWrapper<ScenarioPlatform> buildLambdaQueryWrapper(Long scenarioId,List<Long> platformIdList,String platformName) {
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void saveScenarioPlatform(Long scenarioId,String side, Long platformTypeId, List<String> platformNameList) {
+        validateNameListExist(platformNameList,scenarioId);
+        Result<PlatformTypeInfoVO> result = platformTypeFeign.getPlatformTypeInfo(platformTypeId);
+        FeignUtils.validateSuccess(result,"调用想定服务失败");
+        PlatformTypeInfoVO platformTypeInfoVO = result.getData();
+
+        Long versionId = scenarioCache.getCurrentVersionId(scenarioId);
+        List<ScenarioPlatform> saveList = new ArrayList<>();
+        ScenarioPlatform scenarioPlatform;
+        for (String platformName : platformNameList) {
+            scenarioPlatform = new ScenarioPlatform();
+            saveList.add(scenarioPlatform);
+            scenarioPlatform.setPlatformName(platformName);
+            scenarioPlatform.setScenarioId(scenarioId);
+            scenarioPlatform.setVersionId(versionId);
+            scenarioPlatform.setPlatformType(platformTypeInfoVO.getName());
+            scenarioPlatform.setCamp(side);
+            scenarioPlatform.setLatitude(new BigDecimal(0));
+            scenarioPlatform.setLongitude(new BigDecimal(0));
+            scenarioPlatform.setAltitude(new BigDecimal(0));
+        }
+        saveBatch(saveList);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void update(ScenarioPlatformEditForm platformEditForm) {
+        ScenarioPlatform scenarioPlatform = BeanUtil.toBean(platformEditForm, ScenarioPlatform.class);
+        updateById(scenarioPlatform);
+    }
+
+    private void validateNameListExist(List<String> platformNameList, Long scenarioId) {
+        LambdaQueryWrapper<ScenarioPlatform> queryWrapper = buildLambdaQueryWrapper(scenarioId, null, platformNameList);
+        if (count(queryWrapper) > 0) {
+            throw new ServiceException("添加的平台名称已存在,请联系管理员");
+        }
+    }
+
+    private LambdaQueryWrapper<ScenarioPlatform> buildLambdaQueryWrapper(Long scenarioId,List<Long> platformIdList,List<String> platformNameList) {
         Long versionId = scenarioCache.getCurrentVersionId(scenarioId);
         return Wrappers.lambdaQuery(ScenarioPlatform.class)
                 .eq(ScenarioPlatform::getScenarioId, scenarioId)
                 .eq(ScenarioPlatform::getVersionId,versionId)
                 .in(CollUtils.isNotEmpty(platformIdList),ScenarioPlatform::getId, platformIdList)
-                .eq(StrUtils.isNotBlank(platformName),ScenarioPlatform::getPlatformName,platformName);
+                .in(CollUtils.isNotEmpty(platformNameList),ScenarioPlatform::getPlatformName,platformNameList);
     }
 }

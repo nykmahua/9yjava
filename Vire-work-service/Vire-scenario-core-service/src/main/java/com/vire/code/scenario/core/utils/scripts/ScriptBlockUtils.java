@@ -10,10 +10,12 @@ import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioAreaPlanAdd
 import com.vire.code.scenario.core.entity.model.scenario.*;
 import com.vire.code.scenario.core.enums.AreaPlanTypeEnum;
 import com.vire.code.scenario.core.enums.PlatformComponentClassificationEnum;
+import com.vire.code.scenario.core.feign.vo.Behavior;
 import com.vire.code.scenario.core.utils.CollUtils;
 import com.vire.code.scenario.core.utils.NumberUtils;
 import com.vire.code.scenario.core.utils.StrUtils;
 import javafx.geometry.Point3D;
+import jdk.nashorn.internal.ir.Block;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -44,6 +46,27 @@ public class ScriptBlockUtils {
     /** 区域文件 */
     public static final String ZONE_PATH = "zones";
     public static final String ZONE_FILE_NAME = "zone.txt";
+
+    public static final String PROCESSOR_PATH = "processor";
+    public static final String PROCESSOR_FILE_NAME = "processor.txt";
+
+    /** 模型库 */
+    public static final String MODEL_LIBRARY = "modelLibrary";
+
+    public static final String BLOCK_COMPONENT = "@components";
+
+    public static final String BLOCK_NAME = "@name";
+
+    public static final String BLOCK_TYPE = "@type";
+
+
+
+    public static final String START_FILE_CONTENT = "\n" +
+            "event_pipe\n" +
+            "   file output/review.aer\n" +
+            "   use_preset full\n" +
+            "end_event_pipe\n" +
+            "\n";
 
     // ---------------------------------------------------- 环境配置脚本-开始 ----------------------------------------------------
 
@@ -370,11 +393,19 @@ public class ScriptBlockUtils {
         return platformBlock.format(0);
     }
 
-    public static String buildScenarioPlatformScript(List<ScenarioPlatform> scenarioPlatformList, Map<Long,List<ScenarioPlatformComponent>> platformComponentMap, Map<Long, ScenarioRoutePlan> routePlanMap, Map<Long, List<ScenarioRouteWayPoint>> routeWayPointMap, Map<Long, ScenarioCommandChain> chainMap, Map<Long, ScenarioCommandChainPlatform> chainPlatformMap) {
+    public static String buildScenarioPlatformScript(List<ScenarioPlatform> scenarioPlatformList,
+                                                     Map<Long,List<ScenarioPlatformComponent>> platformComponentMap,
+                                                     Map<Long, ScenarioRoutePlan> routePlanMap,
+                                                     Map<Long, List<ScenarioRouteWayPoint>> routeWayPointMap,
+                                                     Map<Long, ScenarioCommandChain> chainMap,
+                                                     Map<Long, ScenarioCommandChainPlatform> chainPlatformMap,
+                                                     Map<Long, ScenarioTaskAllocation> platformAllocationMap,
+                                                     Map<Long, Behavior> behaviorMap) {
         StringBuilder sb = new StringBuilder();
         Map<Long, String> platformNameMap = CollUtils.listToMap(scenarioPlatformList, ScenarioPlatform::getId, ScenarioPlatform::getPlatformName);
         for (ScenarioPlatform scenarioPlatform : scenarioPlatformList) {
             DSLBlock platformBlock = buildBasicPlatformBlock(scenarioPlatform);
+            buildBehaviorBlock(platformBlock,scenarioPlatform.getId(),platformAllocationMap,behaviorMap);
             // 处理组件
             if (platformComponentMap.containsKey(scenarioPlatform.getId())) {
                 List<ScenarioPlatformComponent> platformComponentList = platformComponentMap.get(scenarioPlatform.getId());
@@ -399,6 +430,32 @@ public class ScriptBlockUtils {
             sb.append(System.lineSeparator()).append(platformBlock.format(0)).append(System.lineSeparator());
         }
         return sb.toString();
+    }
+
+    private static void buildBehaviorBlock(DSLBlock platformBlock,Long platformId, Map<Long, ScenarioTaskAllocation> platformAllocationMap, Map<Long, Behavior> behaviorMap) {
+        if (!platformAllocationMap.containsKey(platformId)) {
+            return;
+        }
+        ScenarioTaskAllocation scenarioTaskAllocation = platformAllocationMap.get(platformId);
+        if (!behaviorMap.containsKey(scenarioTaskAllocation.getBehaviorId())) {
+            return;
+        }
+        Behavior behavior = behaviorMap.get(scenarioTaskAllocation.getBehaviorId());
+        DSLBlock processorBlock = new DSLBlock();
+        processorBlock.setAddPrefix(true);
+        processorBlock.setName("processor " + behavior.getName() + " " + behavior.getName());
+        platformBlock.addSubBlock(processorBlock);
+
+
+        DSLBlock executeBlock = new DSLBlock();
+        executeBlock.setName("execute at_time " + NumberUtils.processDecimalScaleFive(scenarioTaskAllocation.getStartTime()) + " s absolute");
+        executeBlock.addField("PLATFORM.Processor(\"" + behavior.getName() + "\").TurnOn();");
+        platformBlock.addSubBlock(executeBlock);
+
+        executeBlock = new DSLBlock();
+        executeBlock.setName("execute at_time " + NumberUtils.processDecimalScaleFive(scenarioTaskAllocation.getEndTime()) + " s absolute");
+        executeBlock.addField("PLATFORM.Processor(\"" + behavior.getName() + "\").TurnOff();");
+        platformBlock.addSubBlock(executeBlock);
     }
 
     private static void buildPlatformRoutePlanScript(DSLBlock platformBlock, Map<Long, ScenarioRoutePlan> routePlanMap, Map<Long, List<ScenarioRouteWayPoint>> routeWayPointMap, Long platformId) {

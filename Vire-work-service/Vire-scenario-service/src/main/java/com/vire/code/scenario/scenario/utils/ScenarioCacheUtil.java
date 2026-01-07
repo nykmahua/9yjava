@@ -359,6 +359,15 @@ public class ScenarioCacheUtil {
         return targetPath;
     }
 
+    public static String copyScenarioToWorkingDirTemp(Long fileId) {
+        String targetPath;
+        if (Objects.isNull(fileId)) {
+            throw new ServiceException("想定无对应的压缩文件");
+        }
+        targetPath = unzipScenario(fileId);
+        return targetPath;
+    }
+
     /**
      * 解压想定
      */

@@ -7,6 +7,7 @@ import com.vire.code.scenario.module.entity.model.PlatCategory;
 import com.vire.code.scenario.module.entity.vo.PlatCategoryTreeVo;
 
 import java.util.List;
+import java.util.Map;
 
 public interface IPlatCategoryService extends IService<PlatCategory> {
 
@@ -18,4 +19,10 @@ public interface IPlatCategoryService extends IService<PlatCategory> {
 
     void remove(long id);
 
+    /**
+     * 查询分类 Map
+     * @param categoryIdList 分类 ID 集合
+     * @return 分类 Map
+     */
+    Map<Long, PlatCategory> selectMapByIds(List<Long> categoryIdList);
 }

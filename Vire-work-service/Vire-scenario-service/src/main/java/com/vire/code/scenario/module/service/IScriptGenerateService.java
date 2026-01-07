@@ -1,5 +1,6 @@
 package com.vire.code.scenario.module.service;
 
+import com.vire.code.scenario.module.entity.vo.PlatTypeVo;
 import com.vire.code.scenario.module.utils.script.PlatformType;
 import com.vire.code.scenario.module.utils.script.ScriptTreeNode;
 

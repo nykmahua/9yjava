@@ -28,6 +28,7 @@ import com.vire.code.behavior.entity.model.model.MAtomicActionDo;
 import com.vire.code.behavior.entity.model.model.MAtomicActionSchemeDo;
 import com.vire.code.behavior.entity.vo.BehaviorCategoryVo;
 import com.vire.code.behavior.entity.vo.BehaviorTree;
+import com.vire.code.behavior.entity.dto.BehaviorCategoryDTO;
 import com.vire.code.behavior.entity.vo.model.MAtomicActionParseVo;
 import com.vire.code.behavior.entity.vo.model.MAtomicActionVo;
 import com.vire.code.behavior.enums.BehaviorCategoryDataTypeEnum;
@@ -42,6 +43,7 @@ import com.vire.code.exception.ServiceException;
 import io.minio.MinioClient;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -64,7 +66,6 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
 import java.util.function.Consumer;
-import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -1126,11 +1127,24 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
      * @param behaviorIdList 行为 ID
      * @return 行为 map； key : 行为 ID；value : 行为实体
      */
-    public Map<Long,BehaviorCategory> selectMapBehaviorByIdList(List<Long> behaviorIdList) {
+    public Map<Long, BehaviorCategoryDTO> selectMapBehaviorByIdList(List<Long> behaviorIdList) throws IOException {
         List<BehaviorCategory> behaviorCategories = listByIds(behaviorIdList);
         if (CollUtil.isEmpty(behaviorCategories)) {
             return Collections.emptyMap();
         }
-        return behaviorCategories.stream().collect(Collectors.toMap(BehaviorCategory::getId, Function.identity()));
+        Map<Long,MAtomicActionSchemeDo> actionSchemeMap = mAtomicActionSchemeService.selectMapByBehaviorIdList(behaviorIdList);
+        Map<Long, BehaviorCategoryDTO> resultMap = new HashMap<>();
+        BehaviorCategoryDTO behaviorCategoryVO;
+        for (BehaviorCategory behaviorCategory : behaviorCategories) {
+            behaviorCategoryVO = BeanUtil.toBean(behaviorCategory, BehaviorCategoryDTO.class);
+            if (actionSchemeMap.containsKey(behaviorCategoryVO.getId())) {
+                MAtomicActionSchemeDo mAtomicActionSchemeDo = actionSchemeMap.get(behaviorCategoryVO.getId());
+                InputStream inputStream = minioUtils.getFileInputStream(mAtomicActionSchemeDo.getFileUrl());
+                String content = IOUtils.toString(inputStream, StandardCharsets.UTF_8);
+                behaviorCategoryVO.setContent(content);
+            }
+            resultMap.put(behaviorCategory.getId(),behaviorCategoryVO);
+        }
+        return resultMap;
     }
 }

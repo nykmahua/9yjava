@@ -5,6 +5,7 @@ import com.vire.code.scenario.module.entity.form.ModelCreateFromTplRequest;
 import com.vire.code.scenario.module.entity.form.ModelCreateRequest;
 import com.vire.code.scenario.module.entity.form.ModelModifyRequest;
 import com.vire.code.scenario.module.entity.model.Model;
+import com.vire.code.scenario.module.entity.vo.ModelInfoVO;
 import com.vire.code.scenario.module.entity.vo.ModelVo;
 import com.vire.code.scenario.scenario.entity.vo.ModelTreeVo;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 
 import java.util.List;
+import java.util.Map;
 
 
 public interface IModelService extends IService<Model> {
@@ -31,4 +33,10 @@ public interface IModelService extends IService<Model> {
 
     void remove(Long id);
 
+    /**
+     * 根据组件 ID 查询模型 Map
+     * @param componentIdList 组件 ID 集合
+     * @return
+     */
+    Map<Long, ModelInfoVO> selectMapByPlatComponentId(List<Long> componentIdList);
 }

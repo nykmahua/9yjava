@@ -1,10 +1,8 @@
 package com.vire.code.scenario.core.controller;
 
 import com.vire.code.entity.vo.Result;
-import com.vire.code.scenario.core.entity.form.scenario.task.ScenarioTaskAllocationAddForm;
-import com.vire.code.scenario.core.entity.form.scenario.task.ScenarioTaskAllocationDeleteForm;
-import com.vire.code.scenario.core.entity.form.scenario.task.ScenarioTaskAllocationEditForm;
-import com.vire.code.scenario.core.entity.form.scenario.task.ScenarioTaskAllocationSearchForm;
+import com.vire.code.scenario.core.entity.form.scenario.task.*;
+import com.vire.code.scenario.core.entity.vo.scenario.task.ScenarioTaskAllocationInfoVO;
 import com.vire.code.scenario.core.entity.vo.scenario.task.ScenarioTaskAllocationVO;
 import com.vire.code.scenario.core.service.IScenarioTaskAllocationService;
 import io.swagger.annotations.Api;
@@ -40,6 +38,12 @@ public class ScenarioTaskAllocationController {
     @ApiOperation(value = "任务分配列表")
     public Result<Map<String, List<ScenarioTaskAllocationVO>>> list(ScenarioTaskAllocationSearchForm scenarioTaskAllocationSearchForm) {
         return Result.success(scenarioTaskAllocationService.selectList(scenarioTaskAllocationSearchForm));
+    }
+
+    @GetMapping("/get-info")
+    @ApiOperation(value = "获取任务详情")
+    public Result<ScenarioTaskAllocationInfoVO> getInfo(ScenarioTaskAllocationInfoForm scenarioTaskAllocationInfoForm) {
+        return Result.success(scenarioTaskAllocationService.getInfo(scenarioTaskAllocationInfoForm));
     }
 
     @PostMapping

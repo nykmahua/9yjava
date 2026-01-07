@@ -17,4 +17,7 @@ public interface BehaviorFeign {
 
     @GetMapping("/select-behavior-map")
     Result<Map<Long,Behavior>> selectMapByIdList(@RequestParam(value = "behaviorIdList") List<Long> behaviorIdList);
+
+    @GetMapping("/get-info")
+    Result<Behavior> getInfo(@RequestParam(value = "id")Long id);
 }

@@ -4,10 +4,11 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentAddForm;
 import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentDeleteForm;
 import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentEditForm;
-import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentSearchForm;
+import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentParamSearchForm;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformComponent;
+import com.vire.code.scenario.core.entity.vo.scenario.component.ScenarioPlatformComponentParamVO;
 import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformComponentInfoVO;
-import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformComponentPropertyVO;
+import com.vire.code.scenario.core.feign.vo.PlatformTypeInfoVO;
 
 import java.util.List;
 import java.util.Map;
@@ -55,7 +56,7 @@ public interface IScenarioPlatformComponentService extends IService<ScenarioPlat
      * @param platformComponentSearchForm 查询数据
      * @return
      */
-    ScenarioPlatformComponentInfoVO selectPlatformComponentList(ScenarioPlatformComponentSearchForm platformComponentSearchForm);
+    ScenarioPlatformComponentInfoVO selectPlatformComponentList(ScenarioPlatformComponentParamSearchForm platformComponentSearchForm);
 
     /**
      * 查询平台组件列表
@@ -70,15 +71,6 @@ public interface IScenarioPlatformComponentService extends IService<ScenarioPlat
      * @param scenarioPlatformComponentDeleteForm 删除条件数据
      */
     void deletePlatformComponent(ScenarioPlatformComponentDeleteForm scenarioPlatformComponentDeleteForm);
-
-    /**
-     * 获取平台组件属性 Map
-     * @param platformComponents 组件信息
-     * @param scenarioId 想定 ID
-     * @param platformId 平台 ID
-     * @return
-     */
-    Map<Long,List<ScenarioPlatformComponentPropertyVO>> getComponentPlatformComponentPropertyVOMap(List<ScenarioPlatformComponent> platformComponents, Long scenarioId, Long platformId);
 
     /**
      * 校验是否存在移动组件
@@ -96,4 +88,19 @@ public interface IScenarioPlatformComponentService extends IService<ScenarioPlat
      * @param newPlatformId 新平台 ID
      */
     void copy(Long scenarioId, Long newScenarioId, Long versionId, Long platformId, Long newPlatformId);
+
+    /**
+     * 保存平台
+     * @param components 平台信息
+     */
+    void create(List<PlatformTypeInfoVO.ComponentInfo> components,Long platformId,Long scenarioId,Long versionId);
+
+    /**
+     * 查询组件参数列表
+     * @param platformComponentList 平台组件列表
+     * @param scenarioId 想定 ID
+     * @param platformId 平台 ID
+     * @return 组件参数 Map
+     */
+    Map<Long, List<ScenarioPlatformComponentParamVO>> selectPlatformComponentParamMap(List<ScenarioPlatformComponent> platformComponentList, Long scenarioId, Long platformId);
 }

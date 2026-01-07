@@ -72,4 +72,7 @@ public class ScenarioPlatformAddForm implements Serializable {
      */
     @ApiModelProperty(value = "高度参考", required = false)
     private String altitudeReference;
+
+    @ApiModelProperty(value = "平台类型ID")
+    private Long platformTypeId;
 }

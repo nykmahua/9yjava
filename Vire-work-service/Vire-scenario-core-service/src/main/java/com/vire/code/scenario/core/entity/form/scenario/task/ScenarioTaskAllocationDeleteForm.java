@@ -4,6 +4,7 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
 import javax.validation.constraints.NotNull;
+import java.util.List;
 
 @Data
 public class ScenarioTaskAllocationDeleteForm {
@@ -14,5 +15,8 @@ public class ScenarioTaskAllocationDeleteForm {
 
     @ApiModelProperty(value = "平台ID")
     @NotNull(message = "平台ID不能为空")
-    private Long platformId;
+    private List<Long> platformIdList;
+
+    @ApiModelProperty(value = "行为ID")
+    private Long behaviorId;
 }

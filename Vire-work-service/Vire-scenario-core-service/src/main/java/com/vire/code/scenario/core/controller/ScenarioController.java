@@ -15,7 +15,9 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
+import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
@@ -90,5 +92,11 @@ public class ScenarioController {
     @ApiOperation(value = "获取想定组件列表")
     public Result<Map<String,List<ScenarioComponentVO>>> getComponentList(ScenarioGeneralSearchForm scenarioGeneralSearchForm) {
         return Result.success(scenarioService.getComponentList(scenarioGeneralSearchForm));
+    }
+
+    @GetMapping("/download")
+    @ApiOperation(value = "下载想定")
+    public void download(@RequestParam(value = "scenarioId")Long scenarioId, HttpServletResponse response) throws IOException {
+        scenarioService.download(scenarioId,response);
     }
 }

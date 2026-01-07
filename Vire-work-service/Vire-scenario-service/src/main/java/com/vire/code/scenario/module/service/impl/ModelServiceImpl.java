@@ -1,5 +1,6 @@
 package com.vire.code.scenario.module.service.impl;
 
+import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -11,6 +12,7 @@ import com.vire.code.scenario.module.entity.form.ModelModifyRequest;
 import com.vire.code.scenario.module.entity.model.Model;
 import com.vire.code.scenario.module.entity.model.ModelParam;
 import com.vire.code.scenario.module.entity.model.ModelType;
+import com.vire.code.scenario.module.entity.vo.ModelInfoVO;
 import com.vire.code.scenario.module.entity.vo.ModelParamVo;
 import com.vire.code.scenario.module.entity.vo.ModelVo;
 import com.vire.code.scenario.module.entity.vo.TemplateParamVo;
@@ -18,9 +20,11 @@ import com.vire.code.scenario.module.mapper.ModelMapper;
 import com.vire.code.scenario.module.mapper.ModelParamMapper;
 import com.vire.code.scenario.module.mapper.ModelTypeMapper;
 import com.vire.code.scenario.module.service.IModelService;
+import com.vire.code.scenario.module.service.IModelTypeService;
 import com.vire.code.scenario.module.service.ITemplateParamService;
 import com.vire.code.scenario.module.utils.script.ScriptUtil;
 import com.vire.code.scenario.scenario.entity.vo.ModelTreeVo;
+import com.vire.code.scenario.scenario.utils.CollUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,6 +43,9 @@ public class ModelServiceImpl extends ServiceImpl<ModelMapper, Model>
 
     @Autowired
     private ModelTypeMapper modelTypeMapper;
+
+    @Autowired
+    private IModelTypeService modelTypeService;
 
     @Autowired
     private ITemplateParamService templateParamService;
@@ -283,6 +290,26 @@ public class ModelServiceImpl extends ServiceImpl<ModelMapper, Model>
     @Override
     public void remove(Long id) {
         baseMapper.deleteById(id);
+    }
+
+    @Override
+    public Map<Long, ModelInfoVO> selectMapByPlatComponentId(List<Long> componentIdList) {
+        LambdaQueryWrapper<Model> queryWrapper = Wrappers.lambdaQuery(Model.class)
+                .in(Model::getId, componentIdList);
+        List<Model> list = list(queryWrapper);
+        if (CollUtils.isEmpty(list)) {
+            return Collections.emptyMap();
+        }
+
+        Map<Long,ModelType> modelTypeMap = modelTypeService.selectMap();
+        List<ModelInfoVO> modelInfoList = BeanUtil.copyToList(list, ModelInfoVO.class);
+        for (ModelInfoVO modelInfoVO : modelInfoList) {
+            if (modelTypeMap.containsKey(modelInfoVO.getTypeId())) {
+                ModelType modelType = modelTypeMap.get(modelInfoVO.getTypeId());
+                modelInfoVO.setModelTypeName(modelType.getName());
+            }
+        }
+        return CollUtils.listToMap(modelInfoList,ModelInfoVO::getId);
     }
 
 }

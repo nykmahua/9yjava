@@ -9,6 +9,7 @@ import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformI
 import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformVO;
 
 import javax.validation.Valid;
+import javax.validation.constraints.NotNull;
 import java.util.List;
 import java.util.Map;
 
@@ -141,4 +142,19 @@ public interface IScenarioPlatformService extends IService<ScenarioPlatform> {
      * @return 是否存在
      */
     boolean externalValidateNameExist(Long businessId, String businessName);
+
+    /**
+     * 添加平台
+     * @param scenarioId 想定 ID
+     * @param side 阵营
+     * @param platformTypeId 平台类型 ID
+     * @param platformNameList 添加平台数量
+     */
+    void saveScenarioPlatform(Long scenarioId,String side, Long platformTypeId, List<String> platformNameList);
+
+    /**
+     * 更新平台
+     * @param platformEditForm 更新参数
+     */
+    void update(ScenarioPlatformEditForm platformEditForm);
 }

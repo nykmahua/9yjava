@@ -6,27 +6,27 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.module.entity.form.PlatComponentCreateRequest;
 import com.vire.code.scenario.module.entity.form.PlatComponentModifyRequest;
-import com.vire.code.scenario.module.entity.model.Model;
-import com.vire.code.scenario.module.entity.model.ModelParam;
-import com.vire.code.scenario.module.entity.model.PlatComponent;
-import com.vire.code.scenario.module.entity.model.PlatComponentParam;
+import com.vire.code.scenario.module.entity.model.*;
+import com.vire.code.scenario.module.entity.vo.ModelInfoVO;
 import com.vire.code.scenario.module.entity.vo.PlatComponentParamVo;
 import com.vire.code.scenario.module.entity.vo.PlatComponentVo;
+import com.vire.code.scenario.module.entity.vo.core.PlatformComponentInfoVO;
 import com.vire.code.scenario.module.mapper.ModelMapper;
 import com.vire.code.scenario.module.mapper.ModelParamMapper;
 import com.vire.code.scenario.module.mapper.PlatComponentMapper;
 import com.vire.code.scenario.module.mapper.PlatComponentParamMapper;
+import com.vire.code.scenario.module.service.IModelParamService;
+import com.vire.code.scenario.module.service.IModelService;
+import com.vire.code.scenario.module.service.IPlatComponentParamService;
 import com.vire.code.scenario.module.service.IPlatComponentService;
+import com.vire.code.scenario.scenario.utils.CollUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -37,11 +37,18 @@ public class PlatComponentServiceImpl extends ServiceImpl<PlatComponentMapper, P
     @Autowired
     private ModelMapper modelMapper;
 
+
     @Autowired
     private ModelParamMapper modelParamMapper;
 
     @Autowired
     private PlatComponentParamMapper platComponentParamMapper;
+
+    @Autowired
+    private IModelService modelService;
+
+    @Autowired
+    private IPlatComponentParamService platComponentParamService;
 
     @Override
     public List<PlatComponentVo> getList(Long platTypeId, String keyword) {
@@ -177,6 +184,58 @@ public class PlatComponentServiceImpl extends ServiceImpl<PlatComponentMapper, P
     @Override
     public void remove(Long id) {
         baseMapper.deleteById(id);
+    }
+
+    @Override
+    public List<PlatformComponentInfoVO> selectListByPlatTypeId(Long id) {
+        LambdaQueryWrapper<PlatComponent> queryWrapper = Wrappers.lambdaQuery(PlatComponent.class)
+                .eq(PlatComponent::getPlatTypeId, id);
+        List<PlatComponent> platComponentList = list(queryWrapper);
+        if (CollUtils.isEmpty(platComponentList)) {
+            return Collections.emptyList();
+        }
+        List<Long> idList = CollUtils.mapToList(platComponentList, PlatComponent::getId);
+        List<Long> componentIdList = CollUtils.mapToList(platComponentList, PlatComponent::getComponentId);
+        // 1.获取模型 map
+        Map<Long, ModelInfoVO> modelMap = modelService.selectMapByPlatComponentId(componentIdList);
+        // 2.获取模型参数 map
+        Map<Long,List<PlatComponentParam>> platComponentParamMap = platComponentParamService.selectMapByPlatformComponentId(idList);
+        return buildPlatformComponentInfoVO(platComponentList,modelMap,platComponentParamMap);
+    }
+
+    @Override
+    public Map<Long, List<PlatformComponentInfoVO>> selectMapByPlatTypeId(List<Long> platformTypeIdList) {
+        Map<Long, List<PlatformComponentInfoVO>> resultMap = new HashMap<>();
+        for (Long platformTypeId : platformTypeIdList) {
+            List<PlatformComponentInfoVO> platformComponentInfoVOList = selectListByPlatTypeId(platformTypeId);
+            resultMap.put(platformTypeId,platformComponentInfoVOList);
+        }
+        return resultMap;
+    }
+
+    private List<PlatformComponentInfoVO> buildPlatformComponentInfoVO(List<PlatComponent> platComponentList, Map<Long, ModelInfoVO> modelMap, Map<Long, List<PlatComponentParam>> platComponentParamMap) {
+        List<PlatformComponentInfoVO> result = new ArrayList<>();
+        PlatformComponentInfoVO platformComponentInfo;
+        for (PlatComponent platComponent : platComponentList) {
+            platformComponentInfo = new PlatformComponentInfoVO();
+            result.add(platformComponentInfo);
+
+            platformComponentInfo.setCustomName(platComponent.getName());
+            if (modelMap.containsKey(platComponent.getComponentId())) {
+                ModelInfoVO model = modelMap.get(platComponent.getComponentId());
+                platformComponentInfo.setName(model.getName());
+                platformComponentInfo.setType(model.getType());
+                platformComponentInfo.setTemplate(model.getTemplate());
+                platformComponentInfo.setModelTypeName(model.getModelTypeName());
+            }
+
+            if (!platComponentParamMap.containsKey(platComponent.getId())) {
+                continue;
+            }
+            List<PlatComponentParam> platComponentParamList = platComponentParamMap.get(platComponent.getId());
+            platformComponentInfo.setPlatComponentParamList(platComponentParamList);
+        }
+        return result;
     }
 
 }

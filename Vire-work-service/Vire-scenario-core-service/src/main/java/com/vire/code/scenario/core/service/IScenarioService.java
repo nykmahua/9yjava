@@ -11,6 +11,8 @@ import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioInfoVO;
 import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioPlatformTypeVO;
 import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioVO;
 
+import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
@@ -83,4 +85,19 @@ public interface IScenarioService extends IService<Scenario> {
      * @return
      */
     Map<String, List<ScenarioComponentVO>> getComponentList(ScenarioGeneralSearchForm scenarioGeneralSearchForm);
+
+    /**
+     * 更改文件 ID
+     * @param scenarioId 想定 id
+     * @param fileId 文件 Id
+     * @param startUpFile 启动文件
+     */
+    void updateScenario(Long scenarioId,Long fileId,String startUpFile);
+
+    /**
+     * 下载想定
+     * @param scenarioId 想定 ID
+     * @param response 响应
+     */
+    void download(Long scenarioId, HttpServletResponse response) throws IOException;
 }

@@ -9,7 +9,7 @@ import lombok.Data;
 
 import java.util.List;
 
-@TableName(value = "MM_PLAT_COMPONENT_PARAM")
+@TableName(value = "MM_PLAT_COMPONENT_PARAM", autoResultMap = true)
 @Data
 public class PlatComponentParam {
     /**
