@@ -162,7 +162,7 @@ public class GenerateScriptUtils {
         Path startupFile = path.resolve(startUp);
         Files.write(startupFile,sb.toString().getBytes(StandardCharsets.UTF_8));
 
-        FileUtils.copyDirectory(path.toFile(),new File("E:\\xk_work\\file_export"));
+//        FileUtils.copyDirectory(path.toFile(),new File("E:\\xk_work\\file_export"));
 
         Long fileId = MinioUtil.zipAndUploadScenarioIgnoreLib(path.toFile(), null, true);
         scenarioService.updateScenario(scenarioId,fileId,startUp);
