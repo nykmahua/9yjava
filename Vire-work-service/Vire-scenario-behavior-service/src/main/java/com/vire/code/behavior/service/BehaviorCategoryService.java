@@ -93,8 +93,8 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
     private MinioUtils minioUtils;
     @Autowired
     private MinioConfig minioConfig;
-    @Autowired
-    private MinioClient minioClient;
+//    @Autowired
+//    private MinioClient minioClient;
     @Autowired
     private MinioFeignClient minioFeignClient;
 
@@ -1039,6 +1039,9 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
                 .like(BehaviorCategory::getName, name)
                 .eq(BehaviorCategory::getType, type)
                 .eq(BehaviorCategory::getNodeType, nodeType));
+        if (CollectionUtils.isEmpty(behaviorCategories)) {
+            return name;
+        }
 
         return checkBehaviorName(name, behaviorCategories);
     }

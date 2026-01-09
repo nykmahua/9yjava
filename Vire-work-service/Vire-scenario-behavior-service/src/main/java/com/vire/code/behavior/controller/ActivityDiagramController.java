@@ -95,25 +95,25 @@ public class ActivityDiagramController {
 
     @ApiOperation(value = "上传活动图动作节点（脚本）")
     @PostMapping("/uploadActivityScript")
-    public Result<?> addActivityScript(@Validated BehaviorCategoryAddForm addForm) {
+    public Result<?> uploadActivityScript(@Validated BehaviorCategoryAddForm addForm) {
         addForm.setType(BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_NODE.name());
 
         // 校验名称
-        String checkName = behaviorCategoryService.checkName("新增活动图动作节点", addForm.getType(), addForm.getNodeType());
-
-        addForm.setName(checkName);
-        addForm.setActionName(checkName);
+//        String checkName = behaviorCategoryService.checkName("新增活动图动作节点", addForm.getType(), addForm.getNodeType());
+//
+//        addForm.setName(checkName);
+//        addForm.setActionName(checkName);
         atomicAdd(addForm);
         return Result.success();
     }
 
     @ApiOperation(value = "新增活动图动作节点（脚本）")
     @PostMapping("/addActivityScript")
-    public Result<?> saveActivityScript(@Validated BehaviorCategoryAddForm addForm) {
+    public Result<?> addActivityScript(@Validated BehaviorCategoryAddForm addForm) {
         addForm.setType(BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_NODE.name());
         List<MultipartFile> files = new ArrayList<>();
         // 校验名称
-        String checkName = behaviorCategoryService.checkName("新增活动图动作节点", addForm.getType(), addForm.getNodeType());
+        String checkName = behaviorCategoryService.checkName(addForm.getName(), addForm.getType(), addForm.getNodeType());
         if (addForm.getFile() == null) {
             MultipartFile file = textToMultipartFile("# File content\n" +
                     "\n" +
@@ -125,6 +125,22 @@ public class ActivityDiagramController {
         addForm.setName(checkName);
         addForm.setActionName(checkName);
         atomicAdd(addForm);
+        return Result.success();
+    }
+
+    @ApiOperation(value = "添加活动图条件节点（分组）")
+    @PostMapping("/activityConditionAdd")
+    public Result<?> conditionAdd(@Validated BehaviorCategoryAddForm addForm) {
+        addForm.setType(BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_CONDITION.name());
+        atomicAdd(addForm);
+        return Result.success();
+    }
+
+    @ApiOperation(value = "编辑活动图条件节点（分组）")
+    @PostMapping("/activityConditionEdit")
+    public Result<?> activityConditionEdit(@Validated BehaviorCategoryEditForm editForm) {
+        editForm.setType(BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_CONDITION.name());
+        behaviorCategoryService.editCategory(editForm);
         return Result.success();
     }
 
@@ -154,10 +170,10 @@ public class ActivityDiagramController {
     public Result<?> uploadActivityConditionScript(@Validated BehaviorCategoryAddForm addForm) {
         addForm.setType(BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_CONDITION.name());
         // 校验名称
-        String checkName = behaviorCategoryService.checkName("新增活动图条件节点", addForm.getType(), addForm.getNodeType());
-
-        addForm.setName(checkName);
-        addForm.setActionName(checkName);
+//        String checkName = behaviorCategoryService.checkName("新增活动图条件节点", addForm.getType(), addForm.getNodeType());
+//
+//        addForm.setName(checkName);
+//        addForm.setActionName(checkName);
         atomicAdd(addForm);
         return Result.success();
     }
@@ -168,7 +184,7 @@ public class ActivityDiagramController {
         addForm.setType(BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_CONDITION.name());
         List<MultipartFile> files = new ArrayList<>();
         // 校验名称
-        String checkName = behaviorCategoryService.checkName("新增活动图条件节点", addForm.getType(), addForm.getNodeType());
+        String checkName = behaviorCategoryService.checkName(addForm.getName(), addForm.getType(), addForm.getNodeType());
         if (addForm.getFile() == null) {
             MultipartFile file = textToMultipartFile("# File content\n" +
                     "\n" +

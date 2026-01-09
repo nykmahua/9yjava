@@ -61,7 +61,7 @@ public class AtomicBehaviorNodeController {
         return Result.success();
     }
 
-    private void atomicAdd       (BehaviorCategoryAddForm addForm) {
+    private void atomicAdd(BehaviorCategoryAddForm addForm) {
         List<MultipartFile> files = addForm.getFiles();
         if (CollectionUtil.isNotEmpty(files)) {
             for (MultipartFile file : files) {
@@ -121,11 +121,19 @@ public class AtomicBehaviorNodeController {
         return Result.success();
     }
 
-    @ApiOperation(value = "添加原子条件节点")
+    @ApiOperation(value = "添加原子条件节点（分组）")
     @PostMapping("/conditionAdd")
     public Result<?> conditionAdd(@Validated BehaviorCategoryAddForm addForm) {
         addForm.setType(BehaviorCategoryDataTypeEnum.ATOMIC_CONDITION.name());
         atomicAdd(addForm);
+        return Result.success();
+    }
+
+    @ApiOperation(value = "编辑原子条件节点（分组）")
+    @PostMapping("/conditionEdit")
+    public Result<?> conditionEdit(@Validated BehaviorCategoryEditForm editForm) {
+        editForm.setType(BehaviorCategoryDataTypeEnum.ATOMIC_CONDITION.name());
+        behaviorCategoryService.editCategory(editForm);
         return Result.success();
     }
 
@@ -135,14 +143,6 @@ public class AtomicBehaviorNodeController {
         queryForm.setType(BehaviorCategoryDataTypeEnum.ATOMIC_CONDITION.name());
         List<BehaviorCategoryVo> treeList = behaviorCategoryService.tree(queryForm);
         return Result.success(treeList);
-    }
-
-    @ApiOperation(value = "编辑原子条件节点")
-    @PostMapping("/conditionEdit")
-    public Result<?> conditionEdit(@Validated @RequestBody BehaviorCategoryEditForm editForm) {
-        editForm.setType(BehaviorCategoryDataTypeEnum.ATOMIC_CONDITION.name());
-        behaviorCategoryService.editCategory(editForm);
-        return Result.success();
     }
 
     @ApiOperation(value = "修改原子动作节点")
@@ -162,7 +162,7 @@ public class AtomicBehaviorNodeController {
         addForm.setType(BehaviorCategoryDataTypeEnum.ATOMIC_BEHAVIOR_NODE.name());
 
         // 校验名称
-        String checkName = behaviorCategoryService.checkName("新增原子动作节点", addForm.getType(), addForm.getNodeType());
+        String checkName = behaviorCategoryService.checkName(addForm.getName(), addForm.getType(), addForm.getNodeType());
         MultipartFile file = textToMultipartFile("# File content\n" +
                 "\n" +
                 "name " + checkName, "behavior_" + UuidUtil.uuid() + ".txt");
@@ -190,7 +190,7 @@ public class AtomicBehaviorNodeController {
     public Result<?> addAtomicCondition(@Validated BehaviorCategoryAddForm addForm) {
         addForm.setType(BehaviorCategoryDataTypeEnum.ATOMIC_CONDITION.name());
         // 校验名称
-        String checkName = behaviorCategoryService.checkName("新增原子条件节点", addForm.getType(), addForm.getNodeType());
+        String checkName = behaviorCategoryService.checkName(addForm.getName(), addForm.getType(), addForm.getNodeType());
         MultipartFile file = textToMultipartFile("# File content\n" +
                 "\n" +
                 "name " + checkName, "condition_" + UuidUtil.uuid() + ".txt");

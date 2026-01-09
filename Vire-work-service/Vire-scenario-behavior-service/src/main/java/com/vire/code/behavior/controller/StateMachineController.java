@@ -102,10 +102,10 @@ public class StateMachineController {
         addForm.setType(BehaviorCategoryDataTypeEnum.STATE_MACHINE_NODE.name());
 
         // 校验名称
-        String checkName = behaviorCategoryService.checkName("新增状态机动作节点", addForm.getType(), addForm.getNodeType());
-
-        addForm.setName(checkName);
-        addForm.setActionName(checkName);
+//        String checkName = behaviorCategoryService.checkName("新增状态机动作节点", addForm.getType(), addForm.getNodeType());
+//
+//        addForm.setName(checkName);
+//        addForm.setActionName(checkName);
         atomicAdd(addForm);
         return Result.success();
     }
@@ -117,7 +117,7 @@ public class StateMachineController {
         List<MultipartFile> files = new ArrayList<>();
 
         // 校验名称
-        String checkName = behaviorCategoryService.checkName("新增状态机动作节点", addForm.getType(), addForm.getNodeType());
+        String checkName = behaviorCategoryService.checkName(addForm.getName(), addForm.getType(), addForm.getNodeType());
         if (addForm.getFile() == null) {
             MultipartFile file = textToMultipartFile("# File content\n" +
                     "\n" +
@@ -132,6 +132,21 @@ public class StateMachineController {
         return Result.success();
     }
 
+    @ApiOperation(value = "添加状态机条件节点（分组）")
+    @PostMapping("/stateConditionAdd")
+    public Result<?> conditionAdd(@Validated BehaviorCategoryAddForm addForm) {
+        addForm.setType(BehaviorCategoryDataTypeEnum.STATE_MACHINE_CONDITION.name());
+        atomicAdd(addForm);
+        return Result.success();
+    }
+
+    @ApiOperation(value = "编辑状态机条件节点（分组）")
+    @PostMapping("/stateConditionEdit")
+    public Result<?> conditionEdit(@Validated BehaviorCategoryEditForm editForm) {
+        editForm.setType(BehaviorCategoryDataTypeEnum.STATE_MACHINE_CONDITION.name());
+        behaviorCategoryService.editCategory(editForm);
+        return Result.success();
+    }
 
     @ApiOperation(value = "状态机条件节点树（列表）", notes = "状态机条件节点树列表")
     @PostMapping("/stateCondition")
@@ -159,10 +174,10 @@ public class StateMachineController {
     public Result<?> uploadStateCondition(@Validated BehaviorCategoryAddForm addForm) {
         addForm.setType(BehaviorCategoryDataTypeEnum.STATE_MACHINE_CONDITION.name());
         // 校验名称
-        String checkName = behaviorCategoryService.checkName("新增状态机条件节点", addForm.getType(), addForm.getNodeType());
-
-        addForm.setName(checkName);
-        addForm.setActionName(checkName);
+//        String checkName = behaviorCategoryService.checkName("新增状态机条件节点", addForm.getType(), addForm.getNodeType());
+//
+//        addForm.setName(checkName);
+//        addForm.setActionName(checkName);
         atomicAdd(addForm);
         return Result.success();
     }
@@ -173,7 +188,7 @@ public class StateMachineController {
         addForm.setType(BehaviorCategoryDataTypeEnum.STATE_MACHINE_CONDITION.name());
         List<MultipartFile> files = new ArrayList<>();
         // 校验名称
-        String checkName = behaviorCategoryService.checkName("新增状态机条件节点", addForm.getType(), addForm.getNodeType());
+        String checkName = behaviorCategoryService.checkName(addForm.getName(), addForm.getType(), addForm.getNodeType());
 
         if (addForm.getFile() == null) {
             MultipartFile file = textToMultipartFile("# File content\n" +
