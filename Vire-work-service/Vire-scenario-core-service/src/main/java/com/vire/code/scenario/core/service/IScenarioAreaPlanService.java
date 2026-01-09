@@ -1,10 +1,7 @@
 package com.vire.code.scenario.core.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioAreaPlanAddForm;
-import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioAreaPlanAddGridForm;
-import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioAreaPlanDeleteForm;
-import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioAreaPlanSearchForm;
+import com.vire.code.scenario.core.entity.form.scenario.area.*;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioAreaPlan;
 import com.vire.code.scenario.core.entity.vo.scenario.area.ScenarioAreaPlanVO;
 
@@ -61,4 +58,10 @@ public interface IScenarioAreaPlanService extends IService<ScenarioAreaPlan> {
      * @param versionId 版本 ID
      */
     void copy(Long scenarioId, Long newScenarioId, Long versionId);
+
+    /**
+     * 编辑区域规划
+     * @param areaPlanEditForm 编辑数据
+     */
+    void update(ScenarioAreaPlanEditForm areaPlanEditForm);
 }

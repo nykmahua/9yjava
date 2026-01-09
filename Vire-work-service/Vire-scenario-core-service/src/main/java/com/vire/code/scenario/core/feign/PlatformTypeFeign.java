@@ -12,8 +12,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
 
-@FeignClient(value = "scenario-service",
+@FeignClient(name = "scenario-service",
         path = "/platform-type",
+        contextId = "scenario-service-1",
         configuration = FeignInterceptor.class)
 public interface PlatformTypeFeign {
 
@@ -23,10 +24,8 @@ public interface PlatformTypeFeign {
     @GetMapping("/get-platform-type-info")
     Result<PlatformTypeInfoVO> getPlatformTypeInfo(@RequestParam(value = "id")Long id);
 
-    /**
-     * 获取所有模型数据 （平台类型以及组件）
-     * @return 模型所有数据
-     */
-    @GetMapping("get-model-all")
-    Result<ModelVO> getModelAll();
+    @GetMapping("/get-platform-type-parent")
+    Result<List<PlatformTypeVO>> getPlatformTypeParent(@RequestParam(value = "id")Long id,@RequestParam(value = "isSelf",defaultValue = "0")String isSelf);
+
+
 }

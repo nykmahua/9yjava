@@ -7,20 +7,27 @@ import lombok.Getter;
 @AllArgsConstructor
 public enum ComponentTypeEnum {
 
-    MOVER("运动","推进器"),
-
+    MOVER("运动","推进器","mover"),
+    SENSOR("传感器","传感器","sensor"),
+    COMM("通信设备","通信","comms"),
+    WEAPON("武器","武器","weapons"),
+    PROCESSOR("处理器","处理器","processor"),
+    FUEL("燃料","燃料","fuel")
     ;
 
     private final String sourceName;
 
     private final String destName;
 
+    private final String code;
+
     public static String getDestName(String sourceName) {
-        if (MOVER.getSourceName().equals(sourceName)) {
-            return MOVER.getDestName();
-        } else {
-            return sourceName;
+        for (ComponentTypeEnum value : values()) {
+            if (value.getSourceName().equals(sourceName)) {
+                return value.getDestName();
+            }
         }
+        return sourceName;
     }
 
     public static String getComponentName(String sourceName,String componentName) {
@@ -29,5 +36,14 @@ public enum ComponentTypeEnum {
         } else {
             return componentName;
         }
+    }
+
+    public static String getCode(String sourceName) {
+        for (ComponentTypeEnum value : values()) {
+            if (value.getSourceName().equals(sourceName)) {
+                return value.getCode();
+            }
+        }
+        return "other";
     }
 }

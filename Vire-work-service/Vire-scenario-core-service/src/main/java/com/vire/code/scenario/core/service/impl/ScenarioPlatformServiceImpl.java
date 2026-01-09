@@ -10,6 +10,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.entity.vo.ParameterVO;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
+import com.vire.code.scenario.core.constans.CommConstants;
 import com.vire.code.scenario.core.constans.ErrorConstants;
 import com.vire.code.scenario.core.entity.form.scenario.platform.*;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatform;
@@ -21,6 +22,7 @@ import com.vire.code.scenario.core.entity.vo.scenario.platform.*;
 import com.vire.code.scenario.core.entity.vo.scenario.route.ScenarioRoutePlanVO;
 import com.vire.code.scenario.core.feign.PlatformTypeFeign;
 import com.vire.code.scenario.core.feign.vo.PlatformTypeInfoVO;
+import com.vire.code.scenario.core.feign.vo.PlatformTypeVO;
 import com.vire.code.scenario.core.mapper.scenario.ScenarioPlatformMapper;
 import com.vire.code.scenario.core.service.*;
 import com.vire.code.scenario.core.utils.*;
@@ -32,6 +34,7 @@ import javax.annotation.Resource;
 import java.lang.reflect.Field;
 import java.math.BigDecimal;
 import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * <p>
@@ -90,7 +93,11 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
         save(scenarioPlatform);
 
         // 处理模型管理工具数据
-        handlerPlatformType(data.getPlatformTypeId(),scenarioPlatform.getId(),data.getScenarioId(),versionId);
+        String model3DName = handlerPlatformType(data.getPlatformTypeId(), scenarioPlatform.getId(), data.getScenarioId(), versionId);
+        if (StrUtils.isNotBlank(model3DName)) {
+            scenarioPlatform.setIcon(model3DName);
+            updateById(scenarioPlatform);
+        }
     }
 
 
@@ -188,7 +195,7 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
         ScenarioPlatformVO platformVO;
 
         List<Long> platformIdList = CollUtils.mapToList(scenarioPlatformList, ScenarioPlatform::getId);
-        Map<Long,List<ScenarioPlatformParamVO>> platformParameterMap = scenarioPlatformParamService.selectMapByScenarioIdAndPlatformId(scenarioId,platformIdList);
+        Map<Long,List<ScenarioPlatformParamVO>> platformParameterMap = scenarioPlatformParamService.selectMapByScenarioIdAndPlatformId(scenarioId,platformIdList,null);
 
         for (ScenarioPlatform scenarioPlatform : scenarioPlatformList) {
             platformVO = new ScenarioPlatformVO();
@@ -255,6 +262,7 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
         scenarioPlatform.setLongitude(data.getLongitude());
         scenarioPlatform.setAltitude(data.getAltitude());
         scenarioPlatform.setAltitudeReference(data.getAltitudeReference());
+        scenarioPlatform.setPlatformTypeId(data.getPlatformTypeId());
         return scenarioPlatform;
     }
 
@@ -533,9 +541,9 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
         return "";
     }
 
-    private void handlerPlatformType(Long platformTypeId, Long id,Long scenarioId,Long versionId) {
+    private String handlerPlatformType(Long platformTypeId, Long id,Long scenarioId,Long versionId) {
         if (ObjectUtil.isNull(platformTypeId)) {
-            return;
+            return null;
         }
         PlatformTypeInfoVO platformTypeInfo = FeignUtils.invokeAndGetData(() -> platformTypeFeign.getPlatformTypeInfo(platformTypeId), ErrorConstants.SCENARIO_FEIGN_ERROR_MESSAGE);
         List<ParameterVO> parameters = platformTypeInfo.getParameters();
@@ -543,6 +551,7 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
 
         List<PlatformTypeInfoVO.ComponentInfo> components = platformTypeInfo.getComponents();
         platformComponentService.create(components,id,scenarioId,versionId);
+        return platformTypeInfo.getModel3dName();
     }
 
     private ScenarioPlatformInfoVO convertScenarioPlatformInfoVO(ScenarioPlatform scenarioPlatform, List<ScenarioPlatformComponent> platformComponentList, ScenarioRoutePlan scenarioRoutePlan, List<ScenarioRouteWayPoint> scenarioRouteWayPointList) {
@@ -624,6 +633,33 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
     public void update(ScenarioPlatformEditForm platformEditForm) {
         ScenarioPlatform scenarioPlatform = BeanUtil.toBean(platformEditForm, ScenarioPlatform.class);
         updateById(scenarioPlatform);
+    }
+
+    @Override
+    public List<ScenarioPlatformBaseVO> getPlatformOrTypeParents(Long scenarioId, Long platformId) {
+        List<ScenarioPlatformBaseVO> result = new ArrayList<>();
+        ScenarioPlatform scenarioPlatform = validateExist(platformId);
+        Long platformTypeId = scenarioPlatform.getPlatformTypeId();
+
+        if (ObjectUtil.isNotNull(platformTypeId)) {
+            List<PlatformTypeVO> platformTypeVOS = FeignUtils.invokeAndGetData(() -> platformTypeFeign.getPlatformTypeParent(platformTypeId,CommConstants.YES), ErrorConstants.SCENARIO_FEIGN_ERROR_MESSAGE);
+            List<ScenarioPlatformBaseVO> platformBase = platformTypeVOS.stream().map(item -> {
+                ScenarioPlatformBaseVO scenarioPlatformBaseVO = new ScenarioPlatformBaseVO();
+                scenarioPlatformBaseVO.setId(item.getId());
+                scenarioPlatformBaseVO.setPlatformName(item.getName());
+                return scenarioPlatformBaseVO;
+            }).collect(Collectors.toList());
+            result.addAll(platformBase);
+        }
+        return result;
+    }
+
+    private ScenarioPlatform validateExist(Long platformId) {
+        ScenarioPlatform scenarioPlatform = getById(platformId);
+        if (ObjectUtil.isNull(scenarioPlatform)) {
+            throw new ServiceException("想定平台不存在");
+        }
+        return scenarioPlatform;
     }
 
     private void validateNameListExist(List<String> platformNameList, Long scenarioId) {

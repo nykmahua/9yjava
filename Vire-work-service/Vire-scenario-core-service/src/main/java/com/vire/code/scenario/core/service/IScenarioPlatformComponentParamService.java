@@ -48,6 +48,15 @@ public interface IScenarioPlatformComponentParamService extends IService<Scenari
      */
     Map<Long, List<ScenarioPlatformComponentParamVO>> selectMapByScenarioIdAndPlatformIdAndComponentId(List<Long> componentIdList, Long scenarioId, Long platformId);
 
+
+    /**
+     * 查询平台组件参数 Map
+     * @param scenarioId 想定 ID
+     * @param platformId 平台 ID
+     * @return 组件参数 Map
+     */
+    Map<Long, Map<Long,List<ScenarioPlatformComponentParamVO>>> selectMapByScenarioIdAndPlatformId(Long scenarioId, List<Long> platformId);
+
     /**
      * 创建参数
      * @param scenarioPlatformComponentParamAddForm 保存参数

@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.entity.vo.ModelVO;
 import com.vire.code.base.entity.vo.ParameterVO;
 import com.vire.code.base.enums.PlatformTypeCategoryEnum;
@@ -448,118 +449,67 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
     }
 
     @Override
-    public ModelVO getModelAll() {
+    public List<PlatType> selectListNotTemplate() {
         LambdaQueryWrapper<PlatType> queryWrapper = Wrappers.lambdaQuery(PlatType.class)
                 .eq(PlatType::getTemplateType, 0);
-        List<PlatType> platTypeList = list(queryWrapper);
-
-        LambdaQueryWrapper<Model> wrapper = Wrappers.lambdaQuery(Model.class)
-                .eq(Model::getTemplateType, 0);
-        List<Model> modelList = modelService.list(wrapper);
-        List<Long> modelIdList = CollUtils.mapToList(modelList, Model::getId);
-        List<Long> typeIdList = CollUtils.mapToList(modelList, Model::getTypeId);
-        Map<Long,List<ModelParam>> modelParamMap = modelParamService.selectMapByModelId(modelIdList);
-        List<ModelType> modelTypes = modelTypeService.listByIds(typeIdList);
-        Map<Long, ModelType> modelTypeMap = CollUtils.listToMap(modelTypes, ModelType::getId);
-
-        List<Long> platformTypeIdList = CollUtils.mapToList(platTypeList, PlatType::getId);
-        // 平台参数 Map
-        Map<Long, List<PlatParam>> platformParamMap = platParamService.selectMapByPlatTypeId(platformTypeIdList);
-        Map<Long,List<PlatformComponentInfoVO>> componentMap = platComponentService.selectMapByPlatTypeId(platformTypeIdList);
-        return buildModelVO(platTypeList,modelList,modelParamMap,platformParamMap,modelTypeMap,componentMap);
+        return list(queryWrapper);
     }
 
-    private ModelVO buildModelVO(List<PlatType> platTypeList, List<Model> modelList,Map<Long,List<ModelParam>> modelParamMap,Map<Long, List<PlatParam>> platformParamMap,Map<Long, ModelType> modelTypeMap,Map<Long,List<PlatformComponentInfoVO>> componentMap) {
-        ModelVO modelVO = new ModelVO();
-        List<ModelVO.PlatformType> platformTypeList = new ArrayList<>();
-        List<ModelVO.PlatformTypeComponent> platformTypeComponentList = new ArrayList<>();
-        modelVO.setPlatformTypeList(platformTypeList);
-        modelVO.setComponentList(platformTypeComponentList);
-
-        ModelVO.PlatformType platformType;
-        ModelVO.PlatformTypeComponent component;
-        for (PlatType platType : platTypeList) {
-            platformType = new ModelVO.PlatformType();
-            platformTypeList.add(platformType);
-            platformType.setName(platType.getName());
-
-            String type = getType(platType.getParentId());
-            platformType.setType(type);
-            platformType.setTemplate(platType.getTemplate());
-
-            if (platformParamMap.containsKey(platType.getId())) {
-                List<PlatParam> platParamList = platformParamMap.get(platType.getId());
-                Map<String,String> params = new HashMap<>();
-                for (PlatParam platParam : platParamList) {
-                    String value = platParam.getValue();
-                    String unit = platParam.getUnit();
-                    if (StrUtils.isNotBlank(unit)) {
-                        value = value + " " + unit;
-                    }
-                    params.put(platParam.getName(),value);
-                }
-                platformType.setParams(params);
-            }
-
-            if (!componentMap.containsKey(platType.getId())) {
-                continue;
-            }
-            List<PlatformComponentInfoVO> componentInfoVOList = componentMap.get(platType.getId());
-            List<ModelVO.PlatformTypeComponent> componentList = new ArrayList<>();
-            platformType.setComponents(componentList);
-            for (PlatformComponentInfoVO platformComponentInfoVO : componentInfoVOList) {
-                component = new ModelVO.PlatformTypeComponent();
-                componentList.add(component);
-                component.setName(platformComponentInfoVO.getName());
-                component.setType(platformComponentInfoVO.getType());
-                component.setTemplate(platformComponentInfoVO.getTemplate());
-
-                List<PlatComponentParam> platComponentParamList = platformComponentInfoVO.getPlatComponentParamList();
-                Map<String,String> params = new HashMap<>();
-                for (PlatComponentParam platComponentParam : platComponentParamList) {
-                    String value = platComponentParam.getValue();
-                    String unit = platComponentParam.getUnit();
-                    if (StrUtils.isNotBlank(unit)) {
-                        value = value + " " + unit;
-                    }
-                    params.put(platComponentParam.getName(),value);
-                }
-                component.setParams(params);
-            }
+    @Override
+    public PlatformTypeManageInfoVO getPlatformTypeManageInfo(Long id) {
+        PlatformTypeManageInfoVO platformTypeManageInfoVO = new PlatformTypeManageInfoVO();
+        if (ObjectUtil.isNull(id)) {
+            return platformTypeManageInfoVO;
         }
-
-        for (Model model : modelList) {
-            component = new ModelVO.PlatformTypeComponent();
-            platformTypeComponentList.add(component);
-            component.setName(model.getName());
-            component.setType(model.getType());
-            component.setTemplate(model.getTemplate());
-
-            if (modelTypeMap.containsKey(model.getTypeId())) {
-                ModelType modelType = modelTypeMap.get(model.getTypeId());
-                component.setComponentType(modelType.getName());
-            }
-            if (!modelParamMap.containsKey(model.getId())) {
-                continue;
-            }
-            List<ModelParam> modelParamList = modelParamMap.get(model.getId());
-            Map<String,String> params = new HashMap<>();
-            component.setParams(params);
-            for (ModelParam modelParam : modelParamList) {
-                String value = modelParam.getValue();
-                String unit = modelParam.getUnit();
-                if (StrUtils.isNotBlank(unit)) {
-                    value = value + " " + unit;
-                }
-                params.put(modelParam.getName(),value);
-            }
-
-        }
-        return null;
+        List<PlatformComponentInfoVO> platformComponentInfoList = platComponentService.selectListByPlatTypeId(id);
+        List<PlatformTypeInfoVO.ComponentInfo> componentInfos = buildComponentInfo(platformComponentInfoList);
+        List<PlatformTypeManageInfoVO.ComponentInfo> componentInfoList = componentInfos.stream().map(item -> {
+            PlatformTypeManageInfoVO.ComponentInfo componentInfo = new PlatformTypeManageInfoVO.ComponentInfo();
+            componentInfo.setId(item.getId());
+            componentInfo.setComponentName(item.getName());
+            componentInfo.setComponentTypeName(item.getType());
+            componentInfo.setComponentParameters(item.getParameters());
+            componentInfo.setComponentType(item.getModelTypeName());
+            return componentInfo;
+        }).collect(Collectors.toList());
+        platformTypeManageInfoVO.setPlatformComponents(componentInfoList);
+        return platformTypeManageInfoVO;
     }
 
-    private String getType(Long parentId) {
-        return null;
+    @Override
+    public List<PlatformTypeVO> getPlatformTypeParent(Long id,String isSelf) {
+        List<PlatformTypeVO> result = new ArrayList<>();
+        PlatformTypeVO platformTypeVO;
+        if (ObjectUtil.isNotNull(id)) {
+            PlatType platType = validateExist(id);
+            if (CommonConstants.TRUE.toString().equals(isSelf)) {
+                platformTypeVO = new PlatformTypeVO();
+                platformTypeVO.setId(platType.getId());
+                platformTypeVO.setName(platType.getName());
+                result.add(platformTypeVO);
+            }
+            recursionProcessPlatformType(result,platType.getParentId());
+        }
+        platformTypeVO = new PlatformTypeVO();
+        platformTypeVO.setName("WSF_PLATFORM");
+        result.add(platformTypeVO);
+        return result;
+    }
+
+    private void recursionProcessPlatformType(List<PlatformTypeVO> result, Long id) {
+        if (ObjectUtil.isNull(id)) {
+            return;
+        }
+        PlatType platType = validateExist(id);
+
+        PlatformTypeVO platformTypeVO = new PlatformTypeVO();
+        platformTypeVO.setId(platType.getId());
+        platformTypeVO.setName(platType.getName());
+        result.add(platformTypeVO);
+
+        if (ObjectUtil.isNotNull(platType.getParentId())) {
+            recursionProcessPlatformType(result,platType.getParentId());
+        }
     }
 
     private PlatformTypeInfoVO buildPlatformTypeInfoVO(PlatType platType,Resource resource,List<PlatParam> platParamList, List<PlatformComponentInfoVO> platformComponentInfoList) {
@@ -578,6 +528,14 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
         List<ParameterVO> parameterList = BeanUtil.copyToList(platParamList, ParameterVO.class);
         platformTypeInfo.setParameters(parameterList);
 
+        List<PlatformTypeInfoVO.ComponentInfo> componentList = buildComponentInfo(platformComponentInfoList);
+//        Map<String, List<PlatformTypeInfoVO.ComponentInfo>> componentMap = CollUtils.groupBy(componentList, PlatformTypeInfoVO.ComponentInfo::getModelTypeName);
+        platformTypeInfo.setComponents(componentList);
+        return platformTypeInfo;
+    }
+
+    public List<PlatformTypeInfoVO.ComponentInfo> buildComponentInfo(List<PlatformComponentInfoVO> platformComponentInfoList) {
+        List<ParameterVO> parameterList;
         List<PlatformTypeInfoVO.ComponentInfo> componentList = new ArrayList<>();
         PlatformTypeInfoVO.ComponentInfo componentInfo;
         for (PlatformComponentInfoVO platformComponentInfo : platformComponentInfoList) {
@@ -588,13 +546,12 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
             componentInfo.setType(platformComponentInfo.getType());
             componentInfo.setModelTypeName(platformComponentInfo.getModelTypeName());
             componentInfo.setTemplate(platformComponentInfo.getTemplate());
+            componentInfo.setId(platformComponentInfo.getId());
 
             parameterList = BeanUtil.copyToList(platformComponentInfo.getPlatComponentParamList(), ParameterVO.class);
             componentInfo.setParameters(parameterList);
         }
-//        Map<String, List<PlatformTypeInfoVO.ComponentInfo>> componentMap = CollUtils.groupBy(componentList, PlatformTypeInfoVO.ComponentInfo::getModelTypeName);
-        platformTypeInfo.setComponents(componentList);
-        return platformTypeInfo;
+        return componentList;
     }
 
 

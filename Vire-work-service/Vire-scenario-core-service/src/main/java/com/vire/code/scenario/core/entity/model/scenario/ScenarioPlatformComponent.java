@@ -54,8 +54,14 @@ public class ScenarioPlatformComponent extends ScenarioBaseEntity {
     private Long platformId;
 
     @ApiModelProperty(value = "组件原名称")
+    @TableField("COMPONENT_ORIGINAL_NAME")
     private String componentOriginalName;
 
     @ApiModelProperty(value = "模板")
+    @TableField("TEMPLATE")
     private String template;
+
+    @ApiModelProperty(value = "是否平台类型组件")
+    @TableField("IS_PLATFORM_TYPE_COMPONENT")
+    private String isPlatformTypeComponent;
 }

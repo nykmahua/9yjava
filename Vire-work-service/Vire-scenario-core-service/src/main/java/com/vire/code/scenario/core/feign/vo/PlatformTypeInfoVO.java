@@ -49,6 +49,12 @@ public class PlatformTypeInfoVO implements Serializable {
     @ApiModelProperty(value = "国家")
     private String state;
 
+    @ApiModelProperty(value = "3D模型")
+    private Long model3d;
+
+    @ApiModelProperty(value = "3D模型名称")
+    private String model3dName;
+
     private List<ParameterVO> parameters;
 
     private List<ComponentInfo> components;

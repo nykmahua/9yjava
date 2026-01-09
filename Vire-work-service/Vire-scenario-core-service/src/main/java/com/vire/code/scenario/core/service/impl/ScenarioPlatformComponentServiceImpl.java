@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.entity.vo.ParameterVO;
 import com.vire.code.exception.ServiceException;
+import com.vire.code.scenario.core.constans.CommConstants;
 import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentAddForm;
 import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentDeleteForm;
 import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentEditForm;
@@ -123,7 +124,7 @@ public class ScenarioPlatformComponentServiceImpl extends ServiceImpl<ScenarioPl
         if (ObjectUtil.isNull(platformId)) {
             return;
         }
-        LambdaQueryWrapper<ScenarioPlatformComponent> queryWrapper = buildLambdaQueryWrapper(scenarioId, CollUtils.convert(platformId), "mover", "推进器");
+        LambdaQueryWrapper<ScenarioPlatformComponent> queryWrapper = buildLambdaQueryWrapper(scenarioId, CollUtils.convert(platformId), null, "推进器");
         if (count(queryWrapper) < 1) {
             throw new ServiceException("该平台不存在移动组件,请添加移动组件后再次尝试");
         }
@@ -176,6 +177,7 @@ public class ScenarioPlatformComponentServiceImpl extends ServiceImpl<ScenarioPl
             platformComponent.setScenarioId(scenarioId);
             platformComponent.setVersionId(versionId);
             platformComponent.setComponentOriginalName(component.getName());
+            platformComponent.setIsPlatformTypeComponent(CommConstants.YES);
 
             save(platformComponent);
 
@@ -199,6 +201,7 @@ public class ScenarioPlatformComponentServiceImpl extends ServiceImpl<ScenarioPl
         scenarioPlatformComponent.setComponentTypeName(component.getComponentTypeName());
         scenarioPlatformComponent.setPlatformId(para.getPlatformId());
         scenarioPlatformComponent.setScenarioId(para.getScenarioId());
+        scenarioPlatformComponent.setIsPlatformTypeComponent(CommConstants.NO);
         return scenarioPlatformComponent;
     }
 

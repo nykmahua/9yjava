@@ -40,4 +40,12 @@ public interface IScenarioAreaBoundaryPointService extends IService<ScenarioArea
      * @param newAreaPlanId 新区域规划 ID
      */
     void copy(Long scenarioId, Long newScenarioId, Long versionId, Long areaPlanId, Long newAreaPlanId);
+
+    /**
+     * 修改区域边界点数据
+     * @param points 边界点数据
+     * @param scenarioId 想定 ID
+     * @param areaPlanId 区域规划 ID
+     */
+    void update(List<ScenarioAreaBoundaryPoint> points,Long scenarioId,Long areaPlanId);
 }

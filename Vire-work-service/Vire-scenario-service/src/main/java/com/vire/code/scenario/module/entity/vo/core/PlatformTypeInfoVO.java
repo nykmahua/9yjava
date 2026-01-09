@@ -64,6 +64,8 @@ public class PlatformTypeInfoVO implements Serializable {
 
         private static final long serialVersionUID = 1L;
 
+        private Long id;
+
         @ApiModelProperty(value = "组件原名称")
         private String name;
 

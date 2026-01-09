@@ -18,6 +18,9 @@ import java.util.List;
 @NoArgsConstructor
 public class PlatformComponentInfoVO {
 
+    @ApiModelProperty(value = "组件ID")
+    private Long id;
+
     @ApiModelProperty(value = "自定义组件名称")
     private String customName;
 

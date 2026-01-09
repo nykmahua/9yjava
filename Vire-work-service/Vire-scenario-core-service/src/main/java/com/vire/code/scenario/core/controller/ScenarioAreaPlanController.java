@@ -1,10 +1,7 @@
 package com.vire.code.scenario.core.controller;
 
 import com.vire.code.entity.vo.Result;
-import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioAreaPlanAddForm;
-import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioAreaPlanAddGridForm;
-import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioAreaPlanDeleteForm;
-import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioAreaPlanSearchForm;
+import com.vire.code.scenario.core.entity.form.scenario.area.*;
 import com.vire.code.scenario.core.entity.form.scenario.route.ScenarioRouteDeleteForm;
 import com.vire.code.scenario.core.entity.vo.scenario.area.ScenarioAreaPlanVO;
 import com.vire.code.scenario.core.service.IScenarioAreaPlanService;
@@ -46,12 +43,17 @@ public class ScenarioAreaPlanController {
         return Result.success();
     }
 
+    @PutMapping
+    @ApiOperation(value = "修改区域规划")
+    public Result<Void> update(@Valid @RequestBody ScenarioAreaPlanEditForm areaPlanEditForm) {
+        areaPlanService.update(areaPlanEditForm);
+        return Result.success();
+    }
+
     @DeleteMapping
     @ApiOperation(value = "删除区域规划")
     public Result<Void> delete(@Valid @RequestBody ScenarioAreaPlanDeleteForm areaPlanDeleteForm) {
         areaPlanService.delete(areaPlanDeleteForm);
         return Result.success();
     }
-
-
 }

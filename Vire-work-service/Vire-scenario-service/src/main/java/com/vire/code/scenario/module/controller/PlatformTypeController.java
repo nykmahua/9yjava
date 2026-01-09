@@ -6,6 +6,7 @@ import com.vire.code.entity.vo.Result;
 import com.vire.code.scenario.module.entity.form.*;
 import com.vire.code.scenario.module.entity.vo.PlatTypeTreeVo;
 import com.vire.code.scenario.module.entity.vo.PlatTypeVo;
+import com.vire.code.scenario.module.entity.vo.PlatformTypeManageInfoVO;
 import com.vire.code.scenario.module.entity.vo.core.PlatformTypeInfoVO;
 import com.vire.code.scenario.module.entity.vo.core.PlatformTypeVO;
 import com.vire.code.scenario.module.service.IPlatComponentService;
@@ -190,10 +191,15 @@ public class PlatformTypeController {
         return Result.success(platTypeService.getPlatformTypeInfo(id));
     }
 
-    @ApiOperation("获取所有模型")
-    @GetMapping("/get-model-all")
-    public Result<ModelVO> getModelAll() {
-        return Result.success(platTypeService.getModelAll());
+    @ApiOperation("获取模型库平台类型详情")
+    @GetMapping("/get-platform-type-manage-info")
+    public Result<PlatformTypeManageInfoVO> getPlatformTypeManageInfo(@RequestParam(value = "id",required = false)Long id) {
+        return Result.success(platTypeService.getPlatformTypeManageInfo(id));
     }
 
+    @ApiOperation("获取模型库平台类型以及父类型")
+    @GetMapping("/get-platform-type-parent")
+    public Result<List<PlatformTypeVO>> getPlatformTypeParent(@RequestParam(value = "id",required = false)Long id,@RequestParam(value = "isSelf",defaultValue = "0")String isSelf) {
+        return Result.success(platTypeService.getPlatformTypeParent(id,isSelf));
+    }
 }

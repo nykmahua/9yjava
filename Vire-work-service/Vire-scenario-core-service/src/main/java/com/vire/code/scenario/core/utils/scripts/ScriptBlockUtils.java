@@ -8,10 +8,13 @@ import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.core.constans.CommConstants;
 import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioAreaPlanAddGridForm;
 import com.vire.code.scenario.core.entity.model.scenario.*;
+import com.vire.code.scenario.core.entity.vo.scenario.component.ScenarioPlatformComponentParamVO;
+import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformParamVO;
 import com.vire.code.scenario.core.enums.AreaPlanTypeEnum;
 import com.vire.code.scenario.core.enums.PlatformComponentClassificationEnum;
 import com.vire.code.scenario.core.feign.vo.Behavior;
 import com.vire.code.scenario.core.utils.CollUtils;
+import com.vire.code.scenario.core.utils.MapUtils;
 import com.vire.code.scenario.core.utils.NumberUtils;
 import com.vire.code.scenario.core.utils.StrUtils;
 import javafx.geometry.Point3D;
@@ -50,6 +53,8 @@ public class ScriptBlockUtils {
     public static final String PROCESSOR_PATH = "processor";
     public static final String PROCESSOR_FILE_NAME = "processor.txt";
 
+    public static final String COMPONENT_PATH = "components";
+
     /** 模型库 */
     public static final String MODEL_LIBRARY = "modelLibrary";
 
@@ -59,6 +64,7 @@ public class ScriptBlockUtils {
 
     public static final String BLOCK_TYPE = "@type";
 
+    public static final String SET_UP_MODEL_LIBRARY_INIT_SCRIPT = "include_once include_lib_generated.txt" + System.lineSeparator();
 
 
     public static final String START_FILE_CONTENT = "\n" +
@@ -394,7 +400,9 @@ public class ScriptBlockUtils {
     }
 
     public static String buildScenarioPlatformScript(List<ScenarioPlatform> scenarioPlatformList,
+                                                     Map<Long, List<ScenarioPlatformParamVO>> platformParamMap,
                                                      Map<Long,List<ScenarioPlatformComponent>> platformComponentMap,
+                                                     Map<Long, Map<Long, List<ScenarioPlatformComponentParamVO>>> platformComponentParamMap,
                                                      Map<Long, ScenarioRoutePlan> routePlanMap,
                                                      Map<Long, List<ScenarioRouteWayPoint>> routeWayPointMap,
                                                      Map<Long, ScenarioCommandChain> chainMap,
@@ -406,12 +414,18 @@ public class ScriptBlockUtils {
         for (ScenarioPlatform scenarioPlatform : scenarioPlatformList) {
             DSLBlock platformBlock = buildBasicPlatformBlock(scenarioPlatform);
             buildBehaviorBlock(platformBlock,scenarioPlatform.getId(),platformAllocationMap,behaviorMap);
+            handlerPlatformParam(platformBlock,scenarioPlatform.getId(),platformParamMap);
+
+            Map<Long, List<ScenarioPlatformComponentParamVO>> componentParamMap = platformComponentParamMap.get(scenarioPlatform.getId());
+
             // 处理组件
             if (platformComponentMap.containsKey(scenarioPlatform.getId())) {
                 List<ScenarioPlatformComponent> platformComponentList = platformComponentMap.get(scenarioPlatform.getId());
                 for (ScenarioPlatformComponent platformComponent : platformComponentList) {
-                    DSLBlock componentBlock = buildScenarioPlatformComponentBlock(platformComponent);
-                    platformBlock.addSubBlock(componentBlock);
+                    DSLBlock componentBlock = buildScenarioPlatformComponentBlock(platformComponent,componentParamMap);
+                    if (ObjectUtil.isNotNull(componentBlock)) {
+                        platformBlock.addSubBlock(componentBlock);
+                    }
                 }
             }
 
@@ -430,6 +444,16 @@ public class ScriptBlockUtils {
             sb.append(System.lineSeparator()).append(platformBlock.format(0)).append(System.lineSeparator());
         }
         return sb.toString();
+    }
+
+    private static void handlerPlatformParam(DSLBlock platformBlock, Long id, Map<Long, List<ScenarioPlatformParamVO>> platformParamMap) {
+        if (!platformParamMap.containsKey(id)) {
+            return;
+        }
+        List<ScenarioPlatformParamVO> platformParamList = platformParamMap.get(id);
+        for (ScenarioPlatformParamVO scenarioPlatformParamVO : platformParamList) {
+            platformBlock.addField(scenarioPlatformParamVO.getName(),scenarioPlatformParamVO.getValue() + CommConstants.BLANK_SPACE + scenarioPlatformParamVO.getUnit());
+        }
     }
 
     private static void buildBehaviorBlock(DSLBlock platformBlock,Long platformId, Map<Long, ScenarioTaskAllocation> platformAllocationMap, Map<Long, Behavior> behaviorMap) {
@@ -509,15 +533,41 @@ public class ScriptBlockUtils {
     }
 
     private static String buildScenarioPlatformComponentScript(ScenarioPlatformComponent platformComponent) {
-        DSLBlock componentBlock = buildScenarioPlatformComponentBlock(platformComponent);
+        DSLBlock componentBlock = buildScenarioPlatformComponentBlock(platformComponent,null);
+        if (ObjectUtil.isNull(componentBlock)) {
+            return "";
+        }
         return componentBlock.format(0);
     }
 
-    private static DSLBlock buildScenarioPlatformComponentBlock(ScenarioPlatformComponent platformComponent) {
+    private static DSLBlock buildScenarioPlatformComponentBlock(ScenarioPlatformComponent platformComponent,Map<Long, List<ScenarioPlatformComponentParamVO>> componentParamMap) {
+        // 属于平台类型的组件，并且参数未修改，则跳过
+        if (CommConstants.YES.equals(platformComponent.getIsPlatformTypeComponent()) && (MapUtils.isEmpty(componentParamMap) || !componentParamMap.containsKey(platformComponent.getId()))) {
+            return null;
+        }
         DSLBlock componentBlock = new DSLBlock();
-        componentBlock.setAddPrefix(true);
+        // 平台类型组件
+        if (CommConstants.YES.equals(platformComponent.getIsPlatformTypeComponent())) {
+            componentBlock.setEditPrefix(true);
+        } else {
+            componentBlock.setAddPrefix(true);
+        }
         String componentScriptName = PlatformComponentClassificationEnum.getComponentScriptName(platformComponent.getComponentType());
-        componentBlock.setName(componentScriptName + CommConstants.BLANK_SPACE + platformComponent.getComponentTypeName());
+        componentBlock.setName(componentScriptName + CommConstants.BLANK_SPACE + platformComponent.getComponentOriginalName());
+
+        // 添加数据
+        if (MapUtils.isEmpty(componentParamMap)) {
+            return componentBlock;
+        }
+        List<ScenarioPlatformComponentParamVO> componentParamList = componentParamMap.get(platformComponent.getId());
+        for (ScenarioPlatformComponentParamVO scenarioPlatformComponentParamVO : componentParamList) {
+            Object value = scenarioPlatformComponentParamVO.getValue();
+            if (StrUtils.isNotBlank(scenarioPlatformComponentParamVO.getUnit())) {
+                value = value + CommConstants.BLANK_SPACE + scenarioPlatformComponentParamVO.getUnit();
+            }
+            componentBlock.addField(scenarioPlatformComponentParamVO.getName(),value.toString());
+        }
+
         return componentBlock;
     }
 
@@ -609,6 +659,18 @@ public class ScriptBlockUtils {
 
 
     // ---------------------------------------------------- 指挥链脚本-结束 ----------------------------------------------------
+
+    public static String convertValue(String value,String param) {
+        if (StrUtils.isBlank(value)) {
+            return "";
+        }
+        if (value.equals("false")) {
+            value = "";
+        } else if (value.equals("true")) {
+            value = param;
+        }
+        return value;
+    }
 
 
 //    /**

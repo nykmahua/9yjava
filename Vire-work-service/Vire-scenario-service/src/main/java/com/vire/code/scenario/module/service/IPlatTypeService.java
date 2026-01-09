@@ -8,6 +8,7 @@ import com.vire.code.scenario.module.entity.form.PlatTypeModifyRequest;
 import com.vire.code.scenario.module.entity.model.PlatType;
 import com.vire.code.scenario.module.entity.vo.PlatTypeTreeVo;
 import com.vire.code.scenario.module.entity.vo.PlatTypeVo;
+import com.vire.code.scenario.module.entity.vo.PlatformTypeManageInfoVO;
 import com.vire.code.scenario.module.entity.vo.core.PlatformTypeInfoVO;
 import com.vire.code.scenario.module.entity.vo.core.PlatformTypeVO;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,8 +53,22 @@ public interface IPlatTypeService extends IService<PlatType> {
     PlatformTypeInfoVO getPlatformTypeInfo(Long id);
 
     /**
-     * 获取所有模型数据
-     * @return 模型数据
+     * 查询平台类型数据
+     * @return 平台类型集合
      */
-    ModelVO getModelAll();
+    List<PlatType> selectListNotTemplate();
+
+    /**
+     * 获取平台类型管理信息
+     * @param id 平台类型 ID
+     * @return 平台类型管理信息
+     */
+    PlatformTypeManageInfoVO getPlatformTypeManageInfo(Long id);
+
+    /**
+     * 获取平台类型以及父类型
+     * @param id 平台类型 ID
+     * @return 平台类型数据
+     */
+    List<PlatformTypeVO> getPlatformTypeParent(Long id,String isSelf);
 }

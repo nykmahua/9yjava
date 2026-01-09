@@ -179,13 +179,10 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     @Override
     public void download(Long scenarioId, HttpServletResponse response) throws IOException {
         Scenario scenario = validateExist(scenarioId);
-
         // 是否处于编辑状态
         ServletOutputStream outputStream = response.getOutputStream();
 
         String srcDir = null;
-        String startupFile = scenario.getUseStartTxt();
-
         //无模型库,转发到minio服务
         File file = MinioUtil.downloadAndUnzipFile(scenario.getFileId(), ScenarioCache.getScenarioCacheUuidPath());
         String[] list = file.list();
@@ -194,17 +191,11 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             throw new ServiceException("想定文件结构错误");
         }
         srcDir = file.getAbsolutePath() + "/" + list[0];
-
-        String dstDir = null;
         try {
-            // 进行转换
-//            dstDir = ScenarioFormatTransferUtil.exportTo(srcDir, type, startupFile, linkLibraryList);
-
             CommonUtil.setHeaderFileName(response, scenario.getScenarioName() + ".zip");
-            ParallelUtil.zip(outputStream, StandardCharsets.UTF_8, true, pathName -> true, new File(dstDir));
+            ParallelUtil.zip(outputStream, StandardCharsets.UTF_8, true, pathName -> true, new File(srcDir));
         } finally {
             ScenarioCache.safeCleanCache(srcDir);
-            ScenarioCache.safeCleanCache(dstDir);
         }
         outputStream.flush();
         outputStream.close();

@@ -20,6 +20,8 @@ public class DSLBlock {
 
     private boolean addPrefix = false;
 
+    private boolean editPrefix = false;
+
     private List<FieldItem> fieldList = new ArrayList<>();
 
     private List<DSLBlock> subBlocks = new ArrayList<>();
@@ -50,15 +52,16 @@ public class DSLBlock {
     }
 
     public String format(int indent) {
-       return format(indent,false);
+       return format(indent,false,false);
     }
 
-    public String format(int indent,boolean addPrefix) {
+    public String format(int indent,boolean addPrefix,boolean editPrefix) {
         StringBuilder sb = new StringBuilder();
         String prefix = repeat(" ",indent);
-        String namePrefix = addPrefix ? "add " : "";
+        String add = addPrefix ? "add " : "";
+        String edit = editPrefix ? "edit " : "";
 
-        sb.append(prefix).append(namePrefix).append(name).append("\n");
+        sb.append(prefix).append(add).append(edit).append(name).append("\n");
 
         for (FieldItem entry : fieldList) {
             sb.append(prefix).append("    ")
@@ -67,7 +70,7 @@ public class DSLBlock {
         }
 
         for (DSLBlock sub : subBlocks) {
-            sb.append(sub.format(indent + 4,sub.addPrefix));
+            sb.append(sub.format(indent + 4,sub.addPrefix,sub.editPrefix));
         }
 
         String endName = name.contains(" ") ? name.split(" ")[0] : name;

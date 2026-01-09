@@ -81,6 +81,10 @@ public class ScenarioPlatformComponentParam extends ScenarioBaseEntity {
     @TableField("UNIT")
     private String unit;
 
+    @ApiModelProperty(value = "是否修改")
+    @TableField("IS_EDIT")
+    private String isEdit;
+
     /**
      * 枚举值
      */

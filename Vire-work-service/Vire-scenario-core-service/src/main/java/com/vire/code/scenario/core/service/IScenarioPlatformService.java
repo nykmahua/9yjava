@@ -157,4 +157,12 @@ public interface IScenarioPlatformService extends IService<ScenarioPlatform> {
      * @param platformEditForm 更新参数
      */
     void update(ScenarioPlatformEditForm platformEditForm);
+
+    /**
+     * 获取平台或平台类型的父级
+     * @param scenarioId 想定 ID
+     * @param platformId 平台 ID
+     * @return 平台或平台类型的父级
+     */
+    List<ScenarioPlatformBaseVO> getPlatformOrTypeParents(Long scenarioId, Long platformId);
 }

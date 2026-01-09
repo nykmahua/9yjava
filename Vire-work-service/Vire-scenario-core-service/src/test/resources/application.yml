@@ -1,0 +1,40 @@
+
+spring:
+  profiles:
+    active: test
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:38848
+        group: local_hfs
+        namespace: ewx
+      config:
+        server-addr: 127.0.0.1:38848
+        name: scenario
+        namespace: ewx
+        group: local_hfs
+        shared-configs:
+          - data-id: common.yml
+            group: local_hfs
+            refresh: true
+        file-extension: yml
+  datasource:
+    driver-class-name: dm.jdbc.driver.DmDriver
+    url: jdbc:dm://localhost:5236/EWX_CLOUD_SCENARIO_CORE_XK?characterEncoding=UTF-8&useUnicode=true&useSSL=false&serverTimezone=GMT
+    username: EWX_CLOUD_SCENARIO_CORE_XK
+    password: product_123456
+    hikari:
+      driver-class-name: ${spring.datasource.driver-class-name}
+      jdbc-url: ${spring.datasource.url}
+      username: ${spring.datasource.username}
+      password: ${spring.datasource.password}
+  main:
+    allow-bean-definition-overriding: true
+
+feign:
+  client:
+    config:
+      default:
+        # feign连接超时时间30s
+        connect-timeout: 3600000
+        read-timeout: 3600000

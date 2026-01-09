@@ -1,0 +1,23 @@
+feign:
+  hystrix:
+    enabled: false
+
+spring:
+  profiles:
+    active: test
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:38848
+        group: local_hfs
+        namespace: ewx
+      config:
+        server-addr: 127.0.0.1:38848
+        name: scenario
+        namespace: ewx
+        group: local_hfs
+        shared-configs:
+          - data-id: common.yml
+            group: local_hfs
+            refresh: true
+        file-extension: yml

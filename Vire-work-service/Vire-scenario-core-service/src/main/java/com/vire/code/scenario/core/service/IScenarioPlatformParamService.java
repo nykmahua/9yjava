@@ -43,9 +43,10 @@ public interface IScenarioPlatformParamService extends IService<ScenarioPlatform
      * 查询平台参数 Map
      * @param scenarioId 想定 ID
      * @param platformIdList 平台 ID 集合
+     * @param isEdit 是否编辑过
      * @return 平台参数 Map
      */
-    Map<Long, List<ScenarioPlatformParamVO>> selectMapByScenarioIdAndPlatformId(Long scenarioId, List<Long> platformIdList);
+    Map<Long, List<ScenarioPlatformParamVO>> selectMapByScenarioIdAndPlatformId(Long scenarioId, List<Long> platformIdList,String isEdit);
 
     /**
      * 保存平台参数

@@ -7,11 +7,9 @@ import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.core.constans.CommConstants;
-import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioAreaPlanAddForm;
-import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioAreaPlanAddGridForm;
-import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioAreaPlanDeleteForm;
-import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioAreaPlanSearchForm;
+import com.vire.code.scenario.core.entity.form.scenario.area.*;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioAreaBoundaryPoint;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioAreaPlan;
 import com.vire.code.scenario.core.entity.vo.scenario.Point;
@@ -62,7 +60,7 @@ public class ScenarioAreaPlanServiceImpl extends ServiceImpl<ScenarioAreaPlanMap
         save(areaPlan);
 
         // 保存方位角
-        List<ScenarioAreaBoundaryPoint> areaBoundaryPointList = convertAreaBoundaryPoint(areaPlanAddForm,areaPlan.getId());
+        List<ScenarioAreaBoundaryPoint> areaBoundaryPointList = convertAreaBoundaryPoint(areaPlanAddForm.getPointLists(),areaPlanAddForm.getScenarioId(),areaPlan.getId());
         if (CollUtil.isNotEmpty(areaBoundaryPointList)) {
             areaBoundaryPointService.saveBatch(areaBoundaryPointList);
         }
@@ -121,6 +119,17 @@ public class ScenarioAreaPlanServiceImpl extends ServiceImpl<ScenarioAreaPlanMap
         }
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void update(ScenarioAreaPlanEditForm areaPlanEditForm) {
+        validateExist(areaPlanEditForm.getId());
+        ScenarioAreaPlan scenarioAreaPlan = BeanUtil.toBean(areaPlanEditForm, ScenarioAreaPlan.class);
+        updateById(scenarioAreaPlan);
+
+        List<ScenarioAreaBoundaryPoint> points = convertAreaBoundaryPoint(areaPlanEditForm.getPointLists(), areaPlanEditForm.getScenarioId(), scenarioAreaPlan.getId());
+        areaBoundaryPointService.update(points,scenarioAreaPlan.getScenarioId(),scenarioAreaPlan.getId());
+    }
+
     private void doSaveAreaPlanGrid(ScenarioAreaPlanAddGridForm zoneAddGridForm) {
         // 单位m
         Double cellLength = zoneAddGridForm.getCellLength();
@@ -159,20 +168,17 @@ public class ScenarioAreaPlanServiceImpl extends ServiceImpl<ScenarioAreaPlanMap
         areaPlan.setFillColor(zoneAddGridForm.getFillColor());
         areaPlan.setBoundaryColor(zoneAddGridForm.getLineColor());
         save(areaPlan);
-
-
     }
 
-    private List<ScenarioAreaBoundaryPoint> convertAreaBoundaryPoint(ScenarioAreaPlanAddForm areaPlanAddForm, Long areaPlanId) {
+    private List<ScenarioAreaBoundaryPoint> convertAreaBoundaryPoint(List<ScenarioAreaPlanAddForm.Point> pointLists,Long scenarioId, Long areaPlanId) {
         List<ScenarioAreaBoundaryPoint> result = new ArrayList<>();
         ScenarioAreaBoundaryPoint areaBoundaryPoint;
-        List<ScenarioAreaPlanAddForm.Point> pointLists = areaPlanAddForm.getPointLists();
         if (CollUtil.isEmpty(pointLists)) {
             return result;
         }
         for (ScenarioAreaPlanAddForm.Point point : pointLists) {
             areaBoundaryPoint = new ScenarioAreaBoundaryPoint();
-            areaBoundaryPoint.setScenarioId(areaPlanAddForm.getScenarioId());
+            areaBoundaryPoint.setScenarioId(scenarioId);
             areaBoundaryPoint.setAreaPlanId(areaPlanId);
             result.add(areaBoundaryPoint);
 
@@ -256,8 +262,8 @@ public class ScenarioAreaPlanServiceImpl extends ServiceImpl<ScenarioAreaPlanMap
                     areaPlanGrid.setZoneName(scenarioAreaPlan.getAreaName() + "_" + (j + 1));
                     List<Point> pointList = list.stream().map(item -> {
                         Point point = new Point();
-                        point.setLatitude(new BigDecimal(item.getX()));
-                        point.setLongitude(new BigDecimal(item.getY()));
+                        point.setLatitude(NumberUtils.roundDecimals(new BigDecimal(item.getY()),4));
+                        point.setLongitude(NumberUtils.roundDecimals(new BigDecimal(item.getX()),4));
                         return point;
                     }).collect(Collectors.toList());
                     areaPlanGrid.setPointLists(pointList);
@@ -389,6 +395,14 @@ public class ScenarioAreaPlanServiceImpl extends ServiceImpl<ScenarioAreaPlanMap
 
         String lineColor = areaPlanAddForm.getLineColor();
         areaPlan.setBoundaryColor(lineColor);
+        return areaPlan;
+    }
+
+    private ScenarioAreaPlan validateExist(Long id) {
+        ScenarioAreaPlan areaPlan = getById(id);
+        if (ObjectUtil.isNull(areaPlan)) {
+            throw new ServiceException("区域规划数据不存在");
+        }
         return areaPlan;
     }
 

@@ -9,6 +9,7 @@ import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioPlatformT
 import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioVO;
 import com.vire.code.scenario.core.service.IScenarioService;
 import com.vire.code.scenario.core.service.facade.ScenarioFacade;
+import com.vire.code.user_auth_starter.annotation.NoLogin;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.springframework.validation.annotation.Validated;
@@ -96,6 +97,7 @@ public class ScenarioController {
 
     @GetMapping("/download")
     @ApiOperation(value = "下载想定")
+    @NoLogin
     public void download(@RequestParam(value = "scenarioId")Long scenarioId, HttpServletResponse response) throws IOException {
         scenarioService.download(scenarioId,response);
     }

@@ -141,4 +141,8 @@ public class ScenarioPlatform extends ScenarioBaseEntity {
     @ApiModelProperty(value = "图标")
     @TableField("ICON")
     private String icon;
+
+    @ApiModelProperty(value = "平台类型ID")
+    @TableField("PLATFORM_TYPE_ID")
+    private Long platformTypeId;
 }

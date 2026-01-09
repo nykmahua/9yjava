@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.entity.vo.ParameterVO;
+import com.vire.code.scenario.core.constans.CommConstants;
 import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformParamAddForm;
 import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformParamEditForm;
 import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformParamSearchForm;
@@ -15,6 +16,7 @@ import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformParam;
 import com.vire.code.scenario.core.mapper.scenario.ScenarioPlatformParamMapper;
 import com.vire.code.scenario.core.service.IScenarioPlatformParamService;
 import com.vire.code.scenario.core.utils.CollUtils;
+import com.vire.code.scenario.core.utils.StrUtils;
 import com.vire.code.scenario.core.utils.cache.ScenarioCache;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,6 +48,7 @@ public class ScenarioPlatformParamServiceImpl extends ServiceImpl<ScenarioPlatfo
             item.setScenarioId(scenarioId);
             item.setVersionId(versionId);
             item.setPlatformId(platformId);
+            item.setIsEdit(CommConstants.NO);
         });
         saveBatch(platformParams);
     }
@@ -57,8 +60,9 @@ public class ScenarioPlatformParamServiceImpl extends ServiceImpl<ScenarioPlatfo
     }
 
     @Override
-    public Map<Long, List<ScenarioPlatformParamVO>> selectMapByScenarioIdAndPlatformId(Long scenarioId, List<Long> platformIdList) {
+    public Map<Long, List<ScenarioPlatformParamVO>> selectMapByScenarioIdAndPlatformId(Long scenarioId, List<Long> platformIdList,String isEdit) {
         LambdaQueryWrapper<ScenarioPlatformParam> queryWrapper = buildLambdaQueryWrapper(scenarioId, platformIdList);
+        queryWrapper.eq(StrUtils.isNotBlank(isEdit),ScenarioPlatformParam::getIsEdit,isEdit);
         List<ScenarioPlatformParam> platformParamList = list(queryWrapper);
         return platformParamList.stream()
                 .map(item -> BeanUtil.toBean(item, ScenarioPlatformParamVO.class))
@@ -74,6 +78,7 @@ public class ScenarioPlatformParamServiceImpl extends ServiceImpl<ScenarioPlatfo
         if (ObjectUtil.isNull(platformParam)) {
             platformParam = new ScenarioPlatformParam();
         }
+        platformParam.setIsEdit(CommConstants.YES);
         platformParam.setValue(scenarioPlatformParamAddForm.getValue());
         platformParam.setUnit(scenarioPlatformParamAddForm.getUnit());
         saveOrUpdate(platformParam);

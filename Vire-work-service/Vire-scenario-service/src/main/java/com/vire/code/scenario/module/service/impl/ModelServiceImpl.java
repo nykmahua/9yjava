@@ -312,6 +312,13 @@ public class ModelServiceImpl extends ServiceImpl<ModelMapper, Model>
         return CollUtils.listToMap(modelInfoList,ModelInfoVO::getId);
     }
 
+    @Override
+    public List<Model> selectListNotTemplate() {
+        LambdaQueryWrapper<Model> queryWrapper = Wrappers.lambdaQuery(Model.class)
+                .eq(Model::getTemplateType, 0);
+        return list(queryWrapper);
+    }
+
 }
 
 

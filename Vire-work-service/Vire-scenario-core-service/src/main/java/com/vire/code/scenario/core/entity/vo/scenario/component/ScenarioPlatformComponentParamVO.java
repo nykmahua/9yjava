@@ -11,4 +11,7 @@ public class ScenarioPlatformComponentParamVO extends ParameterVO {
 
     @ApiModelProperty(value = "组件ID")
     private Long componentId;
+
+    @ApiModelProperty(value = "平台ID")
+    private Long platformId;
 }

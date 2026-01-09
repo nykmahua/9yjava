@@ -8,7 +8,7 @@ import lombok.Data;
 public class ScenarioPlatformBaseVO {
 
     @ApiModelProperty(value = "平台ID")
-    private String id;
+    private Long id;
 
     @ApiModelProperty(value = "平台名称")
     private String platformName;

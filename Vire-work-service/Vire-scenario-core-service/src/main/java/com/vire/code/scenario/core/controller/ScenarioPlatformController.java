@@ -89,4 +89,10 @@ public class ScenarioPlatformController {
         return Result.success(scenarioPlatformService.getNotAllocatedRoutePlanPlatform(scenarioId));
     }
 
+    @GetMapping("/get-platform-or-type-parents")
+    @ApiOperation(value = "获取平台或平台类型的父级")
+    public Result<List<ScenarioPlatformBaseVO>> getPlatformOrTypeParents(@RequestParam(value = "scenarioId") Long scenarioId,@RequestParam(value = "")Long platformId) {
+        return Result.success(scenarioPlatformService.getPlatformOrTypeParents(scenarioId,platformId));
+    }
+
 }

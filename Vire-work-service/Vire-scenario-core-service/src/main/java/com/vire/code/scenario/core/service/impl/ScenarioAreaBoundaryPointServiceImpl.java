@@ -60,6 +60,13 @@ public class ScenarioAreaBoundaryPointServiceImpl extends ServiceImpl<ScenarioAr
         saveBatch(scenarioAreaBoundaryPoints);
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void update(List<ScenarioAreaBoundaryPoint> points,Long scenarioId,Long areaPlanId) {
+        removeByAreaPlanId(scenarioId,areaPlanId);
+        saveBatch(points);
+    }
+
     private List<ScenarioAreaBoundaryPoint> selectListByScenarioIdAndAreaPlanId(Long scenarioId, Long areaPlanId) {
         LambdaQueryWrapper<ScenarioAreaBoundaryPoint> queryWrapper = buildLambdaQueryWrapper(scenarioId, areaPlanId);
         return list(queryWrapper);

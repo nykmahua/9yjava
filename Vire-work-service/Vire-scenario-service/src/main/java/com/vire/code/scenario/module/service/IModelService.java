@@ -39,4 +39,11 @@ public interface IModelService extends IService<Model> {
      * @return
      */
     Map<Long, ModelInfoVO> selectMapByPlatComponentId(List<Long> componentIdList);
+
+    /**
+     * 查询非模板数据
+     * @return
+     */
+    List<Model> selectListNotTemplate();
+
 }
