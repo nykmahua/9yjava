@@ -574,7 +574,8 @@ public class ScriptBlockUtils {
         }
         DSLBlock componentBlock = new DSLBlock();
         // 平台类型组件
-        if (CommConstants.YES.equals(platformComponent.getIsPlatformTypeComponent())) {
+        boolean platformTypeComponent = CommConstants.YES.equals(platformComponent.getIsPlatformTypeComponent());
+        if (platformTypeComponent) {
             componentBlock.setEditPrefix(true);
         } else {
             componentBlock.setAddPrefix(true);
@@ -584,7 +585,7 @@ public class ScriptBlockUtils {
         if (PlatformComponentClassificationEnum.MOVEMENT.getComponentClassificationName().equals(platformComponent.getComponentType())) {
             componentBlock.setName(componentScriptName + CommConstants.BLANK_SPACE + platformComponent.getComponentTypeName());
         } else {
-            componentBlock.setName(componentScriptName + CommConstants.BLANK_SPACE + platformComponent.getComponentName());
+            componentBlock.setName(componentScriptName + CommConstants.BLANK_SPACE + platformComponent.getComponentName() + (platformTypeComponent ? "" : CommConstants.BLANK_SPACE + platformComponent.getComponentTypeName()));
         }
 
 
@@ -593,14 +594,15 @@ public class ScriptBlockUtils {
             return componentBlock;
         }
         List<ScenarioPlatformComponentParamVO> componentParamList = componentParamMap.get(platformComponent.getId());
-        for (ScenarioPlatformComponentParamVO scenarioPlatformComponentParamVO : componentParamList) {
-            Object value = scenarioPlatformComponentParamVO.getValue();
-            if (StrUtils.isNotBlank(scenarioPlatformComponentParamVO.getUnit())) {
-                value = value + CommConstants.BLANK_SPACE + scenarioPlatformComponentParamVO.getUnit();
+        if (CollUtils.isNotEmpty(componentParamList)) {
+            for (ScenarioPlatformComponentParamVO scenarioPlatformComponentParamVO : componentParamList) {
+                Object value = scenarioPlatformComponentParamVO.getValue();
+                if (StrUtils.isNotBlank(scenarioPlatformComponentParamVO.getUnit())) {
+                    value = value + CommConstants.BLANK_SPACE + scenarioPlatformComponentParamVO.getUnit();
+                }
+                componentBlock.addField(scenarioPlatformComponentParamVO.getName(),value.toString());
             }
-            componentBlock.addField(scenarioPlatformComponentParamVO.getName(),value.toString());
         }
-
         return componentBlock;
     }
 
