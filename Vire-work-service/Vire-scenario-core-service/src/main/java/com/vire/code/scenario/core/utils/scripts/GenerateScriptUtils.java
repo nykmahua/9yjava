@@ -301,11 +301,7 @@ public class GenerateScriptUtils {
 
     private String generateProcessorScript(Long scenarioId) {
         List<ScenarioTaskAllocation> scenarioTaskAllocations = scenarioTaskAllocationService.selectListByScenarioId(scenarioId);
-        List<Long> behaviorIdList = CollUtils.mapToList(scenarioTaskAllocations, ScenarioTaskAllocation::getBehaviorId);
-        Map<Long, Behavior> behaviorMap = new HashMap<>();
-        if (CollUtils.isNotEmpty(behaviorIdList)) {
-            behaviorMap = FeignUtils.invokeAndGetData(() -> behaviorFeign.selectMapByIdList(behaviorIdList), ErrorConstants.BEHAVIOR_FEIGN_ERROR_MESSAGE);
-        }
+        Map<Long, Behavior> behaviorMap = getBehaviorMap(scenarioTaskAllocations);
 
         StringBuilder sb = new StringBuilder();
         for (Behavior value : behaviorMap.values()) {
@@ -498,14 +494,18 @@ public class GenerateScriptUtils {
         // 获取任务分配
         List<ScenarioTaskAllocation> scenarioTaskAllocations = scenarioTaskAllocationService.selectListByScenarioId(scenarioId);
         Map<Long, ScenarioTaskAllocation> platformAllocationMap = CollUtils.listToMap(scenarioTaskAllocations, ScenarioTaskAllocation::getPlatformId);
-        List<Long> behaviorIdList = CollUtils.mapToList(scenarioTaskAllocations, ScenarioTaskAllocation::getBehaviorId);
-        Map<Long, Behavior> behaviorMap = new HashMap<>();
-        if (CollUtils.isNotEmpty(behaviorIdList)) {
-            behaviorMap = FeignUtils.invokeAndGetData(() -> behaviorFeign.selectMapByIdList(behaviorIdList), ErrorConstants.BEHAVIOR_FEIGN_ERROR_MESSAGE);
-        }
-
-
+        Map<Long, Behavior> behaviorMap = getBehaviorMap(scenarioTaskAllocations);
         return ScriptBlockUtils.buildScenarioPlatformScript(scenarioPlatformList,platformParamMap, platformComponentMap,platformComponentParamMap,routePlanMap,routeWayPointMap, chainMap,chainPlatformMap,platformAllocationMap,behaviorMap);
+    }
+
+    private Map<Long,Behavior> getBehaviorMap(List<ScenarioTaskAllocation> scenarioTaskAllocations) {
+        Map<Long,Behavior> resultMap = new HashMap<>();
+        if (CollUtils.isEmpty(scenarioTaskAllocations)) {
+            return resultMap;
+        }
+        List<Long> behaviorIdList = CollUtils.mapToList(scenarioTaskAllocations, ScenarioTaskAllocation::getBehaviorId);
+        resultMap = FeignUtils.invokeAndGetData(() -> behaviorFeign.selectMapByIdList(behaviorIdList), ErrorConstants.BEHAVIOR_FEIGN_ERROR_MESSAGE);
+        return resultMap;
     }
 
 
