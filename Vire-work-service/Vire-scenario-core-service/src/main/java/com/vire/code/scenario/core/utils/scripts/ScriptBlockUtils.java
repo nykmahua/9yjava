@@ -305,7 +305,15 @@ public class ScriptBlockUtils {
 
         areaBlock.addField("lat_lon","");
         for (ScenarioAreaBoundaryPoint areaBoundaryPoint : areaBoundaryPointList) {
-            areaBlock.addField("point",NumberUtils.processDecimalScaleFive(areaBoundaryPoint.getLatitude()) + "N " + NumberUtils.processDecimalScaleFive(areaBoundaryPoint.getLongitude()) + "E");
+            String latitudeUnit = "N ";
+            String longitude = "E ";
+            if (!NumberUtils.compareToZero(areaBoundaryPoint.getLatitude())) {
+                latitudeUnit = "S ";
+            }
+            if (!NumberUtils.compareToZero(areaBoundaryPoint.getLongitude())) {
+                longitude = "W ";
+            }
+            areaBlock.addField("point",NumberUtils.processDecimalScaleFive(areaBoundaryPoint.getLatitude()) + latitudeUnit + NumberUtils.processDecimalScaleFive(areaBoundaryPoint.getLongitude()) + longitude);
         }
         return areaBlock.format(0);
     }
@@ -467,7 +475,7 @@ public class ScriptBlockUtils {
         Behavior behavior = behaviorMap.get(scenarioTaskAllocation.getBehaviorId());
         DSLBlock processorBlock = new DSLBlock();
         processorBlock.setAddPrefix(true);
-        processorBlock.setName("processor " + behavior.getName() + " " + behavior.getName());
+        processorBlock.setName("processor " + behavior.getName() + " " + behavior.getProcessorName());
         platformBlock.addSubBlock(processorBlock);
 
 
@@ -553,7 +561,13 @@ public class ScriptBlockUtils {
             componentBlock.setAddPrefix(true);
         }
         String componentScriptName = PlatformComponentClassificationEnum.getComponentScriptName(platformComponent.getComponentType());
-        componentBlock.setName(componentScriptName + CommConstants.BLANK_SPACE + platformComponent.getComponentOriginalName());
+
+        if (PlatformComponentClassificationEnum.MOVEMENT.getComponentClassificationName().equals(platformComponent.getComponentType())) {
+            componentBlock.setName(componentScriptName + CommConstants.BLANK_SPACE + platformComponent.getComponentTypeName());
+        } else {
+            componentBlock.setName(componentScriptName + CommConstants.BLANK_SPACE + platformComponent.getComponentName() + CommConstants.BLANK_SPACE + platformComponent.getComponentOriginalName());
+        }
+
 
         // 添加数据
         if (MapUtils.isEmpty(componentParamMap)) {

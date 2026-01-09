@@ -68,6 +68,7 @@ public class ScenarioForceCompositionServiceImpl extends ServiceImpl<ScenarioFor
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void create(ScenarioForceCompositionAddForm scenarioForceCompositionAddForm) {
+        Long versionId = scenarioCache.getCurrentVersionId(scenarioForceCompositionAddForm.getScenarioId());
         // 1.校验名称是否存在
         validateNameExist(scenarioForceCompositionAddForm.getScenarioId(),scenarioForceCompositionAddForm.getName(),scenarioForceCompositionAddForm.getParentId(),null);
         // 2.校验类型
@@ -80,9 +81,9 @@ public class ScenarioForceCompositionServiceImpl extends ServiceImpl<ScenarioFor
         ScenarioForceComposition scenarioForceComposition;
         if (ForceCompositionTypeEnum.COMPOSITION.getCode().equals(scenarioForceCompositionAddForm.getType())) {
             scenarioForceComposition = BeanUtil.toBean(scenarioForceCompositionAddForm, ScenarioForceComposition.class);
+            scenarioForceComposition.setVersionId(versionId);
             save(scenarioForceComposition);
         } else {
-            Long versionId = scenarioCache.getCurrentVersionId(scenarioForceCompositionAddForm.getScenarioId());
 
             List<String> platformNameList = new ArrayList<>();
 
@@ -95,6 +96,7 @@ public class ScenarioForceCompositionServiceImpl extends ServiceImpl<ScenarioFor
             for (int i = 0; i < scenarioForceCompositionAddForm.getPlatformTypeNumber(); i++) {
                 scenarioForceComposition = BeanUtil.toBean(scenarioForceCompositionAddForm, ScenarioForceComposition.class);
                 scenarioForceComposition.setPlatformTypeName(scenarioForceCompositionAddForm.getName());
+                scenarioForceComposition.setVersionId(versionId);
 
                 String finalPlatformName = generalBusinessNameRecordService.generalName(BusinessTypeEnum.SCENARIO, generalBusinessNameForm);
                 platformNameList.add(finalPlatformName);
@@ -102,11 +104,9 @@ public class ScenarioForceCompositionServiceImpl extends ServiceImpl<ScenarioFor
                 saveList.add(scenarioForceComposition);
             }
             saveBatch(saveList);
-            scenarioPlatformService.saveScenarioPlatform(scenarioForceCompositionAddForm.getScenarioId(),scenarioForceCompositionAddForm.getSide(),scenarioForceCompositionAddForm.getPlatformTypeId(),platformNameList);
+            scenarioPlatformService.saveScenarioPlatform(scenarioForceCompositionAddForm.getScenarioId(),scenarioForceCompositionAddForm.getSide(),scenarioForceCompositionAddForm.getPlatformTypeId(),platformNameList,versionId);
         }
     }
-
-
 
     @Override
     public void update(ScenarioForceCompositionEditForm scenarioForceCompositionEditForm) {

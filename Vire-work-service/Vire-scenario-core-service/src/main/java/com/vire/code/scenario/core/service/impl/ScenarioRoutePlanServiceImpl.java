@@ -60,10 +60,12 @@ public class ScenarioRoutePlanServiceImpl extends ServiceImpl<ScenarioRoutePlanM
     @Transactional(rollbackFor = Exception.class)
     public void saveRoutePlan(ScenarioRouteAddForm routeAddForm) {
         Long scenarioId = routeAddForm.getScenarioId();
+        Long versionId = scenarioCache.getCurrentVersionId(scenarioId);
         validateData(routeAddForm.getRouteName(),scenarioId,null,routeAddForm.getPlatformId());
         ScenarioRoutePlan routePlan = BeanUtil.toBean(routeAddForm, ScenarioRoutePlan.class);
+        routePlan.setVersionId(scenarioId);
         save(routePlan);
-        List<ScenarioRouteWayPoint> routeWayPointList = convertWayPointList(routeAddForm.getTrackList(),scenarioId,routePlan.getId());
+        List<ScenarioRouteWayPoint> routeWayPointList = convertWayPointList(routeAddForm.getTrackList(),scenarioId,routePlan.getId(),versionId);
         routeWayPointService.saveBatch(routeWayPointList);
     }
 
@@ -73,13 +75,14 @@ public class ScenarioRoutePlanServiceImpl extends ServiceImpl<ScenarioRoutePlanM
     @Transactional(rollbackFor = Exception.class)
     public void editRoutePlan(ScenarioRouteEditForm editForm) {
         Long scenarioId = editForm.getScenarioId();
+        Long versionId = scenarioCache.getCurrentVersionId(scenarioId);
         validateData(editForm.getRouteName(),scenarioId,editForm.getId(),editForm.getPlatformId());
 
         ScenarioRoutePlan routePlan = BeanUtil.toBean(editForm, ScenarioRoutePlan.class);
         updateById(routePlan);
 
         routeWayPointService.removeByRouteIdAndScenarioId(routePlan.getId(),routePlan.getScenarioId());
-        List<ScenarioRouteWayPoint> routeWayPointList = convertWayPointList(editForm.getTrackList(),scenarioId,routePlan.getId());
+        List<ScenarioRouteWayPoint> routeWayPointList = convertWayPointList(editForm.getTrackList(),scenarioId,routePlan.getId(),versionId);
         routeWayPointService.saveBatch(routeWayPointList);
     }
 
@@ -248,7 +251,7 @@ public class ScenarioRoutePlanServiceImpl extends ServiceImpl<ScenarioRoutePlanM
         }
     }
 
-    private List<ScenarioRouteWayPoint> convertWayPointList(List<TrackAddForm> trackList, Long scenarioId,Long routePlanId) {
+    private List<ScenarioRouteWayPoint> convertWayPointList(List<TrackAddForm> trackList, Long scenarioId,Long routePlanId,Long versionId) {
         if (CollUtil.isEmpty(trackList)) {
             return null;
         }
@@ -260,6 +263,7 @@ public class ScenarioRoutePlanServiceImpl extends ServiceImpl<ScenarioRoutePlanM
             wayPoint.setRoutePlanId(routePlanId);
             wayPoint.setRouteEnd(trackAddForm.getEndOfPath());
             wayPoint.setScenarioId(scenarioId);
+            wayPoint.setVersionId(versionId);
 
             // TODO 缺少入航点与出航点
 

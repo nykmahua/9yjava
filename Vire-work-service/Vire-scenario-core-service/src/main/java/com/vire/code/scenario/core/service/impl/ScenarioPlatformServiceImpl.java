@@ -90,6 +90,7 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
         Long versionId = scenarioCache.getCurrentVersionId(data.getScenarioId());
         validateNameExist(data.getScenarioId(),data.getName());
         ScenarioPlatform scenarioPlatform = convertScenarioPlatform(data,data.getScenarioId());
+        scenarioPlatform.setVersionId(versionId);
         save(scenarioPlatform);
 
         // 处理模型管理工具数据
@@ -555,6 +556,9 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
     }
 
     private ScenarioPlatformInfoVO convertScenarioPlatformInfoVO(ScenarioPlatform scenarioPlatform, List<ScenarioPlatformComponent> platformComponentList, ScenarioRoutePlan scenarioRoutePlan, List<ScenarioRouteWayPoint> scenarioRouteWayPointList) {
+        if (ObjectUtil.isNull(scenarioPlatform)) {
+            return null;
+        }
         ScenarioPlatformInfoVO platformInfoVO = BeanUtil.toBean(scenarioPlatform, ScenarioPlatformInfoVO.class);
 
         // 组件
@@ -604,13 +608,12 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void saveScenarioPlatform(Long scenarioId,String side, Long platformTypeId, List<String> platformNameList) {
+    public void saveScenarioPlatform(Long scenarioId,String side, Long platformTypeId, List<String> platformNameList,Long versionId) {
         validateNameListExist(platformNameList,scenarioId);
         Result<PlatformTypeInfoVO> result = platformTypeFeign.getPlatformTypeInfo(platformTypeId);
         FeignUtils.validateSuccess(result,"调用想定服务失败");
         PlatformTypeInfoVO platformTypeInfoVO = result.getData();
 
-        Long versionId = scenarioCache.getCurrentVersionId(scenarioId);
         List<ScenarioPlatform> saveList = new ArrayList<>();
         ScenarioPlatform scenarioPlatform;
         for (String platformName : platformNameList) {
@@ -650,6 +653,10 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
                 return scenarioPlatformBaseVO;
             }).collect(Collectors.toList());
             result.addAll(platformBase);
+        } else {
+            ScenarioPlatformBaseVO baseVO = new ScenarioPlatformBaseVO();
+            baseVO.setPlatformName("WSF_PLATFORM");
+            result.add(baseVO);
         }
         return result;
     }

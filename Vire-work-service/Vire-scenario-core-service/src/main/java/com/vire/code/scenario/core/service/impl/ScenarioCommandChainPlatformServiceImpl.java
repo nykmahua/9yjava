@@ -40,12 +40,13 @@ public class ScenarioCommandChainPlatformServiceImpl extends ServiceImpl<Scenari
     }
 
     @Override
-    public void saveChainPlatform(Long commander,Long platformId, Long chainId, Long scenarioId) {
+    public void saveChainPlatform(Long commander,Long platformId, Long chainId, Long scenarioId,Long versionId) {
         ScenarioCommandChainPlatform chainCommandPlatform = new ScenarioCommandChainPlatform();
         chainCommandPlatform.setCommander(commander);
         chainCommandPlatform.setPlatformId(platformId);
         chainCommandPlatform.setCommandChainId(chainId);
         chainCommandPlatform.setScenarioId(scenarioId);
+        chainCommandPlatform.setVersionId(versionId);
         save(chainCommandPlatform);
     }
 

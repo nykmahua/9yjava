@@ -104,6 +104,7 @@ public class InnerModelServiceImpl implements IInnerModelService {
                 component.setType(platformComponentInfoVO.getType());
                 component.setTemplate(platformComponentInfoVO.getTemplate());
                 component.setComponentType(platformComponentInfoVO.getModelTypeName());
+                component.setCustomName(platformComponentInfoVO.getCustomName());
 
                 List<PlatComponentParam> platComponentParamList = platformComponentInfoVO.getPlatComponentParamList();
                 if (CollUtils.isEmpty(platComponentParamList)) {

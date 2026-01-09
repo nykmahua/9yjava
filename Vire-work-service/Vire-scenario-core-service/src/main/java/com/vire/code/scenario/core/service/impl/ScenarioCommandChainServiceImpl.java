@@ -54,13 +54,14 @@ public class ScenarioCommandChainServiceImpl extends ServiceImpl<ScenarioCommand
     public void editChainCommand(ScenarioCommandChainEditForm para) {
         Long scenarioId = para.getScenarioId();
         Long commandChainId = para.getCommandChainId();
+        Long versionId = scenarioCache.getCurrentVersionId(scenarioId);
         commandChainPlatformService.deleteByCommandChainIdAndScenarioId(commandChainId,scenarioId);
         List<ScenarioCommandChainEditForm.CommanderChain> relationList = para.getRelationList();
         if (CollUtils.isEmpty(relationList)) {
             throw new ServiceException("指挥链平台数据为空");
         }
         for (ScenarioCommandChainEditForm.CommanderChain commanderChain : relationList) {
-            commandChainPlatformService.saveChainPlatform(commanderChain.getCommander(),commanderChain.getPlatformId(),para.getCommandChainId(),scenarioId);
+            commandChainPlatformService.saveChainPlatform(commanderChain.getCommander(),commanderChain.getPlatformId(),para.getCommandChainId(),scenarioId,versionId);
         }
     }
 
@@ -182,12 +183,14 @@ public class ScenarioCommandChainServiceImpl extends ServiceImpl<ScenarioCommand
 
     @Override
     public void save(ScenarioCommandChainAddForm scenarioCommandChainAddForm) {
+        Long versionId = scenarioCache.getCurrentVersionId(scenarioCommandChainAddForm.getScenarioId());
         validateNameExist(scenarioCommandChainAddForm.getScenarioId(),scenarioCommandChainAddForm.getCommandChainName(),null);
         ScenarioCommandChain scenarioCommandChain = BeanUtil.toBean(scenarioCommandChainAddForm, ScenarioCommandChain.class);
+        scenarioCommandChain.setVersionId(versionId);
         save(scenarioCommandChain);
 
         // 保存指挥链平台数据
-        commandChainPlatformService.saveChainPlatform(null,scenarioCommandChainAddForm.getCommander(),scenarioCommandChain.getId(),scenarioCommandChainAddForm.getScenarioId());
+        commandChainPlatformService.saveChainPlatform(null,scenarioCommandChainAddForm.getCommander(),scenarioCommandChain.getId(),scenarioCommandChainAddForm.getScenarioId(),versionId);
     }
 
     @Override

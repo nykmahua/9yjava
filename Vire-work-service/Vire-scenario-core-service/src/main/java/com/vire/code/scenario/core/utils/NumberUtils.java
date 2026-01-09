@@ -50,4 +50,13 @@ public class NumberUtils extends NumberUtil {
         }
         return processNum;
     }
+
+    /**
+     * 跟零进行比较，如果数字比 0 大，返回 true，否则返回 false
+     * @param num1 数字
+     * @return
+     */
+    public static boolean compareToZero(BigDecimal num1) {
+        return num1.compareTo(new BigDecimal(0)) > 0;
+    }
 }

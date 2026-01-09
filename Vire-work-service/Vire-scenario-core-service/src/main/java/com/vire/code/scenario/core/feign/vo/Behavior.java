@@ -18,4 +18,7 @@ public class Behavior implements Serializable {
 
     @ApiModelProperty(value = "脚本内容")
     private String content;
+
+    @ApiModelProperty(value = "处理器名称")
+    private String processorName;
 }

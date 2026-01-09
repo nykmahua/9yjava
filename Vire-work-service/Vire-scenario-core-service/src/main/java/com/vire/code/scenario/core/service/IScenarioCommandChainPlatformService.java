@@ -31,8 +31,9 @@ public interface IScenarioCommandChainPlatformService extends IService<ScenarioC
      * @param platformId 平台 ID
      * @param commandChainId 指挥链 ID
      * @param scenarioId 想定 ID
+     * @param version 版本 ID
      */
-    void saveChainPlatform(Long commander,Long platformId, Long commandChainId, Long scenarioId);
+    void saveChainPlatform(Long commander,Long platformId, Long commandChainId, Long scenarioId,Long version);
 
     /**
      * 删除分配信息

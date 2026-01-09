@@ -41,15 +41,15 @@ public class ScenarioCache {
     }
 
     public Long getCurrentVersionId(Long scenarioId) {
-        return 1L;
-//        // 优先从缓存获取,获取不到查询数据库
-//        if (SCENARIO_CURRENT_USE_VERSION_MAP.containsKey(scenarioId)) {
-//            return SCENARIO_CURRENT_USE_VERSION_MAP.get(scenarioId);
-//        }
-//        Long versionId = scenarioService.getUseVersion(scenarioId);
-//        // 重新加入缓存
-//        setCurrentVersionId(scenarioId,versionId);
-//        return versionId;
+//        return 1L;
+        // 优先从缓存获取,获取不到查询数据库
+        if (SCENARIO_CURRENT_USE_VERSION_MAP.containsKey(scenarioId)) {
+            return SCENARIO_CURRENT_USE_VERSION_MAP.get(scenarioId);
+        }
+        Long versionId = scenarioService.getUseVersion(scenarioId);
+        // 重新加入缓存
+        setCurrentVersionId(scenarioId,versionId);
+        return versionId;
 
     }
 

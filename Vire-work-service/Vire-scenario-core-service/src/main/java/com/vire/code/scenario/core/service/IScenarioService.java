@@ -70,7 +70,7 @@ public interface IScenarioService extends IService<Scenario> {
      * copy 想定
      * @param scenarioId 想定
      */
-    Long copy(Long scenarioId);
+    Long copy(Long scenarioId,String scenarioName);
 
     /**
      * 获取平台类型
