@@ -555,6 +555,9 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
     }
 
     private ScenarioPlatformInfoVO convertScenarioPlatformInfoVO(ScenarioPlatform scenarioPlatform, List<ScenarioPlatformComponent> platformComponentList, ScenarioRoutePlan scenarioRoutePlan, List<ScenarioRouteWayPoint> scenarioRouteWayPointList) {
+        if (ObjectUtil.isNull(scenarioPlatform)) {
+            return null;
+        }
         ScenarioPlatformInfoVO platformInfoVO = BeanUtil.toBean(scenarioPlatform, ScenarioPlatformInfoVO.class);
 
         // 组件
@@ -650,6 +653,10 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
                 return scenarioPlatformBaseVO;
             }).collect(Collectors.toList());
             result.addAll(platformBase);
+        } else {
+            ScenarioPlatformBaseVO baseVO = new ScenarioPlatformBaseVO();
+            baseVO.setPlatformName("WSF_PLATFORM");
+            result.add(baseVO);
         }
         return result;
     }

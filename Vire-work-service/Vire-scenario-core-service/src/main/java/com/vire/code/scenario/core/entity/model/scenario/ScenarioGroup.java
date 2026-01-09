@@ -42,6 +42,6 @@ public class ScenarioGroup extends BaseEntity {
      */
     @ApiModelProperty("是否案例库")
     @TableField("IS_CASE_LIBRARY")
-    private String isCaseLibrary;
+    private Integer isCaseLibrary;
 
 }

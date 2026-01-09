@@ -120,9 +120,10 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     }
 
     @Override
-    public Long copy(Long scenarioId) {
+    public Long copy(Long scenarioId,String scenarioName) {
         Scenario scenario = getById(scenarioId);
         scenario.reset();
+        scenario.setScenarioName(scenarioName);
         save(scenario);
         return scenario.getId();
     }

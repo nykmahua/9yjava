@@ -38,9 +38,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 import static com.vire.code.scenario.core.utils.scripts.ScriptBlockUtils.COMPONENT_PATH;
 
@@ -120,7 +118,9 @@ public class GenerateScriptUtils {
         StopWatch stopWatch = new StopWatch();
         stopWatch.start("generate-scenario-script");
         log.info("生成想定脚本开始,想定ID:{}",scenarioId);
-        Path path = Paths.get(FileUtil.getTmpDirPath(),UUID.fastUUID().toString(true), "project");
+        String tmpDirPath = FileUtil.getTmpDirPath();
+        String uuid = UUID.fastUUID().toString(true);
+        Path path = Paths.get(tmpDirPath,uuid, "project");
         PathUtil.mkdir(path);
         // 1.生成平台脚本
         String platformScript = generatePlatformScript(scenarioId);
@@ -150,7 +150,7 @@ public class GenerateScriptUtils {
             sb.append(eventScript);
         } else {
             // 事件为空时默认添加仿真时长
-            sb.append("end_time 1 h");
+            sb.append("end_time 1 h").append(System.lineSeparator());
         }
 
         // 环境
@@ -167,7 +167,7 @@ public class GenerateScriptUtils {
         Long fileId = MinioUtil.zipAndUploadScenarioIgnoreLib(path.toFile(), null, true);
         scenarioService.updateScenario(scenarioId,fileId,startUp);
         stopWatch.stop();
-        log.info("生成想定脚本结束,想定ID:{},耗时:{}秒",scenarioId,stopWatch.getTotalTimeSeconds());
+        log.info("生成想定脚本结束,想定ID:{},耗时:{}秒,保存文件位置:{}",scenarioId,stopWatch.getTotalTimeSeconds(),tmpDirPath + "/" + uuid);
     }
 
     private void generateModelLibrary(Path rootPath) throws IOException {
@@ -198,10 +198,6 @@ public class GenerateScriptUtils {
         Path componentPath = modelLibraryPath.resolve(COMPONENT_PATH);
         PathUtil.mkdir(componentPath);
         for (ModelVO.PlatformTypeComponent platformTypeComponent : componentList) {
-            String componentType = platformTypeComponent.getComponentType();
-            if (ComponentTypeEnum.MOVER.getDestName().equals(componentType)) {
-                continue;
-            }
             String name = platformTypeComponent.getName();
             Path componentFileName = componentPath.resolve(name + ".txt");
 
@@ -243,20 +239,21 @@ public class GenerateScriptUtils {
             StringBuilder componentInclude = new StringBuilder();
             List<ModelVO.PlatformTypeComponent> components = platformType.getComponents();
             if (CollUtils.isNotEmpty(components)) {
+                Set<String> componentNameSet = new HashSet<>();
                 for (ModelVO.PlatformTypeComponent component : components) {
                     String componentTypeName = component.getComponentType();
-//                    String code = ComponentTypeEnum.getCode(component.getComponentType());
-
                     String componentName = component.getName();
-                    String componentType = component.getType();
                     String template = component.getTemplate();
-
+                    componentInclude.append("include_once ").append(COMPONENT_PATH).append("/").append(componentName).append(".txt").append(System.lineSeparator());
                     if (!ComponentTypeEnum.MOVER.getDestName().equals(componentTypeName)) {
-                        componentInclude.append("include_once ").append(COMPONENT_PATH).append("/").append(componentName).append(".txt").append(System.lineSeparator());
+                        String customComponentName = getCustomComponentName(componentNameSet,componentName,1);
+                        template = StringUtils.replace(template, ScriptBlockUtils.BLOCK_NAME, customComponentName);
+                    } else {
+                        // 推进器特殊处理
+                        template = StringUtils.replace(template, ScriptBlockUtils.BLOCK_NAME, "");
                     }
+                    template = StringUtils.replace(template, ScriptBlockUtils.BLOCK_TYPE, componentName);
 
-                    template = StringUtils.replace(template, ScriptBlockUtils.BLOCK_NAME, componentName);
-                    template = StringUtils.replace(template, ScriptBlockUtils.BLOCK_TYPE, componentType);
                     template = replaceParams(template,component.getParams());
                     sb.append(template).append(System.lineSeparator());
                 }
@@ -267,6 +264,16 @@ public class GenerateScriptUtils {
             Files.write(platformTypeFileName,script.getBytes(StandardCharsets.UTF_8),StandardOpenOption.TRUNCATE_EXISTING,StandardOpenOption.CREATE);
         }
         return setUp.toString();
+    }
+
+    private String getCustomComponentName(Set<String> componentNameSet, String componentName,int index) {
+        String customComponentName = componentName + CommConstants.LINE + index;
+        if (componentNameSet.contains(customComponentName)) {
+            return getCustomComponentName(componentNameSet, componentName, index + 1);
+        } else {
+            componentNameSet.add(customComponentName);
+            return customComponentName;
+        }
     }
 
     private String replaceParams(String script,Map<String,String> params) {
@@ -295,7 +302,7 @@ public class GenerateScriptUtils {
     private String generateProcessorScript(Long scenarioId) {
         List<ScenarioTaskAllocation> scenarioTaskAllocations = scenarioTaskAllocationService.selectListByScenarioId(scenarioId);
         List<Long> behaviorIdList = CollUtils.mapToList(scenarioTaskAllocations, ScenarioTaskAllocation::getBehaviorId);
-        Map<Long, Behavior> behaviorMap = getBehaviorMap(behaviorIdList);
+        Map<Long, Behavior> behaviorMap = FeignUtils.invokeAndGetData(() -> behaviorFeign.selectMapByIdList(behaviorIdList), ErrorConstants.BEHAVIOR_FEIGN_ERROR_MESSAGE);
 
         StringBuilder sb = new StringBuilder();
         for (Behavior value : behaviorMap.values()) {
@@ -368,7 +375,7 @@ public class GenerateScriptUtils {
             sb.append(block.format(0));
         }
         if (StrUtils.isNotBlank(generalScript)) {
-            sb.append(generalScript);
+            sb.append(generalScript).append(System.lineSeparator());
         }
         return sb.toString();
     }
@@ -489,18 +496,11 @@ public class GenerateScriptUtils {
         List<ScenarioTaskAllocation> scenarioTaskAllocations = scenarioTaskAllocationService.selectListByScenarioId(scenarioId);
         Map<Long, ScenarioTaskAllocation> platformAllocationMap = CollUtils.listToMap(scenarioTaskAllocations, ScenarioTaskAllocation::getPlatformId);
         List<Long> behaviorIdList = CollUtils.mapToList(scenarioTaskAllocations, ScenarioTaskAllocation::getBehaviorId);
-        Map<Long, Behavior> behaviorMap = getBehaviorMap(behaviorIdList);
+        Map<Long, Behavior> behaviorMap = FeignUtils.invokeAndGetData(() -> behaviorFeign.selectMapByIdList(behaviorIdList), ErrorConstants.BEHAVIOR_FEIGN_ERROR_MESSAGE);
+
         return ScriptBlockUtils.buildScenarioPlatformScript(scenarioPlatformList,platformParamMap, platformComponentMap,platformComponentParamMap,routePlanMap,routeWayPointMap, chainMap,chainPlatformMap,platformAllocationMap,behaviorMap);
     }
 
-    private Map<Long,Behavior> getBehaviorMap(List<Long> behaviorIdList) {
-        if (CollUtils.isEmpty(behaviorIdList)) {
-            return Collections.emptyMap();
-        }
-        Result<Map<Long, Behavior>> result = behaviorFeign.selectMapByIdList(behaviorIdList);
-        FeignUtils.validateSuccess(result,"调用行为编辑服务失败");
-        return result.getData();
-    }
 
     private void generateIncludeLib(Path rootPath) throws IOException {
         Path resolve = rootPath.resolve("include_lib_generated.txt");

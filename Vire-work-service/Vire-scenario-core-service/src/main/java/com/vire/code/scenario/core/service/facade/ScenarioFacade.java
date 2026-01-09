@@ -119,7 +119,7 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
     public void saveAs(ScenarioSaveAsForm scenarioSaveAsForm) {
         Long scenarioId = scenarioSaveAsForm.getScenarioId();
         // 1.保存想定
-        Long newScenarioId = scenarioService.copy(scenarioId);
+        Long newScenarioId = scenarioService.copy(scenarioId,scenarioSaveAsForm.getScenarioName());
         // 2.初始化想定版本
         Long versionId = initial(newScenarioId, BusinessTypeEnum.SCENARIO.getBusinessType());
         // 3.保存平台、组件以及属性信息

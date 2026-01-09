@@ -1145,6 +1145,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
                 InputStream inputStream = minioUtils.getFileInputStream(mAtomicActionSchemeDo.getFileUrl());
                 String content = IOUtils.toString(inputStream, StandardCharsets.UTF_8);
                 behaviorCategoryVO.setContent(content);
+                behaviorCategoryVO.setProcessorName(mAtomicActionSchemeDo.getName());
             }
             resultMap.put(behaviorCategory.getId(),behaviorCategoryVO);
         }

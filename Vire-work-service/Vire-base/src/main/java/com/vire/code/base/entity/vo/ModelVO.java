@@ -49,6 +49,9 @@ public class ModelVO implements Serializable {
         @ApiModelProperty("名称")
         private String name;
 
+        @ApiModelProperty(value = "自定义名称")
+        private String customName;
+
         @ApiModelProperty(value = "类型")
         private String type;
 

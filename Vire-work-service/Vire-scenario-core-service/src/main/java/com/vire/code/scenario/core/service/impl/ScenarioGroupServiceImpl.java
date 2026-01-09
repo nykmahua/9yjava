@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.exception.ServiceException;
+import com.vire.code.scenario.core.constans.CommConstants;
 import com.vire.code.scenario.core.entity.form.scenario.scenario.group.ScenarioGroupAddForm;
 import com.vire.code.scenario.core.entity.form.scenario.scenario.group.ScenarioGroupEditForm;
 import com.vire.code.scenario.core.entity.form.scenario.scenario.group.ScenarioGroupSearchForm;
@@ -31,10 +32,13 @@ import java.util.List;
 @Service
 public class ScenarioGroupServiceImpl extends ServiceImpl<ScenarioGroupMapper, ScenarioGroup> implements IScenarioGroupService {
 
+    public static final String COMMON_SCENARIO_NAME = "我的项目";
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public List<ScenarioGroupVO> selectList(ScenarioGroupSearchForm scenarioGroupSearchForm) {
         Long userId = LoginUtil.currentUserId();
+        initialCurrentUserScenarioGroup(userId);
         LambdaQueryWrapper<ScenarioGroup> queryWrapper = buildLambdaQueryWrapper(null, scenarioGroupSearchForm.getIsCaseLibrary(), userId);
         List<ScenarioGroup> list = list(queryWrapper);
         return BeanUtil.copyToList(list, ScenarioGroupVO.class);
@@ -44,7 +48,7 @@ public class ScenarioGroupServiceImpl extends ServiceImpl<ScenarioGroupMapper, S
     @Transactional(rollbackFor = Exception.class)
     public void create(ScenarioGroupAddForm scenarioGroupAddForm) {
         Long userId = LoginUtil.currentUserId();
-         validateNameExist(scenarioGroupAddForm.getScenarioGroupName(),scenarioGroupAddForm.getIsCaseLibrary(),userId,null);
+        validateNameExist(scenarioGroupAddForm.getScenarioGroupName(),scenarioGroupAddForm.getIsCaseLibrary(),userId,null);
         ScenarioGroup scenarioGroup = BeanUtil.toBean(scenarioGroupAddForm, ScenarioGroup.class);
         save(scenarioGroup);
     }
@@ -65,8 +69,20 @@ public class ScenarioGroupServiceImpl extends ServiceImpl<ScenarioGroupMapper, S
         removeById(id);
     }
 
+    private void initialCurrentUserScenarioGroup(Long userId) {
+        LambdaQueryWrapper<ScenarioGroup> queryWrapper = buildLambdaQueryWrapper(COMMON_SCENARIO_NAME, CommConstants.IS_CASE_NO, userId);
+        if (count(queryWrapper) > 0) {
+            return;
+        }
+        ScenarioGroup scenarioGroup = new ScenarioGroup();
+        scenarioGroup.setScenarioGroupName(COMMON_SCENARIO_NAME);
+        scenarioGroup.setCreatedBy(userId.toString());
+        scenarioGroup.setIsCaseLibrary(CommConstants.IS_CASE_NO);
+        save(scenarioGroup);
+    }
 
-    private void validateNameExist(String scenarioGroupName,String isCaseLibrary, Long userId, Long scenarioGroupId) {
+
+    private void validateNameExist(String scenarioGroupName,Integer isCaseLibrary, Long userId, Long scenarioGroupId) {
         LambdaQueryWrapper<ScenarioGroup> queryWrapper = buildLambdaQueryWrapper(scenarioGroupName, isCaseLibrary, userId);
         queryWrapper.ne(ScenarioGroup::getId,scenarioGroupId);
         if (count(queryWrapper) > 0) {
@@ -74,10 +90,10 @@ public class ScenarioGroupServiceImpl extends ServiceImpl<ScenarioGroupMapper, S
         }
     }
 
-    private LambdaQueryWrapper<ScenarioGroup> buildLambdaQueryWrapper(String scenarioGroupName,String isCaseLibrary,Long userId) {
+    private LambdaQueryWrapper<ScenarioGroup> buildLambdaQueryWrapper(String scenarioGroupName,Integer isCaseLibrary,Long userId) {
         return Wrappers.lambdaQuery(ScenarioGroup.class)
                 .eq(StrUtils.isNotBlank(scenarioGroupName),ScenarioGroup::getScenarioGroupName,scenarioGroupName)
-                .eq(StrUtils.isNotBlank(isCaseLibrary),ScenarioGroup::getIsCaseLibrary,isCaseLibrary)
+                .eq(ObjectUtil.isNotNull(isCaseLibrary),ScenarioGroup::getIsCaseLibrary,isCaseLibrary)
                 .eq(ScenarioGroup::getCreatedBy,userId);
     }
 

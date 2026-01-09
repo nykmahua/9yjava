@@ -5,6 +5,7 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
 import javax.validation.constraints.NotBlank;
+import javax.validation.constraints.NotNull;
 
 @Data
 public class ScenarioGroupAddForm {
@@ -17,6 +18,6 @@ public class ScenarioGroupAddForm {
     private String remark;
 
     @ApiModelProperty("是否案例库")
-    @NotBlank(message = "是否案例库不能为空")
-    private String isCaseLibrary;
+    @NotNull(message = "是否案例库不能为空")
+    private Integer isCaseLibrary;
 }

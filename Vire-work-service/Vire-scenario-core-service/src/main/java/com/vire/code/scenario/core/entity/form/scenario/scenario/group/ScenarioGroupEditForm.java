@@ -21,6 +21,6 @@ public class ScenarioGroupEditForm {
     private String remark;
 
     @ApiModelProperty("是否案例库")
-    @NotBlank(message = "是否案例库不能为空")
-    private String isCaseLibrary;
+    @NotNull(message = "是否案例库不能为空")
+    private Integer isCaseLibrary;
 }
