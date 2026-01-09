@@ -229,8 +229,18 @@ public class ScriptBlockUtils {
     private static void buildRouteWayPointScript(DSLBlock routeBlock, List<ScenarioRouteWayPoint> routeWayPointList) {
         for (ScenarioRouteWayPoint wayPoint : routeWayPointList) {
             routeBlock.addField("label",wayPoint.getWaypointName());
-            routeBlock.addField("position",NumberUtils.processDecimalScaleFive(wayPoint.getLatitude()) + "n " +
-                    NumberUtils.processDecimalScaleFive(wayPoint.getLongitude()) + "w altitude " +
+
+            String latitudeUnit = "N ";
+            String longitudeUnit = "E ";
+            if (!NumberUtils.compareToZero(wayPoint.getLatitude())) {
+                latitudeUnit = "S ";
+            }
+            if (!NumberUtils.compareToZero(wayPoint.getLongitude())) {
+                longitudeUnit = "W ";
+            }
+
+            routeBlock.addField("position",NumberUtils.processDecimalScaleFive(wayPoint.getLatitude()) + latitudeUnit +
+                    NumberUtils.processDecimalScaleFive(wayPoint.getLongitude()) + longitudeUnit + "altitude " +
                     NumberUtils.processDecimalScaleFive(wayPoint.getAltitude()) + CommConstants.BLANK_SPACE + wayPoint.getAltitudeUnit() +
                     (ObjectUtil.isNotNull(wayPoint.getAltitudeReference()) ? CommConstants.BLANK_SPACE + wayPoint.getAltitudeReference() : "") +
                     (ObjectUtil.isNotNull(wayPoint.getSpeed()) ? " speed " + NumberUtils.processDecimalScaleFive(wayPoint.getSpeed()) : "") + CommConstants.BLANK_SPACE +
@@ -508,13 +518,22 @@ public class ScriptBlockUtils {
 
     private static DSLBlock buildBasicPlatformBlock(ScenarioPlatform scenarioPlatform) {
         DSLBlock platformBlock = new DSLBlock();
+        String latitudeUnit = "N ";
+        String longitudeUnit = "E ";
+        if (!NumberUtils.compareToZero(scenarioPlatform.getLatitude())) {
+            latitudeUnit = "S ";
+        }
+        if (!NumberUtils.compareToZero(scenarioPlatform.getLongitude())) {
+            longitudeUnit = "W ";
+        }
         platformBlock.setName("platform " + scenarioPlatform.getPlatformName() + CommConstants.BLANK_SPACE + scenarioPlatform.getPlatformType());
         if (StrUtil.isNotBlank(scenarioPlatform.getCamp())) {
             platformBlock.addField("side",scenarioPlatform.getCamp());
         }
+
         platformBlock.addField("heading",scenarioPlatform.getHeading() + CommConstants.BLANK_SPACE + scenarioPlatform.getHeadingUnit());
-        platformBlock.addField("position",NumberUtils.processDecimalScaleFive(scenarioPlatform.getLatitude()) + "n " +
-                NumberUtils.processDecimalScaleFive(scenarioPlatform.getLongitude()) + "e altitude " +
+        platformBlock.addField("position",NumberUtils.processDecimalScaleFive(scenarioPlatform.getLatitude()) + latitudeUnit +
+                NumberUtils.processDecimalScaleFive(scenarioPlatform.getLongitude()) + longitudeUnit +"altitude " +
                 NumberUtils.processDecimalScaleFive(scenarioPlatform.getAltitude()) + " meters " + scenarioPlatform.getAltitudeReference());
 
         return platformBlock;
@@ -565,7 +584,7 @@ public class ScriptBlockUtils {
         if (PlatformComponentClassificationEnum.MOVEMENT.getComponentClassificationName().equals(platformComponent.getComponentType())) {
             componentBlock.setName(componentScriptName + CommConstants.BLANK_SPACE + platformComponent.getComponentTypeName());
         } else {
-            componentBlock.setName(componentScriptName + CommConstants.BLANK_SPACE + platformComponent.getComponentName() + CommConstants.BLANK_SPACE + platformComponent.getComponentOriginalName());
+            componentBlock.setName(componentScriptName + CommConstants.BLANK_SPACE + platformComponent.getComponentName());
         }
 
 
