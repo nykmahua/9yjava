@@ -302,7 +302,10 @@ public class GenerateScriptUtils {
     private String generateProcessorScript(Long scenarioId) {
         List<ScenarioTaskAllocation> scenarioTaskAllocations = scenarioTaskAllocationService.selectListByScenarioId(scenarioId);
         List<Long> behaviorIdList = CollUtils.mapToList(scenarioTaskAllocations, ScenarioTaskAllocation::getBehaviorId);
-        Map<Long, Behavior> behaviorMap = FeignUtils.invokeAndGetData(() -> behaviorFeign.selectMapByIdList(behaviorIdList), ErrorConstants.BEHAVIOR_FEIGN_ERROR_MESSAGE);
+        Map<Long, Behavior> behaviorMap = new HashMap<>();
+        if (CollUtils.isNotEmpty(behaviorIdList)) {
+            behaviorMap = FeignUtils.invokeAndGetData(() -> behaviorFeign.selectMapByIdList(behaviorIdList), ErrorConstants.BEHAVIOR_FEIGN_ERROR_MESSAGE);
+        }
 
         StringBuilder sb = new StringBuilder();
         for (Behavior value : behaviorMap.values()) {
@@ -496,7 +499,11 @@ public class GenerateScriptUtils {
         List<ScenarioTaskAllocation> scenarioTaskAllocations = scenarioTaskAllocationService.selectListByScenarioId(scenarioId);
         Map<Long, ScenarioTaskAllocation> platformAllocationMap = CollUtils.listToMap(scenarioTaskAllocations, ScenarioTaskAllocation::getPlatformId);
         List<Long> behaviorIdList = CollUtils.mapToList(scenarioTaskAllocations, ScenarioTaskAllocation::getBehaviorId);
-        Map<Long, Behavior> behaviorMap = FeignUtils.invokeAndGetData(() -> behaviorFeign.selectMapByIdList(behaviorIdList), ErrorConstants.BEHAVIOR_FEIGN_ERROR_MESSAGE);
+        Map<Long, Behavior> behaviorMap = new HashMap<>();
+        if (CollUtils.isNotEmpty(behaviorIdList)) {
+            behaviorMap = FeignUtils.invokeAndGetData(() -> behaviorFeign.selectMapByIdList(behaviorIdList), ErrorConstants.BEHAVIOR_FEIGN_ERROR_MESSAGE);
+        }
+
 
         return ScriptBlockUtils.buildScenarioPlatformScript(scenarioPlatformList,platformParamMap, platformComponentMap,platformComponentParamMap,routePlanMap,routeWayPointMap, chainMap,chainPlatformMap,platformAllocationMap,behaviorMap);
     }
