@@ -1,0 +1,12 @@
+sidecar:
+  ip: vrem-service
+  port: 9099
+  health-uri: http://vrem-service:${sidecar.port}/v1/Keep_Alive
+
+spring:
+  cloud:
+    nacos:
+      discovery:
+        server-addr: nacos:8848
+        namespace: ewx
+        group: docker
