@@ -162,8 +162,6 @@ public class GenerateScriptUtils {
         Path startupFile = path.resolve(startUp);
         Files.write(startupFile,sb.toString().getBytes(StandardCharsets.UTF_8));
 
-//        FileUtils.copyDirectory(path.toFile(),new File("E:\\xk_work\\file_export"));
-
         Long fileId = MinioUtil.zipAndUploadScenarioIgnoreLib(path.toFile(), null, true);
         scenarioService.updateScenario(scenarioId,fileId,startUp);
         stopWatch.stop();
@@ -239,15 +237,16 @@ public class GenerateScriptUtils {
             StringBuilder componentInclude = new StringBuilder();
             List<ModelVO.PlatformTypeComponent> components = platformType.getComponents();
             if (CollUtils.isNotEmpty(components)) {
-                Set<String> componentNameSet = new HashSet<>();
+
                 for (ModelVO.PlatformTypeComponent component : components) {
                     String componentTypeName = component.getComponentType();
                     String componentName = component.getName();
+
                     String template = component.getTemplate();
                     componentInclude.append("include_once ").append(COMPONENT_PATH).append("/").append(componentName).append(".txt").append(System.lineSeparator());
                     if (!ComponentTypeEnum.MOVER.getDestName().equals(componentTypeName)) {
-                        String customComponentName = getCustomComponentName(componentNameSet,componentName,1);
-                        template = StringUtils.replace(template, ScriptBlockUtils.BLOCK_NAME, customComponentName);
+                        String componentCustomName = component.getCustomName();
+                        template = StringUtils.replace(template, ScriptBlockUtils.BLOCK_NAME, componentCustomName);
                     } else {
                         // 推进器特殊处理
                         template = StringUtils.replace(template, ScriptBlockUtils.BLOCK_NAME, "");
