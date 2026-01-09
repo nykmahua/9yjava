@@ -40,7 +40,9 @@ public class ScenarioEnvironmentalServiceImpl extends ServiceImpl<ScenarioEnviro
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void saveEnvironment(ScenarioEnvironmentEditForm req) {
+        Long versionId = scenarioCache.getCurrentVersionId(req.getScenarioId());
         ScenarioEnvironmental environmental = convertEnvironmental(req,req.getScenarioId());
+        environmental.setVersionId(versionId);
         saveOrUpdate(environmental);
     }
 

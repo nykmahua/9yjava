@@ -85,6 +85,7 @@ public class ScenarioPlatformComponentParamServiceImpl extends ServiceImpl<Scena
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void create(ScenarioPlatformComponentParamAddForm scenarioPlatformComponentParamAddForm) {
+        Long versionId = scenarioCache.getCurrentVersionId(scenarioPlatformComponentParamAddForm.getScenarioId());
         LambdaQueryWrapper<ScenarioPlatformComponentParam> queryWrapper = buildLambdaQueryWrapper(scenarioPlatformComponentParamAddForm.getScenarioId(), scenarioPlatformComponentParamAddForm.getPlatformId(), CollUtils.convert(scenarioPlatformComponentParamAddForm.getComponentId()));
         queryWrapper.eq(ScenarioPlatformComponentParam::getName,scenarioPlatformComponentParamAddForm.getName());
         ScenarioPlatformComponentParam platformComponentParam = getOne(queryWrapper);
@@ -97,6 +98,7 @@ public class ScenarioPlatformComponentParamServiceImpl extends ServiceImpl<Scena
         platformComponentParam.setValue(scenarioPlatformComponentParamAddForm.getValue());
         platformComponentParam.setUnit(scenarioPlatformComponentParamAddForm.getUnit());
         platformComponentParam.setIsEdit(CommConstants.YES);
+        platformComponentParam.setVersionId(versionId);
         saveOrUpdate(platformComponentParam);
     }
 

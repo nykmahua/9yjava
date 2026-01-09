@@ -54,13 +54,15 @@ public class ScenarioAreaPlanServiceImpl extends ServiceImpl<ScenarioAreaPlanMap
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void saveAreaPlan(ScenarioAreaPlanAddForm areaPlanAddForm) {
+        Long versionId = scenarioCache.getCurrentVersionId(areaPlanAddForm.getScenarioId());
         // 保存区域规划
         ScenarioAreaPlan areaPlan = convertAreaPlan(areaPlanAddForm);
+        areaPlan.setVersionId(versionId);
         initDefault(areaPlan);
         save(areaPlan);
 
         // 保存方位角
-        List<ScenarioAreaBoundaryPoint> areaBoundaryPointList = convertAreaBoundaryPoint(areaPlanAddForm.getPointLists(),areaPlanAddForm.getScenarioId(),areaPlan.getId());
+        List<ScenarioAreaBoundaryPoint> areaBoundaryPointList = convertAreaBoundaryPoint(areaPlanAddForm.getPointLists(),areaPlanAddForm.getScenarioId(),areaPlan.getId(),versionId);
         if (CollUtil.isNotEmpty(areaBoundaryPointList)) {
             areaBoundaryPointService.saveBatch(areaBoundaryPointList);
         }
@@ -122,11 +124,12 @@ public class ScenarioAreaPlanServiceImpl extends ServiceImpl<ScenarioAreaPlanMap
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void update(ScenarioAreaPlanEditForm areaPlanEditForm) {
+        Long versionId = scenarioCache.getCurrentVersionId(areaPlanEditForm.getScenarioId());
         validateExist(areaPlanEditForm.getId());
         ScenarioAreaPlan scenarioAreaPlan = BeanUtil.toBean(areaPlanEditForm, ScenarioAreaPlan.class);
         updateById(scenarioAreaPlan);
 
-        List<ScenarioAreaBoundaryPoint> points = convertAreaBoundaryPoint(areaPlanEditForm.getPointLists(), areaPlanEditForm.getScenarioId(), scenarioAreaPlan.getId());
+        List<ScenarioAreaBoundaryPoint> points = convertAreaBoundaryPoint(areaPlanEditForm.getPointLists(), areaPlanEditForm.getScenarioId(), scenarioAreaPlan.getId(),versionId);
         areaBoundaryPointService.update(points,scenarioAreaPlan.getScenarioId(),scenarioAreaPlan.getId());
     }
 
@@ -170,7 +173,7 @@ public class ScenarioAreaPlanServiceImpl extends ServiceImpl<ScenarioAreaPlanMap
         save(areaPlan);
     }
 
-    private List<ScenarioAreaBoundaryPoint> convertAreaBoundaryPoint(List<ScenarioAreaPlanAddForm.Point> pointLists,Long scenarioId, Long areaPlanId) {
+    private List<ScenarioAreaBoundaryPoint> convertAreaBoundaryPoint(List<ScenarioAreaPlanAddForm.Point> pointLists,Long scenarioId, Long areaPlanId,Long versionId) {
         List<ScenarioAreaBoundaryPoint> result = new ArrayList<>();
         ScenarioAreaBoundaryPoint areaBoundaryPoint;
         if (CollUtil.isEmpty(pointLists)) {
@@ -180,6 +183,7 @@ public class ScenarioAreaPlanServiceImpl extends ServiceImpl<ScenarioAreaPlanMap
             areaBoundaryPoint = new ScenarioAreaBoundaryPoint();
             areaBoundaryPoint.setScenarioId(scenarioId);
             areaBoundaryPoint.setAreaPlanId(areaPlanId);
+            areaBoundaryPoint.setVersionId(versionId);
             result.add(areaBoundaryPoint);
 
             String longitude = point.getLongitude();

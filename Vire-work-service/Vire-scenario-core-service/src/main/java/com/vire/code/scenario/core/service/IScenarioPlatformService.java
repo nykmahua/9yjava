@@ -150,7 +150,7 @@ public interface IScenarioPlatformService extends IService<ScenarioPlatform> {
      * @param platformTypeId 平台类型 ID
      * @param platformNameList 添加平台数量
      */
-    void saveScenarioPlatform(Long scenarioId,String side, Long platformTypeId, List<String> platformNameList);
+    void saveScenarioPlatform(Long scenarioId,String side, Long platformTypeId, List<String> platformNameList,Long versionId);
 
     /**
      * 更新平台

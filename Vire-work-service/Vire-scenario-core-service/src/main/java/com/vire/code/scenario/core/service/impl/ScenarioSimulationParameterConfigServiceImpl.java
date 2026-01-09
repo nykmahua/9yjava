@@ -67,9 +67,10 @@ public class ScenarioSimulationParameterConfigServiceImpl extends ServiceImpl<Sc
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void save(SimulationEventItemAddForm simulationEventItemAddForm) {
+        Long versionId = scenarioCache.getCurrentVersionId(simulationEventItemAddForm.getScenarioId());
         LambdaQueryWrapper<ScenarioSimulationParameterConfig> queryWrapper = buildLambdaQueryWrapper(simulationEventItemAddForm.getScenarioId());
         ScenarioSimulationParameterConfig simulationParameterConfig = getOne(queryWrapper);
-
+        simulationParameterConfig.setVersionId(versionId);
         JSONObject jsonObject = new JSONObject();
         if (ObjectUtil.isNotNull(simulationParameterConfig)) {
             if (StrUtils.isNotBlank(simulationParameterConfig.getConfig())) {
@@ -248,8 +249,10 @@ public class ScenarioSimulationParameterConfigServiceImpl extends ServiceImpl<Sc
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateGeneralSetting(SimulationGeneralAddForm simulationGeneralAddForm) {
+        Long versionId = scenarioCache.getCurrentVersionId(simulationGeneralAddForm.getScenarioId());
         LambdaQueryWrapper<ScenarioSimulationParameterConfig> queryWrapper = buildLambdaQueryWrapper(simulationGeneralAddForm.getScenarioId());
         ScenarioSimulationParameterConfig simulationParameterConfig = getOne(queryWrapper);
+        simulationParameterConfig.setVersionId(versionId);
 
         JSONObject jsonObject = new JSONObject();
         if (ObjectUtil.isNotNull(simulationParameterConfig)) {
