@@ -30,6 +30,7 @@ import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -470,7 +471,8 @@ public class ScriptBlockUtils {
         }
         List<ScenarioPlatformParamVO> platformParamList = platformParamMap.get(id);
         for (ScenarioPlatformParamVO scenarioPlatformParamVO : platformParamList) {
-            platformBlock.addField(scenarioPlatformParamVO.getName(),scenarioPlatformParamVO.getValue() + CommConstants.BLANK_SPACE + scenarioPlatformParamVO.getUnit());
+            Object value = convertBlockValue(scenarioPlatformParamVO.getValue(),scenarioPlatformParamVO.getUnit());
+            platformBlock.addField(scenarioPlatformParamVO.getName(),value + CommConstants.BLANK_SPACE + scenarioPlatformParamVO.getUnit());
         }
     }
 
@@ -583,7 +585,8 @@ public class ScriptBlockUtils {
         String componentScriptName = PlatformComponentClassificationEnum.getComponentScriptName(platformComponent.getComponentType());
 
         if (PlatformComponentClassificationEnum.MOVEMENT.getComponentClassificationName().equals(platformComponent.getComponentType())) {
-            componentBlock.setName(componentScriptName + CommConstants.BLANK_SPACE + platformComponent.getComponentTypeName());
+            // 编辑时不拼接组件名称
+            componentBlock.setName(componentScriptName + CommConstants.BLANK_SPACE + (platformTypeComponent ? "" : platformComponent.getComponentTypeName()));
         } else {
             componentBlock.setName(componentScriptName + CommConstants.BLANK_SPACE + platformComponent.getComponentName() + (platformTypeComponent ? "" : CommConstants.BLANK_SPACE + platformComponent.getComponentTypeName()));
         }
@@ -596,10 +599,7 @@ public class ScriptBlockUtils {
         List<ScenarioPlatformComponentParamVO> componentParamList = componentParamMap.get(platformComponent.getId());
         if (CollUtils.isNotEmpty(componentParamList)) {
             for (ScenarioPlatformComponentParamVO scenarioPlatformComponentParamVO : componentParamList) {
-                Object value = scenarioPlatformComponentParamVO.getValue();
-                if (StrUtils.isNotBlank(scenarioPlatformComponentParamVO.getUnit())) {
-                    value = value + CommConstants.BLANK_SPACE + scenarioPlatformComponentParamVO.getUnit();
-                }
+                Object value = convertBlockValue(scenarioPlatformComponentParamVO.getValue(),scenarioPlatformComponentParamVO.getUnit());
                 componentBlock.addField(scenarioPlatformComponentParamVO.getName(),value.toString());
             }
         }
@@ -703,6 +703,19 @@ public class ScriptBlockUtils {
             value = "";
         } else if (value.equals("true")) {
             value = param;
+        }
+        return value;
+    }
+
+    public static Object convertBlockValue(Object value,String unit) {
+        if (Objects.isNull(value)) {
+            return "";
+        }
+        if (value.toString().equals("true") || value.toString().equals("false")) {
+            return "";
+        }
+        if (StrUtil.isNotBlank(unit)) {
+            value = value + CommConstants.BLANK_SPACE + unit;
         }
         return value;
     }
