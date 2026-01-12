@@ -2,6 +2,7 @@ package com.vire.code.scenario.module.utils;
 
 import cn.hutool.core.lang.Assert;
 import com.vire.code.exception.ServiceException;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.compress.archivers.ArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipArchiveInputStream;
@@ -17,6 +18,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Enumeration;
@@ -26,6 +28,7 @@ import java.util.List;
  * @author limeijin@vire.cn
  * @since 2024/9/6 16:37
  */
+@Slf4j
 public class ZipUtil {
     private static final Logger LOGGER = LoggerFactory.getLogger(ZipUtil.class);
 
@@ -111,6 +114,18 @@ public class ZipUtil {
             LOGGER.error("解压失败", e);
             throw new ServiceException("解压失败");
         }
+    }
+
+    public static Path unzipToTemp(InputStream source) {
+        Path dir;
+        try {
+            dir = Files.createTempDirectory("vire-");
+        } catch (IOException e) {
+            log.error("创建临时目录失败");
+            throw new ServiceException("创建临时目录失败");
+        }
+        unzip(source, dir.toFile());
+        return dir;
     }
 
     public static void zipFile(File src, OutputStream os, boolean skipRoot) throws IOException {

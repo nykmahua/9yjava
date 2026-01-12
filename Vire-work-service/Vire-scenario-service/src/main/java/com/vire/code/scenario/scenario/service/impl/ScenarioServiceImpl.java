@@ -15,6 +15,7 @@ import cn.hutool.core.text.csv.CsvUtil;
 import cn.hutool.core.text.csv.CsvWriter;
 import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.http.HttpUtil;
 import com.alibaba.fastjson.JSON;
 import com.baomidou.lock.LockInfo;
 import com.baomidou.lock.LockTemplate;
@@ -117,6 +118,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.nio.file.FileSystem;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.regex.Matcher;
@@ -704,40 +707,155 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         scenario.setDescribed(editForm.getDescribed());
         //想定标签
         if (StringUtils.isNotEmpty(editForm.getTags())) {
-            try {
-                List<String> tags = JacksonUtil.readListValue(editForm.getTags(), String.class);
-                tags.stream()
-                        .collect(Collectors.groupingBy(e -> e))
-                        .forEach((k, v) -> {
-                            if (v.size() > 1) {
-                                throw new ServiceException("标签重复：" + k);
-                            }
-                        });
-                tags = tags.stream()
-                        .map(String::trim)
-                        .filter(StringUtils::isNotEmpty)
-                        .peek(tag -> {
-                            if (tag.length() > 100) {
-                                throw new ServiceException("标签不能超过100个字符");
-                            }
-                        })
-                        .collect(Collectors.toList());
-                if (tags.size() > 50) {
-                    throw new ServiceException("标签不能超过50个");
-                }
-                scenario.setTags(JacksonUtil.toJsonStr(tags));
-                String type = filterType(scenario.getTags());
-                scenario.setScenarioFormat(type);
-            } catch (ServiceException e) {
-                throw e;
-            } catch (Exception e) {
-                throw new ServiceException("标签格式异常");
-            }
+            modifyScenarioTags(scenario, editForm.getTags());
         }
 
         // 添加至最近记录
         addRecentAccess(userId, scenarioOld);
+
+        modifyScenarioInZip(scenario, scenarioOld);
+
         return this.updateById(scenario);
+    }
+
+    private void modifyScenarioTags(Scenario scenario, String tagsString) {
+        try {
+            List<String> tags = JacksonUtil.readListValue(tagsString, String.class);
+            tags.stream()
+                    .collect(Collectors.groupingBy(e -> e))
+                    .forEach((k, v) -> {
+                        if (v.size() > 1) {
+                            throw new ServiceException("标签重复：" + k);
+                        }
+                    });
+            tags = tags.stream()
+                    .map(String::trim)
+                    .filter(StringUtils::isNotEmpty)
+                    .peek(tag -> {
+                        if (tag.length() > 100) {
+                            throw new ServiceException("标签不能超过100个字符");
+                        }
+                    })
+                    .collect(Collectors.toList());
+            if (tags.size() > 50) {
+                throw new ServiceException("标签不能超过50个");
+            }
+            scenario.setTags(JacksonUtil.toJsonStr(tags));
+            String type = filterType(scenario.getTags());
+            scenario.setScenarioFormat(type);
+
+        } catch (ServiceException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new ServiceException("标签格式异常");
+        }
+    }
+
+    private void modifyScenarioInZip(Scenario updatedScenario, Scenario oldScenario) {
+        Long scenarioFileId = oldScenario.getFileId();
+        InputStream originalZipFileIStream = minioFeignClient.downloadFile(scenarioFileId);
+        if (originalZipFileIStream == null) {
+            throw new ServiceException("想定文件不存在");
+        }
+
+        Path dir = ZipUtil.unzipToTemp(originalZipFileIStream);
+        List<XFileUtil.File> files = XFileUtil.listFiles(dir);
+
+        String rstFilePath = null;
+        for (XFileUtil.File file : files) {
+            String path = file.getPath();
+            if (path.endsWith(".rst")) {
+                rstFilePath = path;
+            }
+        }
+
+        if (files.size() < 2) {
+            log.error("想定目录结构错误,文件id:{}", scenarioFileId);
+            return;
+        }
+
+        XFileUtil.File projectFile = files.get(1);
+        String projectName = dir.relativize(Paths.get(projectFile.getPath())).toString();
+        ScenarioUtil.ScenarioInfo scenarioInfo = generateScenarioInfo(updatedScenario, oldScenario, rstFilePath, projectName);
+        if (rstFilePath == null) {
+            ScenarioUtil.createScenarioInfoFromTemplate(projectFile.getPath(), scenarioInfo);
+        } else {
+            ScenarioUtil.modifyScenarioInfo(rstFilePath, scenarioInfo);
+        }
+
+        // 更新文件
+        ByteArrayOutputStream bOut = new ByteArrayOutputStream();
+        try {
+            ZipUtil.zipFile(dir.toFile(), bOut, true);
+            byte[] zipData = bOut.toByteArray();
+            InputStream input = new ByteArrayInputStream(bOut.toByteArray());
+
+            MultipartFile multipartFile = new InputStreamMultipartFile("file", input, "", zipData.length);
+            minioFeignClient.updateFile(scenarioFileId, multipartFile);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private ScenarioUtil.ScenarioInfo generateScenarioInfo(Scenario updatedScenario, Scenario oldScenario, String rstFilePath, String projectName) {
+        Long groupId = updatedScenario.getGroupId();
+        if (rstFilePath == null && groupId == null) {
+            groupId = oldScenario.getGroupId();
+        }
+        String groupName = null;
+        if (groupId != null) {
+            Group group = groupService.getById(groupId);
+            if (group == null) {
+                throw new ServiceException("分组不存在");
+            }
+            groupName = group.getName();
+        }
+
+        String coverUrl = updatedScenario.getCoverUrl();
+        if (rstFilePath == null && coverUrl == null) {
+            coverUrl = oldScenario.getCoverUrl();
+        }
+        byte[] coverData = null;
+        if (coverUrl != null) {
+            String finalCoverUrl = coverUrl;
+            String proxyUrl = XResult.unwrap(() -> minioFeignClient.getProxyUrl(finalCoverUrl), "");
+            coverData = HttpUtil.downloadBytes(proxyUrl);
+        }
+
+        String startUpTxt = updatedScenario.getUsedStartTxt();
+        if (rstFilePath == null && startUpTxt == null) {
+            startUpTxt = oldScenario.getUsedStartTxt();
+        }
+
+        String described = updatedScenario.getDescribed();
+        if (rstFilePath == null && described == null) {
+            described = oldScenario.getDescribed();
+        }
+
+        String title = updatedScenario.getScenarioName();
+        if (rstFilePath == null && title == null) {
+            title = oldScenario.getScenarioName();
+        }
+
+        List<String> tags = null;
+        String tagsJson = updatedScenario.getTags();
+        if (rstFilePath == null && tagsJson == null) {
+            tagsJson = oldScenario.getTags();
+        }
+        if (tagsJson != null) {
+            tags = JacksonUtil.readListValue(tagsJson, String.class);
+        }
+
+        ScenarioUtil.ScenarioInfo scenarioInfo = new ScenarioUtil.ScenarioInfo();
+        scenarioInfo.setName(projectName);
+        scenarioInfo.setGroup(groupName);
+        scenarioInfo.setTags(StringUtils.join(tags, ","));
+        scenarioInfo.setStartup(startUpTxt);
+        scenarioInfo.setTitle(title);
+        scenarioInfo.setSummary(described);
+        scenarioInfo.setCover(coverData);
+
+        return scenarioInfo;
     }
 
     private void editCheckDuplicate(String scenarioName, long groupId, long scenarioId, int isCase, Long userId) {

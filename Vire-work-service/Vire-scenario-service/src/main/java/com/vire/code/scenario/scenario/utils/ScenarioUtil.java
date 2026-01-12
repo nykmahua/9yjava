@@ -7,8 +7,11 @@ import cn.hutool.core.lang.Assert;
 import com.vire.code.base.utils.CharsetUtil;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.utils.RegexUtils;
+import lombok.Data;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipFile;
+import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.io.file.SimplePathVisitor;
 import org.slf4j.Logger;
@@ -21,11 +24,15 @@ import java.io.InputStream;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileVisitResult;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.function.BiConsumer;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -34,6 +41,7 @@ import java.util.regex.Pattern;
  * @author limeijin@vire.cn
  * @since 2024/8/29 9:08
  */
+@Slf4j
 public class ScenarioUtil {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ScenarioUtil.class);
@@ -42,6 +50,12 @@ public class ScenarioUtil {
      * rst文件解析正则
      */
     public static final String LINE_REGEX = "^\\.\\.\\s+\\|([^\\|]+)\\|\\s+replace::\\s+([^\\r\\n]+)$";
+
+    /**
+     * rst文件解析正则2
+     */
+    public static final String LINE_REGEX2 = "(^\\.\\.\\s+\\|([^\\|]+)\\|\\s+replace::\\s+)([^\\r\\n]*)$";
+
     /**
      * 想定封面二进制数据KEY
      */
@@ -266,6 +280,131 @@ public class ScenarioUtil {
         });
         list.sort(String::compareTo);
         return list;
+    }
+
+    @Data
+    public static class ScenarioInfo {
+        private String name;
+        private String classification;
+        private String date;
+        private String group;
+        private String image;
+        private String tags;
+        private String title;
+        private String startup;
+        private String summary;
+        private byte[] cover;
+    }
+
+    public static void createScenarioInfoFromTemplate(String dir, ScenarioInfo scenarioInfo) {
+        if (dir == null) {
+            log.error("路径为null");
+            return;
+        }
+        Path path = Paths.get(dir);
+        if (!Files.exists(path)) {
+            log.error("路径{}不存在", dir);
+            return;
+        }
+
+        scenarioInfo.setClassification("非密");
+        scenarioInfo.setDate(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd")));
+        scenarioInfo.setImage("images/cover.png");
+
+        InputStream rstTemplateInput = ScenarioUtil.class.getClassLoader().getResourceAsStream("templates/template.rst");
+        try {
+            assert rstTemplateInput != null;
+            String template = IOUtils.toString(rstTemplateInput, StandardCharsets.UTF_8);
+            template = template.replace("${name}", ensureNotNull(scenarioInfo.name));
+            template = template.replace("${classification}", ensureNotNull(scenarioInfo.classification));
+            template = template.replace("${date}", ensureNotNull(scenarioInfo.date));
+            template = template.replace("${group}", ensureNotNull(scenarioInfo.group));
+            template = template.replace("${image}", ensureNotNull(scenarioInfo.image));
+            template = template.replace("${tags}", ensureNotNull(scenarioInfo.tags));
+            template = template.replace("${title}", ensureNotNull(scenarioInfo.title));
+            template = template.replace("${startup}", ensureNotNull(scenarioInfo.startup));
+            template = template.replace("${summary}", ensureNotNull(scenarioInfo.summary));
+            FileUtils.writeStringToFile(path.resolve("doc").resolve(scenarioInfo.name + ".rst").toFile(), template, StandardCharsets.UTF_8);
+
+            byte[] cover = scenarioInfo.getCover();
+            if (cover != null) {
+                File coverFile = path.resolve("doc").resolve("images").resolve("cover.png").toFile();
+                FileUtils.writeByteArrayToFile(coverFile, cover);
+            }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private static String ensureNotNull(String str) {
+        if (str == null) {
+            return "";
+        }
+        return str;
+    }
+
+    public static void modifyScenarioInfo(String rstPath, ScenarioInfo scenarioInfo) {
+        try {
+            Path path = Paths.get(rstPath);
+            if (!Files.exists(path)) {
+                throw new ServiceException("rst文件不存在");
+            }
+
+            Pattern pattern = Pattern.compile(LINE_REGEX2);
+            StringBuffer sb = new StringBuffer();
+            List<String> lines = FileUtils.readLines(path.toFile(), StandardCharsets.UTF_8);
+            Map<String, String> variableMap = new HashMap<>();
+            for (String line : lines) {
+                modifyRstLine(line, sb, variableMap, pattern, scenarioInfo);
+            }
+            FileUtils.writeStringToFile(path.toFile(), sb.toString(), StandardCharsets.UTF_8);
+
+            byte[] cover = scenarioInfo.getCover();
+            if (cover != null) {
+                String image = variableMap.get("image");
+                Path imagePath = path.getParent().resolve(image).toAbsolutePath();
+                FileUtils.writeByteArrayToFile(imagePath.toFile(), cover);
+            }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private static void modifyRstLine(String line,
+                                      StringBuffer sb,
+                                      Map<String, String> variableMap,
+                                      Pattern pattern,
+                                      ScenarioInfo scenarioInfo) {
+        Matcher matcher = pattern.matcher(line);
+        if (matcher.find()) {
+            String prefix = matcher.group(1);
+            String key = matcher.group(2);
+            String value = matcher.group(3);
+            String newValue = null;
+            switch (key) {
+                case "group":
+                    newValue = scenarioInfo.getGroup();
+                    break;
+                case "tags":
+                    newValue = scenarioInfo.getTags();
+                    break;
+                case "title":
+                    newValue = scenarioInfo.getTitle();
+                    break;
+                case "startup":
+                    newValue = scenarioInfo.getStartup();
+                    break;
+                case "summary":
+                    newValue = scenarioInfo.getSummary();
+            }
+            if (newValue == null) {
+                newValue = value;
+            }
+            matcher.appendReplacement(sb, prefix + newValue);
+            variableMap.put(key, newValue);
+        }
+        matcher.appendTail(sb);
+        sb.append("\n");
     }
 
 }
