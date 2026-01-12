@@ -10,6 +10,7 @@ import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.IORuntimeException;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.io.file.FileSystemUtil;
+import cn.hutool.core.io.file.PathUtil;
 import cn.hutool.core.lang.UUID;
 import cn.hutool.core.text.csv.CsvUtil;
 import cn.hutool.core.text.csv.CsvWriter;
@@ -19,7 +20,6 @@ import com.alibaba.fastjson.JSON;
 import com.baomidou.lock.LockInfo;
 import com.baomidou.lock.LockTemplate;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -32,6 +32,7 @@ import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.constants.RecycleEnum;
 import com.vire.code.base.entity.form.TaskResultNotifyForm;
 import com.vire.code.base.entity.req.RecycleAddForm;
+import com.vire.code.base.enums.FileTypeEnum;
 import com.vire.code.base.enums.TaskStatusEnum;
 import com.vire.code.base.enums.TaskTypeEnum;
 import com.vire.code.base.feign.InnerUserFeign;
@@ -88,7 +89,6 @@ import com.vire.code.utils.BaseUtils;
 import com.vire.code.utils.SpringContextUtils;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.ArrayUtils;
@@ -108,6 +108,7 @@ import org.springframework.web.multipart.MultipartFile;
 import javax.annotation.PostConstruct;
 import javax.servlet.ServletOutputStream;
 import javax.servlet.http.HttpServletResponse;
+import javax.validation.constraints.NotBlank;
 import java.io.*;
 import java.math.BigDecimal;
 import java.net.URLEncoder;
@@ -587,7 +588,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
     private String addExtraScripts(File scenarioDir, String startupFile) throws IOException {
         File scenarioInitScriptDir = scenarioDir.toPath().resolve("init_scripts").toFile();
-        FileUtils.forceMkdirParent(scenarioInitScriptDir);
+        org.apache.commons.io.FileUtils.forceMkdirParent(scenarioInitScriptDir);
 
         Path scriptDir = new File(this.initScriptDir).toPath();
         if (!scriptDir.toFile().exists()) {
@@ -599,7 +600,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         Files.walkFileTree(scriptDir, new SimpleFileVisitor<Path>() {
             @Override
             public @NotNull FileVisitResult visitFile(@NotNull Path file, @NotNull BasicFileAttributes attrs) throws IOException {
-                FileUtils.copyFileToDirectory(file.toFile(), scenarioInitScriptDir);
+                org.apache.commons.io.FileUtils.copyFileToDirectory(file.toFile(), scenarioInitScriptDir);
                 String scriptPath = scriptDir.relativize(file).toString();
                 scriptPath = scriptPath.replace("\\", "/");
                 sb.append("include_once ").append("init_scripts/").append(scriptPath).append("\n");
@@ -3385,11 +3386,37 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     }
 
     @Override
-    public void updateScenario(Long scenarioId, Long field) {
-        LambdaUpdateWrapper<Scenario> updateWrapper = Wrappers.lambdaUpdate(Scenario.class)
-                .eq(Scenario::getId, scenarioId)
-                .set(Scenario::getFileId, field);
-        update(updateWrapper);
+    public void createFile(ScenarioCreateFileForm scenarioCreateFileForm) throws IOException {
+        String localCache = ScenarioCacheUtil.getScenarioLocalCache(scenarioCreateFileForm.getScenarioEditId());
+        // 1.定位插入文件位置
+        String fileLocation = traverseLocalCacheGetFileLocation(localCache, scenarioCreateFileForm.getParentFolder());
+        // 2.校验并获取文件名称
+        String fileName = validateAndGetFileName(scenarioCreateFileForm.getFileType(),scenarioCreateFileForm.getFileName());
+
+        File file = FileUtil.file(fileLocation,fileName);
+        if (FileTypeEnum.FILE.getFileType().equals(scenarioCreateFileForm.getFileType())) {
+            FileUtil.touch(file);
+        } else {
+            FileUtil.mkdir(file);
+        }
+    }
+
+    private String validateAndGetFileName( String fileType,String fileName) {
+        if (FileTypeEnum.FILE.getFileType().equals(fileType) && !FileUtils.hasFileSuffix(fileName)) {
+            fileName = fileName + ".txt";
+        }
+        return fileName;
+    }
+
+    private String traverseLocalCacheGetFileLocation(String localCache, String parentFolder) throws IOException {
+        if (StrUtils.isBlank(parentFolder)) {
+            return localCache;
+        }
+        File file = FileUtil.file(localCache,parentFolder);
+        if (!FileUtil.exist(file)) {
+            throw new ServiceException("文件夹不存在");
+        }
+        return file.getAbsolutePath();
     }
 
     private void removeOriDataCollectSchemes(
@@ -3410,7 +3437,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
 
         for (com.vire.code.scenario.scenario.entity.dto.ScenarioConfig.DataCollectScheme scheme : startupSchemes) {
-            FileUtils.deleteQuietly(Paths.get(scenarioPath, scheme.getFileName()).toFile());
+            org.apache.commons.io.FileUtils.deleteQuietly(Paths.get(scenarioPath, scheme.getFileName()).toFile());
         }
 
         Path startupFilePath = Paths.get(scenarioPath, startUpFilePath);
@@ -3437,7 +3464,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             startUpFileContent += '\n';
         }
 
-        FileUtils.writeStringToFile(startupFilePath.toFile(), startUpFileContent, StandardCharsets.UTF_8);
+        org.apache.commons.io.FileUtils.writeStringToFile(startupFilePath.toFile(), startUpFileContent, StandardCharsets.UTF_8);
     }
 
     private void writeDataCollectSchemes(
@@ -3459,7 +3486,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
         for (com.vire.code.scenario.scenario.entity.dto.ScenarioConfig.DataCollectScheme scheme : startupSchemes) {
             String fileName = scheme.getFileName();
-            FileUtils.writeStringToFile(startupFile, "include_once " + fileName + "\n", StandardCharsets.UTF_8, true);
+            org.apache.commons.io.FileUtils.writeStringToFile(startupFile, "include_once " + fileName + "\n", StandardCharsets.UTF_8, true);
 
             File scriptFile = Paths.get(scenarioPath, fileName).toFile();
             File parentFile = scriptFile.getParentFile();
@@ -3470,7 +3497,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             String template = dataCollectSchemeService.getTemplateByName(scheme.getName());
             String script = dataCollectSchemeService.replaceVarValue(template, scheme.getEnabledIndexes());
 
-            FileUtils.writeStringToFile(scriptFile, script, StandardCharsets.UTF_8);
+            org.apache.commons.io.FileUtils.writeStringToFile(scriptFile, script, StandardCharsets.UTF_8);
         }
     }
 
