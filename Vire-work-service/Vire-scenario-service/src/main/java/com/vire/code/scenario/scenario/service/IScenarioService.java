@@ -145,6 +145,8 @@ public interface IScenarioService extends IService<Scenario> {
 
     void download(Long scenarioId, HttpServletResponse response, String scenarioEditId, String type) throws IOException;
 
+    void downloadBatch(ScenarioBatchDownloadRequest request, OutputStream output);
+
     /**
      * 导出带有多样本文件到工程
      */

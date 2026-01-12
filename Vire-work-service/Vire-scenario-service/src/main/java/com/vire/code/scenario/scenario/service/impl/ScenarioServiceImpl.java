@@ -64,6 +64,7 @@ import com.vire.code.scenario.module.service.IParaModuleService;
 import com.vire.code.scenario.module.service.VcsService;
 import com.vire.code.scenario.module.utils.JsonObjectUtil;
 import com.vire.code.scenario.module.utils.LocalCacheUtil;
+import com.vire.code.scenario.module.utils.ZipUtil;
 import com.vire.code.scenario.scenario.config.ScenarioModeConfig;
 import com.vire.code.scenario.scenario.consts.Constants;
 import com.vire.code.scenario.scenario.entity.convert.IScenarioConvert;
@@ -117,7 +118,7 @@ import java.nio.file.*;
 import java.nio.file.FileSystem;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.*;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -1803,6 +1804,91 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
         outputStream.flush();
         outputStream.close();
+    }
+
+    @Override
+    public void downloadBatch(ScenarioBatchDownloadRequest request, OutputStream output) {
+        List<Long> scenarioIds = request.getScenarioIds();
+        if (CollectionUtils.isEmpty(scenarioIds)) {
+            throw new ServiceException("未选择想定");
+        }
+
+        String type = request.getType();
+        if (StringUtils.isBlank(type)) {
+            type = "txt";
+        }
+
+        Path dir;
+        try {
+            dir = Files.createTempDirectory("vire-");
+        } catch (IOException e) {
+            log.error("创建临时目录失败");
+            throw new ServiceException("创建临时目录失败");
+        }
+
+        ExecutorService executors = Executors.newFixedThreadPool(Math.min(20, scenarioIds.size()));
+        List<Future<?>> futures = new ArrayList<>();
+        for (Long scenarioId : scenarioIds) {
+            String finalType = type;
+            Future<?> future = executors.submit(() -> {
+                createScenarioZipFileAtDir(scenarioId, finalType, dir.toAbsolutePath().toString());
+            });
+            futures.add(future);
+        }
+
+        for (Future<?> future : futures) {
+            try {
+                future.get();
+            } catch (InterruptedException | ExecutionException e) {
+                log.error("想定下载任务执行失败", e);
+                throw new ServiceException(e);
+            }
+        }
+
+        try {
+            ZipUtil.zipFile(dir.toFile(), output, true);
+        } catch (IOException e) {
+            log.error("压缩想定失败");
+            throw new ServiceException("压缩想定失败");
+        } finally {
+            FileUtils.deleteQuietly(dir.toFile());
+        }
+    }
+
+    private void createScenarioZipFileAtDir(Long scenarioId, String type, String dir) {
+        Scenario scenario = getById(scenarioId);
+        if (scenario == null) {
+            throw new ServiceException("想定不存在");
+        }
+
+        String srcDir;
+        List<ScenarioLibraryLink> linkList = scenarioLibraryLinkMapper.getByScenarioId(scenarioId);
+        List<String> linkLibraryList = linkList.stream().map(ScenarioLibraryLink::getLibraryPath).distinct().collect(Collectors.toList());
+        if (linkList.isEmpty()) {
+            File scenarioZipFile = MinioUtil.downloadAndUnzipFile(scenario.getFileId(), ScenarioCacheUtil.getScenarioCacheUuidPath());
+            String[] files = scenarioZipFile.list();
+            if (files == null || files.length != 1) {
+                throw new ServiceException("想定文件结构错误");
+            }
+            srcDir = scenarioZipFile.getAbsolutePath() + "/" + files[0];
+        } else {
+            srcDir = ScenarioCacheUtil.copyScenarioToWorkingDir(scenarioId, new ArrayList<>());
+        }
+
+        String dstDir = null;
+        try {
+            String startupFile = scenario.getUsedStartTxt();
+            dstDir = ScenarioFormatTransferUtil.exportTo(srcDir, type, startupFile, linkLibraryList);
+
+            String scenarioName = scenario.getScenarioName();
+            OutputStream output = Files.newOutputStream(Paths.get(dir, scenarioName + ".zip"));
+            ParallelUtil.zip(output, StandardCharsets.UTF_8, true, pathName -> true, new File(dstDir));
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        } finally {
+            ScenarioCacheUtil.safeCleanCache(srcDir);
+            ScenarioCacheUtil.safeCleanCache(dstDir);
+        }
     }
 
     @DownloadsCounter(bisFieldName = "scenarioId", type = DOWNLOADS_COUNTER_SCENARIO)

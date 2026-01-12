@@ -37,6 +37,9 @@ import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URLEncoder;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 /**
@@ -142,6 +145,21 @@ public class ScenarioController {
         scenarioService.download(scenarioId, response, scenarioEditId, type);
     }
 
+    /**
+     * 批量下载想定
+     */
+    @ApiOperation(value = "批量下载想定", notes = "批量下载想定")
+    @PostMapping("/downloadBatch")
+    @NoLogin//禁用登录校验
+    public void downloadBatch(@RequestBody ScenarioBatchDownloadRequest request,
+                              HttpServletResponse response) throws IOException {
+        String name = "scenarios-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss")) + ".zip";
+        response.setHeader("Content-Disposition", "attachment;filename=" + URLEncoder.encode(name, "UTF-8"));
+        response.setContentType("application/zip");
+        response.setHeader("Transfer-Encoding", "chunked");
+        ServletOutputStream output = response.getOutputStream();
+        scenarioService.downloadBatch(request, output);
+    }
 
     /**
      * 下载带有多样本文件的想定
@@ -620,8 +638,8 @@ public class ScenarioController {
     }
 
     @PostMapping("/update-scenario")
-    public Result<Void> updateScenario(@RequestParam(value = "scenarioId") Long scenarioId,@RequestParam(value = "field") Long field) {
-        scenarioService.updateScenario(scenarioId,field);
+    public Result<Void> updateScenario(@RequestParam(value = "scenarioId") Long scenarioId, @RequestParam(value = "field") Long field) {
+        scenarioService.updateScenario(scenarioId, field);
         return Result.success();
     }
 
