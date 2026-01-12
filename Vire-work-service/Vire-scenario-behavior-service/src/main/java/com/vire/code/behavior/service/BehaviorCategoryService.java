@@ -3,7 +3,11 @@ package com.vire.code.behavior.service;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.collection.CollectionUtil;
+import cn.hutool.core.date.StopWatch;
 import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.util.ArrayUtil;
+import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.StrUtil;
 import cn.hutool.core.util.ZipUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
@@ -19,6 +23,7 @@ import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
 import com.vire.code.base.utils.ParallelUtil;
 import com.vire.code.base.utils.ResultHandleUtil;
 import com.vire.code.behavior.config.MinioConfig;
+import com.vire.code.behavior.constant.BehaviorCategoryConstant;
 import com.vire.code.behavior.constant.VireConstant;
 import com.vire.code.behavior.entity.dto.ComponentInfo;
 import com.vire.code.behavior.entity.dto.ParaModuleInfo;
@@ -45,6 +50,7 @@ import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.hibernate.validator.constraints.Length;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
@@ -296,69 +302,36 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
     @SneakyThrows
     @Transactional(rollbackFor = Exception.class)
     public BehaviorCategory addCategory(BehaviorCategoryAddForm addForm) {
-        // 同级节点不能重名
         Long parentId = addForm.getParentId();
-        BehaviorCategory parentBehaviorCategory = null;
-        if (!Objects.equals(parentId, 0L)) {
-            parentBehaviorCategory = getById(parentId);
-            if (Objects.isNull(parentBehaviorCategory)) {
-                throw new ServiceException("父级节点不存在");
-            }
+        // 校验父类型是否存在
+        BehaviorCategory parentBehaviorCategory = validateParentExist(parentId);
+        // 校验名称是否重复
+        BehaviorCategory category = validateNameExist(addForm.getType(), parentId, addForm.getName(), addForm.getNodeType());
+        if (ObjectUtil.isNotNull(category)) {
+            return category;
         }
-
-        if (addForm.getId() == null) {
-            // 判断同类数据下是否重复
-            List<BehaviorCategory> behaviorCategories = this.baseMapper.selectList(
-                    new LambdaQueryWrapper<BehaviorCategory>()
-                            .eq(BehaviorCategory::getType, addForm.getType())
-                            .eq(BehaviorCategory::getParentId, parentId)
-                            .eq(BehaviorCategory::getName, addForm.getName())
-                            .eq(BehaviorCategory::getIsDeleted, CommonConstants.FALSE));
-            if (CollectionUtil.isNotEmpty(behaviorCategories)) {
-                if (BehaviorCategoryDataTypeEnum.ATOMIC_BEHAVIOR_NODE.name().equals(addForm.getType()) || BehaviorCategoryDataTypeEnum.ATOMIC_CONDITION.name().equals(addForm.getType()) ||
-                        BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_NODE.name().equals(addForm.getType()) || BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_CONDITION.name().equals(addForm.getType()) ||
-                        BehaviorCategoryDataTypeEnum.STATE_MACHINE_NODE.name().equals(addForm.getType()) || BehaviorCategoryDataTypeEnum.STATE_MACHINE_CONDITION.name().equals(addForm.getType())) {
-                    if (BehaviorCategoryNodeTypeEnum.DATA.name().equals(addForm.getNodeType())) {
-                        return behaviorCategories.get(0);
-                    } else {
-                        throw new ServiceException(String.format("节点名称%s重复，请修改后添加", addForm.getName()));
-                    }
-                } else {
-                    throw new ServiceException(String.format("节点名称%s重复，请修改后添加", addForm.getName()));
-                }
-            }
-        }
-
-        BehaviorCategory behaviorCategory = BeanUtil.copyProperties(addForm, BehaviorCategory.class);
-        behaviorCategory.setAbsolutePath("");
-        saveOrUpdate(behaviorCategory);
-        String absolutePath = Objects.isNull(parentBehaviorCategory) ? behaviorCategory.getId() + "" : String.join(".", parentBehaviorCategory.getAbsolutePath(), behaviorCategory.getId() + "");
+        BehaviorCategory behaviorCategory = BeanUtil.toBean(addForm,BehaviorCategory.class);
+        save(behaviorCategory);
+        // 设置 absolutePath
+        String absolutePath = Objects.isNull(parentBehaviorCategory) ? behaviorCategory.getId().toString() : String.join(".", parentBehaviorCategory.getAbsolutePath(), behaviorCategory.getId().toString());
         behaviorCategory.setAbsolutePath(absolutePath);
         updateById(behaviorCategory);
 
+        MAtomicActionVo mAtomicActionVo = BeanUtil.copyProperties(addForm, MAtomicActionVo.class);
+        mAtomicActionVo.setId(behaviorCategory.getId());
         // 对原子行为节点/原子条件节点做兼容处理
         if ((BehaviorCategoryDataTypeEnum.ATOMIC_BEHAVIOR_NODE.name().equals(addForm.getType()) || BehaviorCategoryDataTypeEnum.ATOMIC_CONDITION.name().equals(addForm.getType()))
                 && BehaviorCategoryNodeTypeEnum.DATA.name().equals(addForm.getNodeType())) {
-            MAtomicActionVo mAtomicActionVo = BeanUtil.copyProperties(addForm, MAtomicActionVo.class);
-            mAtomicActionVo.setId(behaviorCategory.getId());
             mAtomicActionService.addOrUpdate(mAtomicActionVo);
         }
 
         if (BehaviorCategoryDataTypeEnum.STATE_MACHINE_NODE.name().equals(addForm.getType()) && BehaviorCategoryNodeTypeEnum.DATA.name().equals(addForm.getNodeType())) {
-            MAtomicActionVo mAtomicActionVo = BeanUtil.copyProperties(addForm, MAtomicActionVo.class);
-            mAtomicActionVo.setId(behaviorCategory.getId());
             mAtomicActionUpdate(mAtomicActionVo, BehaviorCategoryDataTypeEnum.STATE_MACHINE_NODE.name());
         } else if (BehaviorCategoryDataTypeEnum.STATE_MACHINE_CONDITION.name().equals(addForm.getType()) && BehaviorCategoryNodeTypeEnum.DATA.name().equals(addForm.getNodeType())) {
-            MAtomicActionVo mAtomicActionVo = BeanUtil.copyProperties(addForm, MAtomicActionVo.class);
-            mAtomicActionVo.setId(behaviorCategory.getId());
             mAtomicActionUpdate(mAtomicActionVo, BehaviorCategoryDataTypeEnum.STATE_MACHINE_CONDITION.name());
         } else if (BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_NODE.name().equals(addForm.getType())) {
-            MAtomicActionVo mAtomicActionVo = BeanUtil.copyProperties(addForm, MAtomicActionVo.class);
-            mAtomicActionVo.setId(behaviorCategory.getId());
             mAtomicActionUpdate(mAtomicActionVo, BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_NODE.name());
         } else if (BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_CONDITION.name().equals(addForm.getType())) {
-            MAtomicActionVo mAtomicActionVo = BeanUtil.copyProperties(addForm, MAtomicActionVo.class);
-            mAtomicActionVo.setId(behaviorCategory.getId());
             mAtomicActionUpdate(mAtomicActionVo, BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_CONDITION.name());
         }
 
@@ -369,8 +342,9 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
         return behaviorCategory;
     }
 
+
     @SneakyThrows
-    private void mAtomicActionUpdate(MAtomicActionVo mAtomicActionVo, String type) {
+    public void mAtomicActionUpdate(MAtomicActionVo mAtomicActionVo, String type) {
         MAtomicActionDo mAtomicActionDo = BeanUtil.copyProperties(mAtomicActionVo, MAtomicActionDo.class);
         MultipartFile file = mAtomicActionVo.getFile();
         String dir = LocalCacheUtil.actionLocalCachePath();
@@ -502,67 +476,51 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
     /**
      * 上传行为树
      *
-     * @param behaviorParentId
-     * @param file
+     * @param behaviorParentId 行为父 ID
+     * @param file 上传文件
      */
     @Transactional(rollbackFor = Exception.class)
     public void uploadBehaviorTree(Long behaviorParentId, String label, MultipartFile file) {
+        String rootPath = null;
+        String jsonFilePath = null;
+        try {
+            // 1.解压至本地目录
+            rootPath = unzipAndGetRootPath(file);
+            // 2.校验文件
+            String processorDir = checkBehaviorDir(rootPath);
+            // 3.调用dll获取到多个行为树，及其树形结构
+            jsonFilePath = ModelLibraryImportUtil.getModelLibraryJsonFile(processorDir);
+            // 4.转为对象
+            List<BehaviorTree> behaviorTrees = getBehaviorTrees(processorDir, jsonFilePath);
+            // 5.上传minio
+            Result<MinioFileCommonVo> minioFileCommonVoResult = minioFeignClient.addFile(minioConfig.getBucketNameModel(), file);
+            String zipPath = minioUtils.setModelBucketPath(minioFileCommonVoResult.getData().getMinioPath());
+            Long minioFileId = minioFileCommonVoResult.getData().getId();
+            if (CollUtil.isEmpty(behaviorTrees)) {
+                return;
+            }
+            // 3、循环处理行为树
+            for (BehaviorTree behaviorTree : behaviorTrees) {
+                dealBehavior(behaviorParentId, processorDir, label, behaviorTree, null, false, zipPath, minioFileId);
+            }
+        } finally {
+            FileUtil.del(rootPath);
+            if (Objects.nonNull(jsonFilePath)) {
+                FileUtil.del(jsonFilePath);
+            }
+        }
+    }
+
+    private String unzipAndGetRootPath(MultipartFile file) {
         String randomDir = LocalCacheUtil.obtainRandomActionLocalCachePath();
         InputStream inputStream = null;
         try {
             inputStream = file.getInputStream();
+            ZipUtil.unzip(inputStream, new File(randomDir), StandardCharsets.UTF_8);
         } catch (IOException ioException) {
             throw new ServiceException("未获取到上传的文件数据");
         }
-        String jsonFilePath = null;
-        try {
-            // 1、将上传的压缩包解压至randomDir目录
-            ZipUtil.unzip(inputStream, new File(randomDir), StandardCharsets.UTF_8);
-            String processorDir = checkBehaviorDir(randomDir);
-            // 2、调用dll获取到多个行为树，及其树形结构
-            jsonFilePath = ModelLibraryImportUtil.getModelLibraryJsonFile(processorDir);
-            List<BehaviorTree> behaviorTrees = getBehaviorTrees(processorDir, jsonFilePath);
-
-            // 上传minio
-            Result<MinioFileCommonVo> minioFileCommonVoResult = minioFeignClient.addFile(minioConfig.getBucketNameModel(), file);
-            String zipPath = minioUtils.setModelBucketPath(minioFileCommonVoResult.getData().getMinioPath());
-            Long minioFileId = minioFileCommonVoResult.getData().getId();
-            // 3、处理多个行为树
-            if (CollectionUtil.isNotEmpty(behaviorTrees)) {
-//                Long atomicBehaviorGroupId = 0L;
-//                // 创建一个默认的原子行为分组方便放置创建的原子行为
-//                String defaultAtomicBehaviorGroup = "默认原子行为";
-//                List<BehaviorCategory> list = list(new LambdaQueryWrapper<BehaviorCategory>()
-//                        .eq(BehaviorCategory::getType, BehaviorCategoryDataTypeEnum.ATOMIC_BEHAVIOR_NODE.name())
-//                        .eq(BehaviorCategory::getNodeType, BehaviorCategoryNodeTypeEnum.CATEGORY.name())
-//                        .eq(BehaviorCategory::getParentId, 0L)
-//                        .eq(BehaviorCategory::getIsDeleted, CommonConstants.FALSE));
-//                if (CollectionUtil.isEmpty(list)) {
-//                    BehaviorCategoryAddForm actionCategory = new BehaviorCategoryAddForm();
-//                    actionCategory.setType(BehaviorCategoryDataTypeEnum.ATOMIC_BEHAVIOR_NODE.name());
-//                    actionCategory.setNodeType(BehaviorCategoryNodeTypeEnum.CATEGORY.name());
-//                    actionCategory.setParentId(0L);
-//                    actionCategory.setName(defaultAtomicBehaviorGroup);
-//                    actionCategory.setDesc(defaultAtomicBehaviorGroup);
-//                    BehaviorCategory behaviorCategory = addCategory(actionCategory);
-//                    atomicBehaviorGroupId = behaviorCategory.getId();
-//                } else {
-//                    atomicBehaviorGroupId = list.get(0).getId();
-//                }
-                for (BehaviorTree behaviorTree : behaviorTrees) {
-                    dealBehavior(behaviorParentId, processorDir, label, behaviorTree, null, false, zipPath, minioFileId);
-                }
-            }
-        } finally {
-            try {
-                FileUtil.del(randomDir);
-                if (Objects.nonNull(jsonFilePath)) {
-                    FileUtil.del(jsonFilePath);
-                }
-            } catch (Exception ignore) {
-
-            }
-        }
+        return randomDir;
     }
 
     //没有路径修改一下名字，有路径上传文件
@@ -799,7 +757,8 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
      * @param processorDir
      * @param behaviorTree
      */
-    private void dealBehavior(Long behaviorParentId, String processorDir, String label, BehaviorTree behaviorTree, Long id, boolean editMode, String zipPath, Long minioFileId) {
+    @Transactional(rollbackFor = Exception.class)
+    public void dealBehavior(Long behaviorParentId, String processorDir, String label, BehaviorTree behaviorTree, Long id, boolean editMode, String zipPath, Long minioFileId) {
         String behaviorTreeName = behaviorTree.getBehaviorTreeName();
         String behaviorTreeType = behaviorTree.getBehaviorTreeType();
         List<BehaviorTree.BehaviorNode> behaviorTreeNodes = behaviorTree.getBehaviorTreeNode();
@@ -974,6 +933,9 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
         // 检查是否存在process.txt
         File tmpDir = new File(randomDir);
         File[] files = tmpDir.listFiles();
+        if (ArrayUtil.isEmpty(files)) {
+            throw new ServiceException("文件为空");
+        }
         if (files.length != 1 || !files[0].isDirectory()) {
             throw new ServiceException("上传的压缩包只允许存在一个根目录");
         }
@@ -1150,5 +1112,58 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             resultMap.put(behaviorCategory.getId(),behaviorCategoryVO);
         }
         return resultMap;
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void uploadBatchBehaviorTree(Long parentId, String label, MultipartFile[] files) {
+        List<String> fileNameList = Arrays.stream(files).map(MultipartFile::getOriginalFilename).collect(Collectors.toList());
+        validateFile(fileNameList);
+        for (MultipartFile multipartFile : files) {
+            uploadBehaviorTree(parentId,label,multipartFile);
+        }
+    }
+
+    private void validateFile(List<String> fileNameList) {
+        List<String> nullFileName = fileNameList.stream().filter(StrUtil::isBlank).collect(Collectors.toList());
+        if (CollUtil.isNotEmpty(nullFileName)) {
+            throw new ServiceException("上传的文件名称为空");
+        }
+        List<String> notZipFileName = fileNameList.stream().filter(item -> item.endsWith(".zip")).collect(Collectors.toList());
+        if (CollUtil.isNotEmpty(notZipFileName)) {
+            throw new ServiceException("不支持的文件类型，请选择zip文件上传");
+        }
+    }
+
+    private BehaviorCategory validateNameExist(String type, Long parentId, String name,String nodeType) {
+        LambdaQueryWrapper<BehaviorCategory> queryWrapper = Wrappers.lambdaQuery(BehaviorCategory.class)
+                .eq(BehaviorCategory::getType, type)
+                .eq(BehaviorCategory::getParentId, parentId)
+                .eq(BehaviorCategory::getName, name)
+                .eq(BehaviorCategory::getIsDeleted, CommonConstants.FALSE);
+
+        List<BehaviorCategory> behaviorCategories = list(queryWrapper);
+        if (CollUtil.isEmpty(behaviorCategories)) {
+            return null;
+        }
+
+        if (BehaviorCategoryConstant.BEHAVIOR_CATEGORY.contains(type) && BehaviorCategoryNodeTypeEnum.DATA.name().equals(nodeType)) {
+            return behaviorCategories.get(0);
+        }
+        throw new ServiceException(String.format("节点名称%s重复，请修改后添加", name));
+    }
+
+    private BehaviorCategory validateParentExist(Long parentId) {
+        if (parentId.equals(0L)) {
+            return null;
+        }
+        return validateExist(parentId,"父级节点不存在");
+    }
+
+    private BehaviorCategory validateExist(Long id,String errorMessage) {
+        BehaviorCategory behaviorCategory = getById(id);
+        if (ObjectUtil.isNull(behaviorCategory)) {
+            throw new ServiceException(errorMessage);
+        }
+        return behaviorCategory;
     }
 }

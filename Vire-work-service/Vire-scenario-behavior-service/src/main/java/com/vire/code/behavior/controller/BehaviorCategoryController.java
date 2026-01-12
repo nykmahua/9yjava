@@ -92,6 +92,15 @@ public class BehaviorCategoryController {
         return Result.success();
     }
 
+    @ApiOperation(value = "批量上传行为树")
+    @PostMapping("/upload-batch")
+    public Result<?> uploadBatchBehaviorTree(@RequestParam("parentId") Long parentId,
+                                        @RequestParam(value = "label", required = false) String label,
+                                        @RequestParam MultipartFile[] files) {
+        behaviorCategoryService.uploadBatchBehaviorTree(parentId, label, files);
+        return Result.success();
+    }
+
     @ApiOperation(value = "编辑行为树")
     @PostMapping("/edit-behavior-tree")
     public Result<?> editBehaviorTree(@Validated @RequestBody BehaviorTreeScriptEditForm form) {
