@@ -182,4 +182,10 @@ public interface IScenarioPlatformService extends IService<ScenarioPlatform> {
      * @param forceCompositionId 兵力编成 ID
      */
     void deletePlatformByForceCompositionId(Long scenarioId,Long forceCompositionId);
+
+    /**
+     * 编辑平台路径
+     * @param scenarioPlatformRoutePlanEditForm 编辑参数
+     */
+    void editPlatformRoutePlan(ScenarioPlatformRoutePlanEditForm scenarioPlatformRoutePlanEditForm);
 }

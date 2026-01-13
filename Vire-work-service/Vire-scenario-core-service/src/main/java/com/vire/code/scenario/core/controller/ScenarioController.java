@@ -83,6 +83,13 @@ public class ScenarioController {
         return Result.success();
     }
 
+    @PostMapping("/open")
+    @ApiOperation(value = "打开想定")
+    public Result<Void> open(@Valid @RequestBody ScenarioOpenForm scenarioOpenForm) {
+        scenarioService.open(scenarioOpenForm);
+        return Result.success();
+    }
+
     @GetMapping("/get-platform-types")
     @ApiOperation(value = "获取想定平台类型")
     public Result<List<ScenarioPlatformTypeVO>> getPlatformTypes(ScenarioGeneralSearchForm scenarioGeneralSearchForm) {

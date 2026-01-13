@@ -709,6 +709,22 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
         removeByIds(platformIdList);
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void editPlatformRoutePlan(ScenarioPlatformRoutePlanEditForm scenarioPlatformRoutePlanEditForm) {
+        Long scenarioId = scenarioPlatformRoutePlanEditForm.getScenarioId();
+        Long platformId = scenarioPlatformRoutePlanEditForm.getPlatformId();
+        LambdaQueryWrapper<ScenarioPlatform> queryWrapper = buildLambdaQueryWrapper(scenarioId, CollUtils.convert(platformId), null);
+        ScenarioPlatform scenarioPlatform = getOne(queryWrapper);
+
+        scenarioPlatform.setLongitude(scenarioPlatformRoutePlanEditForm.getLongitude());
+        scenarioPlatform.setLatitude(scenarioPlatformRoutePlanEditForm.getLatitude());
+        updateById(scenarioPlatform);
+
+        List<ScenarioRouteWayPoint> routeWayPoints = BeanUtil.copyToList(scenarioPlatformRoutePlanEditForm.getRoutePlans(), ScenarioRouteWayPoint.class);
+        routeWayPointService.updateBatchById(routeWayPoints);
+    }
+
     private ScenarioPlatform validateExist(Long platformId) {
         ScenarioPlatform scenarioPlatform = getById(platformId);
         if (ObjectUtil.isNull(scenarioPlatform)) {

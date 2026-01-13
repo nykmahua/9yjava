@@ -76,6 +76,9 @@ public class ModelParamServiceImpl extends ServiceImpl<ModelParamMapper, ModelPa
 
     @Override
     public Map<Long, List<ModelParam>> selectMapByModelId(List<Long> modelIdList) {
+        if (CollUtils.isEmpty(modelIdList)) {
+            return Collections.emptyMap();
+        }
         LambdaQueryWrapper<ModelParam> queryWrapper = Wrappers.lambdaQuery(ModelParam.class)
                 .in(ModelParam::getModelId, modelIdList);
         List<ModelParam> modelParamList = list(queryWrapper);

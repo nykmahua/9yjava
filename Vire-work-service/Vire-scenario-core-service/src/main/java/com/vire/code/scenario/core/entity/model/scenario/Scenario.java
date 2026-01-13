@@ -82,8 +82,7 @@ public class Scenario extends BaseEntity {
     /**
      * 版本ID
      */
-    @ApiModelProperty("版本ID")
+    @ApiModelProperty("当前使用版本ID")
     @TableField("VERSION_ID")
     private Long versionId;
-
 }

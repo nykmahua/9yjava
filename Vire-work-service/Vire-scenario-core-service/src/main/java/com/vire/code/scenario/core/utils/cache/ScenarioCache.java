@@ -2,6 +2,7 @@ package com.vire.code.scenario.core.utils.cache;
 
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.lang.UUID;
+import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.scenario.core.service.IScenarioService;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -34,17 +35,18 @@ public class ScenarioCache {
      * key : 想定 ID
      * value : 版本 ID
      */
-    Map<Long,Long> SCENARIO_CURRENT_USE_VERSION_MAP = new ConcurrentHashMap<>();
+    Map<String,Long> SCENARIO_CURRENT_USE_VERSION_MAP = new ConcurrentHashMap<>();
 
     public ScenarioCache(IScenarioService scenarioService) {
         this.scenarioService = scenarioService;
     }
 
     public Long getCurrentVersionId(Long scenarioId) {
+        String cacheKey = getCacheKey(scenarioId);
 //        return 1L;
         // 优先从缓存获取,获取不到查询数据库
-        if (SCENARIO_CURRENT_USE_VERSION_MAP.containsKey(scenarioId)) {
-            return SCENARIO_CURRENT_USE_VERSION_MAP.get(scenarioId);
+        if (SCENARIO_CURRENT_USE_VERSION_MAP.containsKey(cacheKey)) {
+            return SCENARIO_CURRENT_USE_VERSION_MAP.get(cacheKey);
         }
         Long versionId = scenarioService.getUseVersion(scenarioId);
         // 重新加入缓存
@@ -61,7 +63,8 @@ public class ScenarioCache {
      * @param versionId 版本 ID
      */
     public void setCurrentVersionId(Long scenarioId,Long versionId) {
-        SCENARIO_CURRENT_USE_VERSION_MAP.put(scenarioId,versionId);
+        String cacheKey = getCacheKey(scenarioId);
+        SCENARIO_CURRENT_USE_VERSION_MAP.put(cacheKey,versionId);
     }
 
     /**
@@ -69,6 +72,11 @@ public class ScenarioCache {
      */
     public static File getScenarioCacheUuidPath() {
         return SCENARIO_CACHE_PATH_PARENT.resolve(UUID.fastUUID().toString(true)).toFile();
+    }
+
+    private String getCacheKey(Long scenarioId) {
+        Long userId = LoginUtil.currentUserId();
+        return userId + ":" + scenarioId;
     }
 
     /**
