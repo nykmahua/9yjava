@@ -102,6 +102,19 @@ public class ScenarioPlatformComponentParamServiceImpl extends ServiceImpl<Scena
         saveOrUpdate(platformComponentParam);
     }
 
+    @Override
+    public Map<Long, List<ScenarioPlatformComponentParam>> selectMapByScenarioIdAndPlatformId(Long scenarioId, Long platformId) {
+        LambdaQueryWrapper<ScenarioPlatformComponentParam> queryWrapper = buildLambdaQueryWrapper(scenarioId, platformId, null);
+        List<ScenarioPlatformComponentParam> platformComponentParams = list(queryWrapper);
+        return CollUtils.groupBy(platformComponentParams, ScenarioPlatformComponentParam::getComponentId);
+    }
+
+    @Override
+    public void delete(Long scenarioId, Long platformId, Long componentId) {
+        LambdaQueryWrapper<ScenarioPlatformComponentParam> queryWrapper = buildLambdaQueryWrapper(scenarioId, platformId, CollUtils.convert(componentId));
+        remove(queryWrapper);
+    }
+
     private List<ScenarioPlatformComponentParam> selectListByScenarioIdAndPlatformIdAndComponentId(Long scenarioId,Long platformId,Long componentId) {
         LambdaQueryWrapper<ScenarioPlatformComponentParam> queryWrapper = buildLambdaQueryWrapper(scenarioId, platformId, CollUtils.convert(componentId));
         return list(queryWrapper);

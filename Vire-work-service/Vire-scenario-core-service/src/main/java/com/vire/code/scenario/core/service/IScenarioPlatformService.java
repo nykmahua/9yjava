@@ -2,6 +2,7 @@ package com.vire.code.scenario.core.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.vire.code.scenario.core.entity.form.scenario.platform.*;
+import com.vire.code.scenario.core.entity.model.scenario.ScenarioForceComposition;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatform;
 import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformBaseVO;
 import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformComponentTypeVO;
@@ -124,16 +125,18 @@ public interface IScenarioPlatformService extends IService<ScenarioPlatform> {
      * @param scenarioId 想定 ID
      * @param newScenarioId 新想定 ID
      * @param versionId 版本 ID
+     * @param platformId 平台 ID
      */
-    void copy(Long scenarioId, Long newScenarioId,Long versionId);
+    Long copy(Long scenarioId, Long newScenarioId,Long versionId,Long platformId);
 
     /**
      * 生成平台名称
      * @param scenarioId 想定 ID
+     * @param versionId 版本 ID
      * @param platformType 平台类型
-     * @return
+     * @return 平台名称
      */
-    String generalPlatformName(Long scenarioId, String platformType);
+    String generalPlatformName(Long scenarioId,Long versionId, String platformType);
 
     /**
      * 校验名称是否存在
@@ -146,11 +149,12 @@ public interface IScenarioPlatformService extends IService<ScenarioPlatform> {
     /**
      * 添加平台
      * @param scenarioId 想定 ID
+     * @param versionId 版本 ID
      * @param side 阵营
      * @param platformTypeId 平台类型 ID
-     * @param platformNameList 添加平台数量
+     * @param forceCompositionList 兵力编成数据
      */
-    void saveScenarioPlatform(Long scenarioId,String side, Long platformTypeId, List<String> platformNameList,Long versionId);
+    void saveScenarioPlatform(Long scenarioId, Long versionId, String side, Long platformTypeId, List<ScenarioForceComposition> forceCompositionList);
 
     /**
      * 更新平台
@@ -165,4 +169,17 @@ public interface IScenarioPlatformService extends IService<ScenarioPlatform> {
      * @return 平台或平台类型的父级
      */
     List<ScenarioPlatformBaseVO> getPlatformOrTypeParents(Long scenarioId, Long platformId);
+
+    /**
+     * 复制平台
+     * @param scenarioPlatformCopyForm 复制数据
+     */
+    void copyPlatform(ScenarioPlatformCopyForm scenarioPlatformCopyForm);
+
+    /**
+     * 删除平台
+     * @param scenarioId 想定 ID
+     * @param forceCompositionId 兵力编成 ID
+     */
+    void deletePlatformByForceCompositionId(Long scenarioId,Long forceCompositionId);
 }

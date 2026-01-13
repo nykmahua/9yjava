@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -63,6 +64,17 @@ public class ScenarioRouteWayPointServiceImpl extends ServiceImpl<ScenarioRouteW
             routeWayPoint.setRoutePlanId(newRoutePlanId);
         }
         saveBatch(routeWayPoints);
+    }
+
+    @Override
+    public void updatePlatformInitialCoordinate(Long scenarioId, Long routePlanId, BigDecimal longitude, BigDecimal latitude) {
+        LambdaQueryWrapper<ScenarioRouteWayPoint> queryWrapper = buildLambdaQueryWrapper(scenarioId, routePlanId);
+        queryWrapper.eq(ScenarioRouteWayPoint::getSort,1);
+        ScenarioRouteWayPoint scenarioRouteWayPoint = getOne(queryWrapper);
+
+        scenarioRouteWayPoint.setLongitude(longitude);
+        scenarioRouteWayPoint.setLatitude(latitude);
+        updateById(scenarioRouteWayPoint);
     }
 
     private List<ScenarioRouteWayPoint> selectListByScenarioId(Long scenarioId) {

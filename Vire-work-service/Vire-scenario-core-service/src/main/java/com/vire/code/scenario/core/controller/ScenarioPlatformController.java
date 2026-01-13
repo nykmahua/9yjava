@@ -52,17 +52,24 @@ public class ScenarioPlatformController {
         return Result.success();
     }
 
-
     @DeleteMapping
     public Result<Void> delete(@Valid @RequestBody ScenarioPlatformDeleteForm scenarioPlatformDeleteForm) {
         scenarioPlatformService.delete(scenarioPlatformDeleteForm);
         return Result.success();
     }
 
+    @PostMapping("/copy")
+    @ApiOperation(value = "复制平台")
+    public Result<Void> copyPlatform(@Valid @RequestBody ScenarioPlatformCopyForm scenarioPlatformCopyForm) {
+        scenarioPlatformService.copyPlatform(scenarioPlatformCopyForm);
+        return Result.success();
+    }
+
+
     @GetMapping("/general-platform-name")
     @ApiOperation(value = "生成平台名称")
     public Result<String> generalPlatformName(@RequestParam(value = "scenarioId") Long scenarioId,@RequestParam(value = "platformType") String platformType) {
-        return Result.success(scenarioPlatformService.generalPlatformName(scenarioId,platformType));
+        return Result.success(scenarioPlatformService.generalPlatformName(scenarioId,null,platformType));
     }
 
     @GetMapping("/get-platform-info")

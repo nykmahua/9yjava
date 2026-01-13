@@ -12,14 +12,14 @@ import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.core.constans.CommConstants;
 import com.vire.code.scenario.core.constans.ErrorConstants;
+import com.vire.code.scenario.core.entity.form.common.general.GeneralBusinessNameForm;
 import com.vire.code.scenario.core.entity.form.scenario.platform.*;
-import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatform;
-import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformComponent;
-import com.vire.code.scenario.core.entity.model.scenario.ScenarioRoutePlan;
-import com.vire.code.scenario.core.entity.model.scenario.ScenarioRouteWayPoint;
+import com.vire.code.scenario.core.entity.model.scenario.*;
 import com.vire.code.scenario.core.entity.vo.scenario.component.ScenarioPlatformComponentParamVO;
 import com.vire.code.scenario.core.entity.vo.scenario.platform.*;
 import com.vire.code.scenario.core.entity.vo.scenario.route.ScenarioRoutePlanVO;
+import com.vire.code.scenario.core.enums.BusinessTypeEnum;
+import com.vire.code.scenario.core.enums.PlatformComponentClassificationEnum;
 import com.vire.code.scenario.core.feign.PlatformTypeFeign;
 import com.vire.code.scenario.core.feign.vo.PlatformTypeInfoVO;
 import com.vire.code.scenario.core.feign.vo.PlatformTypeVO;
@@ -61,6 +61,9 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
 
     @Resource
     private ScenarioCache scenarioCache;
+
+    @Resource
+    private IGeneralBusinessNameRecordService generalBusinessNameRecordService;
 
     @Resource
     private PlatformTypeFeign platformTypeFeign;
@@ -229,7 +232,7 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
                     componentList.add(component);
                     component.setId(scenarioPlatformComponent.getId());
                     component.setName(scenarioPlatformComponent.getComponentName());
-                    component.setType(scenarioPlatformComponent.getComponentType());
+                    component.setType(PlatformComponentClassificationEnum.getComponentType(scenarioPlatformComponent.getComponentType()));
 
                     if (componentParamMap.containsKey(scenarioPlatformComponent.getId())) {
                         component.setParameters(componentParamMap.get(scenarioPlatformComponent.getId()));
@@ -523,23 +526,41 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void copy(Long scenarioId, Long newScenarioId,Long versionId) {
-        List<ScenarioPlatform> scenarioPlatformList = selectListByScenarioId(scenarioId);
+    public Long copy(Long scenarioId, Long newScenarioId,Long versionId,Long platformId) {
+        List<ScenarioPlatform> scenarioPlatformList = selectListByScenarioIdAndPlatformId(scenarioId,CollUtils.convert(platformId));
+        Long returnPlatformId = null;
         for (ScenarioPlatform scenarioPlatform : scenarioPlatformList) {
-            Long platformId = scenarioPlatform.getId();
+            Long oldPlatformId = scenarioPlatform.getId();
             scenarioPlatform.reset();
             scenarioPlatform.setScenarioId(newScenarioId);
             scenarioPlatform.setVersionId(versionId);
+
+            // 平台 ID 不为空是在一个想定内执行复制平台操作,需替换平台名称
+            if (ObjectUtil.isNotNull(platformId)) {
+                String platformName = generalPlatformName(scenarioId, versionId, scenarioPlatform.getPlatformName());
+                scenarioPlatform.setPlatformName(platformName);
+            }
             save(scenarioPlatform);
-            platformComponentService.copy(scenarioId,newScenarioId,versionId,platformId,scenarioPlatform.getId());
+            returnPlatformId = scenarioPlatform.getId();
+            // 保存平台参数
+            scenarioPlatformParamService.copy(scenarioId,newScenarioId,versionId,oldPlatformId,scenarioPlatform.getId());
+            // 保存平台组件
+            platformComponentService.copy(scenarioId,newScenarioId,versionId,oldPlatformId,scenarioPlatform.getId());
         }
+        return returnPlatformId;
     }
 
     @Override
-    public String generalPlatformName(Long scenarioId, String platformType) {
-        List<ScenarioPlatform> scenarioPlatforms = selectListByScenarioId(scenarioId);
+    public String generalPlatformName(Long scenarioId,Long versionId, String platformName) {
+        if (ObjectUtil.isNull(versionId)) {
+            versionId = scenarioCache.getCurrentVersionId(scenarioId);
+        }
+        GeneralBusinessNameForm generalBusinessNameForm = new GeneralBusinessNameForm();
+        generalBusinessNameForm.setBusinessId(scenarioId);
+        generalBusinessNameForm.setBusinessName(platformName);
+        generalBusinessNameForm.setVersionId(versionId);
 
-        return "";
+        return generalBusinessNameRecordService.generalName(BusinessTypeEnum.SCENARIO,generalBusinessNameForm);
     }
 
     private String handlerPlatformType(Long platformTypeId, Long id,Long scenarioId,Long versionId) {
@@ -608,7 +629,8 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void saveScenarioPlatform(Long scenarioId,String side, Long platformTypeId, List<String> platformNameList,Long versionId) {
+    public void saveScenarioPlatform(Long scenarioId, Long versionId, String side, Long platformTypeId, List<ScenarioForceComposition> forceCompositionList) {
+        List<String> platformNameList = CollUtils.mapToList(forceCompositionList, ScenarioForceComposition::getName);
         validateNameListExist(platformNameList,scenarioId);
         Result<PlatformTypeInfoVO> result = platformTypeFeign.getPlatformTypeInfo(platformTypeId);
         FeignUtils.validateSuccess(result,"调用想定服务失败");
@@ -616,10 +638,10 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
 
         List<ScenarioPlatform> saveList = new ArrayList<>();
         ScenarioPlatform scenarioPlatform;
-        for (String platformName : platformNameList) {
+        for (ScenarioForceComposition scenarioForceComposition : forceCompositionList) {
             scenarioPlatform = new ScenarioPlatform();
             saveList.add(scenarioPlatform);
-            scenarioPlatform.setPlatformName(platformName);
+            scenarioPlatform.setPlatformName(scenarioForceComposition.getName());
             scenarioPlatform.setScenarioId(scenarioId);
             scenarioPlatform.setVersionId(versionId);
             scenarioPlatform.setPlatformType(platformTypeInfoVO.getName());
@@ -627,6 +649,7 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
             scenarioPlatform.setLatitude(new BigDecimal(0));
             scenarioPlatform.setLongitude(new BigDecimal(0));
             scenarioPlatform.setAltitude(new BigDecimal(0));
+            scenarioPlatform.setForceCompositionId(scenarioForceComposition.getId());
         }
         saveBatch(saveList);
     }
@@ -636,6 +659,9 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
     public void update(ScenarioPlatformEditForm platformEditForm) {
         ScenarioPlatform scenarioPlatform = BeanUtil.toBean(platformEditForm, ScenarioPlatform.class);
         updateById(scenarioPlatform);
+
+        // 修改路径规划平台初始坐标
+        routePlanService.updatePlatformInitialCoordinate(platformEditForm.getScenarioId(),scenarioPlatform.getId(),scenarioPlatform.getLongitude(),scenarioPlatform.getLatitude());
     }
 
     @Override
@@ -659,6 +685,28 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
             result.add(baseVO);
         }
         return result;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void copyPlatform(ScenarioPlatformCopyForm scenarioPlatformCopyForm) {
+        Long versionId = scenarioCache.getCurrentVersionId(scenarioPlatformCopyForm.getScenarioId());
+        // 复制平台、平台参数、组件、组件参数
+        Long newPlatformId = copy(scenarioPlatformCopyForm.getScenarioId(), scenarioPlatformCopyForm.getScenarioId(), versionId, scenarioPlatformCopyForm.getPlatformId());
+        // 复制路径规划
+        routePlanService.copy(scenarioPlatformCopyForm.getScenarioId(),scenarioPlatformCopyForm.getScenarioId(),versionId,scenarioPlatformCopyForm.getPlatformId(),newPlatformId);
+    }
+
+    @Override
+    public void deletePlatformByForceCompositionId(Long scenarioId, Long forceCompositionId) {
+        LambdaQueryWrapper<ScenarioPlatform> queryWrapper = buildLambdaQueryWrapper(scenarioId, null, null);
+        queryWrapper.eq(ScenarioPlatform::getForceCompositionId,forceCompositionId);
+        List<ScenarioPlatform> scenarioPlatformList = list(queryWrapper);
+        if (CollUtils.isEmpty(scenarioPlatformList)) {
+            return;
+        }
+        List<Long> platformIdList = CollUtils.mapToList(scenarioPlatformList, ScenarioPlatform::getId);
+        removeByIds(platformIdList);
     }
 
     private ScenarioPlatform validateExist(Long platformId) {

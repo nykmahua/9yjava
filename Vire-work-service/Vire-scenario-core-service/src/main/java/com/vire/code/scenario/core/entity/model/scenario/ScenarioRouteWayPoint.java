@@ -154,4 +154,8 @@ public class ScenarioRouteWayPoint extends ScenarioBaseEntity {
     @ApiModelProperty(value = "路径结束")
     @TableField("ROUTE_END")
     private String routeEnd;
+
+    @ApiModelProperty(value = "排序")
+    @TableField("SORT")
+    private Integer sort;
 }

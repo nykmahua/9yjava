@@ -86,6 +86,20 @@ public class ScenarioPlatformParamServiceImpl extends ServiceImpl<ScenarioPlatfo
         saveOrUpdate(platformParam);
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void copy(Long scenarioId, Long newScenarioId, Long versionId, Long oldPlatformId, Long newPlatformId) {
+        LambdaQueryWrapper<ScenarioPlatformParam> queryWrapper = buildLambdaQueryWrapper(scenarioId, CollUtils.convert(oldPlatformId));
+        List<ScenarioPlatformParam> platformParamList = list(queryWrapper);
+        platformParamList.forEach(item -> {
+            item.reset();
+            item.setScenarioId(newScenarioId);
+            item.setPlatformId(newPlatformId);
+            item.setVersionId(versionId);
+        });
+        saveBatch(platformParamList);
+    }
+
     private List<ScenarioPlatformParam> selectListByScenarioIdAndPlatformId(Long scenarioId,Long platformId) {
         LambdaQueryWrapper<ScenarioPlatformParam> queryWrapper = buildLambdaQueryWrapper(scenarioId, CollUtils.convert(platformId));
         return list(queryWrapper);

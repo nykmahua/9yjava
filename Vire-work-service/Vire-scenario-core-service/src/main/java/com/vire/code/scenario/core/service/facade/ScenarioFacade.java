@@ -123,9 +123,9 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
         // 2.初始化想定版本
         Long versionId = initial(newScenarioId, BusinessTypeEnum.SCENARIO.getBusinessType());
         // 3.保存平台、组件以及属性信息
-        platformService.copy(scenarioId,newScenarioId,versionId);
+        platformService.copy(scenarioId,newScenarioId,versionId,null);
         // 4.保存路径规划以及航点
-        routePlanService.copy(scenarioId,newScenarioId,versionId);
+        routePlanService.copy(scenarioId,newScenarioId,versionId,null,null);
         // 5.保存区域规划以及边界点
         areaPlanService.copy(scenarioId,newScenarioId,versionId);
         // 6.保存指挥链以及指挥链平台

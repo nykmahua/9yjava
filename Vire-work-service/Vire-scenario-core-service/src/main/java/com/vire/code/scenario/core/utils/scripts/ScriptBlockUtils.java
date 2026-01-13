@@ -472,7 +472,7 @@ public class ScriptBlockUtils {
         List<ScenarioPlatformParamVO> platformParamList = platformParamMap.get(id);
         for (ScenarioPlatformParamVO scenarioPlatformParamVO : platformParamList) {
             Object value = convertBlockValue(scenarioPlatformParamVO.getValue(),scenarioPlatformParamVO.getUnit());
-            platformBlock.addField(scenarioPlatformParamVO.getName(),value + CommConstants.BLANK_SPACE + scenarioPlatformParamVO.getUnit());
+            platformBlock.addField(scenarioPlatformParamVO.getName(),value.toString());
         }
     }
 

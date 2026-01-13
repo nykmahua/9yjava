@@ -84,9 +84,6 @@ public class ScenarioForceCompositionServiceImpl extends ServiceImpl<ScenarioFor
             scenarioForceComposition.setVersionId(versionId);
             save(scenarioForceComposition);
         } else {
-
-            List<String> platformNameList = new ArrayList<>();
-
             GeneralBusinessNameForm generalBusinessNameForm = new GeneralBusinessNameForm();
             generalBusinessNameForm.setBusinessId(scenarioForceCompositionAddForm.getScenarioId());
             generalBusinessNameForm.setVersionId(versionId);
@@ -99,12 +96,11 @@ public class ScenarioForceCompositionServiceImpl extends ServiceImpl<ScenarioFor
                 scenarioForceComposition.setVersionId(versionId);
 
                 String finalPlatformName = generalBusinessNameRecordService.generalName(BusinessTypeEnum.SCENARIO, generalBusinessNameForm);
-                platformNameList.add(finalPlatformName);
                 scenarioForceComposition.setName(finalPlatformName);
                 saveList.add(scenarioForceComposition);
             }
             saveBatch(saveList);
-            scenarioPlatformService.saveScenarioPlatform(scenarioForceCompositionAddForm.getScenarioId(),scenarioForceCompositionAddForm.getSide(),scenarioForceCompositionAddForm.getPlatformTypeId(),platformNameList,versionId);
+            scenarioPlatformService.saveScenarioPlatform(scenarioForceCompositionAddForm.getScenarioId(),versionId,scenarioForceCompositionAddForm.getSide(),scenarioForceCompositionAddForm.getPlatformTypeId(),saveList);
         }
     }
 
@@ -120,8 +116,10 @@ public class ScenarioForceCompositionServiceImpl extends ServiceImpl<ScenarioFor
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void delete(ScenarioForceCompositionDeleteForm scenarioForceCompositionDeleteForm) {
         removeById(scenarioForceCompositionDeleteForm.getId());
+        scenarioPlatformService.deletePlatformByForceCompositionId(scenarioForceCompositionDeleteForm.getScenarioId(),scenarioForceCompositionDeleteForm.getId());
     }
 
     @Override
