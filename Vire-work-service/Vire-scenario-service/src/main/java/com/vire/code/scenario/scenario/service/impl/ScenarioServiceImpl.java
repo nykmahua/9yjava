@@ -1372,12 +1372,30 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
                 .map(File::getName)
                 .collect(Collectors.toSet());
 
+        String rootDir = ScenarioCacheUtil.getScenarioLocalCache(scenarioEditId);
+        Path rootDirPath = Paths.get(rootDir);
+        if (!rootDirPath.toFile().exists()) {
+            throw new ServiceException("文件目录不存在");
+        }
+
         for (FileTreeVo treeVo : treeVoList) {
             String path = treeVo.getPath();
             String[] split = path.split("/");
             // 模型库的根级文件夹不允许操作
             boolean contains = libraryNames.contains(path);
-            boolean editable = StringUtils.endsWith(path, ".txt") || StringUtils.endsWithAny(path, extraExts);
+
+            File scriptFile = rootDirPath.resolve(path).toFile();
+            if (!scriptFile.exists()) {
+                continue;
+            }
+
+            boolean editable;
+            if (scriptFile.isDirectory()) {
+                editable = true;
+            } else {
+                editable = StringUtils.endsWith(path, ".txt") || StringUtils.endsWithAny(path, extraExts);
+            }
+
             treeVo.setCanModify(!contains && editable);
             putFileInParent(map, Arrays.asList(split), treeVo);
         }
