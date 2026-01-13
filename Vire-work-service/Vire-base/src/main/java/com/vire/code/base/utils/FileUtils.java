@@ -1,0 +1,62 @@
+package com.vire.code.base.utils;
+
+import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.util.StrUtil;
+import com.vire.code.exception.ServiceException;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.Optional;
+import java.util.stream.Stream;
+
+public class FileUtils {
+
+    public static String getFolderPath(String rootDir,String folderName) {
+        // 1.校验目录是否合法
+        if (!FileUtil.exist(rootDir) || !FileUtil.isDirectory(rootDir)) {
+            throw new ServiceException("根目录不存在或非文件夹:" + rootDir);
+        }
+        // 2.优先检查根目录下直接子目录
+        File targetFolder = FileUtil.file(rootDir,folderName);
+        if (FileUtil.exist(targetFolder) && FileUtil.isDirectory(targetFolder)) {
+            return targetFolder.getAbsolutePath();
+        }
+        // 递归查找所有子目录
+        return FileUtil.loopFiles(rootDir,FileUtil::isDirectory)
+                .stream()
+                .filter(dir -> folderName.equals(dir.getName()))
+                .findFirst()
+                .map(File::getAbsolutePath)
+                .orElse(null);
+    }
+
+    public static String getFolderPathV2(String rootDir,String folderName) throws IOException {
+        Path rootPath = Paths.get(rootDir);
+        try(Stream<Path> paths = Files.walk(rootPath)) {
+            Optional<Path> result = paths.filter(Files::isDirectory)
+                    .filter(path -> path.getFileName().toString().equals(folderName))
+                    .findFirst();
+            if (result.isPresent()) {
+                return result.get().toAbsolutePath().toString();
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 判断文件是否存在后缀
+     * @param fileName 文件名
+     * @return true | false
+     */
+    public static boolean hasFileSuffix(String fileName) {
+        if (StrUtil.isBlank(fileName)) {
+            return false;
+        }
+        String pureFileName = FileUtil.getName(fileName);
+        return StrUtil.contains(pureFileName,StrUtil.DOT)
+                && !StrUtil.startWith(pureFileName,StrUtil.DOT);
+    }
+}

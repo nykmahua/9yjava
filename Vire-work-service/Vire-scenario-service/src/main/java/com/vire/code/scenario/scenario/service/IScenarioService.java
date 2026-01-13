@@ -208,9 +208,8 @@ public interface IScenarioService extends IService<Scenario> {
     PlatAndTypeListVo getPlatformAndTypes(Long id, String startupFile);
 
     /**
-     * 更新想定文件ID
-     * @param scenarioId 想定ID
-     * @param field 文件ID
+     * 新增文件或文件夹
+     * @param scenarioCreateFileForm 新增数据
      */
-    void updateScenario(Long scenarioId, Long field);
+    void createFile(ScenarioCreateFileForm scenarioCreateFileForm) throws IOException;
 }

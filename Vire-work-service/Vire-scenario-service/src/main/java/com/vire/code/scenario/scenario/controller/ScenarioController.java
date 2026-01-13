@@ -637,9 +637,10 @@ public class ScenarioController {
         }
     }
 
-    @PostMapping("/update-scenario")
-    public Result<Void> updateScenario(@RequestParam(value = "scenarioId") Long scenarioId, @RequestParam(value = "field") Long field) {
-        scenarioService.updateScenario(scenarioId, field);
+    @PostMapping("/create-file")
+    @ApiOperation(value = "新增文件或文件夹")
+    public Result<Void> createFile(@RequestBody ScenarioCreateFileForm scenarioCreateFileForm) throws IOException {
+        scenarioService.createFile(scenarioCreateFileForm);
         return Result.success();
     }
 
