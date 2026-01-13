@@ -1,10 +1,7 @@
 package com.vire.code.scenario.core.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.vire.code.scenario.core.entity.form.scenario.scenario.ScenarioAddForm;
-import com.vire.code.scenario.core.entity.form.scenario.scenario.ScenarioEditForm;
-import com.vire.code.scenario.core.entity.form.scenario.scenario.ScenarioGeneralSearchForm;
-import com.vire.code.scenario.core.entity.form.scenario.scenario.ScenarioSearchForm;
+import com.vire.code.scenario.core.entity.form.scenario.scenario.*;
 import com.vire.code.scenario.core.entity.model.scenario.Scenario;
 import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioComponentVO;
 import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioInfoVO;
@@ -12,6 +9,7 @@ import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioPlatformT
 import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioVO;
 
 import javax.servlet.http.HttpServletResponse;
+import javax.validation.Valid;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
@@ -100,4 +98,10 @@ public interface IScenarioService extends IService<Scenario> {
      * @param response 响应
      */
     void download(Long scenarioId, HttpServletResponse response) throws IOException;
+
+    /**
+     * 打开想定
+     * @param scenarioOpenForm 打开想定
+     */
+    void open(ScenarioOpenForm scenarioOpenForm);
 }

@@ -52,6 +52,13 @@ public class ScenarioPlatformController {
         return Result.success();
     }
 
+    @PutMapping("/edit-platform-route-plan")
+    @ApiOperation(value = "编辑平台路径")
+    public Result<Void> editPlatformRoutePlan(@Valid @RequestBody ScenarioPlatformRoutePlanEditForm scenarioPlatformRoutePlanEditForm) throws Exception {
+        scenarioPlatformService.editPlatformRoutePlan(scenarioPlatformRoutePlanEditForm);
+        return Result.success();
+    }
+
     @DeleteMapping
     public Result<Void> delete(@Valid @RequestBody ScenarioPlatformDeleteForm scenarioPlatformDeleteForm) {
         scenarioPlatformService.delete(scenarioPlatformDeleteForm);

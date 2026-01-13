@@ -32,5 +32,7 @@ public class ScenarioPlatformTypeVO {
 
     private String threeResourceId;
 
+    private String categoryName;
+
     private List<ScenarioPlatformTypeVO> children = new ArrayList<>();
 }

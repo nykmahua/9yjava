@@ -152,6 +152,7 @@ public class ScenarioRoutePlanServiceImpl extends ServiceImpl<ScenarioRoutePlanM
                 List<ScenarioRouteWayPoint> routeWayPointList = routeWayPointMap.get(routePlan.getId());
                 for (ScenarioRouteWayPoint wayPoint : routeWayPointList) {
                     wayPointVO = new ScenarioRouteWayPointVO();
+                    wayPointVO.setId(wayPoint.getId());
                     wayPointVO.setAltitudeReference(wayPoint.getAltitudeReference());
 
                     if (ObjectUtil.isNotNull(wayPoint.getClimbRate())) {
@@ -221,6 +222,9 @@ public class ScenarioRoutePlanServiceImpl extends ServiceImpl<ScenarioRoutePlanM
     @Override
     public void updatePlatformInitialCoordinate(Long scenarioId, Long platformId, BigDecimal longitude, BigDecimal latitude) {
         ScenarioRoutePlan scenarioRoutePlan = getByPlatformIdAndScenarioId(platformId, scenarioId);
+        if (ObjectUtil.isNull(scenarioRoutePlan)) {
+            return;
+        }
         routeWayPointService.updatePlatformInitialCoordinate(scenarioId,scenarioRoutePlan.getId(),longitude,latitude);
     }
 

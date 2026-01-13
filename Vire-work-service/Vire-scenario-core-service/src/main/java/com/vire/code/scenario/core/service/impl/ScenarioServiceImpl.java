@@ -12,10 +12,7 @@ import com.vire.code.base.utils.ParallelUtil;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.core.constans.ErrorConstants;
-import com.vire.code.scenario.core.entity.form.scenario.scenario.ScenarioAddForm;
-import com.vire.code.scenario.core.entity.form.scenario.scenario.ScenarioEditForm;
-import com.vire.code.scenario.core.entity.form.scenario.scenario.ScenarioGeneralSearchForm;
-import com.vire.code.scenario.core.entity.form.scenario.scenario.ScenarioSearchForm;
+import com.vire.code.scenario.core.entity.form.scenario.scenario.*;
 import com.vire.code.scenario.core.entity.model.scenario.Scenario;
 import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioComponentVO;
 import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioInfoVO;
@@ -56,6 +53,9 @@ import java.util.stream.Collectors;
  */
 @Service
 public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> implements IScenarioService {
+
+    @Resource
+    private ScenarioCache scenarioCache;
 
     @Resource
     private UserFeign userFeign;
@@ -152,6 +152,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             scenarioPlatformType.setSide(platformType.getSide());
             scenarioPlatformType.setSpatialDomain(platformType.getSpatialDomain());
             scenarioPlatformType.setState(platformType.getState());
+            scenarioPlatformType.setCategoryName(platformType.getCategoryName());
             result.add(scenarioPlatformType);
         }
         scenarioPlatformTypeVO.setChildren(result);
@@ -200,6 +201,16 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
         outputStream.flush();
         outputStream.close();
+    }
+
+    @Override
+    public void open(ScenarioOpenForm scenarioOpenForm) {
+        Scenario scenario = new Scenario();
+        scenario.setId(scenarioOpenForm.getScenarioId());
+        scenario.setVersionId(scenarioOpenForm.getVersionId());
+        updateById(scenario);
+
+        scenarioCache.setCurrentVersionId(scenarioOpenForm.getScenarioId(),scenario.getVersionId());
     }
 
     private ScenarioPlatformTypeVO initDefaultPlatformTypeVO(List<ScenarioPlatformTypeVO> result) {
