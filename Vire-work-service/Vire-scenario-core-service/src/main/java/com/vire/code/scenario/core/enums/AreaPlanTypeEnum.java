@@ -12,7 +12,7 @@ import lombok.Getter;
 public enum AreaPlanTypeEnum {
 
     CYLINDER("circular","圆柱体","circular"),
-    CYLINDROID("ellipse","椭圆柱体","ellipse"),
+    CYLINDROID("ellipse","椭圆柱体","elliptical"),
     POLYHEDRON("polygon","多边体","polygonal"),
     GRID("grid","网格","polygonal")
 

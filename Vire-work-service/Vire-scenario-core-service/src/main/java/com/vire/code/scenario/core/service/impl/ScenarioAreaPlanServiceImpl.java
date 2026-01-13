@@ -134,6 +134,7 @@ public class ScenarioAreaPlanServiceImpl extends ServiceImpl<ScenarioAreaPlanMap
     }
 
     private void doSaveAreaPlanGrid(ScenarioAreaPlanAddGridForm zoneAddGridForm) {
+        Long versionId = scenarioCache.getCurrentVersionId(zoneAddGridForm.getScenarioId());
         // 单位m
         Double cellLength = zoneAddGridForm.getCellLength();
         // 左上角顶点的坐标
@@ -152,6 +153,7 @@ public class ScenarioAreaPlanServiceImpl extends ServiceImpl<ScenarioAreaPlanMap
         areaPlan.setGridLength(new BigDecimal(zoneAddGridForm.getCellLength()));
         areaPlan.setCrosswise(xCount);
         areaPlan.setLengthways(yCount);
+        areaPlan.setVersionId(versionId);
 
         if (StrUtils.isNotBlank(zoneAddGridForm.getMinimumAltitude())) {
             String[] split = StrUtils.splitValidate(zoneAddGridForm.getMinimumAltitude(), CommConstants.BLANK_SPACE, 2);

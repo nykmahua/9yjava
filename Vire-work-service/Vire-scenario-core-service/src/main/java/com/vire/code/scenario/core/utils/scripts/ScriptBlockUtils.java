@@ -586,9 +586,15 @@ public class ScriptBlockUtils {
 
         if (PlatformComponentClassificationEnum.MOVEMENT.getComponentClassificationName().equals(platformComponent.getComponentType())) {
             // 编辑时不拼接组件名称
-            componentBlock.setName(componentScriptName + CommConstants.BLANK_SPACE + (platformTypeComponent ? "" : platformComponent.getComponentTypeName()));
+            componentBlock.setName(componentScriptName +
+                    CommConstants.BLANK_SPACE +
+                    (platformTypeComponent ? "" : platformComponent.getComponentTypeName()));
         } else {
-            componentBlock.setName(componentScriptName + CommConstants.BLANK_SPACE + platformComponent.getComponentName() + (platformTypeComponent ? "" : CommConstants.BLANK_SPACE + platformComponent.getComponentTypeName()));
+            componentBlock.setName(componentScriptName +
+                    CommConstants.BLANK_SPACE +
+                    (platformTypeComponent ? "" : platformComponent.getComponentName()) +
+                    CommConstants.BLANK_SPACE +
+                    (platformTypeComponent ? platformComponent.getComponentName() : platformComponent.getComponentOriginalName()));
         }
 
 

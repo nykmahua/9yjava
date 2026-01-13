@@ -100,6 +100,7 @@ public class InnerModelServiceImpl implements IInnerModelService {
             for (PlatformComponentInfoVO platformComponentInfoVO : componentInfoVOList) {
                 component = new ModelVO.PlatformTypeComponent();
                 componentList.add(component);
+                component.setId(platformComponentInfoVO.getId());
                 component.setName(platformComponentInfoVO.getName());
                 component.setType(platformComponentInfoVO.getType());
                 component.setTemplate(platformComponentInfoVO.getTemplate());
@@ -126,6 +127,7 @@ public class InnerModelServiceImpl implements IInnerModelService {
         for (Model model : modelList) {
             component = new ModelVO.PlatformTypeComponent();
             platformTypeComponentList.add(component);
+            component.setId(model.getId());
             component.setName(model.getName());
             component.setType(model.getType());
             component.setTemplate(model.getTemplate());

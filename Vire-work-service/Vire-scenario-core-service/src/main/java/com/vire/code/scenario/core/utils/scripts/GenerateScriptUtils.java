@@ -39,6 +39,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.*;
+import java.util.stream.Collectors;
 
 import static com.vire.code.scenario.core.utils.scripts.ScriptBlockUtils.COMPONENT_PATH;
 
@@ -169,24 +170,40 @@ public class GenerateScriptUtils {
     }
 
     private void generateModelLibrary(Path rootPath) throws IOException {
+        // 调用想定服务获取模型列表
         ModelVO modelVO = FeignUtils.invokeAndGetData(innerModelFeign::getModelAll, ErrorConstants.SCENARIO_FEIGN_ERROR_MESSAGE);
         if (ObjectUtil.isEmpty(modelVO)) {
             return;
         }
+        // 生成默认引用脚本
         generateIncludeLib(rootPath);
 
+        // 创建模型库目录
         Path modelLibraryPath = rootPath.resolve(ScriptBlockUtils.MODEL_LIBRARY);
         PathUtil.mkdir(modelLibraryPath);
 
         List<ModelVO.PlatformType> platformTypeList = modelVO.getPlatformTypeList();
-        String setUp = generateModelLibraryPlatformType(platformTypeList, modelLibraryPath);
-        if (StrUtils.isNotBlank(setUp)) {
-            Path setUpFile = modelLibraryPath.resolve("setup.txt");
-            Files.write(setUpFile,setUp.getBytes(StandardCharsets.UTF_8),StandardOpenOption.TRUNCATE_EXISTING,StandardOpenOption.CREATE);
-        }
-
+        // 获取平台类型里所有组件 ID
+        List<Long> componentIdList = platformTypeList.stream()
+                .flatMap(platformType -> platformType.getComponents().stream())
+                .map(ModelVO.PlatformTypeComponent::getId)
+                .collect(Collectors.toList());
         List<ModelVO.PlatformTypeComponent> componentList = modelVO.getComponentList();
+        // 过滤出未被平台类型引用的组件
+        List<ModelVO.PlatformTypeComponent> otherComponent = componentList.stream().filter(item -> !componentIdList.contains(item.getId())).collect(Collectors.toList());
+        // 生成平台类型脚本
+        StringBuilder sb = generateModelLibraryPlatformType(platformTypeList, componentList, modelLibraryPath);
+        if (CollUtils.isNotEmpty(otherComponent) && ObjectUtil.isNotNull(sb)) {
+            otherComponent.forEach(item -> {
+                sb.append("include_once ").append(COMPONENT_PATH).append("/").append(item.getName()).append(".txt").append(System.lineSeparator());
+            });
+        }
+        // 生成组件脚本
         generateModelLibraryPlatformTypeComponent(componentList,modelLibraryPath);
+        if (ObjectUtil.isNotNull(sb)) {
+            Path setUpFile = modelLibraryPath.resolve("setup.txt");
+            Files.write(setUpFile,sb.toString().getBytes(StandardCharsets.UTF_8),StandardOpenOption.TRUNCATE_EXISTING,StandardOpenOption.CREATE);
+        }
     }
 
     private void generateModelLibraryPlatformTypeComponent(List<ModelVO.PlatformTypeComponent> componentList,Path modelLibraryPath) throws IOException {
@@ -211,7 +228,7 @@ public class GenerateScriptUtils {
         }
     }
 
-    private String generateModelLibraryPlatformType(List<ModelVO.PlatformType> platformTypeList,Path modelLibraryPath) throws IOException {
+    private StringBuilder generateModelLibraryPlatformType(List<ModelVO.PlatformType> platformTypeList,List<ModelVO.PlatformTypeComponent> componentList,Path modelLibraryPath) throws IOException {
         if (CollUtils.isEmpty(platformTypeList)) {
             return null;
         }
@@ -262,7 +279,7 @@ public class GenerateScriptUtils {
             script = componentInclude + script;
             Files.write(platformTypeFileName,script.getBytes(StandardCharsets.UTF_8),StandardOpenOption.TRUNCATE_EXISTING,StandardOpenOption.CREATE);
         }
-        return setUp.toString();
+        return setUp;
     }
 
     private String getCustomComponentName(Set<String> componentNameSet, String componentName,int index) {
