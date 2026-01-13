@@ -308,6 +308,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             return category;
         }
         BehaviorCategory behaviorCategory = BeanUtil.toBean(addForm,BehaviorCategory.class);
+        behaviorCategory.setAbsolutePath("");
         save(behaviorCategory);
         // 设置 absolutePath
         String absolutePath = Objects.isNull(parentBehaviorCategory) ? behaviorCategory.getId().toString() : String.join(".", parentBehaviorCategory.getAbsolutePath(), behaviorCategory.getId().toString());
