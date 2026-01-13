@@ -1126,7 +1126,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
         if (CollUtil.isNotEmpty(nullFileName)) {
             throw new ServiceException("上传的文件名称为空");
         }
-        List<String> notZipFileName = fileNameList.stream().filter(item -> item.endsWith(".zip")).collect(Collectors.toList());
+        List<String> notZipFileName = fileNameList.stream().filter(item -> !item.endsWith(".zip")).collect(Collectors.toList());
         if (CollUtil.isNotEmpty(notZipFileName)) {
             throw new ServiceException("不支持的文件类型，请选择zip文件上传");
         }

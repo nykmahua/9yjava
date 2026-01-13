@@ -96,7 +96,7 @@ public class BehaviorCategoryController {
     @PostMapping("/upload-batch")
     public Result<?> uploadBatchBehaviorTree(@RequestParam("parentId") Long parentId,
                                         @RequestParam(value = "label", required = false) String label,
-                                        @RequestParam MultipartFile[] files) {
+                                        @RequestParam(value = "files") MultipartFile[] files) {
         behaviorCategoryService.uploadBatchBehaviorTree(parentId, label, files);
         return Result.success();
     }
