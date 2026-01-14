@@ -1,8 +1,8 @@
-package com.vire.code.scenario.core.config;
+package com.vire.code.base.config;
 
 import com.baomidou.mybatisplus.core.handlers.MetaObjectHandler;
+import com.vire.code.base.entity.BaseEntity;
 import com.vire.code.base.utils.LoginUtil;
-import com.vire.code.scenario.core.entity.model.BaseEntity;
 import org.apache.ibatis.reflection.MetaObject;
 import org.springframework.stereotype.Component;
 

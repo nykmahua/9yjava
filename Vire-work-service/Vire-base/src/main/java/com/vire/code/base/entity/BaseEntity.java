@@ -1,7 +1,6 @@
-package com.vire.code.scenario.core.entity.model;
+package com.vire.code.base.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
-import com.vire.code.scenario.core.constans.CommConstants;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
@@ -46,7 +45,7 @@ public class BaseEntity {
      */
     @ApiModelProperty("是否删除")
     @TableLogic
-    private String isDelete = CommConstants.NO;
+    private String isDelete = "0";
 
     public void reset() {
         id = null;

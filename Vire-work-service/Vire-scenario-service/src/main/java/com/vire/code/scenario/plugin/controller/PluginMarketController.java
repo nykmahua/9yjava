@@ -1,0 +1,56 @@
+package com.vire.code.scenario.plugin.controller;
+
+
+import com.vire.code.entity.vo.Result;
+import com.vire.code.scenario.plugin.entity.form.market.PluginMarketEditForm;
+import com.vire.code.scenario.plugin.entity.form.market.PluginMarketSearchForm;
+import com.vire.code.scenario.plugin.entity.vo.market.PluginMarketTreeVO;
+import com.vire.code.scenario.plugin.entity.vo.market.PluginMarketVO;
+import com.vire.code.scenario.plugin.service.IPluginMarketService;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiModelProperty;
+import io.swagger.annotations.ApiOperation;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
+import javax.annotation.Resource;
+import javax.validation.Valid;
+import java.util.List;
+
+
+/**
+ * <p>
+ * 插件市场表服务
+ * </p>
+ *
+ * @author xuek@vire.cn
+ * @date 2026-01-14 10:23:39
+ */
+@RestController
+@Api(tags = "插件市场表服务", value = "插件市场表服务")
+@RequestMapping("/plugin-market")
+@Validated
+public class PluginMarketController {
+
+    @Resource
+    private IPluginMarketService pluginMarketService;
+
+    @GetMapping
+    @ApiOperation(value = "插件列表")
+    public Result<List<PluginMarketVO>> list(@Valid PluginMarketSearchForm pluginMarketSearchForm) {
+        return Result.success(pluginMarketService.list(pluginMarketSearchForm));
+    }
+
+    @GetMapping("/tree-list")
+    @ApiOperation(value = "插件列表树")
+    public Result<List<PluginMarketTreeVO>> treeList(PluginMarketSearchForm pluginMarketSearchForm) {
+        return Result.success(pluginMarketService.selectTreeList(pluginMarketSearchForm));
+    }
+
+    @PutMapping
+    @ApiOperation(value = "修改插件")
+    public Result<Void> update(@Valid @RequestBody PluginMarketEditForm pluginMarketEditForm) {
+        pluginMarketService.update(pluginMarketEditForm);
+        return Result.success();
+    }
+
+}

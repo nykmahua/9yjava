@@ -533,10 +533,13 @@ public class ScriptBlockUtils {
             platformBlock.addField("side",scenarioPlatform.getCamp());
         }
 
-        platformBlock.addField("heading",scenarioPlatform.getHeading() + CommConstants.BLANK_SPACE + scenarioPlatform.getHeadingUnit());
+        if (ObjectUtil.isNotNull(scenarioPlatform.getHeading())) {
+            platformBlock.addField("heading",scenarioPlatform.getHeading() + CommConstants.BLANK_SPACE + scenarioPlatform.getHeadingUnit());
+        }
+
         platformBlock.addField("position",NumberUtils.processDecimalScaleFive(scenarioPlatform.getLatitude()) + latitudeUnit +
                 NumberUtils.processDecimalScaleFive(scenarioPlatform.getLongitude()) + longitudeUnit +"altitude " +
-                NumberUtils.processDecimalScaleFive(scenarioPlatform.getAltitude()) + " meters " + scenarioPlatform.getAltitudeReference());
+                NumberUtils.processDecimalScaleFive(scenarioPlatform.getAltitude()) + " meters " + (StrUtil.isNotBlank(scenarioPlatform.getAltitudeReference()) ? scenarioPlatform.getAltitudeReference() : ""));
 
         return platformBlock;
     }
