@@ -1,6 +1,7 @@
 package com.vire.code.scenario.core.entity.model.version;
 
 import com.baomidou.mybatisplus.annotation.*;
+import com.vire.code.base.entity.BaseEntity;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
