@@ -196,6 +196,24 @@ public class ScenarioPlatformComponentServiceImpl extends ServiceImpl<ScenarioPl
         return scenarioPlatformComponentParamService.selectMapByScenarioIdAndPlatformIdAndComponentId(componentIdList,scenarioId,platformId);
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void createDefaultMover(List<Long> scenarioPlatformIdList,Long scenarioId,Long versionId) {
+        List<ScenarioPlatformComponent> componentList = new ArrayList<>();
+        ScenarioPlatformComponent component;
+        for (Long platformId : scenarioPlatformIdList) {
+            component = new ScenarioPlatformComponent();
+            component.setComponentName("air_01");
+            component.setComponentType("推进器");
+            component.setComponentTypeName("WSF_AIR_MOVER");
+            component.setScenarioId(scenarioId);
+            component.setVersionId(versionId);
+            component.setPlatformId(platformId);
+            componentList.add(component);
+        }
+        saveBatch(componentList);
+    }
+
     private ScenarioPlatformComponent convertPlatformComponent(ScenarioPlatformComponentAddForm para) {
         ScenarioPlatformComponentAddForm.Component component = para.getComponent();
         ScenarioPlatformComponent scenarioPlatformComponent = new ScenarioPlatformComponent();

@@ -12,6 +12,6 @@ public class PluginMarketEditForm {
     @ApiModelProperty(value = "描述")
     private String description;
 
-    @ApiModelProperty(value = "是否启用")
+    @ApiModelProperty(value = "是否启用;用于控制视图显示")
     private String enable;
 }

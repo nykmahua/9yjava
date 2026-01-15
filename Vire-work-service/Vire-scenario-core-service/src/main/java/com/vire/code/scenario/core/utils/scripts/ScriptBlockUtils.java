@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
+import com.vire.code.base.utils.CoordinateUtils;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.core.constans.CommConstants;
 import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioAreaPlanAddGridForm;
@@ -53,6 +54,10 @@ public class ScriptBlockUtils {
 
     public static final String PROCESSOR_PATH = "processor";
     public static final String PROCESSOR_FILE_NAME = "processor.txt";
+
+    public static final String PLATFORM_TYPE_PATH = "platform_type";
+
+    public static final String PLATFORM_TYPE_FILE_NAME = "platform_type.txt";
 
     public static final String COMPONENT_PATH = "components";
 
@@ -231,17 +236,10 @@ public class ScriptBlockUtils {
         for (ScenarioRouteWayPoint wayPoint : routeWayPointList) {
             routeBlock.addField("label",wayPoint.getWaypointName());
 
-            String latitudeUnit = "N ";
-            String longitudeUnit = "E ";
-            if (!NumberUtils.compareToZero(wayPoint.getLatitude())) {
-                latitudeUnit = "S ";
-            }
-            if (!NumberUtils.compareToZero(wayPoint.getLongitude())) {
-                longitudeUnit = "W ";
-            }
+            String[] coordinate = CoordinateUtils.getCoordinate(wayPoint.getLatitude(), wayPoint.getLongitude());
 
-            routeBlock.addField("position",NumberUtils.processDecimalScaleFive(wayPoint.getLatitude()) + latitudeUnit +
-                    NumberUtils.processDecimalScaleFive(wayPoint.getLongitude()) + longitudeUnit + "altitude " +
+            routeBlock.addField("position",coordinate[0] +
+                            coordinate[1] + "altitude " +
                     NumberUtils.processDecimalScaleFive(wayPoint.getAltitude()) + CommConstants.BLANK_SPACE + wayPoint.getAltitudeUnit() +
                     (ObjectUtil.isNotNull(wayPoint.getAltitudeReference()) ? CommConstants.BLANK_SPACE + wayPoint.getAltitudeReference() : "") +
                     (ObjectUtil.isNotNull(wayPoint.getSpeed()) ? " speed " + NumberUtils.processDecimalScaleFive(wayPoint.getSpeed()) : "") + CommConstants.BLANK_SPACE +
@@ -520,14 +518,7 @@ public class ScriptBlockUtils {
 
     private static DSLBlock buildBasicPlatformBlock(ScenarioPlatform scenarioPlatform) {
         DSLBlock platformBlock = new DSLBlock();
-        String latitudeUnit = "N ";
-        String longitudeUnit = "E ";
-        if (!NumberUtils.compareToZero(scenarioPlatform.getLatitude())) {
-            latitudeUnit = "S ";
-        }
-        if (!NumberUtils.compareToZero(scenarioPlatform.getLongitude())) {
-            longitudeUnit = "W ";
-        }
+        String[] coordinate = CoordinateUtils.getCoordinate(scenarioPlatform.getLatitude(), scenarioPlatform.getLongitude());
         platformBlock.setName("platform " + scenarioPlatform.getPlatformName() + CommConstants.BLANK_SPACE + scenarioPlatform.getPlatformType());
         if (StrUtil.isNotBlank(scenarioPlatform.getCamp())) {
             platformBlock.addField("side",scenarioPlatform.getCamp());
@@ -537,8 +528,8 @@ public class ScriptBlockUtils {
             platformBlock.addField("heading",scenarioPlatform.getHeading() + CommConstants.BLANK_SPACE + scenarioPlatform.getHeadingUnit());
         }
 
-        platformBlock.addField("position",NumberUtils.processDecimalScaleFive(scenarioPlatform.getLatitude()) + latitudeUnit +
-                NumberUtils.processDecimalScaleFive(scenarioPlatform.getLongitude()) + longitudeUnit +"altitude " +
+        platformBlock.addField("position",coordinate[0] +
+                coordinate[1] +"altitude " +
                 NumberUtils.processDecimalScaleFive(scenarioPlatform.getAltitude()) + " meters " + (StrUtil.isNotBlank(scenarioPlatform.getAltitudeReference()) ? scenarioPlatform.getAltitudeReference() : ""));
 
         return platformBlock;

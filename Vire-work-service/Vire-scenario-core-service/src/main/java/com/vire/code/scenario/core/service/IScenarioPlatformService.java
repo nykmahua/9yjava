@@ -139,6 +139,16 @@ public interface IScenarioPlatformService extends IService<ScenarioPlatform> {
     String generalPlatformName(Long scenarioId,Long versionId, String platformType);
 
     /**
+     * 处理平台类型数据
+     * @param platformTypeId 平台类型 ID
+     * @param platformId 平台 ID
+     * @param scenarioId 想定 ID
+     * @param versionId 版本 ID
+     * @return
+     */
+    String handlerPlatformType(Long platformTypeId, Long platformId,Long scenarioId,Long versionId);
+
+    /**
      * 校验名称是否存在
      * @param businessId 业务 ID
      * @param businessName 业务名称

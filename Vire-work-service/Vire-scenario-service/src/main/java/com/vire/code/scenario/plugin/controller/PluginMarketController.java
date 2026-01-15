@@ -2,7 +2,9 @@ package com.vire.code.scenario.plugin.controller;
 
 
 import com.vire.code.entity.vo.Result;
+import com.vire.code.scenario.plugin.entity.form.market.PluginMarketAddForm;
 import com.vire.code.scenario.plugin.entity.form.market.PluginMarketEditForm;
+import com.vire.code.scenario.plugin.entity.form.market.PluginMarketEditVisibleForm;
 import com.vire.code.scenario.plugin.entity.form.market.PluginMarketSearchForm;
 import com.vire.code.scenario.plugin.entity.vo.market.PluginMarketTreeVO;
 import com.vire.code.scenario.plugin.entity.vo.market.PluginMarketVO;
@@ -46,10 +48,24 @@ public class PluginMarketController {
         return Result.success(pluginMarketService.selectTreeList(pluginMarketSearchForm));
     }
 
+    @PostMapping
+    @ApiOperation(value = "新增插件")
+    public Result<?> create(@Valid @RequestBody PluginMarketAddForm pluginMarketAddForm) {
+        pluginMarketService.create(pluginMarketAddForm);
+        return Result.success();
+    }
+
     @PutMapping
     @ApiOperation(value = "修改插件")
-    public Result<Void> update(@Valid @RequestBody PluginMarketEditForm pluginMarketEditForm) {
+    public Result<?> update(@Valid @RequestBody PluginMarketEditForm pluginMarketEditForm) {
         pluginMarketService.update(pluginMarketEditForm);
+        return Result.success();
+    }
+
+    @PutMapping("/update-visible")
+    @ApiOperation(value = "修改插件显示状态")
+    public Result<?> updateVisible(@Valid @RequestBody PluginMarketEditVisibleForm pluginMarketEditForm) {
+        pluginMarketService.updateVisible(pluginMarketEditForm);
         return Result.success();
     }
 

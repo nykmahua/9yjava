@@ -24,6 +24,9 @@ public class ModelVO implements Serializable {
 
         private static final long serialVersionUID = 1L;
 
+        @ApiModelProperty(value = "平台类型ID")
+        private Long id;
+
         @ApiModelProperty("名称")
         private String name;
 

@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
-@Component
+@Component("defaultMetaObjectHandler")
 public class DefaultMetaObjectHandler implements MetaObjectHandler {
 
 

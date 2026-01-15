@@ -123,8 +123,10 @@ public class GenerateScriptUtils {
         String uuid = UUID.fastUUID().toString(true);
         Path path = Paths.get(tmpDirPath,uuid, "project");
         PathUtil.mkdir(path);
+
         // 1.生成平台脚本
-        String platformScript = generatePlatformScript(scenarioId);
+        List<ScenarioPlatform> scenarioPlatformList = platformService.selectListByScenarioId(scenarioId);
+        String platformScript = generatePlatformScript(scenarioId,scenarioPlatformList);
         // 2.生成全局路径规划脚本
         String routePlanScript = generateGlobalRoutePlanScript(scenarioId);
         // 3.生成区域规划脚本
@@ -137,12 +139,15 @@ public class GenerateScriptUtils {
         String processorScript = generateProcessorScript(scenarioId);
         // 7.生成模型库
         generateModelLibrary(path);
+        // 8.处理模型库中不存在的平台类型
+//        String platformTypeScript = generatePlatformTypeScript(scenarioPlatformList,platformTypeNameList);
 
         StringBuilder sb = new StringBuilder(ScriptBlockUtils.SET_UP_MODEL_LIBRARY_INIT_SCRIPT);
         writeFile(sb,path,ScriptBlockUtils.PLATFORM_PATH, ScriptBlockUtils.PLATFORM_FILE_NAME,platformScript);
         writeFile(sb,path,ScriptBlockUtils.ROUTE_PATH, ScriptBlockUtils.ROUTE_FILE_NAME,routePlanScript);
         writeFile(sb,path,ScriptBlockUtils.ZONE_PATH, ScriptBlockUtils.ZONE_FILE_NAME,areaPlanScript);
         writeFile(sb,path,ScriptBlockUtils.PROCESSOR_PATH, ScriptBlockUtils.PROCESSOR_FILE_NAME,processorScript);
+//        writeFile(sb,path,ScriptBlockUtils.PLATFORM_TYPE_PATH, ScriptBlockUtils.PLATFORM_TYPE_FILE_NAME,platformTypeScript);
 
         sb.append(ScriptBlockUtils.START_FILE_CONTENT).append(System.lineSeparator());
 
@@ -169,11 +174,27 @@ public class GenerateScriptUtils {
         log.info("生成想定脚本结束,想定ID:{},耗时:{}秒,保存文件位置:{}",scenarioId,stopWatch.getTotalTimeSeconds(),tmpDirPath + "/" + uuid);
     }
 
-    private void generateModelLibrary(Path rootPath) throws IOException {
+    private String generatePlatformTypeScript(List<ScenarioPlatform> scenarioPlatformList, List<String> platformTypeNameList) {
+        if (CollUtils.isEmpty(scenarioPlatformList)) {
+            return null;
+        }
+        // 平台使用的平台类型
+        List<String> existPlatformTypeNameList = CollUtils.mapToList(scenarioPlatformList, ScenarioPlatform::getPlatformType);
+        // 计算差集（平台类型不存在的类型）
+        Collection<String> subtract = CollUtils.subtract(existPlatformTypeNameList, platformTypeNameList);
+        StringBuilder sb = new StringBuilder();
+        for (String platformTypeName : subtract) {
+            sb.append("platform_type ").append(platformTypeName).append(CommConstants.BLANK_SPACE).append("WSF_PLATFORM").append(System.lineSeparator());
+            sb.append("end_platform_type").append(System.lineSeparator()).append(System.lineSeparator());
+        }
+        return sb.toString();
+    }
+
+    private List<String> generateModelLibrary(Path rootPath) throws IOException {
         // 调用想定服务获取模型列表
         ModelVO modelVO = FeignUtils.invokeAndGetData(innerModelFeign::getModelAll, ErrorConstants.SCENARIO_FEIGN_ERROR_MESSAGE);
         if (ObjectUtil.isEmpty(modelVO)) {
-            return;
+            return null;
         }
         // 生成默认引用脚本
         generateIncludeLib(rootPath);
@@ -204,6 +225,7 @@ public class GenerateScriptUtils {
             Path setUpFile = modelLibraryPath.resolve("setup.txt");
             Files.write(setUpFile,sb.toString().getBytes(StandardCharsets.UTF_8),StandardOpenOption.TRUNCATE_EXISTING,StandardOpenOption.CREATE);
         }
+        return CollUtils.mapToList(platformTypeList,ModelVO.PlatformType::getName);
     }
 
     private void generateModelLibraryPlatformTypeComponent(List<ModelVO.PlatformTypeComponent> componentList,Path modelLibraryPath) throws IOException {
@@ -486,8 +508,7 @@ public class GenerateScriptUtils {
         return ScriptBlockUtils.buildGlobalRoutePlanScript(routePlanList,routeWayPointMap);
     }
 
-    private String generatePlatformScript(Long scenarioId) {
-        List<ScenarioPlatform> scenarioPlatformList = platformService.selectListByScenarioId(scenarioId);
+    private String generatePlatformScript(Long scenarioId,List<ScenarioPlatform> scenarioPlatformList) {
         if (CollUtils.isEmpty(scenarioPlatformList)) {
             return null;
         }

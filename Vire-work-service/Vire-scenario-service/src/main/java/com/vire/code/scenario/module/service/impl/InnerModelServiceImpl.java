@@ -72,6 +72,7 @@ public class InnerModelServiceImpl implements IInnerModelService {
         for (PlatType platType : platTypeList) {
             platformType = new ModelVO.PlatformType();
             platformTypeList.add(platformType);
+            platformType.setId(platType.getId());
             platformType.setName(platType.getName());
 
             platformType.setType("WSF_PLATFORM"); // 暂时写死

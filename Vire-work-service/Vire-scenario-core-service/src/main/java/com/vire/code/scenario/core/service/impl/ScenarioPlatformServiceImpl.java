@@ -563,16 +563,16 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
         return generalBusinessNameRecordService.generalName(BusinessTypeEnum.SCENARIO,generalBusinessNameForm);
     }
 
-    private String handlerPlatformType(Long platformTypeId, Long id,Long scenarioId,Long versionId) {
+    public String handlerPlatformType(Long platformTypeId, Long platformId,Long scenarioId,Long versionId) {
         if (ObjectUtil.isNull(platformTypeId)) {
             return null;
         }
         PlatformTypeInfoVO platformTypeInfo = FeignUtils.invokeAndGetData(() -> platformTypeFeign.getPlatformTypeInfo(platformTypeId), ErrorConstants.SCENARIO_FEIGN_ERROR_MESSAGE);
         List<ParameterVO> parameters = platformTypeInfo.getParameters();
-        scenarioPlatformParamService.saveBatch(parameters,id,scenarioId, versionId);
+        scenarioPlatformParamService.saveBatch(parameters,platformId,scenarioId, versionId);
 
         List<PlatformTypeInfoVO.ComponentInfo> components = platformTypeInfo.getComponents();
-        platformComponentService.create(components,id,scenarioId,versionId);
+        platformComponentService.create(components,platformId,scenarioId,versionId);
         return platformTypeInfo.getModel3dName();
     }
 

@@ -9,7 +9,9 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.exception.ServiceException;
+import com.vire.code.scenario.plugin.entity.form.market.PluginMarketAddForm;
 import com.vire.code.scenario.plugin.entity.form.market.PluginMarketEditForm;
+import com.vire.code.scenario.plugin.entity.form.market.PluginMarketEditVisibleForm;
 import com.vire.code.scenario.plugin.entity.form.market.PluginMarketSearchForm;
 import com.vire.code.scenario.plugin.entity.model.PluginMarket;
 import com.vire.code.scenario.plugin.entity.vo.market.PluginMarketTreeVO;
@@ -22,10 +24,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.PostConstruct;
+import javax.validation.Valid;
+import javax.validation.constraints.NotBlank;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 
 /**
@@ -41,13 +47,13 @@ public class PluginMarketServiceImpl extends ServiceImpl<PluginMarketMapper, Plu
 
     @Override
     public List<PluginMarketVO> list(PluginMarketSearchForm pluginMarketSearchForm) {
-        List<PluginMarket> pluginMarkets = selectListByEnableAndPluginType(CommonConstants.TRUE.toString(),pluginMarketSearchForm.getPluginType());
+        List<PluginMarket> pluginMarkets = selectListByEnableAndPluginTypeAndIsVisible(CommonConstants.TRUE.toString(),pluginMarketSearchForm.getPluginType(),pluginMarketSearchForm.getIsVisible());
         return buildPluginMarketVO(pluginMarkets);
     }
 
     @Override
     public List<PluginMarketTreeVO> selectTreeList(PluginMarketSearchForm pluginMarketSearchForm) {
-        List<PluginMarket> pluginMarkets = selectListByEnableAndPluginType(null,null);
+        List<PluginMarket> pluginMarkets = selectListByEnableAndPluginTypeAndIsVisible(null,null,null);
         Map<String, List<PluginMarket>> pluginMarketMap = CollUtils.groupBy(pluginMarkets, PluginMarket::getPluginType);
         return buildPluginMarketTreeVO(pluginMarketMap);
     }
@@ -67,6 +73,61 @@ public class PluginMarketServiceImpl extends ServiceImpl<PluginMarketMapper, Plu
         updateById(pluginMarket);
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void updateVisible(PluginMarketEditVisibleForm pluginMarketEditForm) {
+        List<PluginMarketEditVisibleForm.PluginMarketForm> pluginMarketList = pluginMarketEditForm.getPluginMarketList();
+        List<PluginMarket> pluginMarkets = BeanUtil.copyToList(pluginMarketList, PluginMarket.class);
+        int sort = 1;
+        for (PluginMarket pluginMarket : pluginMarkets) {
+            pluginMarket.setSort(sort++);
+        }
+        updateBatchById(pluginMarkets);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void create(PluginMarketAddForm pluginMarketAddForm) {
+        List<PluginMarketAddForm.PluginMarketAddInfoForm> pluginMarketAddInfoFormList = pluginMarketAddForm.getPluginMarketAddInfoFormList();
+
+        // 取名称
+        List<String> nameList = CollUtils.mapToList(pluginMarketAddInfoFormList, PluginMarketAddForm.PluginMarketAddInfoForm::getName);
+
+        // 查询数据库
+        LambdaQueryWrapper<PluginMarket> queryWrapper = buildLambdaQueryWrapper(null, null, null);
+        List<PluginMarket> list = list(queryWrapper);
+
+        // 为空全部插入
+        if (CollUtils.isEmpty(list)) {
+            convertAndSave(pluginMarketAddInfoFormList);
+            return;
+        }
+
+        // 取数据库已存在名称
+        List<String> existNameList = CollUtils.mapToList(list, PluginMarket::getName);
+        // 计算差集(需新增数据)
+        Collection<String> saveSubtract = CollUtils.subtract(nameList, existNameList);
+        // 计算差集(需删除数据)
+        Collection<String> deleteSubtract = CollUtils.subtract(nameList, existNameList);
+        // 过滤出需插入数据
+        List<PluginMarketAddForm.PluginMarketAddInfoForm> pluginMarketAddInfoForms = CollUtils.filterToList(pluginMarketAddInfoFormList, item -> saveSubtract.contains(item.getName()));
+        convertAndSave(pluginMarketAddInfoForms);
+        // 过滤出需删除数据
+        List<Long> deleteIdList = list.stream().filter(item -> deleteSubtract.contains(item.getName())).map(PluginMarket::getId).collect(Collectors.toList());
+        removeByIds(deleteIdList);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void convertAndSave(List<PluginMarketAddForm.PluginMarketAddInfoForm> pluginMarketAddInfoFormList) {
+        List<PluginMarket> pluginMarkets = BeanUtil.copyToList(pluginMarketAddInfoFormList, PluginMarket.class);
+        pluginMarkets.forEach(item -> {
+            item.setEnable(CommonConstants.TRUE.toString());
+            item.setIsVisible(CommonConstants.TRUE.toString());
+            item.setReleaseTime(LocalDateTime.now());
+        });
+        saveBatch(pluginMarkets);
+    }
+
     private List<PluginMarketVO> buildPluginMarketVO(List<PluginMarket> pluginMarkets) {
         List<PluginMarketVO> result = new ArrayList<>();
         PluginMarketVO pluginMarketVO;
@@ -74,6 +135,7 @@ public class PluginMarketServiceImpl extends ServiceImpl<PluginMarketMapper, Plu
             pluginMarketVO = BeanUtil.toBean(pluginMarket, PluginMarketVO.class);
             pluginMarketVO.setLabel(pluginMarket.getName());
             pluginMarketVO.setValue(pluginMarket.getSign());
+            pluginMarketVO.setIsVisible(pluginMarket.getIsVisible());
             result.add(pluginMarketVO);
         }
         return result;
@@ -97,15 +159,17 @@ public class PluginMarketServiceImpl extends ServiceImpl<PluginMarketMapper, Plu
         return result;
     }
 
-    private List<PluginMarket> selectListByEnableAndPluginType(String enable,String pluginType) {
-        LambdaQueryWrapper<PluginMarket> queryWrapper = buildLambdaQueryWrapper(enable,pluginType);
+    private List<PluginMarket> selectListByEnableAndPluginTypeAndIsVisible(String enable,String pluginType,String isVisible) {
+        LambdaQueryWrapper<PluginMarket> queryWrapper = buildLambdaQueryWrapper(enable,pluginType,isVisible);
+        queryWrapper.orderByAsc(PluginMarket::getSort);
         return list(queryWrapper);
     }
 
-    private LambdaQueryWrapper<PluginMarket> buildLambdaQueryWrapper(String enable,String pluginType) {
+    private LambdaQueryWrapper<PluginMarket> buildLambdaQueryWrapper(String enable,String pluginType,String isVisible) {
         return Wrappers.lambdaQuery(PluginMarket.class)
                 .eq(StrUtil.isNotBlank(enable),PluginMarket::getEnable,enable)
-                .eq(StrUtil.isNotBlank(pluginType),PluginMarket::getPluginType,pluginType);
+                .eq(StrUtil.isNotBlank(pluginType),PluginMarket::getPluginType,pluginType)
+                .eq(StrUtil.isNotBlank(isVisible),PluginMarket::getIsVisible,isVisible);
     }
 
     private PluginMarket validateExist(Long id) {

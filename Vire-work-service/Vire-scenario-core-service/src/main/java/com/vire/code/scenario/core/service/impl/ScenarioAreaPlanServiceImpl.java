@@ -291,12 +291,14 @@ public class ScenarioAreaPlanServiceImpl extends ServiceImpl<ScenarioAreaPlanMap
     private ScenarioAreaPlanVO.Color buildColor(String colorStr) {
         ScenarioAreaPlanVO.Color color = null;
         if (StrUtils.isNotBlank(colorStr)) {
-            String[] split = StrUtils.splitValidate(colorStr, CommConstants.BLANK_SPACE, 4);
+            String[] split = colorStr.split(CommConstants.BLANK_SPACE);
             color = new ScenarioAreaPlanVO.Color();
             color.setR(split[0]);
             color.setG(split[1]);
             color.setB(split[2]);
-            color.setA(split[3]);
+            if (split.length > 3) {
+                color.setA(split[3]);
+            }
         }
         return color;
     }

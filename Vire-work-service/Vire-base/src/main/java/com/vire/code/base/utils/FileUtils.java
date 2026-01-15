@@ -1,8 +1,10 @@
 package com.vire.code.base.utils;
 
 import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.vire.code.exception.ServiceException;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
 import java.io.IOException;
@@ -58,5 +60,13 @@ public class FileUtils {
         String pureFileName = FileUtil.getName(fileName);
         return StrUtil.contains(pureFileName,StrUtil.DOT)
                 && !StrUtil.startWith(pureFileName,StrUtil.DOT);
+    }
+
+    public static String getFileSuffix(MultipartFile multipartFile) {
+        if (ObjectUtil.isNull(multipartFile)) {
+            throw new ServiceException("文件为空");
+        }
+        String originalFilename = multipartFile.getOriginalFilename();
+        return FileUtil.extName(originalFilename);
     }
 }

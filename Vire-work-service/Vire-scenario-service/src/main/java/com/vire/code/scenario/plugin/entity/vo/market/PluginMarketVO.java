@@ -27,4 +27,7 @@ public class PluginMarketVO {
 
     @ApiModelProperty("发布时间")
     private LocalDateTime releaseTime;
+
+    @ApiModelProperty(value = "是否显示")
+    private String isVisible;
 }

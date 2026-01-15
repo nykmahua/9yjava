@@ -1,12 +1,15 @@
 package com.vire.code.scenario.plugin.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.vire.code.scenario.plugin.entity.form.market.PluginMarketAddForm;
 import com.vire.code.scenario.plugin.entity.form.market.PluginMarketEditForm;
+import com.vire.code.scenario.plugin.entity.form.market.PluginMarketEditVisibleForm;
 import com.vire.code.scenario.plugin.entity.form.market.PluginMarketSearchForm;
 import com.vire.code.scenario.plugin.entity.model.PluginMarket;
 import com.vire.code.scenario.plugin.entity.vo.market.PluginMarketTreeVO;
 import com.vire.code.scenario.plugin.entity.vo.market.PluginMarketVO;
 
+import javax.validation.Valid;
 import java.util.List;
 
 /**
@@ -39,5 +42,15 @@ public interface IPluginMarketService extends IService<PluginMarket> {
      */
     void update(PluginMarketEditForm pluginMarketEditForm);
 
+    /**
+     * 修改是否显示
+     * @param pluginMarketEditForm 编辑数据
+     */
+    void updateVisible(PluginMarketEditVisibleForm pluginMarketEditForm);
 
+    /**
+     * 创建插件
+     * @param pluginMarketAddForm 创建数据
+     */
+    void create(PluginMarketAddForm pluginMarketAddForm);
 }

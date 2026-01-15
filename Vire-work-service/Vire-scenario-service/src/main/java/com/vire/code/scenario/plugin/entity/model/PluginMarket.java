@@ -71,4 +71,12 @@ public class PluginMarket extends BaseEntity {
     @ApiModelProperty(value = "插件类型")
     @TableField("PLUGIN_TYPE")
     private String pluginType;
+
+    @ApiModelProperty(value = "是否显示")
+    @TableField("IS_VISIBLE")
+    private String isVisible;
+
+    @ApiModelProperty(value = "排序")
+    @TableField("sort")
+    private Integer sort;
 }

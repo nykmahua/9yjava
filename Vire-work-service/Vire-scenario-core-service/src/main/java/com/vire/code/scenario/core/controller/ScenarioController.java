@@ -14,6 +14,7 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletResponse;
@@ -63,7 +64,7 @@ public class ScenarioController {
 
     @PutMapping
     @ApiOperation(value = "编辑想定")
-    public Result<Void> edit(@Valid @RequestBody ScenarioEditForm scenarioEditForm) {
+    public Result<?> edit(@Valid @RequestBody ScenarioEditForm scenarioEditForm) {
         scenarioEditForm.setIsCase(CommConstants.IS_CASE_NO);
         scenarioService.editScenario(scenarioEditForm);
         return Result.success();
@@ -71,21 +72,21 @@ public class ScenarioController {
 
     @DeleteMapping
     @ApiOperation(value = "删除想定")
-    public Result<Void> delete(@RequestParam(value = "id")Long scenarioId) {
+    public Result<?> delete(@RequestParam(value = "id")Long scenarioId) {
         scenarioService.deleteScenario(scenarioId);
         return Result.success();
     }
 
     @PostMapping("/save-as")
     @ApiOperation(value = "另存想定")
-    public Result<Void> saveAs(@Valid @RequestBody ScenarioSaveAsForm scenarioSaveAsForm) {
+    public Result<?> saveAs(@Valid @RequestBody ScenarioSaveAsForm scenarioSaveAsForm) {
         scenarioFacade.saveAs(scenarioSaveAsForm);
         return Result.success();
     }
 
     @PostMapping("/open")
     @ApiOperation(value = "打开想定")
-    public Result<Void> open(@Valid @RequestBody ScenarioOpenForm scenarioOpenForm) {
+    public Result<?> open(@Valid @RequestBody ScenarioOpenForm scenarioOpenForm) {
         scenarioService.open(scenarioOpenForm);
         return Result.success();
     }
@@ -100,6 +101,13 @@ public class ScenarioController {
     @ApiOperation(value = "获取想定组件列表")
     public Result<Map<String,List<ScenarioComponentVO>>> getComponentList(ScenarioGeneralSearchForm scenarioGeneralSearchForm) {
         return Result.success(scenarioService.getComponentList(scenarioGeneralSearchForm));
+    }
+
+    @PostMapping("/import-excel")
+    @ApiOperation(value = "导入想定")
+    public Result<?> importExcel(@RequestParam(value = "groupId") Long groupId,@RequestParam(value = "file") MultipartFile file) throws IOException {
+        scenarioFacade.importExcel(file,groupId);
+        return Result.success();
     }
 
     @GetMapping("/download")

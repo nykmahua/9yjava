@@ -308,5 +308,10 @@ public class ExcelUtil {
         exportExcel(os, new HashMap<>(), data, templatePath);
     }
 
+    public static String getStringCellValue(Row row,int index) {
+        String value = row.getCell(index).getStringCellValue();
+        return value.trim();
+    }
+
 
 }
