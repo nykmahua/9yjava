@@ -14,6 +14,7 @@ import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.core.constans.CommConstants;
 import com.vire.code.scenario.core.constans.ErrorConstants;
 import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioAreaPlanAddForm;
+import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioAreaPlanAddGridForm;
 import com.vire.code.scenario.core.entity.form.scenario.route.ScenarioRouteAddForm;
 import com.vire.code.scenario.core.entity.form.scenario.route.TrackAddForm;
 import com.vire.code.scenario.core.entity.form.scenario.scenario.ScenarioAddForm;
@@ -33,10 +34,7 @@ import com.vire.code.scenario.core.feign.dto.EllipseCalculationFormDTO;
 import com.vire.code.scenario.core.feign.vo.Point3D;
 import com.vire.code.scenario.core.service.*;
 import com.vire.code.scenario.core.service.AbstractVersionServiceImpl;
-import com.vire.code.scenario.core.utils.CollUtils;
-import com.vire.code.scenario.core.utils.DateUtils;
-import com.vire.code.scenario.core.utils.FeignUtils;
-import com.vire.code.scenario.core.utils.StrUtils;
+import com.vire.code.scenario.core.utils.*;
 import com.vire.code.scenario.core.utils.cache.ScenarioCache;
 import org.apache.commons.lang.StringUtils;
 import org.apache.poi.ss.usermodel.*;
@@ -298,17 +296,28 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
 
     private void handlerArea(Sheet sheet,Long scenarioId) {
         FormulaEvaluator evaluator = sheet.getWorkbook().getCreationHelper().createFormulaEvaluator();
+
+        // 除网格外其他区域类型保存数据
         List<ScenarioAreaPlanAddForm> saveList = new ArrayList<>();
+        List<ScenarioAreaPlanAddGridForm> planAddGridFormList = new ArrayList<>();
         ScenarioAreaPlanAddForm scenarioAreaPlanAddForm = null;
         List<ScenarioAreaPlanAddForm.Point> pointList = new ArrayList<>();
         ScenarioAreaPlanAddForm.Point point = null;
-
+        // 网格区域
         String currentAreaType = null;
         for (int i = 1; i < sheet.getLastRowNum(); i++) {
             Row row = sheet.getRow(i);
             String areaType = ExcelUtil.getStringCellValue(row, 2,evaluator);
             if (StrUtils.isNotBlank(areaType)) {
                 currentAreaType = areaType;
+            }
+
+            // 网格单独处理
+            if (AreaPlanTypeEnum.GRID.getImportType().equals(currentAreaType)) {
+                ScenarioAreaPlanAddGridForm scenarioAreaPlanAddGridForm = buildScenarioAreaPlanAddGridForm(sheet, row, evaluator, i, scenarioId);
+                planAddGridFormList.add(scenarioAreaPlanAddGridForm);
+                i += 4;
+                continue;
             }
 
             // 区域名称
@@ -378,8 +387,8 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
                 throw new ServiceException("区域格式错误");
             }
 
-            scenarioAreaPlanAddForm.setPositionLon(dmsConvertBigDecimal(split[0]).toString());
-            scenarioAreaPlanAddForm.setPositionLat(dmsConvertBigDecimal(split[1]).toString());
+            scenarioAreaPlanAddForm.setPositionLon(dmsConvertBigDecimal(split[1]).toString());
+            scenarioAreaPlanAddForm.setPositionLat(dmsConvertBigDecimal(split[0]).toString());
 
             // 方位角
             lastParam = getLastRowParam(sheet,i + 1);
@@ -407,13 +416,77 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
             lastParam = getLastRowParam(sheet,i + 4);
             scenarioAreaPlanAddForm.setStartAngle(lastParam);
 
-            // 起始角度
+            // 终止角度
             lastParam = getLastRowParam(sheet,i + 5);
             scenarioAreaPlanAddForm.setStopAngle(lastParam);
 
             i = i + 5;
         }
         saveList.forEach(areaPlanService::saveAreaPlan);
+        planAddGridFormList.forEach(areaPlanService::saveAreaPlanGrid);
+    }
+
+    private ScenarioAreaPlanAddGridForm buildScenarioAreaPlanAddGridForm(Sheet sheet,Row row,FormulaEvaluator evaluator,int index,Long scenarioId) {
+        ScenarioAreaPlanAddGridForm scenarioAreaPlanAddGridForm = new ScenarioAreaPlanAddGridForm();
+        scenarioAreaPlanAddGridForm.setScenarioId(scenarioId);
+
+        // 区域名称
+        String areaName = ExcelUtil.getStringCellValue(row, 0,evaluator);
+        scenarioAreaPlanAddGridForm.setZoneNamePrefix(areaName);
+
+        // 最低高度
+        String minimumAltitude = ExcelUtil.getStringCellValue(row, 3,evaluator);
+        scenarioAreaPlanAddGridForm.setMinimumAltitude(minimumAltitude);
+
+
+        // 最高高度
+        String maximumAltitude = ExcelUtil.getStringCellValue(row, 4,evaluator);
+        // 为 0 时不添加，脚本报错
+        if (StringUtils.isNotBlank(maximumAltitude)) {
+            String[] split = maximumAltitude.split(" ");
+            String value = split[0];
+            if (!value.equals("0")) {
+                scenarioAreaPlanAddGridForm.setMaximumAltitude(maximumAltitude);
+            }
+        }
+
+
+        // 线框颜色
+        String lineColor = ExcelUtil.getStringCellValue(row, 5,evaluator);
+        scenarioAreaPlanAddGridForm.setLineColor(lineColor);
+
+        // 填充颜色
+        String fillColor = ExcelUtil.getStringCellValue(row, 6,evaluator);
+        scenarioAreaPlanAddGridForm.setFillColor(fillColor);
+
+        String lastParam = ExcelUtil.getStringCellValue(row, 8,evaluator);
+        if (StringUtils.isBlank(lastParam)) {
+            return scenarioAreaPlanAddGridForm;
+        }
+        String[] split = lastParam.split(" ");
+
+        ScenarioAreaPlanAddGridForm.Point leftPoint = new ScenarioAreaPlanAddGridForm.Point();
+
+        leftPoint.setLatitude(dmsConvertBigDecimal(split[0]).doubleValue());
+        leftPoint.setLongitude(dmsConvertBigDecimal(split[1]).doubleValue());
+        scenarioAreaPlanAddGridForm.setLeftPoint(leftPoint);
+
+        // 方位角
+        lastParam = getLastRowParam(sheet,index + 1);
+        scenarioAreaPlanAddGridForm.setHeading(lastParam);
+
+        // 网格长度
+        lastParam = getLastRowParam(sheet,index + 2);
+        scenarioAreaPlanAddGridForm.setCellLength(Double.valueOf(lastParam));
+
+        // 横轴网格数
+        lastParam = getLastRowParam(sheet,index + 3);
+        scenarioAreaPlanAddGridForm.setXaxisCount((int) Double.parseDouble(lastParam));
+
+        // 纵轴网格数
+        lastParam = getLastRowParam(sheet,index + 4);
+        scenarioAreaPlanAddGridForm.setYaxisCount((int) Double.parseDouble(lastParam));
+        return scenarioAreaPlanAddGridForm;
     }
 
     private String getLastRowParam(Sheet sheet,int index) {
@@ -646,7 +719,8 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
         return CollUtils.listToMap(scenarioPlatformList, ScenarioPlatform::getPlatformName,ScenarioPlatform::getId);
     }
 
-    private ScenarioInfoVO handlerScenario(Sheet sheet,Long groupId) {
+    @Transactional(rollbackFor = Exception.class)
+    public ScenarioInfoVO handlerScenario(Sheet sheet,Long groupId) {
         FormulaEvaluator evaluator = sheet.getWorkbook().getCreationHelper().createFormulaEvaluator();
         ScenarioAddForm scenarioAddForm = new ScenarioAddForm();
         Row row = sheet.getRow(0);
@@ -654,10 +728,13 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
         scenarioAddForm.setScenarioName(value);
         scenarioAddForm.setGroupId(groupId);
         scenarioAddForm.setIsCase(0);
+        ScenarioInfoVO scenarioInfoVO = saveScenario(scenarioAddForm);
 
         row = sheet.getRow(1);
         value = ExcelUtil.getStringCellValue(row, 1,evaluator);
         ScenarioSimulationParameterConfig config = new ScenarioSimulationParameterConfig();
+        config.setScenarioId(scenarioInfoVO.getId());
+        config.setVersionId(scenarioInfoVO.getVersionId());
         JSONObject json = new JSONObject();
         if (StrUtils.isNotBlank(value)) {
             String startDate = DateUtils.format(DateUtils.parse(value), DatePattern.NORM_DATE_PATTERN);
@@ -671,10 +748,6 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
         }
         config.setGeneralConfig(JSONObject.toJSONString(json));
         scenarioSimulationParameterConfigService.save(config);
-        return getSelf().saveScenario(scenarioAddForm);
-    }
-
-    public ScenarioFacade getSelf() {
-        return SpringUtil.getBean(getClass());
+        return scenarioInfoVO;
     }
 }

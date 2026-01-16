@@ -14,7 +14,7 @@ public enum AreaPlanTypeEnum {
     CYLINDER("circular","圆柱体","circular","圆形"),
     CYLINDROID("ellipse","椭圆柱体","elliptical","椭圆形"),
     POLYHEDRON("polygon","多边体","polygonal","多边形"),
-    GRID("grid","网格","polygonal",""),
+    GRID("grid","网格","polygonal","网格"),
     SPHERE("circular","球形","circular","球形"),
 
     ;
