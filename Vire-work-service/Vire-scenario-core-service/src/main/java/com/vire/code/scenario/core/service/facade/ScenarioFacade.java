@@ -426,9 +426,12 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
         List<ScenarioRoutePlanImportVO> scenarioRoutePlanImportVOList = new ArrayList<>();
         List<ScenarioRouteAddForm> scenarioRouteAddFormList = new ArrayList<>();
         ScenarioRouteAddForm scenarioRouteAddForm;
+        TrackAddForm trackAddForm;
+        List<TrackAddForm> trackList = null;
         // 如果平台有路径，初始坐标使用路径第一个点
         List<ScenarioPlatform> scenarioPlatformList = new ArrayList<>();
         ScenarioPlatform scenarioPlatform;
+        int index = 0;
         for (int i = 1; i <= sheet.getLastRowNum(); i++) {
             Row row = sheet.getRow(i);
             if (ObjectUtil.isNull(row)) {
@@ -436,43 +439,59 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
             }
             // 路径名称
             String routeName = ExcelUtil.getStringCellValue(row, 0,evaluator);
-            if (StringUtils.isBlank(routeName)) {
-                continue;
-            }
-            String routeType = ExcelUtil.getStringCellValue(row, 1,evaluator);
-            String platformName = ExcelUtil.getStringCellValue(row, 2,evaluator);
             String latitude = ExcelUtil.getStringCellValue(row, 3, evaluator);
             String longitude = ExcelUtil.getStringCellValue(row, 4, evaluator);
             String altitude = ExcelUtil.getStringCellValue(row, 5,evaluator);
             String speed = ExcelUtil.getStringCellValue(row, 6,evaluator);
             BigDecimal latitudeBigDecimal = dmsConvertBigDecimal(latitude);
             BigDecimal longitudeBigDecimal = dmsConvertBigDecimal(longitude);
-            scenarioRouteAddForm = new ScenarioRouteAddForm();
-            scenarioRouteAddFormList.add(scenarioRouteAddForm);
-            scenarioRouteAddForm.setScenarioId(scenarioId);
-            scenarioRouteAddForm.setRouteName(routeName);
-            // 平台ID
-            if (StrUtil.isNotBlank(platformName) && platformMap.containsKey(platformName)) {
-                Long platformId = platformMap.get(platformName);
-                scenarioRouteAddForm.setPlatformId(platformId);
-                scenarioPlatform = new ScenarioPlatform();
-                scenarioPlatformList.add(scenarioPlatform);
-                scenarioPlatform.setId(platformId);
-                scenarioPlatform.setLongitude(longitudeBigDecimal);
-                scenarioPlatform.setLatitude(latitudeBigDecimal);
 
-                if (StringUtils.isNotBlank(altitude)) {
-                    String[] split = altitude.split(" ");
-                    scenarioPlatform.setAltitude(new BigDecimal(split[0]));
+            if (StringUtils.isNotBlank(routeName)) {
+                index = 0;
+                String routeType = ExcelUtil.getStringCellValue(row, 1,evaluator);
+                String platformName = ExcelUtil.getStringCellValue(row, 2,evaluator);
+                scenarioRouteAddForm = new ScenarioRouteAddForm();
+                trackList = new ArrayList<>();
+                scenarioRouteAddForm.setTrackList(trackList);
+                scenarioRouteAddFormList.add(scenarioRouteAddForm);
+                scenarioRouteAddForm.setScenarioId(scenarioId);
+                scenarioRouteAddForm.setRouteName(routeName);
+                // 平台ID
+                if (StrUtil.isNotBlank(platformName) && platformMap.containsKey(platformName)) {
+                    Long platformId = platformMap.get(platformName);
+                    scenarioRouteAddForm.setPlatformId(platformId);
+                    scenarioPlatform = new ScenarioPlatform();
+                    scenarioPlatformList.add(scenarioPlatform);
+                    scenarioPlatform.setId(platformId);
+                    scenarioPlatform.setLongitude(longitudeBigDecimal);
+                    scenarioPlatform.setLatitude(latitudeBigDecimal);
+
+                    if (StringUtils.isNotBlank(altitude)) {
+                        String[] split = altitude.split(" ");
+                        scenarioPlatform.setAltitude(new BigDecimal(split[0]));
+                    }
+
                 }
+                // 8字形轨迹或跑道形轨迹
+                if (RouteTypeEnum.FIGURE_EIGHT_TRAJECTORY.getRouteType().equals(routeType) || RouteTypeEnum.RUNWAY_SHAPED_TRAJECTORY.getRouteType().equals(routeType)) {
+                    List<TrackAddForm> trackAddFormList = buildTrackAddFormList(row,sheet,evaluator,i,latitudeBigDecimal,longitudeBigDecimal,altitude,speed);
+                    scenarioRouteAddForm.setTrackList(trackAddFormList);
+                    i += 3;
+                    continue;
+                }
+            }
 
+            // 普通轨迹
+            if (trackList == null) {
+                throw new ServiceException("轨迹集合为空");
             }
-            // 8字形轨迹或跑道形轨迹
-            if (RouteTypeEnum.FIGURE_EIGHT_TRAJECTORY.getRouteType().equals(routeType) || RouteTypeEnum.RUNWAY_SHAPED_TRAJECTORY.getRouteType().equals(routeType)) {
-                List<TrackAddForm> trackAddFormList = buildTrackAddFormList(row,sheet,evaluator,i,latitudeBigDecimal,longitudeBigDecimal,altitude,speed);
-                scenarioRouteAddForm.setTrackList(trackAddFormList);
-                i += 3;
-            }
+            trackAddForm = new TrackAddForm();
+            trackAddForm.setWayPointName("Waypoint_" + index++);
+            trackAddForm.setLongitude(longitudeBigDecimal);
+            trackAddForm.setLatitude(latitudeBigDecimal);
+            trackAddForm.setHeight(altitude);
+            trackAddForm.setSpeed(speed);
+            trackList.add(trackAddForm);
         }
         scenarioRouteAddFormList.forEach(routePlanService::saveRoutePlan);
 
