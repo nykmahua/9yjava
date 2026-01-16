@@ -52,6 +52,12 @@ public class ScenarioPlatformController {
         return Result.success();
     }
 
+    @PutMapping("/edit-platform-route-plan")
+    @ApiOperation(value = "编辑平台路径")
+    public Result<Void> editPlatformRoutePlan(@Valid @RequestBody ScenarioPlatformRoutePlanEditForm scenarioPlatformRoutePlanEditForm) throws Exception {
+        scenarioPlatformService.editPlatformRoutePlan(scenarioPlatformRoutePlanEditForm);
+        return Result.success();
+    }
 
     @DeleteMapping
     public Result<Void> delete(@Valid @RequestBody ScenarioPlatformDeleteForm scenarioPlatformDeleteForm) {
@@ -59,10 +65,18 @@ public class ScenarioPlatformController {
         return Result.success();
     }
 
+    @PostMapping("/copy")
+    @ApiOperation(value = "复制平台")
+    public Result<Void> copyPlatform(@Valid @RequestBody ScenarioPlatformCopyForm scenarioPlatformCopyForm) {
+        scenarioPlatformService.copyPlatform(scenarioPlatformCopyForm);
+        return Result.success();
+    }
+
+
     @GetMapping("/general-platform-name")
     @ApiOperation(value = "生成平台名称")
     public Result<String> generalPlatformName(@RequestParam(value = "scenarioId") Long scenarioId,@RequestParam(value = "platformType") String platformType) {
-        return Result.success(scenarioPlatformService.generalPlatformName(scenarioId,platformType));
+        return Result.success(scenarioPlatformService.generalPlatformName(scenarioId,null,platformType));
     }
 
     @GetMapping("/get-platform-info")

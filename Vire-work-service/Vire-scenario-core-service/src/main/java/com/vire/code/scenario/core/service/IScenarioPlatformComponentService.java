@@ -103,4 +103,12 @@ public interface IScenarioPlatformComponentService extends IService<ScenarioPlat
      * @return 组件参数 Map
      */
     Map<Long, List<ScenarioPlatformComponentParamVO>> selectPlatformComponentParamMap(List<ScenarioPlatformComponent> platformComponentList, Long scenarioId, Long platformId);
+
+    /**
+     * 创建平台
+     * @param scenarioPlatformIdList 平台 ID 集合
+     * @param scenarioId 想定 ID
+     * @param versionId 版本 ID
+     */
+    void createDefaultMover(List<Long> scenarioPlatformIdList,Long scenarioId,Long versionId);
 }

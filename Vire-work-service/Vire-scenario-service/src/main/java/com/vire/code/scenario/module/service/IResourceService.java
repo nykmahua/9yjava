@@ -13,6 +13,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
 import java.util.List;
+import java.util.Map;
 
 /**
  * @author luohuanran@vire.cn
@@ -76,4 +77,11 @@ public interface IResourceService extends IService<Resource> {
     void download(Long id, HttpServletResponse response);
 
     void getLiterature(Long id, HttpServletResponse response);
+
+    /**
+     *  查询资源数据
+     * @param resourceIdList 资源 ID 集合
+     * @return 资源 Map
+     */
+    Map<Long, String> selectMapByIdList(List<Long> resourceIdList);
 }

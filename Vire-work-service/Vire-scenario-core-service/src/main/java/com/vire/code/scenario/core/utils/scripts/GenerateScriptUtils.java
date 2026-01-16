@@ -39,6 +39,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.*;
+import java.util.stream.Collectors;
 
 import static com.vire.code.scenario.core.utils.scripts.ScriptBlockUtils.COMPONENT_PATH;
 
@@ -122,8 +123,10 @@ public class GenerateScriptUtils {
         String uuid = UUID.fastUUID().toString(true);
         Path path = Paths.get(tmpDirPath,uuid, "project");
         PathUtil.mkdir(path);
+
         // 1.生成平台脚本
-        String platformScript = generatePlatformScript(scenarioId);
+        List<ScenarioPlatform> scenarioPlatformList = platformService.selectListByScenarioId(scenarioId);
+        String platformScript = generatePlatformScript(scenarioId,scenarioPlatformList);
         // 2.生成全局路径规划脚本
         String routePlanScript = generateGlobalRoutePlanScript(scenarioId);
         // 3.生成区域规划脚本
@@ -136,12 +139,15 @@ public class GenerateScriptUtils {
         String processorScript = generateProcessorScript(scenarioId);
         // 7.生成模型库
         generateModelLibrary(path);
+        // 8.处理模型库中不存在的平台类型
+//        String platformTypeScript = generatePlatformTypeScript(scenarioPlatformList,platformTypeNameList);
 
         StringBuilder sb = new StringBuilder(ScriptBlockUtils.SET_UP_MODEL_LIBRARY_INIT_SCRIPT);
         writeFile(sb,path,ScriptBlockUtils.PLATFORM_PATH, ScriptBlockUtils.PLATFORM_FILE_NAME,platformScript);
         writeFile(sb,path,ScriptBlockUtils.ROUTE_PATH, ScriptBlockUtils.ROUTE_FILE_NAME,routePlanScript);
         writeFile(sb,path,ScriptBlockUtils.ZONE_PATH, ScriptBlockUtils.ZONE_FILE_NAME,areaPlanScript);
         writeFile(sb,path,ScriptBlockUtils.PROCESSOR_PATH, ScriptBlockUtils.PROCESSOR_FILE_NAME,processorScript);
+//        writeFile(sb,path,ScriptBlockUtils.PLATFORM_TYPE_PATH, ScriptBlockUtils.PLATFORM_TYPE_FILE_NAME,platformTypeScript);
 
         sb.append(ScriptBlockUtils.START_FILE_CONTENT).append(System.lineSeparator());
 
@@ -168,25 +174,58 @@ public class GenerateScriptUtils {
         log.info("生成想定脚本结束,想定ID:{},耗时:{}秒,保存文件位置:{}",scenarioId,stopWatch.getTotalTimeSeconds(),tmpDirPath + "/" + uuid);
     }
 
-    private void generateModelLibrary(Path rootPath) throws IOException {
+    private String generatePlatformTypeScript(List<ScenarioPlatform> scenarioPlatformList, List<String> platformTypeNameList) {
+        if (CollUtils.isEmpty(scenarioPlatformList)) {
+            return null;
+        }
+        // 平台使用的平台类型
+        List<String> existPlatformTypeNameList = CollUtils.mapToList(scenarioPlatformList, ScenarioPlatform::getPlatformType);
+        // 计算差集（平台类型不存在的类型）
+        Collection<String> subtract = CollUtils.subtract(existPlatformTypeNameList, platformTypeNameList);
+        StringBuilder sb = new StringBuilder();
+        for (String platformTypeName : subtract) {
+            sb.append("platform_type ").append(platformTypeName).append(CommConstants.BLANK_SPACE).append("WSF_PLATFORM").append(System.lineSeparator());
+            sb.append("end_platform_type").append(System.lineSeparator()).append(System.lineSeparator());
+        }
+        return sb.toString();
+    }
+
+    private List<String> generateModelLibrary(Path rootPath) throws IOException {
+        // 调用想定服务获取模型列表
         ModelVO modelVO = FeignUtils.invokeAndGetData(innerModelFeign::getModelAll, ErrorConstants.SCENARIO_FEIGN_ERROR_MESSAGE);
         if (ObjectUtil.isEmpty(modelVO)) {
-            return;
+            return null;
         }
+        // 生成默认引用脚本
         generateIncludeLib(rootPath);
 
+        // 创建模型库目录
         Path modelLibraryPath = rootPath.resolve(ScriptBlockUtils.MODEL_LIBRARY);
         PathUtil.mkdir(modelLibraryPath);
 
         List<ModelVO.PlatformType> platformTypeList = modelVO.getPlatformTypeList();
-        String setUp = generateModelLibraryPlatformType(platformTypeList, modelLibraryPath);
-        if (StrUtils.isNotBlank(setUp)) {
-            Path setUpFile = modelLibraryPath.resolve("setup.txt");
-            Files.write(setUpFile,setUp.getBytes(StandardCharsets.UTF_8),StandardOpenOption.TRUNCATE_EXISTING,StandardOpenOption.CREATE);
-        }
-
+        // 获取平台类型里所有组件 ID
+        List<Long> componentIdList = platformTypeList.stream()
+                .flatMap(platformType -> platformType.getComponents().stream())
+                .map(ModelVO.PlatformTypeComponent::getId)
+                .collect(Collectors.toList());
         List<ModelVO.PlatformTypeComponent> componentList = modelVO.getComponentList();
+        // 过滤出未被平台类型引用的组件
+        List<ModelVO.PlatformTypeComponent> otherComponent = componentList.stream().filter(item -> !componentIdList.contains(item.getId())).collect(Collectors.toList());
+        // 生成平台类型脚本
+        StringBuilder sb = generateModelLibraryPlatformType(platformTypeList, componentList, modelLibraryPath);
+        if (CollUtils.isNotEmpty(otherComponent) && ObjectUtil.isNotNull(sb)) {
+            otherComponent.forEach(item -> {
+                sb.append("include_once ").append(COMPONENT_PATH).append("/").append(item.getName()).append(".txt").append(System.lineSeparator());
+            });
+        }
+        // 生成组件脚本
         generateModelLibraryPlatformTypeComponent(componentList,modelLibraryPath);
+        if (ObjectUtil.isNotNull(sb)) {
+            Path setUpFile = modelLibraryPath.resolve("setup.txt");
+            Files.write(setUpFile,sb.toString().getBytes(StandardCharsets.UTF_8),StandardOpenOption.TRUNCATE_EXISTING,StandardOpenOption.CREATE);
+        }
+        return CollUtils.mapToList(platformTypeList,ModelVO.PlatformType::getName);
     }
 
     private void generateModelLibraryPlatformTypeComponent(List<ModelVO.PlatformTypeComponent> componentList,Path modelLibraryPath) throws IOException {
@@ -211,7 +250,7 @@ public class GenerateScriptUtils {
         }
     }
 
-    private String generateModelLibraryPlatformType(List<ModelVO.PlatformType> platformTypeList,Path modelLibraryPath) throws IOException {
+    private StringBuilder generateModelLibraryPlatformType(List<ModelVO.PlatformType> platformTypeList,List<ModelVO.PlatformTypeComponent> componentList,Path modelLibraryPath) throws IOException {
         if (CollUtils.isEmpty(platformTypeList)) {
             return null;
         }
@@ -237,14 +276,12 @@ public class GenerateScriptUtils {
             StringBuilder componentInclude = new StringBuilder();
             List<ModelVO.PlatformTypeComponent> components = platformType.getComponents();
             if (CollUtils.isNotEmpty(components)) {
-
                 for (ModelVO.PlatformTypeComponent component : components) {
                     String componentTypeName = component.getComponentType();
                     String componentName = component.getName();
-
                     String template = component.getTemplate();
                     componentInclude.append("include_once ").append(COMPONENT_PATH).append("/").append(componentName).append(".txt").append(System.lineSeparator());
-                    if (!ComponentTypeEnum.MOVER.getDestName().equals(componentTypeName)) {
+                    if (!ComponentTypeEnum.MOVER.getDestName().equals(componentTypeName) && !ComponentTypeEnum.FUEL.getDestName().equals(componentTypeName)) {
                         String componentCustomName = component.getCustomName();
                         template = StringUtils.replace(template, ScriptBlockUtils.BLOCK_NAME, componentCustomName);
                     } else {
@@ -256,13 +293,13 @@ public class GenerateScriptUtils {
                     template = replaceParams(template,component.getParams());
                     sb.append(template).append(System.lineSeparator());
                 }
-                script = StringUtils.replace(script, ScriptBlockUtils.BLOCK_COMPONENT, sb.toString());
-
             }
+            script = StringUtils.replace(script, ScriptBlockUtils.BLOCK_COMPONENT, sb.toString());
             script = componentInclude + script;
+            script = ScriptBlockUtils.insertOtherParam(script,platformType);
             Files.write(platformTypeFileName,script.getBytes(StandardCharsets.UTF_8),StandardOpenOption.TRUNCATE_EXISTING,StandardOpenOption.CREATE);
         }
-        return setUp.toString();
+        return setUp;
     }
 
     private String getCustomComponentName(Set<String> componentNameSet, String componentName,int index) {
@@ -279,11 +316,12 @@ public class GenerateScriptUtils {
         if (MapUtils.isEmpty(params)) {
             return script;
         }
-        for (String paramName : params.keySet()) {
-            String value = params.get(paramName);
-            String paramValue = ScriptBlockUtils.convertValue(value, paramName);
-            script = script.replaceAll("\\$" + paramName + ".*?\\$", paramValue);
-        }
+        script = ScriptBlockUtils.replaceParams(script,params);
+//        for (String paramName : params.keySet()) {
+//            String value = params.get(paramName);
+//            String paramValue = ScriptBlockUtils.convertValue(value, paramName);
+//            script = script.replaceAll("\\$" + paramName + ".*?\\$", paramValue);
+//        }
         return script;
     }
 
@@ -469,8 +507,7 @@ public class GenerateScriptUtils {
         return ScriptBlockUtils.buildGlobalRoutePlanScript(routePlanList,routeWayPointMap);
     }
 
-    private String generatePlatformScript(Long scenarioId) {
-        List<ScenarioPlatform> scenarioPlatformList = platformService.selectListByScenarioId(scenarioId);
+    private String generatePlatformScript(Long scenarioId,List<ScenarioPlatform> scenarioPlatformList) {
         if (CollUtils.isEmpty(scenarioPlatformList)) {
             return null;
         }
@@ -503,7 +540,8 @@ public class GenerateScriptUtils {
             return resultMap;
         }
         List<Long> behaviorIdList = CollUtils.mapToList(scenarioTaskAllocations, ScenarioTaskAllocation::getBehaviorId);
-        resultMap = FeignUtils.invokeAndGetData(() -> behaviorFeign.selectMapByIdList(behaviorIdList), ErrorConstants.BEHAVIOR_FEIGN_ERROR_MESSAGE);
+        // TODO 临时写为 null，等新版模型管理工具支持添加行为后在进行更改
+        resultMap = FeignUtils.invokeAndGetData(() -> behaviorFeign.selectMapByIdList(new ArrayList<>()), ErrorConstants.BEHAVIOR_FEIGN_ERROR_MESSAGE);
         return resultMap;
     }
 

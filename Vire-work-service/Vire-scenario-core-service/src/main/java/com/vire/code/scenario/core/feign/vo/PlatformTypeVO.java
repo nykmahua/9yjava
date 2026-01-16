@@ -71,4 +71,7 @@ public class PlatformTypeVO implements Serializable {
     private String spatialDomain;
 
     private String childrenSpatialDomain;
+
+    @ApiModelProperty(value = "分类名称")
+    private String categoryName;
 }

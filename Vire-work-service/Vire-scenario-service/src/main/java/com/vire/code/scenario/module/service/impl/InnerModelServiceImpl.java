@@ -37,6 +37,9 @@ public class InnerModelServiceImpl implements IInnerModelService {
     @Resource
     private IPlatComponentService platComponentService;
 
+    @Resource
+    private IResourceService resourceService;
+
 
     @Override
     public ModelVO getModelAll() {
@@ -54,13 +57,21 @@ public class InnerModelServiceImpl implements IInnerModelService {
         Map<Long, ModelType> modelTypeMap = CollUtils.listToMap(modelTypes, ModelType::getId);
 
         List<Long> platformTypeIdList = CollUtils.mapToList(platTypeList, PlatType::getId);
+        List<Long> model3DIdList = CollUtils.mapToList(platTypeList, PlatType::getModel3d);
+        Map<Long,String> resourceMap = resourceService.selectMapByIdList(model3DIdList);
         // 平台参数 Map
         Map<Long, List<PlatParam>> platformParamMap = platParamService.selectMapByPlatTypeId(platformTypeIdList);
         Map<Long,List<PlatformComponentInfoVO>> componentMap = platComponentService.selectMapByPlatTypeId(platformTypeIdList);
-        return buildModelVO(platTypeList,modelList,modelParamMap,platformParamMap,modelTypeMap,componentMap);
+        return buildModelVO(platTypeList,modelList,modelParamMap,platformParamMap,modelTypeMap,componentMap,resourceMap);
     }
 
-    private ModelVO buildModelVO(List<PlatType> platTypeList, List<Model> modelList, Map<Long, List<ModelParam>> modelParamMap, Map<Long, List<PlatParam>> platformParamMap, Map<Long, ModelType> modelTypeMap, Map<Long, List<PlatformComponentInfoVO>> componentMap) {
+    private ModelVO buildModelVO(List<PlatType> platTypeList,
+                                 List<Model> modelList,
+                                 Map<Long, List<ModelParam>> modelParamMap,
+                                 Map<Long, List<PlatParam>> platformParamMap,
+                                 Map<Long, ModelType> modelTypeMap,
+                                 Map<Long, List<PlatformComponentInfoVO>> componentMap,
+                                 Map<Long,String> resourceMap) {
         ModelVO modelVO = new ModelVO();
         List<ModelVO.PlatformType> platformTypeList = new ArrayList<>();
         List<ModelVO.PlatformTypeComponent> platformTypeComponentList = new ArrayList<>();
@@ -72,8 +83,11 @@ public class InnerModelServiceImpl implements IInnerModelService {
         for (PlatType platType : platTypeList) {
             platformType = new ModelVO.PlatformType();
             platformTypeList.add(platformType);
+            platformType.setId(platType.getId());
             platformType.setName(platType.getName());
-
+            if (resourceMap.containsKey(platType.getModel3d())) {
+                platformType.setIcon(resourceMap.get(platType.getModel3d()));
+            }
             platformType.setType("WSF_PLATFORM"); // 暂时写死
             platformType.setTemplate(platType.getTemplate());
 
@@ -81,12 +95,7 @@ public class InnerModelServiceImpl implements IInnerModelService {
                 List<PlatParam> platParamList = platformParamMap.get(platType.getId());
                 Map<String,String> params = new HashMap<>();
                 for (PlatParam platParam : platParamList) {
-                    String value = platParam.getValue();
-                    String unit = platParam.getUnit();
-                    if (StrUtils.isNotBlank(unit)) {
-                        value = value + " " + unit;
-                    }
-                    params.put(platParam.getName(),value);
+                    setParams(params,platParam.getName(),platParam.getValue(),platParam.getUnit());
                 }
                 platformType.setParams(params);
             }
@@ -100,6 +109,7 @@ public class InnerModelServiceImpl implements IInnerModelService {
             for (PlatformComponentInfoVO platformComponentInfoVO : componentInfoVOList) {
                 component = new ModelVO.PlatformTypeComponent();
                 componentList.add(component);
+                component.setId(platformComponentInfoVO.getId());
                 component.setName(platformComponentInfoVO.getName());
                 component.setType(platformComponentInfoVO.getType());
                 component.setTemplate(platformComponentInfoVO.getTemplate());
@@ -112,12 +122,7 @@ public class InnerModelServiceImpl implements IInnerModelService {
                 }
                 Map<String,String> params = new HashMap<>();
                 for (PlatComponentParam platComponentParam : platComponentParamList) {
-                    String value = platComponentParam.getValue();
-                    String unit = platComponentParam.getUnit();
-                    if (StrUtils.isNotBlank(unit)) {
-                        value = value + " " + unit;
-                    }
-                    params.put(platComponentParam.getName(),value);
+                    setParams(params,platComponentParam.getName(),platComponentParam.getValue(),platComponentParam.getUnit());
                 }
                 component.setParams(params);
             }
@@ -126,6 +131,7 @@ public class InnerModelServiceImpl implements IInnerModelService {
         for (Model model : modelList) {
             component = new ModelVO.PlatformTypeComponent();
             platformTypeComponentList.add(component);
+            component.setId(model.getId());
             component.setName(model.getName());
             component.setType(model.getType());
             component.setTemplate(model.getTemplate());
@@ -141,14 +147,19 @@ public class InnerModelServiceImpl implements IInnerModelService {
             Map<String,String> params = new HashMap<>();
             component.setParams(params);
             for (ModelParam modelParam : modelParamList) {
-                String value = modelParam.getValue();
-                String unit = modelParam.getUnit();
-                if (StrUtils.isNotBlank(unit)) {
-                    value = value + " " + unit;
-                }
-                params.put(modelParam.getName(),value);
+                setParams(params,modelParam.getName(),modelParam.getValue(),modelParam.getUnit());
             }
         }
         return modelVO;
+    }
+
+    private void setParams(Map<String,String> params,String paramName,String value,String unit) {
+        if (StrUtils.isBlank(value)) {
+            return;
+        }
+        if (StrUtils.isNotBlank(unit)) {
+            value = value + " " + unit;
+        }
+        params.put(paramName,value);
     }
 }

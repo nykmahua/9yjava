@@ -1,15 +1,15 @@
 package com.vire.code.scenario.core.config;
 
 import com.baomidou.mybatisplus.core.handlers.MetaObjectHandler;
+import com.vire.code.base.entity.BaseEntity;
 import com.vire.code.base.utils.LoginUtil;
-import com.vire.code.scenario.core.entity.model.BaseEntity;
 import org.apache.ibatis.reflection.MetaObject;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 import java.util.Objects;
 
-@Component
+@Component("defaultMetaObjectHandler")
 public class DefaultMetaObjectHandler implements MetaObjectHandler {
 
 

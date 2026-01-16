@@ -8,6 +8,8 @@ import com.vire.code.scenario.core.entity.model.scenario.ScenarioRoutePlan;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioRouteWayPoint;
 import com.vire.code.scenario.core.entity.vo.scenario.route.ScenarioRoutePlanVO;
 
+import javax.validation.constraints.NotNull;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -107,6 +109,17 @@ public interface IScenarioRoutePlanService extends IService<ScenarioRoutePlan> {
      * @param scenarioId 想定 ID
      * @param newScenarioId 新想定 ID
      * @param versionId 版本 ID
+     * @param platformId 平台 ID
+     * @param newPlatformId 新平台 ID
      */
-    void copy(Long scenarioId, Long newScenarioId, Long versionId);
+    void copy(Long scenarioId, Long newScenarioId, Long versionId,Long platformId,Long newPlatformId);
+
+    /**
+     * 修改平台初始坐标
+     * @param scenarioId 想定 ID
+     * @param platformId 平台 ID
+     * @param longitude 经度
+     * @param latitude 纬度
+     */
+    void updatePlatformInitialCoordinate(Long scenarioId, Long platformId, BigDecimal longitude, BigDecimal latitude);
 }

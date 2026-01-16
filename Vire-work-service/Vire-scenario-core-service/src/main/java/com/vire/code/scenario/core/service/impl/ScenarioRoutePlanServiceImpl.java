@@ -152,6 +152,7 @@ public class ScenarioRoutePlanServiceImpl extends ServiceImpl<ScenarioRoutePlanM
                 List<ScenarioRouteWayPoint> routeWayPointList = routeWayPointMap.get(routePlan.getId());
                 for (ScenarioRouteWayPoint wayPoint : routeWayPointList) {
                     wayPointVO = new ScenarioRouteWayPointVO();
+                    wayPointVO.setId(wayPoint.getId());
                     wayPointVO.setAltitudeReference(wayPoint.getAltitudeReference());
 
                     if (ObjectUtil.isNotNull(wayPoint.getClimbRate())) {
@@ -203,16 +204,33 @@ public class ScenarioRoutePlanServiceImpl extends ServiceImpl<ScenarioRoutePlanM
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void copy(Long scenarioId, Long newScenarioId, Long versionId) {
-        List<ScenarioRoutePlan> scenarioRoutePlans = selectListByScenarioId(scenarioId);
+    public void copy(Long scenarioId, Long newScenarioId, Long versionId,Long platformId,Long newPlatformId) {
+        List<ScenarioRoutePlan> scenarioRoutePlans = selectListByScenarioIdAndPlatformId(scenarioId,platformId);
         for (ScenarioRoutePlan scenarioRoutePlan : scenarioRoutePlans) {
             Long routePlanId = scenarioRoutePlan.getId();
             scenarioRoutePlan.reset();
             scenarioRoutePlan.setScenarioId(newScenarioId);
             scenarioRoutePlan.setVersionId(versionId);
+            if (ObjectUtil.isNotNull(newPlatformId)) {
+                scenarioRoutePlan.setPlatformId(newPlatformId);
+            }
             save(scenarioRoutePlan);
             routeWayPointService.copy(scenarioId,newScenarioId,versionId,routePlanId,scenarioRoutePlan.getId());
         }
+    }
+
+    @Override
+    public void updatePlatformInitialCoordinate(Long scenarioId, Long platformId, BigDecimal longitude, BigDecimal latitude) {
+        ScenarioRoutePlan scenarioRoutePlan = getByPlatformIdAndScenarioId(platformId, scenarioId);
+        if (ObjectUtil.isNull(scenarioRoutePlan)) {
+            return;
+        }
+        routeWayPointService.updatePlatformInitialCoordinate(scenarioId,scenarioRoutePlan.getId(),longitude,latitude);
+    }
+
+    private List<ScenarioRoutePlan> selectListByScenarioIdAndPlatformId(Long scenarioId,Long platformId) {
+        LambdaQueryWrapper<ScenarioRoutePlan> queryWrapper = buildLambdaQueryWrapper(scenarioId, platformId);
+        return list(queryWrapper);
     }
 
     private void validateData(String routeName,Long scenarioId,Long id,Long platformId) {
@@ -257,6 +275,7 @@ public class ScenarioRoutePlanServiceImpl extends ServiceImpl<ScenarioRoutePlanM
         }
         List<ScenarioRouteWayPoint> result = new ArrayList<>();
         ScenarioRouteWayPoint wayPoint;
+        int sort = 1;
         for (TrackAddForm trackAddForm : trackList) {
             wayPoint = new ScenarioRouteWayPoint();
             result.add(wayPoint);
@@ -264,6 +283,7 @@ public class ScenarioRoutePlanServiceImpl extends ServiceImpl<ScenarioRoutePlanM
             wayPoint.setRouteEnd(trackAddForm.getEndOfPath());
             wayPoint.setScenarioId(scenarioId);
             wayPoint.setVersionId(versionId);
+            wayPoint.setSort(sort++);
 
             // TODO 缺少入航点与出航点
 

@@ -7,15 +7,13 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.utils.CommonUtil;
+import com.vire.code.base.utils.ExcelUtil;
 import com.vire.code.base.utils.MinioUtil;
 import com.vire.code.base.utils.ParallelUtil;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.core.constans.ErrorConstants;
-import com.vire.code.scenario.core.entity.form.scenario.scenario.ScenarioAddForm;
-import com.vire.code.scenario.core.entity.form.scenario.scenario.ScenarioEditForm;
-import com.vire.code.scenario.core.entity.form.scenario.scenario.ScenarioGeneralSearchForm;
-import com.vire.code.scenario.core.entity.form.scenario.scenario.ScenarioSearchForm;
+import com.vire.code.scenario.core.entity.form.scenario.scenario.*;
 import com.vire.code.scenario.core.entity.model.scenario.Scenario;
 import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioComponentVO;
 import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioInfoVO;
@@ -33,9 +31,11 @@ import com.vire.code.scenario.core.utils.CollUtils;
 import com.vire.code.scenario.core.utils.FeignUtils;
 import com.vire.code.scenario.core.utils.cache.ScenarioCache;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.poi.ss.usermodel.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.Resource;
 import javax.servlet.ServletOutputStream;
@@ -56,6 +56,9 @@ import java.util.stream.Collectors;
  */
 @Service
 public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> implements IScenarioService {
+
+    @Resource
+    private ScenarioCache scenarioCache;
 
     @Resource
     private UserFeign userFeign;
@@ -152,6 +155,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             scenarioPlatformType.setSide(platformType.getSide());
             scenarioPlatformType.setSpatialDomain(platformType.getSpatialDomain());
             scenarioPlatformType.setState(platformType.getState());
+            scenarioPlatformType.setCategoryName(platformType.getCategoryName());
             result.add(scenarioPlatformType);
         }
         scenarioPlatformTypeVO.setChildren(result);
@@ -201,6 +205,17 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         outputStream.flush();
         outputStream.close();
     }
+
+    @Override
+    public void open(ScenarioOpenForm scenarioOpenForm) {
+        Scenario scenario = new Scenario();
+        scenario.setId(scenarioOpenForm.getScenarioId());
+        scenario.setVersionId(scenarioOpenForm.getVersionId());
+        updateById(scenario);
+
+        scenarioCache.setCurrentVersionId(scenarioOpenForm.getScenarioId(),scenario.getVersionId());
+    }
+
 
     private ScenarioPlatformTypeVO initDefaultPlatformTypeVO(List<ScenarioPlatformTypeVO> result) {
         ScenarioPlatformTypeVO platformType = new ScenarioPlatformTypeVO();

@@ -20,4 +20,7 @@ public interface BehaviorFeign {
 
     @GetMapping("/get-info")
     Result<Behavior> getInfo(@RequestParam(value = "id")Long id);
+
+    @GetMapping("/get-by-name")
+    Result<Behavior> getByName(@RequestParam(value = "name")String name);
 }

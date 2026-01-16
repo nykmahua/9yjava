@@ -62,4 +62,20 @@ public interface IScenarioPlatformComponentParamService extends IService<Scenari
      * @param scenarioPlatformComponentParamAddForm 保存参数
      */
     void create(ScenarioPlatformComponentParamAddForm scenarioPlatformComponentParamAddForm);
+
+    /**
+     * 查询平台组件参数
+     * @param scenarioId 想定 ID
+     * @param platformId 平台 ID
+     * @return 组件参数 Map; key:组件ID；value:组件参数
+     */
+    Map<Long, List<ScenarioPlatformComponentParam>> selectMapByScenarioIdAndPlatformId(Long scenarioId, Long platformId);
+
+    /**
+     * 删除组件参数信息
+     * @param scenarioId 想定 ID
+     * @param platformId 平台 ID
+     * @param componentId 组件 ID
+     */
+    void delete(Long scenarioId, Long platformId, Long componentId);
 }

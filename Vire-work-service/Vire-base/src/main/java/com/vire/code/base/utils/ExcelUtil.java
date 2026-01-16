@@ -3,6 +3,7 @@ package com.vire.code.base.utils;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.io.IoUtil;
+import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.ReflectUtil;
 import com.alibaba.excel.EasyExcel;
 import com.alibaba.excel.ExcelWriter;
@@ -306,6 +307,12 @@ public class ExcelUtil {
      */
     public static void exportExcel(OutputStream os, List<?> data, String templatePath) throws IOException {
         exportExcel(os, new HashMap<>(), data, templatePath);
+    }
+
+    public static String getStringCellValue(Row row,int index,FormulaEvaluator evaluator) {
+        Cell cell = row.getCell(index);
+        Object cellValue = getCellValue(evaluator, cell);
+        return ObjectUtil.isNull(cellValue) ? null : cellValue.toString().trim();
     }
 
 

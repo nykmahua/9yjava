@@ -10,6 +10,8 @@ import java.math.BigDecimal;
 @ApiModel(value = "航迹表Vo对象", description = "航迹表")
 public class ScenarioRouteWayPointVO {
 
+    private Long id;
+
     /**
      * 名称
      */

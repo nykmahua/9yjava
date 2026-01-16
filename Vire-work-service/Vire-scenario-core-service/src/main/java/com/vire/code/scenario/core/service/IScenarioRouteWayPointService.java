@@ -3,6 +3,7 @@ package com.vire.code.scenario.core.service;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioRouteWayPoint;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -48,4 +49,13 @@ public interface IScenarioRouteWayPointService extends IService<ScenarioRouteWay
      * @param newRoutePlanId 新路径规划 ID
      */
     void copy(Long scenarioId, Long newScenarioId, Long versionId, Long routePlanId, Long newRoutePlanId);
+
+    /**
+     * 修改平台初始坐标
+     * @param scenarioId 想定 ID
+     * @param routePlanId 路径规划 ID
+     * @param longitude 经度
+     * @param latitude 纬度
+     */
+    void updatePlatformInitialCoordinate(Long scenarioId, Long routePlanId, BigDecimal longitude, BigDecimal latitude);
 }

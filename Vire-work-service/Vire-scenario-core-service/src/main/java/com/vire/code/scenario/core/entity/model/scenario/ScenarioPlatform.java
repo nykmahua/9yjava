@@ -145,4 +145,8 @@ public class ScenarioPlatform extends ScenarioBaseEntity {
     @ApiModelProperty(value = "平台类型ID")
     @TableField("PLATFORM_TYPE_ID")
     private Long platformTypeId;
+
+    @ApiModelProperty(value = "兵力编成ID")
+    @TableField("FORCE_COMPOSITION_ID")
+    private Long forceCompositionId;
 }

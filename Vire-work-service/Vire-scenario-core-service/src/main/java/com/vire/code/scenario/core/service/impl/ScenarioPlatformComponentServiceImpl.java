@@ -13,6 +13,7 @@ import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatfor
 import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentEditForm;
 import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentParamSearchForm;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformComponent;
+import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformComponentParam;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformComponentValue;
 import com.vire.code.scenario.core.entity.vo.scenario.component.ScenarioPlatformComponentParamVO;
 import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformComponentInfoVO;
@@ -96,10 +97,11 @@ public class ScenarioPlatformComponentServiceImpl extends ServiceImpl<ScenarioPl
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void deletePlatformComponent(ScenarioPlatformComponentDeleteForm scenarioPlatformComponentDeleteForm) {
         removeById(scenarioPlatformComponentDeleteForm.getComponentId());
         // 删除属性值数据
-        scenarioPlatformComponentValueService.remove(scenarioPlatformComponentDeleteForm.getScenarioId(),scenarioPlatformComponentDeleteForm.getPlatformId(),scenarioPlatformComponentDeleteForm.getComponentId());
+        scenarioPlatformComponentParamService.delete(scenarioPlatformComponentDeleteForm.getScenarioId(),scenarioPlatformComponentDeleteForm.getPlatformId(),scenarioPlatformComponentDeleteForm.getComponentId());
     }
 
     private ScenarioPlatformComponentInfoVO buildPlatformComponentInfoVO(List<ScenarioPlatformComponent> platformComponents,Map<Long, List<ScenarioPlatformComponentParamVO>> platformComponentParamMap) {
@@ -139,7 +141,7 @@ public class ScenarioPlatformComponentServiceImpl extends ServiceImpl<ScenarioPl
         if (CollUtils.isEmpty(platformComponents)) {
             return;
         }
-        Map<Long, List<ScenarioPlatformComponentValue>> platformComponentValueMap = scenarioPlatformComponentValueService.selectMapByScenarioIdAndPlatformId(scenarioId, platformId);
+        Map<Long,List<ScenarioPlatformComponentParam>> componentParamMap = scenarioPlatformComponentParamService.selectMapByScenarioIdAndPlatformId(scenarioId,platformId);
         platformComponents.forEach(platformComponent -> {
             Long componentId = platformComponent.getId();
             platformComponent.reset();
@@ -149,16 +151,16 @@ public class ScenarioPlatformComponentServiceImpl extends ServiceImpl<ScenarioPl
             save(platformComponent);
 
             // 保存属性信息
-            if (platformComponentValueMap.containsKey(componentId)) {
-                List<ScenarioPlatformComponentValue> componentValueList = platformComponentValueMap.get(componentId);
-                componentValueList.forEach(componentValue -> {
+            if (componentParamMap.containsKey(componentId)) {
+                List<ScenarioPlatformComponentParam> componentParamList = componentParamMap.get(componentId);
+                componentParamList.forEach(componentValue -> {
                     componentValue.reset();
                     componentValue.setComponentId(platformComponent.getId());
                     componentValue.setScenarioId(newScenarioId);
                     componentValue.setVersionId(versionId);
                     componentValue.setPlatformId(newPlatformId);
                 });
-                scenarioPlatformComponentValueService.saveBatch(componentValueList);
+                scenarioPlatformComponentParamService.saveBatch(componentParamList);
             }
         });
     }
@@ -192,6 +194,24 @@ public class ScenarioPlatformComponentServiceImpl extends ServiceImpl<ScenarioPl
     public Map<Long, List<ScenarioPlatformComponentParamVO>> selectPlatformComponentParamMap(List<ScenarioPlatformComponent> platformComponentList, Long scenarioId, Long platformId) {
         List<Long> componentIdList = CollUtils.mapToList(platformComponentList, ScenarioPlatformComponent::getId);
         return scenarioPlatformComponentParamService.selectMapByScenarioIdAndPlatformIdAndComponentId(componentIdList,scenarioId,platformId);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void createDefaultMover(List<Long> scenarioPlatformIdList,Long scenarioId,Long versionId) {
+        List<ScenarioPlatformComponent> componentList = new ArrayList<>();
+        ScenarioPlatformComponent component;
+        for (Long platformId : scenarioPlatformIdList) {
+            component = new ScenarioPlatformComponent();
+            component.setComponentName("air_01");
+            component.setComponentType("推进器");
+            component.setComponentTypeName("WSF_AIR_MOVER");
+            component.setScenarioId(scenarioId);
+            component.setVersionId(versionId);
+            component.setPlatformId(platformId);
+            componentList.add(component);
+        }
+        saveBatch(componentList);
     }
 
     private ScenarioPlatformComponent convertPlatformComponent(ScenarioPlatformComponentAddForm para) {

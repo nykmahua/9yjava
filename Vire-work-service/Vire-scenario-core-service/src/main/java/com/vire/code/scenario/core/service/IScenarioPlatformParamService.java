@@ -53,4 +53,14 @@ public interface IScenarioPlatformParamService extends IService<ScenarioPlatform
      * @param scenarioPlatformParamAddForm 平台参数
      */
     void create(ScenarioPlatformParamAddForm scenarioPlatformParamAddForm);
+
+    /**
+     *
+     * @param scenarioId 想定 ID
+     * @param newScenarioId 新想定 ID
+     * @param versionId 版本 ID
+     * @param oldPlatformId 旧平台 ID
+     * @param newPlatformId 新平台 ID
+     */
+    void copy(Long scenarioId, Long newScenarioId, Long versionId, Long oldPlatformId, Long newPlatformId);
 }

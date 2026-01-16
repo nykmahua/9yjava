@@ -134,6 +134,7 @@ public class ScenarioAreaPlanServiceImpl extends ServiceImpl<ScenarioAreaPlanMap
     }
 
     private void doSaveAreaPlanGrid(ScenarioAreaPlanAddGridForm zoneAddGridForm) {
+        Long versionId = scenarioCache.getCurrentVersionId(zoneAddGridForm.getScenarioId());
         // 单位m
         Double cellLength = zoneAddGridForm.getCellLength();
         // 左上角顶点的坐标
@@ -152,6 +153,7 @@ public class ScenarioAreaPlanServiceImpl extends ServiceImpl<ScenarioAreaPlanMap
         areaPlan.setGridLength(new BigDecimal(zoneAddGridForm.getCellLength()));
         areaPlan.setCrosswise(xCount);
         areaPlan.setLengthways(yCount);
+        areaPlan.setVersionId(versionId);
 
         if (StrUtils.isNotBlank(zoneAddGridForm.getMinimumAltitude())) {
             String[] split = StrUtils.splitValidate(zoneAddGridForm.getMinimumAltitude(), CommConstants.BLANK_SPACE, 2);
@@ -289,12 +291,14 @@ public class ScenarioAreaPlanServiceImpl extends ServiceImpl<ScenarioAreaPlanMap
     private ScenarioAreaPlanVO.Color buildColor(String colorStr) {
         ScenarioAreaPlanVO.Color color = null;
         if (StrUtils.isNotBlank(colorStr)) {
-            String[] split = StrUtils.splitValidate(colorStr, CommConstants.BLANK_SPACE, 4);
+            String[] split = colorStr.split(CommConstants.BLANK_SPACE);
             color = new ScenarioAreaPlanVO.Color();
             color.setR(split[0]);
             color.setG(split[1]);
             color.setB(split[2]);
-            color.setA(split[3]);
+            if (split.length > 3) {
+                color.setA(split[3]);
+            }
         }
         return color;
     }

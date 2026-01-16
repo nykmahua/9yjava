@@ -4,6 +4,8 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
+import com.vire.code.base.entity.vo.ModelVO;
+import com.vire.code.base.utils.CoordinateUtils;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.core.constans.CommConstants;
 import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioAreaPlanAddGridForm;
@@ -27,9 +29,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -38,6 +38,8 @@ import java.util.regex.Pattern;
  */
 
 public class ScriptBlockUtils {
+
+    public static final String COMMON_PLATFORM_TYPE = "WSF_PLATFORM";
 
     public static final String PLATFORM_PATH = "platforms";
     public static final String PLATFORM_FILE_NAME = "platform.txt";
@@ -53,6 +55,10 @@ public class ScriptBlockUtils {
     public static final String PROCESSOR_PATH = "processor";
     public static final String PROCESSOR_FILE_NAME = "processor.txt";
 
+    public static final String PLATFORM_TYPE_PATH = "platform_type";
+
+    public static final String PLATFORM_TYPE_FILE_NAME = "platform_type.txt";
+
     public static final String COMPONENT_PATH = "components";
 
     /** 模型库 */
@@ -65,6 +71,9 @@ public class ScriptBlockUtils {
     public static final String BLOCK_TYPE = "@type";
 
     public static final String SET_UP_MODEL_LIBRARY_INIT_SCRIPT = "include_once include_lib_generated.txt" + System.lineSeparator();
+
+//    private static final Pattern CONFIG_PATTERN = Pattern.compile("^(\\s*)(\\w+)\\s*\\$(\\2(?:<[^>]*>|[^$]*))\\$\\s*(#.*)?$",Pattern.MULTILINE);
+    private static final Pattern CONFIG_PATTERN = Pattern.compile("\\$([^<$]+)(?:<([^>]*)>)?\\$");
 
 
     public static final String START_FILE_CONTENT = "\n" +
@@ -230,17 +239,10 @@ public class ScriptBlockUtils {
         for (ScenarioRouteWayPoint wayPoint : routeWayPointList) {
             routeBlock.addField("label",wayPoint.getWaypointName());
 
-            String latitudeUnit = "N ";
-            String longitudeUnit = "E ";
-            if (!NumberUtils.compareToZero(wayPoint.getLatitude())) {
-                latitudeUnit = "S ";
-            }
-            if (!NumberUtils.compareToZero(wayPoint.getLongitude())) {
-                longitudeUnit = "W ";
-            }
+            String[] coordinate = CoordinateUtils.getCoordinate(wayPoint.getLatitude(), wayPoint.getLongitude());
 
-            routeBlock.addField("position",NumberUtils.processDecimalScaleFive(wayPoint.getLatitude()) + latitudeUnit +
-                    NumberUtils.processDecimalScaleFive(wayPoint.getLongitude()) + longitudeUnit + "altitude " +
+            routeBlock.addField("position",coordinate[0] +
+                            coordinate[1] + "altitude " +
                     NumberUtils.processDecimalScaleFive(wayPoint.getAltitude()) + CommConstants.BLANK_SPACE + wayPoint.getAltitudeUnit() +
                     (ObjectUtil.isNotNull(wayPoint.getAltitudeReference()) ? CommConstants.BLANK_SPACE + wayPoint.getAltitudeReference() : "") +
                     (ObjectUtil.isNotNull(wayPoint.getSpeed()) ? " speed " + NumberUtils.processDecimalScaleFive(wayPoint.getSpeed()) : "") + CommConstants.BLANK_SPACE +
@@ -470,7 +472,8 @@ public class ScriptBlockUtils {
         }
         List<ScenarioPlatformParamVO> platformParamList = platformParamMap.get(id);
         for (ScenarioPlatformParamVO scenarioPlatformParamVO : platformParamList) {
-            platformBlock.addField(scenarioPlatformParamVO.getName(),scenarioPlatformParamVO.getValue() + CommConstants.BLANK_SPACE + scenarioPlatformParamVO.getUnit());
+            Object value = convertBlockValue(scenarioPlatformParamVO.getValue(),scenarioPlatformParamVO.getUnit());
+            platformBlock.addField(scenarioPlatformParamVO.getName(),value.toString());
         }
     }
 
@@ -488,16 +491,22 @@ public class ScriptBlockUtils {
         processorBlock.setName("processor " + behavior.getName() + " " + behavior.getProcessorName());
         platformBlock.addSubBlock(processorBlock);
 
+        // 开始时间不为空,结束时间一定不为空
+        if (ObjectUtil.isNotNull(scenarioTaskAllocation.getStartTime())) {
+            DSLBlock executeBlock = new DSLBlock();
+            executeBlock.setName("execute at_time " + NumberUtils.processDecimalScaleFive(scenarioTaskAllocation.getStartTime()) + " s absolute");
+            executeBlock.addField("PLATFORM.Processor(\"" + behavior.getName() + "\").TurnOn();");
+            platformBlock.addSubBlock(executeBlock);
 
-        DSLBlock executeBlock = new DSLBlock();
-        executeBlock.setName("execute at_time " + NumberUtils.processDecimalScaleFive(scenarioTaskAllocation.getStartTime()) + " s absolute");
-        executeBlock.addField("PLATFORM.Processor(\"" + behavior.getName() + "\").TurnOn();");
-        platformBlock.addSubBlock(executeBlock);
+            executeBlock = new DSLBlock();
+            executeBlock.setName("execute at_time " + NumberUtils.processDecimalScaleFive(scenarioTaskAllocation.getEndTime()) + " s absolute");
+            executeBlock.addField("PLATFORM.Processor(\"" + behavior.getName() + "\").TurnOff();");
+            platformBlock.addSubBlock(executeBlock);
+        }
 
-        executeBlock = new DSLBlock();
-        executeBlock.setName("execute at_time " + NumberUtils.processDecimalScaleFive(scenarioTaskAllocation.getEndTime()) + " s absolute");
-        executeBlock.addField("PLATFORM.Processor(\"" + behavior.getName() + "\").TurnOff();");
-        platformBlock.addSubBlock(executeBlock);
+        if (ObjectUtil.isNotNull(scenarioTaskAllocation.getExtraScript())) {
+            processorBlock.addField(scenarioTaskAllocation.getExtraScript());
+        }
     }
 
     private static void buildPlatformRoutePlanScript(DSLBlock platformBlock, Map<Long, ScenarioRoutePlan> routePlanMap, Map<Long, List<ScenarioRouteWayPoint>> routeWayPointMap, Long platformId) {
@@ -518,23 +527,19 @@ public class ScriptBlockUtils {
 
     private static DSLBlock buildBasicPlatformBlock(ScenarioPlatform scenarioPlatform) {
         DSLBlock platformBlock = new DSLBlock();
-        String latitudeUnit = "N ";
-        String longitudeUnit = "E ";
-        if (!NumberUtils.compareToZero(scenarioPlatform.getLatitude())) {
-            latitudeUnit = "S ";
-        }
-        if (!NumberUtils.compareToZero(scenarioPlatform.getLongitude())) {
-            longitudeUnit = "W ";
-        }
+        String[] coordinate = CoordinateUtils.getCoordinate(scenarioPlatform.getLatitude(), scenarioPlatform.getLongitude());
         platformBlock.setName("platform " + scenarioPlatform.getPlatformName() + CommConstants.BLANK_SPACE + scenarioPlatform.getPlatformType());
         if (StrUtil.isNotBlank(scenarioPlatform.getCamp())) {
             platformBlock.addField("side",scenarioPlatform.getCamp());
         }
 
-        platformBlock.addField("heading",scenarioPlatform.getHeading() + CommConstants.BLANK_SPACE + scenarioPlatform.getHeadingUnit());
-        platformBlock.addField("position",NumberUtils.processDecimalScaleFive(scenarioPlatform.getLatitude()) + latitudeUnit +
-                NumberUtils.processDecimalScaleFive(scenarioPlatform.getLongitude()) + longitudeUnit +"altitude " +
-                NumberUtils.processDecimalScaleFive(scenarioPlatform.getAltitude()) + " meters " + scenarioPlatform.getAltitudeReference());
+        if (ObjectUtil.isNotNull(scenarioPlatform.getHeading())) {
+            platformBlock.addField("heading",scenarioPlatform.getHeading() + CommConstants.BLANK_SPACE + scenarioPlatform.getHeadingUnit());
+        }
+
+        platformBlock.addField("position",coordinate[0] +
+                coordinate[1] +"altitude " +
+                NumberUtils.processDecimalScaleFive(scenarioPlatform.getAltitude()) + " meters " + (StrUtil.isNotBlank(scenarioPlatform.getAltitudeReference()) ? scenarioPlatform.getAltitudeReference() : ""));
 
         return platformBlock;
     }
@@ -583,9 +588,16 @@ public class ScriptBlockUtils {
         String componentScriptName = PlatformComponentClassificationEnum.getComponentScriptName(platformComponent.getComponentType());
 
         if (PlatformComponentClassificationEnum.MOVEMENT.getComponentClassificationName().equals(platformComponent.getComponentType())) {
-            componentBlock.setName(componentScriptName + CommConstants.BLANK_SPACE + platformComponent.getComponentTypeName());
+            // 编辑时不拼接组件名称
+            componentBlock.setName(componentScriptName +
+                    CommConstants.BLANK_SPACE +
+                    (platformTypeComponent ? "" : platformComponent.getComponentTypeName()));
         } else {
-            componentBlock.setName(componentScriptName + CommConstants.BLANK_SPACE + platformComponent.getComponentName() + (platformTypeComponent ? "" : CommConstants.BLANK_SPACE + platformComponent.getComponentTypeName()));
+            componentBlock.setName(componentScriptName +
+                    CommConstants.BLANK_SPACE +
+                    (platformTypeComponent ? "" : platformComponent.getComponentName()) +
+                    CommConstants.BLANK_SPACE +
+                    (platformTypeComponent ? platformComponent.getComponentName() : platformComponent.getComponentOriginalName()));
         }
 
 
@@ -596,10 +608,7 @@ public class ScriptBlockUtils {
         List<ScenarioPlatformComponentParamVO> componentParamList = componentParamMap.get(platformComponent.getId());
         if (CollUtils.isNotEmpty(componentParamList)) {
             for (ScenarioPlatformComponentParamVO scenarioPlatformComponentParamVO : componentParamList) {
-                Object value = scenarioPlatformComponentParamVO.getValue();
-                if (StrUtils.isNotBlank(scenarioPlatformComponentParamVO.getUnit())) {
-                    value = value + CommConstants.BLANK_SPACE + scenarioPlatformComponentParamVO.getUnit();
-                }
+                Object value = convertBlockValue(scenarioPlatformComponentParamVO.getValue(),scenarioPlatformComponentParamVO.getUnit());
                 componentBlock.addField(scenarioPlatformComponentParamVO.getName(),value.toString());
             }
         }
@@ -705,6 +714,62 @@ public class ScriptBlockUtils {
             value = param;
         }
         return value;
+    }
+
+    public static Object convertBlockValue(Object value,String unit) {
+        if (Objects.isNull(value)) {
+            return "";
+        }
+        if (value.toString().equals("true") || value.toString().equals("false")) {
+            return "";
+        }
+        if (StrUtil.isNotBlank(unit)) {
+            value = value + CommConstants.BLANK_SPACE + unit;
+        }
+        return value;
+    }
+
+    public static String insertOtherParam(String script, ModelVO.PlatformType platformType) {
+        if (StrUtils.isBlank(platformType.getIcon())) {
+            return script;
+        }
+        List<String> lineList = new ArrayList<>(Arrays.asList(script.split("\n",-1)));
+        List<String> newLine = new ArrayList<>();
+        for (String line : lineList) {
+            newLine.add(line);
+            if (line.startsWith("platform_type")) {
+                newLine.add("    icon " + platformType.getIcon());
+            }
+        }
+        return StrUtils.join("\n",newLine);
+    }
+
+    public static String replaceParams(String script, Map<String, String> params) {
+       StringBuilder result = new StringBuilder();
+        String[] lines = script.split("\\n");
+        for (String line : lines) {
+            Matcher matcher = CONFIG_PATTERN.matcher(line);
+            boolean isLineKept = true; // 是否保留当前行
+            String processedLine = line;
+            if (matcher.find()) {
+                String propName = matcher.group(1);
+
+                String newValue = params.getOrDefault(propName,null);
+
+                if (newValue == null || newValue.isEmpty() || "<>".equals(newValue)) {
+                    isLineKept = false;
+                } else {
+                    processedLine = matcher.replaceFirst(newValue);
+                }
+            }
+            if (isLineKept) {
+                result.append(processedLine).append(System.lineSeparator());
+            }
+        }
+        if (result.length() > 0) {
+            result.deleteCharAt(result.length() - 1);
+        }
+        return result.toString();
     }
 
 

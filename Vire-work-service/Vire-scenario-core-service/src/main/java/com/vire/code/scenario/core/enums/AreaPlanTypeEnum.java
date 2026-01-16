@@ -11,10 +11,11 @@ import lombok.Getter;
 @AllArgsConstructor
 public enum AreaPlanTypeEnum {
 
-    CYLINDER("circular","圆柱体","circular"),
-    CYLINDROID("ellipse","椭圆柱体","ellipse"),
-    POLYHEDRON("polygon","多边体","polygonal"),
-    GRID("grid","网格","polygonal")
+    CYLINDER("circular","圆柱体","circular","圆形"),
+    CYLINDROID("ellipse","椭圆柱体","elliptical","椭圆形"),
+    POLYHEDRON("polygon","多边体","polygonal","多边形"),
+    GRID("grid","网格","polygonal",""),
+    SPHERE("circular","球形","circular","球形"),
 
     ;
 
@@ -24,10 +25,21 @@ public enum AreaPlanTypeEnum {
 
     private final String script;
 
+    private final String importType;
+
     public static String getScriptByCode(String code) {
         for (AreaPlanTypeEnum value : values()) {
             if (value.getCode().equals(code)) {
                 return value.getScript();
+            }
+        }
+        return null;
+    }
+
+    public static String getCode(String importType) {
+        for (AreaPlanTypeEnum value : values()) {
+            if (value.getImportType().equals(importType)) {
+                return value.getCode();
             }
         }
         return null;

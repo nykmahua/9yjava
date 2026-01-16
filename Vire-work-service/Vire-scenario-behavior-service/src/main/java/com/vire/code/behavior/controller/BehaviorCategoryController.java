@@ -96,7 +96,7 @@ public class BehaviorCategoryController {
     @PostMapping("/upload-batch")
     public Result<?> uploadBatchBehaviorTree(@RequestParam("parentId") Long parentId,
                                         @RequestParam(value = "label", required = false) String label,
-                                        @RequestParam MultipartFile[] files) {
+                                        @RequestParam(value = "files") MultipartFile[] files) {
         behaviorCategoryService.uploadBatchBehaviorTree(parentId, label, files);
         return Result.success();
     }
@@ -146,5 +146,11 @@ public class BehaviorCategoryController {
     @GetMapping("/get-info")
     public Result<BehaviorCategory> getInfo(@RequestParam(value = "id")Long behaviorId) {
         return Result.success(behaviorCategoryService.getById(behaviorId));
+    }
+
+    @ApiOperation(value = "获取行为详情")
+    @GetMapping("/get-by-name")
+    public Result<BehaviorCategory> getByName(@RequestParam(value = "name")String name) {
+        return Result.success(behaviorCategoryService.getByName(name));
     }
 }

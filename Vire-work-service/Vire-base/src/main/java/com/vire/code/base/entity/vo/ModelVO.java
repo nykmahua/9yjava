@@ -24,11 +24,17 @@ public class ModelVO implements Serializable {
 
         private static final long serialVersionUID = 1L;
 
+        @ApiModelProperty(value = "平台类型ID")
+        private Long id;
+
         @ApiModelProperty("名称")
         private String name;
 
         @ApiModelProperty(value = "类型")
         private String type;
+
+        @ApiModelProperty(value = "图标")
+        private String icon;
 
         @ApiModelProperty(value = "模板")
         private String template;
@@ -45,6 +51,8 @@ public class ModelVO implements Serializable {
     public static class PlatformTypeComponent implements Serializable {
 
         private static final long serialVersionUID = 1L;
+
+        private Long id;
 
         @ApiModelProperty("名称")
         private String name;

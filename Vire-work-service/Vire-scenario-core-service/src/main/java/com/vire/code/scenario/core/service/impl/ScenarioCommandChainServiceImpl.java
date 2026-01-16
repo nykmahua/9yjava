@@ -220,9 +220,11 @@ public class ScenarioCommandChainServiceImpl extends ServiceImpl<ScenarioCommand
         if (count(queryWrapper) > 0) {
             return;
         }
+        Long versionId = scenarioCache.getCurrentVersionId(scenarioId);
         ScenarioCommandChain chainCommand = new ScenarioCommandChain();
         chainCommand.setCommandChainName("default");
         chainCommand.setScenarioId(scenarioId);
+        chainCommand.setVersionId(versionId);
         save(chainCommand);
     }
 

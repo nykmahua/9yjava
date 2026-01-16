@@ -64,4 +64,11 @@ public class ScenarioTaskAllocation extends ScenarioBaseEntity {
     @ApiModelProperty("结束时间")
     @TableField("END_TIME")
     private BigDecimal endTime;
+
+    /**
+     * 额外脚本
+     */
+    @ApiModelProperty("额外脚本")
+    @TableField("EXTRA_SCRIPT")
+    private String extraScript;
 }
