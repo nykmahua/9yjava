@@ -276,14 +276,12 @@ public class GenerateScriptUtils {
             StringBuilder componentInclude = new StringBuilder();
             List<ModelVO.PlatformTypeComponent> components = platformType.getComponents();
             if (CollUtils.isNotEmpty(components)) {
-
                 for (ModelVO.PlatformTypeComponent component : components) {
                     String componentTypeName = component.getComponentType();
                     String componentName = component.getName();
-
                     String template = component.getTemplate();
                     componentInclude.append("include_once ").append(COMPONENT_PATH).append("/").append(componentName).append(".txt").append(System.lineSeparator());
-                    if (!ComponentTypeEnum.MOVER.getDestName().equals(componentTypeName)) {
+                    if (!ComponentTypeEnum.MOVER.getDestName().equals(componentTypeName) && !ComponentTypeEnum.FUEL.getDestName().equals(componentTypeName)) {
                         String componentCustomName = component.getCustomName();
                         template = StringUtils.replace(template, ScriptBlockUtils.BLOCK_NAME, componentCustomName);
                     } else {
@@ -295,10 +293,10 @@ public class GenerateScriptUtils {
                     template = replaceParams(template,component.getParams());
                     sb.append(template).append(System.lineSeparator());
                 }
-                script = StringUtils.replace(script, ScriptBlockUtils.BLOCK_COMPONENT, sb.toString());
-
             }
+            script = StringUtils.replace(script, ScriptBlockUtils.BLOCK_COMPONENT, sb.toString());
             script = componentInclude + script;
+            script = ScriptBlockUtils.insertOtherParam(script,platformType);
             Files.write(platformTypeFileName,script.getBytes(StandardCharsets.UTF_8),StandardOpenOption.TRUNCATE_EXISTING,StandardOpenOption.CREATE);
         }
         return setUp;
@@ -318,11 +316,12 @@ public class GenerateScriptUtils {
         if (MapUtils.isEmpty(params)) {
             return script;
         }
-        for (String paramName : params.keySet()) {
-            String value = params.get(paramName);
-            String paramValue = ScriptBlockUtils.convertValue(value, paramName);
-            script = script.replaceAll("\\$" + paramName + ".*?\\$", paramValue);
-        }
+        script = ScriptBlockUtils.replaceParams(script,params);
+//        for (String paramName : params.keySet()) {
+//            String value = params.get(paramName);
+//            String paramValue = ScriptBlockUtils.convertValue(value, paramName);
+//            script = script.replaceAll("\\$" + paramName + ".*?\\$", paramValue);
+//        }
         return script;
     }
 
@@ -541,7 +540,8 @@ public class GenerateScriptUtils {
             return resultMap;
         }
         List<Long> behaviorIdList = CollUtils.mapToList(scenarioTaskAllocations, ScenarioTaskAllocation::getBehaviorId);
-        resultMap = FeignUtils.invokeAndGetData(() -> behaviorFeign.selectMapByIdList(behaviorIdList), ErrorConstants.BEHAVIOR_FEIGN_ERROR_MESSAGE);
+        // TODO 临时写为 null，等新版模型管理工具支持添加行为后在进行更改
+        resultMap = FeignUtils.invokeAndGetData(() -> behaviorFeign.selectMapByIdList(new ArrayList<>()), ErrorConstants.BEHAVIOR_FEIGN_ERROR_MESSAGE);
         return resultMap;
     }
 

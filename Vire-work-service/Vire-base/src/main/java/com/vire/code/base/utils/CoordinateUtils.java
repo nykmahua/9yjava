@@ -23,7 +23,7 @@ public class CoordinateUtils {
 
         String[] parts = dms.split(":");
         if (parts.length != 3) {
-            throw new ServiceException("非法经纬度格式:" + dms);
+           return new BigDecimal(dms);
         }
         double degree = Double.parseDouble(parts[0]);
         double minute = Double.parseDouble(parts[1]);

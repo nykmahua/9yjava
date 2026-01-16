@@ -1091,10 +1091,16 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
      * @return 行为 map； key : 行为 ID；value : 行为实体
      */
     public Map<Long, BehaviorCategoryDTO> selectMapBehaviorByIdList(List<Long> behaviorIdList) throws IOException {
-        List<BehaviorCategory> behaviorCategories = listByIds(behaviorIdList);
+        List<BehaviorCategory> behaviorCategories;
+        if (CollUtil.isEmpty(behaviorIdList)) {
+            behaviorCategories = list();
+        } else {
+            behaviorCategories = listByIds(behaviorIdList);
+        }
         if (CollUtil.isEmpty(behaviorCategories)) {
             return Collections.emptyMap();
         }
+        behaviorIdList = behaviorCategories.stream().map(BehaviorCategory::getId).collect(Collectors.toList());
         Map<Long,MAtomicActionSchemeDo> actionSchemeMap = mAtomicActionSchemeService.selectMapByBehaviorIdList(behaviorIdList);
         Map<Long, BehaviorCategoryDTO> resultMap = new HashMap<>();
         BehaviorCategoryDTO behaviorCategoryVO;
@@ -1161,6 +1167,16 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
         BehaviorCategory behaviorCategory = getById(id);
         if (ObjectUtil.isNull(behaviorCategory)) {
             throw new ServiceException(errorMessage);
+        }
+        return behaviorCategory;
+    }
+
+    public BehaviorCategory getByName(String name) {
+        LambdaQueryWrapper<BehaviorCategory> queryWrapper = Wrappers.lambdaQuery(BehaviorCategory.class)
+                .eq(BehaviorCategory::getName, name);
+        BehaviorCategory behaviorCategory = getOne(queryWrapper);
+        if (ObjectUtil.isNull(behaviorCategory)) {
+            throw new ServiceException("该行为不存在:" + name);
         }
         return behaviorCategory;
     }

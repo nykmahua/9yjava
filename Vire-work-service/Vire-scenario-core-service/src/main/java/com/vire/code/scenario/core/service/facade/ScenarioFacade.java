@@ -1,17 +1,15 @@
 package com.vire.code.scenario.core.service.facade;
 
 import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.spring.SpringUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.entity.vo.ModelVO;
-import com.vire.code.base.utils.CoordinateUtils;
 import com.vire.code.base.utils.ExcelUtil;
 import com.vire.code.base.utils.FileUtils;
 import com.vire.code.exception.ServiceException;
+import com.vire.code.scenario.core.constans.CommConstants;
 import com.vire.code.scenario.core.constans.ErrorConstants;
 import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioAreaPlanAddForm;
 import com.vire.code.scenario.core.entity.form.scenario.route.ScenarioRouteAddForm;
@@ -21,7 +19,8 @@ import com.vire.code.scenario.core.entity.form.scenario.scenario.ScenarioSaveAsF
 import com.vire.code.scenario.core.entity.form.scenario.scenario.ScenarioSearchForm;
 import com.vire.code.scenario.core.entity.model.scenario.Scenario;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatform;
-import com.vire.code.scenario.core.entity.model.scenario.ScenarioRoutePlan;
+import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformComponent;
+import com.vire.code.scenario.core.entity.model.scenario.ScenarioTaskAllocation;
 import com.vire.code.scenario.core.entity.model.version.Version;
 import com.vire.code.scenario.core.entity.vo.scenario.route.ScenarioRoutePlanImportVO;
 import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioInfoVO;
@@ -29,7 +28,11 @@ import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioVO;
 import com.vire.code.scenario.core.entity.vo.version.VersionVO;
 import com.vire.code.scenario.core.enums.AreaPlanTypeEnum;
 import com.vire.code.scenario.core.enums.BusinessTypeEnum;
+import com.vire.code.scenario.core.enums.CampEnum;
+import com.vire.code.scenario.core.enums.BehaviorParamEnum;
+import com.vire.code.scenario.core.feign.BehaviorFeign;
 import com.vire.code.scenario.core.feign.InnerModelFeign;
+import com.vire.code.scenario.core.feign.vo.Behavior;
 import com.vire.code.scenario.core.service.*;
 import com.vire.code.scenario.core.service.AbstractVersionServiceImpl;
 import com.vire.code.scenario.core.utils.CollUtils;
@@ -37,7 +40,6 @@ import com.vire.code.scenario.core.utils.FeignUtils;
 import com.vire.code.scenario.core.utils.StrUtils;
 import com.vire.code.scenario.core.utils.cache.ScenarioCache;
 import org.apache.poi.ss.usermodel.*;
-import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -47,6 +49,7 @@ import java.math.BigDecimal;
 import java.util.*;
 
 import static com.vire.code.base.utils.CoordinateUtils.*;
+import static com.vire.code.scenario.core.utils.scripts.ScriptBlockUtils.COMMON_PLATFORM_TYPE;
 
 /**
  *
@@ -75,11 +78,15 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
 
     private final IScenarioCommandChainService chainCommandService;
 
+    private final IScenarioTaskAllocationService scenarioTaskAllocationService;
+
+    private final BehaviorFeign behaviorFeign;
+
     private final InnerModelFeign innerModelFeign;
 
     private final IScenarioSimulationParameterConfigService scenarioSimulationParameterConfigService;
 
-    public ScenarioFacade(IScenarioService scenarioService, IScenarioGroupService scenarioGroupService, ScenarioCache scenarioCache, IScenarioPlatformService platformService, IScenarioPlatformComponentService scenarioPlatformComponentService, IScenarioEnvironmentalService environmentalService, IScenarioRoutePlanService routePlanService, IScenarioAreaPlanService areaPlanService, IScenarioCommandChainService chainCommandService, InnerModelFeign innerModelFeign, IScenarioSimulationParameterConfigService scenarioSimulationParameterConfigService) {
+    public ScenarioFacade(IScenarioService scenarioService, IScenarioGroupService scenarioGroupService, ScenarioCache scenarioCache, IScenarioPlatformService platformService, IScenarioPlatformComponentService scenarioPlatformComponentService, IScenarioEnvironmentalService environmentalService, IScenarioRoutePlanService routePlanService, IScenarioAreaPlanService areaPlanService, IScenarioCommandChainService chainCommandService, IScenarioTaskAllocationService scenarioTaskAllocationService, BehaviorFeign behaviorFeign, InnerModelFeign innerModelFeign, IScenarioSimulationParameterConfigService scenarioSimulationParameterConfigService) {
         this.scenarioService = scenarioService;
         this.scenarioCache = scenarioCache;
         this.platformService = platformService;
@@ -88,6 +95,8 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
         this.routePlanService = routePlanService;
         this.areaPlanService = areaPlanService;
         this.chainCommandService = chainCommandService;
+        this.scenarioTaskAllocationService = scenarioTaskAllocationService;
+        this.behaviorFeign = behaviorFeign;
         this.innerModelFeign = innerModelFeign;
         this.scenarioSimulationParameterConfigService = scenarioSimulationParameterConfigService;
     }
@@ -198,14 +207,15 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
      * @throws IOException IO
      */
     @Transactional(rollbackFor = Exception.class)
-    public void importExcel(MultipartFile file,Long groupId) throws IOException {
+    public ScenarioInfoVO importExcel(MultipartFile file,Long groupId) throws IOException {
         Workbook workBook = validateImportExcelFile(file);
         // 1.获取模型库所有模型
         ModelVO modelVO = FeignUtils.invokeAndGetData(innerModelFeign::getModelAll, ErrorConstants.SCENARIO_FEIGN_ERROR_MESSAGE);
-        if (ObjectUtil.isNull(modelVO) || CollUtils.isEmpty(modelVO.getPlatformTypeList())) {
-            throw new ServiceException("模型库数据为空,请先在模型库中添加模型后再次导入");
+        Map<String, Long> platformTypeMap = Collections.emptyMap();
+        if (ObjectUtil.isNotNull(modelVO)) {
+            platformTypeMap = CollUtils.listToMap(modelVO.getPlatformTypeList(), ModelVO.PlatformType::getName, ModelVO.PlatformType::getId);
         }
-        Map<String, Long> platformTypeMap = CollUtils.listToMap(modelVO.getPlatformTypeList(), ModelVO.PlatformType::getName, ModelVO.PlatformType::getId);
+
         // 1.处理想定
         ScenarioInfoVO scenarioInfoVO = handlerScenario(workBook.getSheetAt(0),groupId);
         Long scenarioId = scenarioInfoVO.getId();
@@ -217,15 +227,75 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
         // 4.处理区域
         handlerArea(workBook.getSheetAt(3),scenarioId);
         // 5.处理任务
-        handlerTask(workBook.getSheetAt(4),scenarioId,versionId);
+//        handlerTaskProcessor(workBook.getSheetAt(4),scenarioId,versionId,platformMap);
         workBook.close();
+        return scenarioInfoVO;
     }
 
-    private void handlerTask(Sheet sheet,Long scenarioId,Long versionId) {
+//    /**
+//     * 新版处理器版本
+//     * @param sheet sheet
+//     * @param scenarioId 想定 ID
+//     * @param versionId 版本 ID
+//     * @param platformMap 平台 Map
+//     */
+//    private void handlerTaskProcessor(Sheet sheet,Long scenarioId,Long versionId,Map<String, Long> platformMap) {
+//        FormulaEvaluator evaluator = sheet.getWorkbook().getCreationHelper().createFormulaEvaluator();
+//        StringBuilder sb = new StringBuilder();
+//        ScenarioPlatformComponent platformComponent = null;
+//        String prevBehaviorName = null;
+//        for (int i = 1; i <= sheet.getLastRowNum(); i++) {
+//            Row row = sheet.getRow(i);
+//            // 任务名称
+//            String taskName = ExcelUtil.getStringCellValue(row, 0,evaluator);
+//
+//            if (StrUtils.isNotBlank(taskName)) {
+//
+//
+//                String platformName = ExcelUtil.getStringCellValue(row, 1,evaluator);
+//
+//                platformComponent = new ScenarioPlatformComponent();
+//                sb = new StringBuilder();
+//
+//                Long platformId = platformMap.get(platformName);
+//
+//            }
+//
+//            String paramName = ExcelUtil.getStringCellValue(row, 3,evaluator);
+//            if (StrUtils.isBlank(paramName)) {
+//                continue;
+//            }
+//            String paramValue = ExcelUtil.getStringCellValue(row, 4,evaluator);
+//
+//            String[] split = paramName.split(":");
+//            String param = split[0];
+//            String paramType = split[1];
+//            if (BehaviorParamEnum.MAP.name().toLowerCase().equals(paramType)) {
+//                split = paramValue.split(" ");
+//                sb.append(StrUtils.getBlank(12)).append(CommConstants.BLANK_SPACE).append(param).append(".Set(\"").append(split[0]).append("\",").append(split[1]).append(");").append(System.lineSeparator());
+//            } else {
+//                sb.append(StrUtils.getBlank(12)).append(CommConstants.BLANK_SPACE).append(param).append("=").append(paramValue).append(System.lineSeparator());
+//            }
+//
+//        }
+//        saveTaskAllocation(scenarioTaskAllocation,prevBehaviorName,sb);
+//    }
 
+    private void saveTaskAllocation(ScenarioTaskAllocation scenarioTaskAllocation,String prevBehaviorName,StringBuilder sb) {
+        if (ObjectUtil.isNull(scenarioTaskAllocation)) {
+            return;
+        }
+        // 上次循环的数据
+        if (StrUtils.isNotBlank(prevBehaviorName)) {
+            sb.append(StrUtils.getBlank(8)).append("end_script_variables").append(System.lineSeparator());
+            sb.append(StrUtils.getBlank(4)).append("end_advanced_behavior").append(System.lineSeparator());
+        }
+        scenarioTaskAllocation.setExtraScript(sb.toString());
+        scenarioTaskAllocationService.save(scenarioTaskAllocation);
     }
 
     private void handlerArea(Sheet sheet,Long scenarioId) {
+        FormulaEvaluator evaluator = sheet.getWorkbook().getCreationHelper().createFormulaEvaluator();
         List<ScenarioAreaPlanAddForm> saveList = new ArrayList<>();
         ScenarioAreaPlanAddForm scenarioAreaPlanAddForm = null;
         List<ScenarioAreaPlanAddForm.Point> pointList = new ArrayList<>();
@@ -234,13 +304,13 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
         String currentAreaType = null;
         for (int i = 1; i < sheet.getLastRowNum(); i++) {
             Row row = sheet.getRow(i);
-            String areaType = ExcelUtil.getStringCellValue(row, 2);
+            String areaType = ExcelUtil.getStringCellValue(row, 2,evaluator);
             if (StrUtils.isNotBlank(areaType)) {
                 currentAreaType = areaType;
             }
 
             // 区域名称
-            String areaName = ExcelUtil.getStringCellValue(row, 0);
+            String areaName = ExcelUtil.getStringCellValue(row, 0,evaluator);
             if (StrUtils.isNotBlank(areaName)) {
                 pointList = new ArrayList<>();
                 scenarioAreaPlanAddForm = new ScenarioAreaPlanAddForm();
@@ -259,11 +329,11 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
                 scenarioAreaPlanAddForm.setZoneType(type);
 
                 // 最低高度
-                String minimumAltitude = ExcelUtil.getStringCellValue(row, 3);
+                String minimumAltitude = ExcelUtil.getStringCellValue(row, 3,evaluator);
                 scenarioAreaPlanAddForm.setMinimumAltitude(minimumAltitude);
 
                 // 最高高度
-                String maximumAltitude = ExcelUtil.getStringCellValue(row, 4);
+                String maximumAltitude = ExcelUtil.getStringCellValue(row, 4,evaluator);
                 // 为 0 时不添加，脚本报错
                 if (StrUtils.isNotBlank(maximumAltitude)) {
                     String[] split = maximumAltitude.split(" ");
@@ -275,16 +345,16 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
 
 
                 // 线框颜色
-                String lineColor = ExcelUtil.getStringCellValue(row, 5);
+                String lineColor = ExcelUtil.getStringCellValue(row, 5,evaluator);
                 scenarioAreaPlanAddForm.setLineColor(lineColor);
 
                 // 填充颜色
-                String fillColor = ExcelUtil.getStringCellValue(row, 6);
+                String fillColor = ExcelUtil.getStringCellValue(row, 6,evaluator);
                 scenarioAreaPlanAddForm.setFillColor(fillColor);
                 scenarioAreaPlanAddForm.setPointLists(pointList);
             }
 
-            String lastParam = ExcelUtil.getStringCellValue(row, 8);
+            String lastParam = ExcelUtil.getStringCellValue(row, 8,evaluator);
             if (StrUtils.isBlank(lastParam)) {
                 continue;
             }
@@ -345,22 +415,26 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
     }
 
     private String getLastRowParam(Sheet sheet,int index) {
+        FormulaEvaluator evaluator = sheet.getWorkbook().getCreationHelper().createFormulaEvaluator();
         Row currentRow = sheet.getRow(index);
-        return ExcelUtil.getStringCellValue(currentRow,8);
+        return ExcelUtil.getStringCellValue(currentRow,8,evaluator);
     }
 
     private void handlerRoute(Sheet sheet,Long scenarioId,Map<String,Long> platformMap) {
-
+        FormulaEvaluator evaluator = sheet.getWorkbook().getCreationHelper().createFormulaEvaluator();
         List<ScenarioRoutePlanImportVO> scenarioRoutePlanImportVOList = new ArrayList<>();
         ScenarioRoutePlanImportVO scenarioRoutePlanImportVO;
         String currentRouteName = null;
         String currentPlatformName = null;
         for (int i = 1; i <= sheet.getLastRowNum(); i++) {
             Row row = sheet.getRow(i);
+            if (ObjectUtil.isNull(row)) {
+                continue;
+            }
             scenarioRoutePlanImportVO = new ScenarioRoutePlanImportVO();
             scenarioRoutePlanImportVOList.add(scenarioRoutePlanImportVO);
             // 路径名称
-            String routeName = ExcelUtil.getStringCellValue(row, 0);
+            String routeName = ExcelUtil.getStringCellValue(row, 0,evaluator);
             if (StrUtils.isNotBlank(routeName)) {
                 currentRouteName = routeName;
             } else {
@@ -369,7 +443,7 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
             scenarioRoutePlanImportVO.setRouteName(routeName);
 
             // 平台ID
-            String platformName = ExcelUtil.getStringCellValue(row, 1);
+            String platformName = ExcelUtil.getStringCellValue(row, 1,evaluator);
             if (StrUtils.isNotBlank(platformName)) {
                 currentPlatformName = platformName;
             } else {
@@ -379,17 +453,23 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
                 scenarioRoutePlanImportVO.setPlatformId(platformMap.get(platformName));
             }
 
-            scenarioRoutePlanImportVO.setLatitude(dmsConvertBigDecimal(ExcelUtil.getStringCellValue(row, 2)));
-            scenarioRoutePlanImportVO.setLongitude(dmsConvertBigDecimal(ExcelUtil.getStringCellValue(row, 3)));
+            scenarioRoutePlanImportVO.setLatitude(dmsConvertBigDecimal(ExcelUtil.getStringCellValue(row, 2,evaluator)));
+            scenarioRoutePlanImportVO.setLongitude(dmsConvertBigDecimal(ExcelUtil.getStringCellValue(row, 3,evaluator)));
 
 
-            String altitude = ExcelUtil.getStringCellValue(row, 4);
-            String[] split = StrUtils.splitValidate(altitude, " ", 2);
-            scenarioRoutePlanImportVO.setAltitude(split[0] + " m");
+            String altitude = ExcelUtil.getStringCellValue(row, 4,evaluator);
+            if (StrUtils.isNotBlank(altitude)) {
+                String[] split = StrUtils.splitValidate(altitude, " ", 2);
+                scenarioRoutePlanImportVO.setAltitude(split[0] + " m");
+            }
 
-            String speed = ExcelUtil.getStringCellValue(row, 5);
-            split = StrUtils.splitValidate(speed, " ", 2);
-            scenarioRoutePlanImportVO.setSpeed(split[0] + " km/h");
+
+            String speed = ExcelUtil.getStringCellValue(row, 5,evaluator);
+            if (StrUtils.isNotBlank(speed)) {
+                String[] split = StrUtils.splitValidate(speed, " ", 2);
+                scenarioRoutePlanImportVO.setSpeed(split[0] + " km/h");
+            }
+
         }
 
         Map<String, List<ScenarioRoutePlanImportVO>> routeMap = CollUtils.groupBy(scenarioRoutePlanImportVOList, ScenarioRoutePlanImportVO::getRouteName);
@@ -398,9 +478,11 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
         scenarioAreaPlanAddFormList.forEach(routePlanService::saveRoutePlan);
     }
 
-    private static List<ScenarioRouteAddForm> getScenarioRouteAddFormList(Map<String, List<ScenarioRoutePlanImportVO>> routeMap,Long scenarioId) {
+    private List<ScenarioRouteAddForm> getScenarioRouteAddFormList(Map<String, List<ScenarioRoutePlanImportVO>> routeMap,Long scenarioId) {
+        List<ScenarioPlatform> scenarioPlatformList = new ArrayList<>();
         List<ScenarioRouteAddForm> scenarioAreaPlanAddFormList = new ArrayList<>();
         ScenarioRouteAddForm scenarioRouteAddForm;
+        ScenarioPlatform scenarioPlatform;
         for (Map.Entry<String, List<ScenarioRoutePlanImportVO>> entry : routeMap.entrySet()) {
             scenarioRouteAddForm = new ScenarioRouteAddForm();
             scenarioAreaPlanAddFormList.add(scenarioRouteAddForm);
@@ -408,7 +490,23 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
             scenarioRouteAddForm.setRouteName(key);
             scenarioRouteAddForm.setScenarioId(scenarioId);
             List<ScenarioRoutePlanImportVO> value = entry.getValue();
-            scenarioRouteAddForm.setPlatformId(value.get(0).getPlatformId());
+            Long platformId = value.get(0).getPlatformId();
+            scenarioRouteAddForm.setPlatformId(platformId);
+
+            if (ObjectUtil.isNotNull(platformId)) {
+                ScenarioRoutePlanImportVO scenarioRoutePlanImportVO = value.get(0);
+                BigDecimal latitude = scenarioRoutePlanImportVO.getLatitude();
+                BigDecimal longitude = scenarioRoutePlanImportVO.getLongitude();
+                String altitude = scenarioRoutePlanImportVO.getAltitude();
+                scenarioPlatform = new ScenarioPlatform();
+                scenarioPlatformList.add(scenarioPlatform);
+                scenarioPlatform.setId(platformId);
+                scenarioPlatform.setLatitude(latitude);
+                scenarioPlatform.setLongitude(longitude);
+                scenarioPlatform.setAltitude(StrUtils.isNotBlank(altitude) ? new BigDecimal(altitude.split(" ")[0]) : null);
+            }
+
+
 
             List<TrackAddForm> trackAddFormList = new ArrayList<>();
             scenarioRouteAddForm.setTrackList(trackAddFormList);
@@ -423,10 +521,8 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
                 trackAddForm.setHeight(routePlanImportVO.getAltitude());
                 trackAddForm.setSpeed(routePlanImportVO.getSpeed());
             }
-            for (ScenarioRoutePlanImportVO routePlanImportVO : value) {
-
-            }
         }
+        platformService.updateBatchById(scenarioPlatformList);
         return scenarioAreaPlanAddFormList;
     }
 
@@ -447,18 +543,19 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
     }
 
     private Map<String, Long> handlerPlatform(Sheet sheet,Long scenarioId,Long versionId,Map<String, Long> platformTypeMap) {
+        FormulaEvaluator evaluator = sheet.getWorkbook().getCreationHelper().createFormulaEvaluator();
         Set<String> platformNameSet = new HashSet<>();
         List<ScenarioPlatform> scenarioPlatformList = new ArrayList<>();
         ScenarioPlatform scenarioPlatform;
         for (int i = 1; i < sheet.getLastRowNum(); i++) {
             Row row = sheet.getRow(i);
-            String platformName = ExcelUtil.getStringCellValue(row, 0);
+            String platformName = ExcelUtil.getStringCellValue(row, 0,evaluator);
             // 平台名称为空则认为改行数据为空,跳过
             if (StrUtils.isBlank(platformName)) {
                 continue;
             }
-            String platformType = ExcelUtil.getStringCellValue(row, 2);
-            if (!platformTypeMap.containsKey(platformType)) {
+            String platformType = ExcelUtil.getStringCellValue(row, 2,evaluator);
+            if (!(COMMON_PLATFORM_TYPE).equals(platformType) && !platformTypeMap.containsKey(platformType)) {
                 throw new ServiceException("模型库中不存在此类型:" + platformType + ",请在模型库添加后再次尝试");
             }
 
@@ -474,23 +571,26 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
                 throw new ServiceException("平台名称重复");
             }
             scenarioPlatform.setPlatformName(platformName);
-            scenarioPlatform.setCamp(ExcelUtil.getStringCellValue(row, 1));
+
+            String camp = ExcelUtil.getStringCellValue(row, 1,evaluator);
+            camp = CampEnum.getCamp(camp);
+            scenarioPlatform.setCamp(camp);
             scenarioPlatform.setPlatformType(platformType);
 
-            scenarioPlatform.setLatitude(dmsConvertBigDecimal(ExcelUtil.getStringCellValue(row, 3)));
-            scenarioPlatform.setLongitude(dmsConvertBigDecimal(ExcelUtil.getStringCellValue(row, 4)));
+            scenarioPlatform.setLatitude(dmsConvertBigDecimal(ExcelUtil.getStringCellValue(row, 3,evaluator)));
+            scenarioPlatform.setLongitude(dmsConvertBigDecimal(ExcelUtil.getStringCellValue(row, 4,evaluator)));
 
             scenarioPlatform.setLatitudeUnit("degrees"); // TODO
             scenarioPlatform.setLongitudeUnit("degrees"); // TODO
 
-            String altitude = ExcelUtil.getStringCellValue(row, 5);
+            String altitude = ExcelUtil.getStringCellValue(row, 5,evaluator);
             if (StrUtils.isNotBlank(altitude)) {
                 String[] split = StrUtils.splitValidate(altitude, " ", 2);
                 scenarioPlatform.setAltitude(new BigDecimal(split[0]));
                 scenarioPlatform.setAltitudeUnit("m"); // TODO
             }
 
-            String heading = ExcelUtil.getStringCellValue(row, 6);
+            String heading = ExcelUtil.getStringCellValue(row, 6,evaluator);
             if (StrUtils.isNotBlank(heading)) {
                 String[] split = StrUtils.splitValidate(heading, " ", 2);
                 scenarioPlatform.setHeading(new BigDecimal(split[0]));
@@ -498,18 +598,24 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
             }
             platformService.save(scenarioPlatform);
 
-            Long platformTypeId = platformTypeMap.get(platformType);
-            String model3DName = platformService.handlerPlatformType(platformTypeId, scenarioPlatform.getId(), scenarioId, versionId);
-            scenarioPlatform.setIcon(model3DName);
-            platformService.updateById(scenarioPlatform);
+            // 非通用平台查询模型库
+            if (!COMMON_PLATFORM_TYPE.equals(platformType)) {
+                Long platformTypeId = platformTypeMap.get(platformType);
+                String model3DName = platformService.handlerPlatformType(platformTypeId, scenarioPlatform.getId(), scenarioId, versionId);
+                scenarioPlatform.setIcon(model3DName);
+                platformService.updateById(scenarioPlatform);
+            }
         }
+        List<Long> platformIdList = CollUtils.mapToList(scenarioPlatformList, ScenarioPlatform::getId);
+        scenarioPlatformComponentService.createDefaultMover(platformIdList,scenarioId,versionId);
         return CollUtils.listToMap(scenarioPlatformList, ScenarioPlatform::getPlatformName,ScenarioPlatform::getId);
     }
 
     private ScenarioInfoVO handlerScenario(Sheet sheet,Long groupId) {
+        FormulaEvaluator evaluator = sheet.getWorkbook().getCreationHelper().createFormulaEvaluator();
         ScenarioAddForm scenarioAddForm = new ScenarioAddForm();
         Row row = sheet.getRow(0);
-        String value = ExcelUtil.getStringCellValue(row, 1);
+        String value = ExcelUtil.getStringCellValue(row, 1,evaluator);
         scenarioAddForm.setScenarioName(value);
         scenarioAddForm.setGroupId(groupId);
         scenarioAddForm.setIsCase(0);

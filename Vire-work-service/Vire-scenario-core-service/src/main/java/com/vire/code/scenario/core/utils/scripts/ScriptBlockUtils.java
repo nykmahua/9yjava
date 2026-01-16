@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
+import com.vire.code.base.entity.vo.ModelVO;
 import com.vire.code.base.utils.CoordinateUtils;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.core.constans.CommConstants;
@@ -28,10 +29,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -40,6 +38,8 @@ import java.util.regex.Pattern;
  */
 
 public class ScriptBlockUtils {
+
+    public static final String COMMON_PLATFORM_TYPE = "WSF_PLATFORM";
 
     public static final String PLATFORM_PATH = "platforms";
     public static final String PLATFORM_FILE_NAME = "platform.txt";
@@ -71,6 +71,9 @@ public class ScriptBlockUtils {
     public static final String BLOCK_TYPE = "@type";
 
     public static final String SET_UP_MODEL_LIBRARY_INIT_SCRIPT = "include_once include_lib_generated.txt" + System.lineSeparator();
+
+//    private static final Pattern CONFIG_PATTERN = Pattern.compile("^(\\s*)(\\w+)\\s*\\$(\\2(?:<[^>]*>|[^$]*))\\$\\s*(#.*)?$",Pattern.MULTILINE);
+    private static final Pattern CONFIG_PATTERN = Pattern.compile("\\$([^<$]+)(?:<([^>]*)>)?\\$");
 
 
     public static final String START_FILE_CONTENT = "\n" +
@@ -488,16 +491,22 @@ public class ScriptBlockUtils {
         processorBlock.setName("processor " + behavior.getName() + " " + behavior.getProcessorName());
         platformBlock.addSubBlock(processorBlock);
 
+        // 开始时间不为空,结束时间一定不为空
+        if (ObjectUtil.isNotNull(scenarioTaskAllocation.getStartTime())) {
+            DSLBlock executeBlock = new DSLBlock();
+            executeBlock.setName("execute at_time " + NumberUtils.processDecimalScaleFive(scenarioTaskAllocation.getStartTime()) + " s absolute");
+            executeBlock.addField("PLATFORM.Processor(\"" + behavior.getName() + "\").TurnOn();");
+            platformBlock.addSubBlock(executeBlock);
 
-        DSLBlock executeBlock = new DSLBlock();
-        executeBlock.setName("execute at_time " + NumberUtils.processDecimalScaleFive(scenarioTaskAllocation.getStartTime()) + " s absolute");
-        executeBlock.addField("PLATFORM.Processor(\"" + behavior.getName() + "\").TurnOn();");
-        platformBlock.addSubBlock(executeBlock);
+            executeBlock = new DSLBlock();
+            executeBlock.setName("execute at_time " + NumberUtils.processDecimalScaleFive(scenarioTaskAllocation.getEndTime()) + " s absolute");
+            executeBlock.addField("PLATFORM.Processor(\"" + behavior.getName() + "\").TurnOff();");
+            platformBlock.addSubBlock(executeBlock);
+        }
 
-        executeBlock = new DSLBlock();
-        executeBlock.setName("execute at_time " + NumberUtils.processDecimalScaleFive(scenarioTaskAllocation.getEndTime()) + " s absolute");
-        executeBlock.addField("PLATFORM.Processor(\"" + behavior.getName() + "\").TurnOff();");
-        platformBlock.addSubBlock(executeBlock);
+        if (ObjectUtil.isNotNull(scenarioTaskAllocation.getExtraScript())) {
+            processorBlock.addField(scenarioTaskAllocation.getExtraScript());
+        }
     }
 
     private static void buildPlatformRoutePlanScript(DSLBlock platformBlock, Map<Long, ScenarioRoutePlan> routePlanMap, Map<Long, List<ScenarioRouteWayPoint>> routeWayPointMap, Long platformId) {
@@ -718,6 +727,49 @@ public class ScriptBlockUtils {
             value = value + CommConstants.BLANK_SPACE + unit;
         }
         return value;
+    }
+
+    public static String insertOtherParam(String script, ModelVO.PlatformType platformType) {
+        if (StrUtils.isBlank(platformType.getIcon())) {
+            return script;
+        }
+        List<String> lineList = new ArrayList<>(Arrays.asList(script.split("\n",-1)));
+        List<String> newLine = new ArrayList<>();
+        for (String line : lineList) {
+            newLine.add(line);
+            if (line.startsWith("platform_type")) {
+                newLine.add("    icon " + platformType.getIcon());
+            }
+        }
+        return StrUtils.join("\n",newLine);
+    }
+
+    public static String replaceParams(String script, Map<String, String> params) {
+       StringBuilder result = new StringBuilder();
+        String[] lines = script.split("\\n");
+        for (String line : lines) {
+            Matcher matcher = CONFIG_PATTERN.matcher(line);
+            boolean isLineKept = true; // 是否保留当前行
+            String processedLine = line;
+            if (matcher.find()) {
+                String propName = matcher.group(1);
+
+                String newValue = params.getOrDefault(propName,null);
+
+                if (newValue == null || newValue.isEmpty() || "<>".equals(newValue)) {
+                    isLineKept = false;
+                } else {
+                    processedLine = matcher.replaceFirst(newValue);
+                }
+            }
+            if (isLineKept) {
+                result.append(processedLine).append(System.lineSeparator());
+            }
+        }
+        if (result.length() > 0) {
+            result.deleteCharAt(result.length() - 1);
+        }
+        return result.toString();
     }
 
 

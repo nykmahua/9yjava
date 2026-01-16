@@ -33,6 +33,9 @@ public class ModelVO implements Serializable {
         @ApiModelProperty(value = "类型")
         private String type;
 
+        @ApiModelProperty(value = "图标")
+        private String icon;
+
         @ApiModelProperty(value = "模板")
         private String template;
 
