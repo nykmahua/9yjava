@@ -543,13 +543,17 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
                         String[] split = altitude.split(" ");
                         scenarioPlatform.setAltitude(new BigDecimal(split[0]));
                     }
-
                 }
                 // 8字形轨迹或跑道形轨迹
-                if (RouteTypeEnum.FIGURE_EIGHT_TRAJECTORY.getRouteType().equals(routeType) || RouteTypeEnum.RUNWAY_SHAPED_TRAJECTORY.getRouteType().equals(routeType)) {
+                if (!RouteTypeEnum.ORDINARY_TRAJECTORY.getRouteType().equals(routeType) && RouteTypeEnum.contains(routeType)) {
                     List<TrackAddForm> trackAddFormList = buildTrackAddFormList(row,sheet,evaluator,i,latitudeBigDecimal,longitudeBigDecimal,altitude,speed,routeType);
                     scenarioRouteAddForm.setTrackList(trackAddFormList);
-                    i += 3;
+
+                    if (RouteTypeEnum.CIRCULAR_TRACE.getRouteType().equals(routeType)) {
+                        i += 2;
+                    } else {
+                        i += 3;
+                    }
                     continue;
                 }
             }
@@ -573,12 +577,14 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
     }
 
     private List<TrackAddForm> buildTrackAddFormList(Row row, Sheet sheet, FormulaEvaluator evaluator,int index, BigDecimal latitude,BigDecimal longitude,String altitude,String speed,String routeType) {
-        EllipseCalculationFormDTO ellipseCalculationFormDTO = buildEllipseCalculationFormDTO(row, sheet, evaluator, index,latitude,longitude);
+        EllipseCalculationFormDTO ellipseCalculationFormDTO = buildEllipseCalculationFormDTO(row, sheet, evaluator, index,latitude,longitude,routeType);
         List<Point3D> point3DS = Collections.emptyList();
         if (RouteTypeEnum.FIGURE_EIGHT_TRAJECTORY.getRouteType().equals(routeType)) {
             point3DS = FeignUtils.invokeAndGetData(() -> scenarioCalculationFeign.getEight(ellipseCalculationFormDTO), ErrorConstants.SCENARIO_FEIGN_ERROR_MESSAGE);
         } else if (RouteTypeEnum.RUNWAY_SHAPED_TRAJECTORY.getRouteType().equals(routeType)) {
             point3DS = FeignUtils.invokeAndGetData(() -> scenarioCalculationFeign.getEllipse(ellipseCalculationFormDTO), ErrorConstants.SCENARIO_FEIGN_ERROR_MESSAGE);
+        } else if (RouteTypeEnum.CIRCULAR_TRACE.getRouteType().equals(routeType)) {
+            point3DS = FeignUtils.invokeAndGetData(() -> scenarioCalculationFeign.getRoundPoint(ellipseCalculationFormDTO), ErrorConstants.SCENARIO_FEIGN_ERROR_MESSAGE);
         }
         return doBuildTrackAddFormList(altitude, speed, point3DS);
     }
@@ -599,19 +605,17 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
         return trackAddFormList;
     }
 
-    private EllipseCalculationFormDTO buildEllipseCalculationFormDTO(Row row, Sheet sheet, FormulaEvaluator evaluator,int index,BigDecimal latitude,BigDecimal longitude) {
+    private EllipseCalculationFormDTO buildEllipseCalculationFormDTO(Row row, Sheet sheet, FormulaEvaluator evaluator,int index,BigDecimal latitude,BigDecimal longitude,String routeType) {
         EllipseCalculationFormDTO ellipseCalculationFormDTO = new EllipseCalculationFormDTO();
+
+        // 直道长度
         String paramValue = ExcelUtil.getStringCellValue(row, 8,evaluator);
-        if (StringUtils.isNotBlank(paramValue)) {
-            ellipseCalculationFormDTO.setAngle(Double.parseDouble(paramValue));
-        }
-        row = sheet.getRow(index + 1);
-        paramValue = ExcelUtil.getStringCellValue(row, 8,evaluator);
         if (StringUtils.isNotBlank(paramValue)) {
             ellipseCalculationFormDTO.setEllipseLong(Double.parseDouble(paramValue));
         }
 
-        row = sheet.getRow(index + 2);
+        // 弯道半径
+        row = sheet.getRow(index + 1);
         paramValue = ExcelUtil.getStringCellValue(row, 8,evaluator);
         if (StringUtils.isNotBlank(paramValue)) {
             double radius = Double.parseDouble(paramValue);
@@ -619,11 +623,22 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
             ellipseCalculationFormDTO.setRadius(radius);
         }
 
-        row = sheet.getRow(index + 3);
+        // 生成数量
+        row = sheet.getRow(index + 2);
         paramValue = ExcelUtil.getStringCellValue(row, 8,evaluator);
         if (StringUtils.isNotBlank(paramValue)) {
             ellipseCalculationFormDTO.setSize((int) Double.parseDouble(paramValue));
         }
+
+        // 角度
+        if (RouteTypeEnum.RUNWAY_SHAPED_TRAJECTORY.getRouteType().equals(routeType) || RouteTypeEnum.FIGURE_EIGHT_TRAJECTORY.getRouteType().equals(routeType)) {
+            row = sheet.getRow(index + 3);
+            paramValue = ExcelUtil.getStringCellValue(row, 8,evaluator);
+            if (StringUtils.isNotBlank(paramValue)) {
+                ellipseCalculationFormDTO.setAngle(Double.parseDouble(paramValue));
+            }
+        }
+
         ellipseCalculationFormDTO.setLongitude(longitude.doubleValue());
         ellipseCalculationFormDTO.setLatitude(latitude.doubleValue());
         return ellipseCalculationFormDTO;
