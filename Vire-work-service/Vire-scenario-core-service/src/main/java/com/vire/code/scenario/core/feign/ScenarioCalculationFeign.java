@@ -1,0 +1,20 @@
+package com.vire.code.scenario.core.feign;
+
+import com.vire.code.base.config.FeignInterceptor;
+import com.vire.code.entity.vo.Result;
+import com.vire.code.scenario.core.feign.dto.EllipseCalculationFormDTO;
+import com.vire.code.scenario.core.feign.vo.Point3D;
+import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+
+import java.util.List;
+@FeignClient(name = "scenario-service",
+        path = "/calculation",
+        contextId = "scenario-service-3",
+        configuration = FeignInterceptor.class)
+public interface ScenarioCalculationFeign {
+
+    @PostMapping("/ellipse")
+    Result<List<Point3D>> getEllipse(@RequestBody EllipseCalculationFormDTO calculationForm);
+}

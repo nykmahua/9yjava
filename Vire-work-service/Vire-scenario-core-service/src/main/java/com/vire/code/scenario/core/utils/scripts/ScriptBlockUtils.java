@@ -242,8 +242,8 @@ public class ScriptBlockUtils {
             String[] coordinate = CoordinateUtils.getCoordinate(wayPoint.getLatitude(), wayPoint.getLongitude());
 
             routeBlock.addField("position",coordinate[0] +
-                            coordinate[1] + "altitude " +
-                    NumberUtils.processDecimalScaleFive(wayPoint.getAltitude()) + CommConstants.BLANK_SPACE + wayPoint.getAltitudeUnit() +
+                            coordinate[1] +
+                    (ObjectUtil.isNotNull(wayPoint.getAltitude()) ? "altitude " + CommConstants.BLANK_SPACE + NumberUtils.processDecimalScaleFive(wayPoint.getAltitude()) + CommConstants.BLANK_SPACE + wayPoint.getAltitudeUnit() : "") +
                     (ObjectUtil.isNotNull(wayPoint.getAltitudeReference()) ? CommConstants.BLANK_SPACE + wayPoint.getAltitudeReference() : "") +
                     (ObjectUtil.isNotNull(wayPoint.getSpeed()) ? " speed " + NumberUtils.processDecimalScaleFive(wayPoint.getSpeed()) : "") + CommConstants.BLANK_SPACE +
                     (ObjectUtil.isNotNull(wayPoint.getSpeedUnit()) ? wayPoint.getSpeedUnit() : "") +
@@ -600,7 +600,10 @@ public class ScriptBlockUtils {
                     (platformTypeComponent ? platformComponent.getComponentName() : platformComponent.getComponentOriginalName()));
         }
 
-
+        if (StrUtils.isNotBlank(platformComponent.getExtraScript())) {
+            String extraScript = platformComponent.getExtraScript();
+            componentBlock.addField(extraScript);
+        }
         // 添加数据
         if (MapUtils.isEmpty(componentParamMap)) {
             return componentBlock;
@@ -612,6 +615,7 @@ public class ScriptBlockUtils {
                 componentBlock.addField(scenarioPlatformComponentParamVO.getName(),value.toString());
             }
         }
+
         return componentBlock;
     }
 
@@ -751,15 +755,17 @@ public class ScriptBlockUtils {
             Matcher matcher = CONFIG_PATTERN.matcher(line);
             boolean isLineKept = true; // 是否保留当前行
             String processedLine = line;
-            if (matcher.find()) {
+            while (matcher.find()) {
                 String propName = matcher.group(1);
 
                 String newValue = params.getOrDefault(propName,null);
 
                 if (newValue == null || newValue.isEmpty() || "<>".equals(newValue)) {
                     isLineKept = false;
+                    break;
                 } else {
                     processedLine = matcher.replaceFirst(newValue);
+                    matcher = CONFIG_PATTERN.matcher(processedLine);
                 }
             }
             if (isLineKept) {

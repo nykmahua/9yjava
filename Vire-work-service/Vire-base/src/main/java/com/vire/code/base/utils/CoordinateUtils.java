@@ -23,7 +23,7 @@ public class CoordinateUtils {
 
         String[] parts = dms.split(":");
         if (parts.length != 3) {
-           return new BigDecimal(dms);
+           return new BigDecimal(dms).abs();
         }
         double degree = Double.parseDouble(parts[0]);
         double minute = Double.parseDouble(parts[1]);

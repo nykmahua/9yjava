@@ -252,7 +252,7 @@ public class ScenarioSimulationParameterConfigServiceImpl extends ServiceImpl<Sc
         Long versionId = scenarioCache.getCurrentVersionId(simulationGeneralAddForm.getScenarioId());
         LambdaQueryWrapper<ScenarioSimulationParameterConfig> queryWrapper = buildLambdaQueryWrapper(simulationGeneralAddForm.getScenarioId());
         ScenarioSimulationParameterConfig simulationParameterConfig = getOne(queryWrapper);
-        simulationParameterConfig.setVersionId(versionId);
+
 
         JSONObject jsonObject = new JSONObject();
         if (ObjectUtil.isNotNull(simulationParameterConfig)) {
@@ -263,6 +263,7 @@ public class ScenarioSimulationParameterConfigServiceImpl extends ServiceImpl<Sc
             simulationParameterConfig = new ScenarioSimulationParameterConfig();
             simulationParameterConfig.setScenarioId(simulationGeneralAddForm.getScenarioId());
         }
+        simulationParameterConfig.setVersionId(versionId);
 
         List<SimulationGeneralAddForm.Event> paramList = simulationGeneralAddForm.getParamList();
         for (SimulationGeneralAddForm.Event event : paramList) {
