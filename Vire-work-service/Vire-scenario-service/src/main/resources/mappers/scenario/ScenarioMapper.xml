@@ -7,7 +7,17 @@
         select *
         from SXD_SCENARIO
         where is_delete = 0
-        and group_id = #{groupId}
+        <choose>
+            <when test="groupId != null">
+                and group_id = #{groupId}
+            </when>
+            <otherwise>
+                and is_case = #{isCase}
+                <if test="!isCase">
+                    and created_by = #{userId}
+                </if>
+            </otherwise>
+        </choose>
         <if test="searchKey != null and searchKey != ''">
             and ( scenario_name like #{searchKey} or tags like #{searchKey} or scenario_format like #{searchKey})
         </if>
@@ -21,7 +31,9 @@
             and UPDATED_TIME <![CDATA[<]]>= #{endTime}
         </if>
         <if test="orderBy != null and orderBy != ''">
-            order by NLSSORT(${orderBy}, 'NLS_SORT=SCHINESE_PINYIN_M') <if test="asc">asc</if><if test="!asc">desc</if>
+            order by NLSSORT(${orderBy}, 'NLS_SORT=SCHINESE_PINYIN_M')
+            <if test="asc">asc</if>
+            <if test="!asc">desc</if>
         </if>
         <if test="orderBy == null or orderBy == ''">
             order by NLSSORT(SCENARIO_NAME, 'NLS_SORT=SCHINESE_PINYIN_M') asc

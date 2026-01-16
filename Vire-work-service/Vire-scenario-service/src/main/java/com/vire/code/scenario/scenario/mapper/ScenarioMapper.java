@@ -21,6 +21,8 @@ public interface ScenarioMapper extends BaseMapper<Scenario> {
                                @Param("tagName") String tagName,
                                @Param("startTime") String startTime,
                                @Param("endTime") String endTime,
+                               @Param("isCase") boolean isCase,
+                               @Param("userId") Long userId,
                                @Param("orderBy") String orderBy,
                                @Param("asc") boolean asc);
 

@@ -238,6 +238,9 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     @Value("${scenario.terrain}")
     private String terrain;
 
+    @Value("${scenario.clean-cache:true}")
+    private boolean cleanCache;
+
     /**
      * 监听器刷新间隔
      */
@@ -259,6 +262,10 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
      * @param userId
      */
     private void removeScenarioFromCache(String scenarioEditId, Long userId) {
+        if (!cleanCache) {
+            return;
+        }
+
         String scenarioName = ScenarioCacheUtil.getScenarioName(scenarioEditId);
         String startUpCache = ScenarioCacheUtil.getStartUpCache(scenarioEditId);
         ScenarioCacheUtil.OpenScenarioInfo info = ScenarioCacheUtil.getCacheInfo(scenarioEditId);
@@ -304,6 +311,10 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
      * @param scenarioEditId
      */
     private void removeScenarioFromCacheForTtl(String scenarioEditId) {
+        if (!cleanCache) {
+            return;
+        }
+
         // 任务结束
         List<Long> userIds = ScenarioCacheUtil.getUserId(scenarioEditId);
         if (CollectionUtil.isNotEmpty(userIds)) {
@@ -959,7 +970,8 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             startTime = req.getDate() + " 00:00:00";
             endTime = req.getDate() + " 23:59:59";
         }
-        List<Scenario> scenarioList = baseMapper.listInGroup(groupId, keyword, tagJson, startTime, endTime, req.getOrderBy(), req.isAsc());
+        List<Scenario> scenarioList = baseMapper.listInGroup(groupId, keyword, tagJson,
+                startTime, endTime, req.isCase(), LoginUtil.currentUserId(), req.getOrderBy(), req.isAsc());
 
         //标签二次过滤
         if (StringUtils.isNotEmpty(req.getKeyword())) {
@@ -1372,12 +1384,30 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
                 .map(File::getName)
                 .collect(Collectors.toSet());
 
+        String rootDir = ScenarioCacheUtil.getScenarioLocalCache(scenarioEditId);
+        Path rootDirPath = Paths.get(rootDir);
+        if (!rootDirPath.toFile().exists()) {
+            throw new ServiceException("文件目录不存在");
+        }
+
         for (FileTreeVo treeVo : treeVoList) {
             String path = treeVo.getPath();
             String[] split = path.split("/");
             // 模型库的根级文件夹不允许操作
             boolean contains = libraryNames.contains(path);
-            boolean editable = StringUtils.endsWith(path, ".txt") || StringUtils.endsWithAny(path, extraExts);
+
+            File scriptFile = rootDirPath.resolve(path).toFile();
+            if (!scriptFile.exists()) {
+                continue;
+            }
+
+            boolean editable;
+            if (scriptFile.isDirectory()) {
+                editable = true;
+            } else {
+                editable = StringUtils.endsWith(path, ".txt") || StringUtils.endsWithAny(path, extraExts);
+            }
+
             treeVo.setCanModify(!contains && editable);
             putFileInParent(map, Arrays.asList(split), treeVo);
         }
@@ -1473,7 +1503,9 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
 
         //添加想定到生命周期管理，管理打开的想定
-        scenarioTtlListener.add(scenarioEditId);
+        if (cleanCache) {
+            scenarioTtlListener.add(scenarioEditId);
+        }
         stopWatch.stop();
         LOGGER.info("加载想定耗时：{} s", stopWatch.getTotalTimeSeconds());
     }

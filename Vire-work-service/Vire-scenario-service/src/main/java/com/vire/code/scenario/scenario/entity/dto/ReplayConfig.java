@@ -26,19 +26,47 @@ public class ReplayConfig {
         @ApiModelProperty(value = "备注")
         private String remark;
 
+        @ApiModelProperty(value = "字幕")
+        private String subtitle;
+
     }
 
     @Data
     public static class Camera {
 
-        @ApiModelProperty(value = "经度")
-        private float longitude;
+        @ApiModelProperty(value = "目标点")
+        private Destination destination;
 
-        @ApiModelProperty(value = "纬度")
-        private float latitude;
+        @ApiModelProperty(value = "姿态")
+        private Orientation orientation;
 
-        @ApiModelProperty(value = "高度")
-        private float altitude;
+    }
+
+    @Data
+    public static class Destination {
+
+        @ApiModelProperty(value = "x")
+        private double x;
+
+        @ApiModelProperty(value = "y")
+        private double y;
+
+        @ApiModelProperty(value = "z")
+        private double z;
+
+    }
+
+    @Data
+    public static class Orientation {
+
+        @ApiModelProperty(value = "方位角")
+        private double heading;
+
+        @ApiModelProperty(value = "俯仰角")
+        private double pitch;
+
+        @ApiModelProperty(value = "翻滚角")
+        private double roll;
 
     }
 

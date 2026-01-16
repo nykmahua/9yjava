@@ -13,7 +13,9 @@ import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 
+import java.lang.management.ManagementFactory;
 import java.nio.file.Paths;
 import java.rmi.registry.LocateRegistry;
 import java.rmi.registry.Registry;
@@ -111,8 +113,11 @@ public class RmiServer {
         Logger logger = (Logger) LoggerFactory.getLogger(Logger.ROOT_LOGGER_NAME);
         logger.detachAndStopAllAppenders();
 
+        String pid = ManagementFactory.getRuntimeMXBean().getName().split("@")[0];
+        MDC.put("pid", pid);
+
         PatternLayoutEncoder encoder = new PatternLayoutEncoder();
-        encoder.setPattern("%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %msg%n");
+        encoder.setPattern("%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %X{pid} %msg%n");
         encoder.setContext(logger.getLoggerContext());
         encoder.start();
 
