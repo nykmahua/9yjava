@@ -37,6 +37,7 @@ import com.vire.code.scenario.module.mapper.ResourceMapper;
 import com.vire.code.scenario.module.service.IModelLiteratureMapService;
 import com.vire.code.scenario.module.service.IResourceService;
 import com.vire.code.scenario.module.utils.EncryptUtil;
+import com.vire.code.scenario.scenario.utils.CollUtils;
 import org.apache.commons.compress.utils.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
@@ -690,5 +691,11 @@ public class ResourceServiceImpl extends ServiceImpl<ResourceMapper, Resource>
         } catch (IOException e) {
             throw new ServiceException("获取文件异常");
         }
+    }
+
+    @Override
+    public Map<Long, String> selectMapByIdList(List<Long> resourceIdList) {
+        List<Resource> resources = listByIds(resourceIdList);
+        return CollUtils.listToMap(resources,Resource::getId,Resource::getName);
     }
 }

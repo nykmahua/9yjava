@@ -147,4 +147,10 @@ public class BehaviorCategoryController {
     public Result<BehaviorCategory> getInfo(@RequestParam(value = "id")Long behaviorId) {
         return Result.success(behaviorCategoryService.getById(behaviorId));
     }
+
+    @ApiOperation(value = "获取行为详情")
+    @GetMapping("/get-by-name")
+    public Result<BehaviorCategory> getByName(@RequestParam(value = "name")String name) {
+        return Result.success(behaviorCategoryService.getByName(name));
+    }
 }

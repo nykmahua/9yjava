@@ -105,9 +105,8 @@ public class ScenarioController {
 
     @PostMapping("/import-excel")
     @ApiOperation(value = "导入想定")
-    public Result<?> importExcel(@RequestParam(value = "groupId") Long groupId,@RequestParam(value = "file") MultipartFile file) throws IOException {
-        scenarioFacade.importExcel(file,groupId);
-        return Result.success();
+    public Result<ScenarioInfoVO> importExcel(@RequestParam(value = "groupId") Long groupId,@RequestParam(value = "file") MultipartFile file) throws IOException {
+        return Result.success(scenarioFacade.importExcel(file,groupId));
     }
 
     @GetMapping("/download")

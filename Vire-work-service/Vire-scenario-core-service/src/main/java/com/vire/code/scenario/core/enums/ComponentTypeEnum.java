@@ -12,7 +12,7 @@ public enum ComponentTypeEnum {
     COMM("通信设备","通信","comms"),
     WEAPON("武器","武器","weapons"),
     PROCESSOR("处理器","处理器","processor"),
-    FUEL("燃料","燃料","fuel")
+    FUEL("燃油","燃油","fuel")
     ;
 
     private final String sourceName;

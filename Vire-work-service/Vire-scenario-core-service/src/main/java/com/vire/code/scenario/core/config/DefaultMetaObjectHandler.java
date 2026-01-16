@@ -1,4 +1,4 @@
-package com.vire.code.base.config;
+package com.vire.code.scenario.core.config;
 
 import com.baomidou.mybatisplus.core.handlers.MetaObjectHandler;
 import com.vire.code.base.entity.BaseEntity;
