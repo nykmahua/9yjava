@@ -15,7 +15,6 @@ import cn.hutool.core.text.csv.CsvUtil;
 import cn.hutool.core.text.csv.CsvWriter;
 import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.http.HttpUtil;
 import com.alibaba.fastjson.JSON;
 import com.baomidou.lock.LockInfo;
 import com.baomidou.lock.LockTemplate;
@@ -600,7 +599,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
     private String addExtraScripts(File scenarioDir, String startupFile) throws IOException {
         File scenarioInitScriptDir = scenarioDir.toPath().resolve("init_scripts").toFile();
-        org.apache.commons.io.FileUtils.forceMkdirParent(scenarioInitScriptDir);
+        FileUtils.forceMkdirParent(scenarioInitScriptDir);
 
         Path scriptDir = new File(this.initScriptDir).toPath();
         if (!scriptDir.toFile().exists()) {
@@ -612,7 +611,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         Files.walkFileTree(scriptDir, new SimpleFileVisitor<Path>() {
             @Override
             public @NotNull FileVisitResult visitFile(@NotNull Path file, @NotNull BasicFileAttributes attrs) throws IOException {
-                org.apache.commons.io.FileUtils.copyFileToDirectory(file.toFile(), scenarioInitScriptDir);
+                FileUtils.copyFileToDirectory(file.toFile(), scenarioInitScriptDir);
                 String scriptPath = scriptDir.relativize(file).toString();
                 scriptPath = scriptPath.replace("\\", "/");
                 sb.append("include_once ").append("init_scripts/").append(scriptPath).append("\n");
@@ -681,6 +680,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             scenario.setAuthor(authorName);
         }
         scenario.setUpdatedBy(userId.toString());
+        long coverFileId = 0;
         //想定封面
         if (editForm.getCoverFile() != null) {
             Result<MinioFileCommonVo> result = minioFeignClient.addFile(Constants.SCENARIO_COVER_BUCKET, editForm.getCoverFile());
@@ -689,6 +689,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             }
             String fullPath = result.getData().getFullPath();
             scenario.setCoverUrl(fullPath);
+            coverFileId = result.getData().getId();
         }
         //想定分组
         if (editForm.getGroupId() != null) {
@@ -722,7 +723,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         // 添加至最近记录
         addRecentAccess(userId, scenarioOld);
 
-        modifyScenarioInZip(scenario, scenarioOld);
+        modifyScenarioInZip(scenario, scenarioOld, coverFileId);
 
         return this.updateById(scenario);
     }
@@ -760,7 +761,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
     }
 
-    private void modifyScenarioInZip(Scenario updatedScenario, Scenario oldScenario) {
+    private void modifyScenarioInZip(Scenario updatedScenario, Scenario oldScenario, long coverFileId) {
         Long scenarioFileId = oldScenario.getFileId();
         InputStream originalZipFileIStream = minioFeignClient.downloadFile(scenarioFileId);
         if (originalZipFileIStream == null) {
@@ -785,7 +786,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
         XFileUtil.File projectFile = files.get(1);
         String projectName = dir.relativize(Paths.get(projectFile.getPath())).toString();
-        ScenarioUtil.ScenarioInfo scenarioInfo = generateScenarioInfo(updatedScenario, oldScenario, rstFilePath, projectName);
+        ScenarioUtil.ScenarioInfo scenarioInfo = generateScenarioInfo(updatedScenario, oldScenario, rstFilePath, projectName, coverFileId);
         if (rstFilePath == null) {
             ScenarioUtil.createScenarioInfoFromTemplate(projectFile.getPath(), scenarioInfo);
         } else {
@@ -806,7 +807,8 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
     }
 
-    private ScenarioUtil.ScenarioInfo generateScenarioInfo(Scenario updatedScenario, Scenario oldScenario, String rstFilePath, String projectName) {
+    private ScenarioUtil.ScenarioInfo generateScenarioInfo(Scenario updatedScenario, Scenario oldScenario,
+                                                           String rstFilePath, String projectName, long coverFileId) {
         Long groupId = updatedScenario.getGroupId();
         if (rstFilePath == null && groupId == null) {
             groupId = oldScenario.getGroupId();
@@ -826,9 +828,11 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
         byte[] coverData = null;
         if (coverUrl != null) {
-            String finalCoverUrl = coverUrl;
-            String proxyUrl = XResult.unwrap(() -> minioFeignClient.getProxyUrl(finalCoverUrl), "");
-            coverData = HttpUtil.downloadBytes(proxyUrl);
+            try (InputStream coverInput = minioFeignClient.downloadFile(coverFileId)) {
+                coverData = IOUtils.toByteArray(coverInput);
+            } catch (IOException e) {
+                log.info("封面下载失败,文件id:{}", coverFileId);
+            }
         }
 
         String startUpTxt = updatedScenario.getUsedStartTxt();
@@ -3687,7 +3691,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
 
         for (com.vire.code.scenario.scenario.entity.dto.ScenarioConfig.DataCollectScheme scheme : startupSchemes) {
-            org.apache.commons.io.FileUtils.deleteQuietly(Paths.get(scenarioPath, scheme.getFileName()).toFile());
+            FileUtils.deleteQuietly(Paths.get(scenarioPath, scheme.getFileName()).toFile());
         }
 
         Path startupFilePath = Paths.get(scenarioPath, startUpFilePath);
@@ -3714,7 +3718,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             startUpFileContent += '\n';
         }
 
-        org.apache.commons.io.FileUtils.writeStringToFile(startupFilePath.toFile(), startUpFileContent, StandardCharsets.UTF_8);
+        FileUtils.writeStringToFile(startupFilePath.toFile(), startUpFileContent, StandardCharsets.UTF_8);
     }
 
     private void writeDataCollectSchemes(
@@ -3736,7 +3740,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
         for (com.vire.code.scenario.scenario.entity.dto.ScenarioConfig.DataCollectScheme scheme : startupSchemes) {
             String fileName = scheme.getFileName();
-            org.apache.commons.io.FileUtils.writeStringToFile(startupFile, "include_once " + fileName + "\n", StandardCharsets.UTF_8, true);
+            FileUtils.writeStringToFile(startupFile, "include_once " + fileName + "\n", StandardCharsets.UTF_8, true);
 
             File scriptFile = Paths.get(scenarioPath, fileName).toFile();
             File parentFile = scriptFile.getParentFile();
@@ -3747,7 +3751,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             String template = dataCollectSchemeService.getTemplateByName(scheme.getName());
             String script = dataCollectSchemeService.replaceVarValue(template, scheme.getEnabledIndexes());
 
-            org.apache.commons.io.FileUtils.writeStringToFile(scriptFile, script, StandardCharsets.UTF_8);
+            FileUtils.writeStringToFile(scriptFile, script, StandardCharsets.UTF_8);
         }
     }
 
