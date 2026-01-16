@@ -970,7 +970,8 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             startTime = req.getDate() + " 00:00:00";
             endTime = req.getDate() + " 23:59:59";
         }
-        List<Scenario> scenarioList = baseMapper.listInGroup(groupId, keyword, tagJson, startTime, endTime, req.getOrderBy(), req.isAsc());
+        List<Scenario> scenarioList = baseMapper.listInGroup(groupId, keyword, tagJson,
+                startTime, endTime, req.isCase(), LoginUtil.currentUserId(), req.getOrderBy(), req.isAsc());
 
         //标签二次过滤
         if (StringUtils.isNotEmpty(req.getKeyword())) {

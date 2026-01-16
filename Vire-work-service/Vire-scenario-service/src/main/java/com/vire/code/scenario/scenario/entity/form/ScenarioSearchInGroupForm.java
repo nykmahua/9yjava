@@ -1,12 +1,11 @@
 package com.vire.code.scenario.scenario.entity.form;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.vire.code.entity.form.BaseQueryForm;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-
-import javax.validation.constraints.NotNull;
 
 /**
  * @author liaojc
@@ -17,8 +16,7 @@ import javax.validation.constraints.NotNull;
 @ApiModel(value = "想定列表查询信息")
 public class ScenarioSearchInGroupForm extends BaseQueryForm {
 
-    @NotNull(message = "项目库ID不能为空")
-    @ApiModelProperty(value = "项目库ID", required = true)
+    @ApiModelProperty(value = "项目库ID")
     private Long groupId;
 
     @ApiModelProperty(value = "搜索, 根据场景名称或标签搜索")
@@ -31,5 +29,10 @@ public class ScenarioSearchInGroupForm extends BaseQueryForm {
     private String date;
 
     private String orderBy;
+
     private boolean asc;
+
+    @ApiModelProperty(value = "是否为案例库")
+    @JsonProperty(value = "isCase")
+    private boolean isCase;
 }
