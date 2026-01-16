@@ -18,6 +18,7 @@ import com.vire.code.scenario.core.entity.vo.scenario.component.ScenarioPlatform
 import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformParamVO;
 import com.vire.code.scenario.core.enums.ComponentTypeEnum;
 import com.vire.code.scenario.core.enums.GeneralSettingFieldEnum;
+import com.vire.code.scenario.core.enums.PlatformComponentClassificationEnum;
 import com.vire.code.scenario.core.feign.BehaviorFeign;
 import com.vire.code.scenario.core.feign.InnerModelFeign;
 import com.vire.code.scenario.core.feign.PlatformTypeFeign;
@@ -271,30 +272,35 @@ public class GenerateScriptUtils {
             script = StringUtils.replace(script, ScriptBlockUtils.BLOCK_NAME, name);
             script = StringUtils.replace(script, ScriptBlockUtils.BLOCK_TYPE, type);
             script = replaceParams(script,platformType.getParams());
-
-            StringBuilder sb = new StringBuilder();
+            StringBuilder componentScript = new StringBuilder();
             StringBuilder componentInclude = new StringBuilder();
             List<ModelVO.PlatformTypeComponent> components = platformType.getComponents();
             if (CollUtils.isNotEmpty(components)) {
+                DSLBlock componentBlock;
                 for (ModelVO.PlatformTypeComponent component : components) {
                     String componentTypeName = component.getComponentType();
                     String componentName = component.getName();
-                    String template = component.getTemplate();
+                    componentBlock = new DSLBlock();
                     componentInclude.append("include_once ").append(COMPONENT_PATH).append("/").append(componentName).append(".txt").append(System.lineSeparator());
-                    if (!ComponentTypeEnum.MOVER.getDestName().equals(componentTypeName) && !ComponentTypeEnum.FUEL.getDestName().equals(componentTypeName)) {
-                        String componentCustomName = component.getCustomName();
-                        template = StringUtils.replace(template, ScriptBlockUtils.BLOCK_NAME, componentCustomName);
-                    } else {
-                        // 推进器特殊处理
-                        template = StringUtils.replace(template, ScriptBlockUtils.BLOCK_NAME, "");
-                    }
-                    template = StringUtils.replace(template, ScriptBlockUtils.BLOCK_TYPE, componentName);
+                    boolean specialComponent = ComponentTypeEnum.MOVER.getDestName().equals(componentTypeName) || ComponentTypeEnum.FUEL.getDestName().equals(componentTypeName);
+                    componentBlock.setName(PlatformComponentClassificationEnum.getComponentScriptName(componentTypeName) + (specialComponent ? "" : CommConstants.BLANK_SPACE + component.getCustomName()) + CommConstants.BLANK_SPACE + componentName);
 
-                    template = replaceParams(template,component.getParams());
-                    sb.append(template).append(System.lineSeparator());
+
+                    // TODO 临时处理、目前新版无内部总线功能，后续此代码删除
+                    if (component.getName().equals("AN_APY-9")) {
+                        componentBlock.addField("off");
+                        componentBlock.addField("maximum_range","120 km");
+                        componentBlock.addField("ignore_same_side");
+                        componentBlock.addField("internal_link","track_proc");
+                        componentBlock.addField("slew_mode","both");
+                        componentBlock.addField("azimuth_field_of_view","-70 deg 70 deg");
+                        componentBlock.addField("elevation_field_of_view","-70 deg 70 deg");
+                    }
+
+                    componentScript.append(componentBlock.format(0)).append(System.lineSeparator());
                 }
             }
-            script = StringUtils.replace(script, ScriptBlockUtils.BLOCK_COMPONENT, sb.toString());
+            script = StringUtils.replace(script, ScriptBlockUtils.BLOCK_COMPONENT, componentScript.toString());
             script = componentInclude + script;
             script = ScriptBlockUtils.insertOtherParam(script,platformType);
             Files.write(platformTypeFileName,script.getBytes(StandardCharsets.UTF_8),StandardOpenOption.TRUNCATE_EXISTING,StandardOpenOption.CREATE);

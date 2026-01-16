@@ -64,4 +64,8 @@ public class ScenarioPlatformComponent extends ScenarioBaseEntity {
     @ApiModelProperty(value = "是否平台类型组件")
     @TableField("IS_PLATFORM_TYPE_COMPONENT")
     private String isPlatformTypeComponent;
+
+    @ApiModelProperty(value = "额外脚本")
+    @TableField("EXTRA_SCRIPT")
+    private String extraScript;
 }

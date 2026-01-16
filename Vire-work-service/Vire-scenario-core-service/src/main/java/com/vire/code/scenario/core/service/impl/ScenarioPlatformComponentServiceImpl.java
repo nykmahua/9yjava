@@ -68,6 +68,7 @@ public class ScenarioPlatformComponentServiceImpl extends ServiceImpl<ScenarioPl
     @Override
     public Map<Long, List<ScenarioPlatformComponent>> selectMapByScenarioId(Long scenarioId) {
         List<ScenarioPlatformComponent> platformComponentList = selectListByScenarioId(scenarioId);
+        platformComponentList = CollUtils.filterToList(platformComponentList,item -> ObjectUtil.isNotNull(item.getPlatformId()));
         return CollUtils.groupBy(platformComponentList,ScenarioPlatformComponent::getPlatformId);
     }
 
@@ -199,6 +200,9 @@ public class ScenarioPlatformComponentServiceImpl extends ServiceImpl<ScenarioPl
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void createDefaultMover(List<Long> scenarioPlatformIdList,Long scenarioId,Long versionId) {
+        if (CollUtils.isEmpty(scenarioPlatformIdList)) {
+            return;
+        }
         List<ScenarioPlatformComponent> componentList = new ArrayList<>();
         ScenarioPlatformComponent component;
         for (Long platformId : scenarioPlatformIdList) {

@@ -17,7 +17,7 @@ public enum PlatformComponentClassificationEnum {
     WEAPON("武器","weapon",""),
     PROCESSOR("处理器","processor",""),
     MOVEMENT("推进器","mover",""),
-    FUEL("燃料","fuel","")
+    FUEL("燃油","fuel","")
 
     ;
 
