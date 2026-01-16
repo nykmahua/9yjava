@@ -238,6 +238,9 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     @Value("${scenario.terrain}")
     private String terrain;
 
+    @Value("${scenario.clean-cache:true}")
+    private boolean cleanCache;
+
     /**
      * 监听器刷新间隔
      */
@@ -259,6 +262,10 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
      * @param userId
      */
     private void removeScenarioFromCache(String scenarioEditId, Long userId) {
+        if (!cleanCache) {
+            return;
+        }
+
         String scenarioName = ScenarioCacheUtil.getScenarioName(scenarioEditId);
         String startUpCache = ScenarioCacheUtil.getStartUpCache(scenarioEditId);
         ScenarioCacheUtil.OpenScenarioInfo info = ScenarioCacheUtil.getCacheInfo(scenarioEditId);
@@ -304,6 +311,10 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
      * @param scenarioEditId
      */
     private void removeScenarioFromCacheForTtl(String scenarioEditId) {
+        if (!cleanCache) {
+            return;
+        }
+
         // 任务结束
         List<Long> userIds = ScenarioCacheUtil.getUserId(scenarioEditId);
         if (CollectionUtil.isNotEmpty(userIds)) {
@@ -1491,7 +1502,9 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
 
         //添加想定到生命周期管理，管理打开的想定
-        scenarioTtlListener.add(scenarioEditId);
+        if (cleanCache) {
+            scenarioTtlListener.add(scenarioEditId);
+        }
         stopWatch.stop();
         LOGGER.info("加载想定耗时：{} s", stopWatch.getTotalTimeSeconds());
     }
