@@ -37,4 +37,10 @@ public class EllipseCalculationFormDTO {
     private double ellipseShort;
 
     private int size;
+
+    /**
+     * 半径
+     */
+    @ApiModelProperty("半径")
+    private double radius;
 }

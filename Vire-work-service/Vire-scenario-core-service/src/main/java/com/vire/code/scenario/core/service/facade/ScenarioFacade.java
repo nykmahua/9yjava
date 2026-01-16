@@ -40,6 +40,7 @@ import com.vire.code.scenario.core.utils.StrUtils;
 import com.vire.code.scenario.core.utils.cache.ScenarioCache;
 import org.apache.commons.lang.StringUtils;
 import org.apache.poi.ss.usermodel.*;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -423,7 +424,6 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
 
     private void handlerRoute(Sheet sheet,Long scenarioId,Map<String,Long> platformMap) {
         FormulaEvaluator evaluator = sheet.getWorkbook().getCreationHelper().createFormulaEvaluator();
-        List<ScenarioRoutePlanImportVO> scenarioRoutePlanImportVOList = new ArrayList<>();
         List<ScenarioRouteAddForm> scenarioRouteAddFormList = new ArrayList<>();
         ScenarioRouteAddForm scenarioRouteAddForm;
         TrackAddForm trackAddForm;
@@ -474,7 +474,7 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
                 }
                 // 8字形轨迹或跑道形轨迹
                 if (RouteTypeEnum.FIGURE_EIGHT_TRAJECTORY.getRouteType().equals(routeType) || RouteTypeEnum.RUNWAY_SHAPED_TRAJECTORY.getRouteType().equals(routeType)) {
-                    List<TrackAddForm> trackAddFormList = buildTrackAddFormList(row,sheet,evaluator,i,latitudeBigDecimal,longitudeBigDecimal,altitude,speed);
+                    List<TrackAddForm> trackAddFormList = buildTrackAddFormList(row,sheet,evaluator,i,latitudeBigDecimal,longitudeBigDecimal,altitude,speed,routeType);
                     scenarioRouteAddForm.setTrackList(trackAddFormList);
                     i += 3;
                     continue;
@@ -499,9 +499,18 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
         platformService.updateBatchById(scenarioPlatformList);
     }
 
-    private List<TrackAddForm> buildTrackAddFormList(Row row, Sheet sheet, FormulaEvaluator evaluator,int index, BigDecimal latitude,BigDecimal longitude,String altitude,String speed) {
+    private List<TrackAddForm> buildTrackAddFormList(Row row, Sheet sheet, FormulaEvaluator evaluator,int index, BigDecimal latitude,BigDecimal longitude,String altitude,String speed,String routeType) {
         EllipseCalculationFormDTO ellipseCalculationFormDTO = buildEllipseCalculationFormDTO(row, sheet, evaluator, index,latitude,longitude);
-        List<Point3D> point3DS = FeignUtils.invokeAndGetData(() -> scenarioCalculationFeign.getEllipse(ellipseCalculationFormDTO), ErrorConstants.SCENARIO_FEIGN_ERROR_MESSAGE);
+        List<Point3D> point3DS = Collections.emptyList();
+        if (RouteTypeEnum.FIGURE_EIGHT_TRAJECTORY.getRouteType().equals(routeType)) {
+            point3DS = FeignUtils.invokeAndGetData(() -> scenarioCalculationFeign.getEight(ellipseCalculationFormDTO), ErrorConstants.SCENARIO_FEIGN_ERROR_MESSAGE);
+        } else if (RouteTypeEnum.RUNWAY_SHAPED_TRAJECTORY.getRouteType().equals(routeType)) {
+            point3DS = FeignUtils.invokeAndGetData(() -> scenarioCalculationFeign.getEllipse(ellipseCalculationFormDTO), ErrorConstants.SCENARIO_FEIGN_ERROR_MESSAGE);
+        }
+        return doBuildTrackAddFormList(altitude, speed, point3DS);
+    }
+
+    private static List<TrackAddForm> doBuildTrackAddFormList(String altitude, String speed, List<Point3D> point3DS) {
         List<TrackAddForm> trackAddFormList = new ArrayList<>();
         TrackAddForm trackAddForm;
         for (int i = 0; i < point3DS.size(); i++) {
@@ -532,7 +541,9 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
         row = sheet.getRow(index + 2);
         paramValue = ExcelUtil.getStringCellValue(row, 8,evaluator);
         if (StringUtils.isNotBlank(paramValue)) {
-            ellipseCalculationFormDTO.setEllipseShort(Double.parseDouble(paramValue));
+            double radius = Double.parseDouble(paramValue);
+            ellipseCalculationFormDTO.setEllipseShort(radius);
+            ellipseCalculationFormDTO.setRadius(radius);
         }
 
         row = sheet.getRow(index + 3);

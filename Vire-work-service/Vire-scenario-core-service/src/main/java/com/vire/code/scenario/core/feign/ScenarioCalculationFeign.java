@@ -17,4 +17,7 @@ public interface ScenarioCalculationFeign {
 
     @PostMapping("/ellipse")
     Result<List<Point3D>> getEllipse(@RequestBody EllipseCalculationFormDTO calculationForm);
+
+    @PostMapping("/eight")
+    Result<List<Point3D>> getEight(@RequestBody EllipseCalculationFormDTO calculationForm);
 }
