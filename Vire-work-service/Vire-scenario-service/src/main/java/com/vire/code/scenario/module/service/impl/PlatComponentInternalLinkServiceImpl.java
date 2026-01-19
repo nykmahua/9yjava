@@ -7,15 +7,16 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.module.entity.model.PlatComponentInternalLink;
 import com.vire.code.scenario.module.entity.model.PlatComponentInternalLinkAddForm;
+import com.vire.code.scenario.module.entity.vo.core.PlatformComponentInfoVO;
 import com.vire.code.scenario.module.mapper.PlatComponentInternalLinkMapper;
 import com.vire.code.scenario.module.service.IPlatComponentInternalLinkService;
+import com.vire.code.scenario.module.service.IPlatComponentService;
 import com.vire.code.scenario.scenario.utils.CollUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import javax.annotation.Resource;
+import java.util.*;
 
 /**
  * <p>
@@ -28,6 +29,8 @@ import java.util.Map;
 @Service
 public class PlatComponentInternalLinkServiceImpl extends ServiceImpl<PlatComponentInternalLinkMapper, PlatComponentInternalLink> implements IPlatComponentInternalLinkService {
 
+    @Resource
+    private IPlatComponentService platComponentService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -57,6 +60,32 @@ public class PlatComponentInternalLinkServiceImpl extends ServiceImpl<PlatCompon
         LambdaQueryWrapper<PlatComponentInternalLink> queryWrapper = Wrappers.lambdaQuery(PlatComponentInternalLink.class)
                 .eq(PlatComponentInternalLink::getPlatTypeId, platTypeId);
         return list(queryWrapper);
+    }
+
+    @Override
+    public Map<Long, List<String>> selectMapByPlatTypeIdAndComponentId(Long platTypeId, List<Long> componentIdList) {
+        List<PlatformComponentInfoVO> platformComponentInfoList = platComponentService.selectListByPlatTypeId(platTypeId);
+        Map<Long, String> platformComponentMap = CollUtils.listToMap(platformComponentInfoList, PlatformComponentInfoVO::getId, PlatformComponentInfoVO::getName);
+        List<PlatComponentInternalLink> platComponentInternalLinks = selectListByPlatTypeId(platTypeId);
+
+        Map<Long, List<PlatComponentInternalLink>> platComponentInternalLinkMap = CollUtils.groupBy(platComponentInternalLinks, PlatComponentInternalLink::getComponentId);
+        Map<Long,List<String>> result = new HashMap<>();
+        for (Map.Entry<Long, List<PlatComponentInternalLink>> entry : platComponentInternalLinkMap.entrySet()) {
+            Long key = entry.getKey();
+
+            List<PlatComponentInternalLink> value = entry.getValue();
+            List<String> platformComponentNameList = new ArrayList<>();
+            result.put(key,platformComponentNameList);
+            for (PlatComponentInternalLink platComponentInternalLink : value) {
+                Long internalLinkComponentId = platComponentInternalLink.getInternalLinkComponentId();
+                if (!platformComponentMap.containsKey(internalLinkComponentId)) {
+                    continue;
+                }
+                String platformComponentName = platformComponentMap.get(internalLinkComponentId);
+                platformComponentNameList.add(platformComponentName);
+            }
+        }
+        return result;
     }
 
     private void validateExist(Long platTypeId, Long componentId, Long internalLinkComponentId) {

@@ -43,4 +43,12 @@ public interface IPlatComponentInternalLinkService extends IService<PlatComponen
      * @return 内部总线数据
      */
     List<PlatComponentInternalLink> selectListByPlatTypeId(Long platTypeId);
+
+    /**
+     * 根据平台类型 ID 与 组件 ID 集合查询组件内链数据
+     * @param platTypeId 平台类型 ID
+     * @param componentIdList 组件 ID 集合
+     * @return 内链数据
+     */
+    Map<Long, List<String>> selectMapByPlatTypeIdAndComponentId(Long platTypeId, List<Long> componentIdList);
 }
