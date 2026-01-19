@@ -1,0 +1,74 @@
+server:
+  port: 60005
+  max-http-header-size: 1MB
+
+spring:
+  datasource:
+    driver-class-name: dm.jdbc.driver.DmDriver
+    url: jdbc:dm://localhost:5236/EWX_CLOUD_MINIO_HFS?characterEncoding=UTF-8&useUnicode=true&useSSL=false&serverTimezone=GMT
+    username: EWX_CLOUD_MINIO_HFS
+    password: product_123456
+    hikari:
+      driver-class-name: ${spring.datasource.driver-class-name}
+      jdbc-url: ${spring.datasource.url}
+      username: ${spring.datasource.username}
+      password: ${spring.datasource.password}
+  cloud:
+    # 配置网络优先级, 本地windows存在多个网卡, 可能获取不到正确可访问的IP
+    inetutils:
+      preferred-networks:
+        - 192.168.20
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: '*'
+
+---
+spring:
+  cloud:
+    nacos:
+      discovery:
+        server-addr: localhost:38848
+        group: local_hfs
+        namespace: ewx
+
+ribbon:
+  ReadTimeout: 30000
+  ConnectTimeout: 30000
+
+logging:
+  level:
+    root: INFO
+  #    org.springframework.web: DEBUG
+  #    org.springframework.security: DEBUG
+  #    org.apache.ibatis: DEBUG
+  #    java.sql.PreparedStatement: DEBUG
+  #    com.alibaba.nacos.client.naming: WARN
+  file:
+    max-size: 50MB
+    #    path: logs
+    name: logs/minio.log
+
+mybatis-plus:
+  mapper-locations: classpath:/mappers/**/*Mapper.xml
+  type-aliases-package: com.vire.code.mapper
+#  configuration:
+#    # 开启控制台sql日志打印
+#    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+#minio配置
+minio:
+  endpoint: http://192.168.20.46:39000
+  accesskey: ewxminioadmin
+  secretkey: ewxminioadmin
+  url:
+    realm: # 域名方位url地址
+      address: http://192.168.20.46:39000
+  proxy:
+    #开启nginx代理
+    enable: false
+    #nginx代理地址
+    address: /minioFile
+  directReadBuckets: model-resource,scenario-image,vire-model,plugin-artifact
