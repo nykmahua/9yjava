@@ -10,6 +10,7 @@ import feign.Response;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.servlet.http.HttpServletResponse;
 import java.io.InputStream;
 import java.util.HashMap;
 import java.util.List;
@@ -117,6 +118,12 @@ public class MinioFeignClientCallback implements MinioFeignClient {
     public Result<String> deleteByFullPath(String fullPath) {
         throw new ServiceException("远程调用失败");
     }
+
+    @Override
+    public Response getImage(String fileName, String bucket) {
+        throw new ServiceException("远程调用失败");
+    }
+
 
     @Override
     public Result<String> deleteBatch(String ids) {

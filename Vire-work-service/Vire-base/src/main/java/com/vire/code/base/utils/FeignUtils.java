@@ -1,4 +1,4 @@
-package com.vire.code.scenario.core.utils;
+package com.vire.code.base.utils;
 
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;

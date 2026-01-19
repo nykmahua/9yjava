@@ -21,6 +21,7 @@ import org.springframework.web.multipart.MultipartFile;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -230,6 +231,12 @@ public class MinioFileCommonController {
     public Result<String> deleteByFullPath(@RequestParam String fullPath) {
         fileCommonService.deleteByFullPath(fullPath);
         return Result.success("删除成功");
+    }
+
+    @ApiOperation(value = "通过全路径删除文件")
+    @GetMapping(value = "/get-image")
+    public void getImageInputStream(@RequestParam(value = "fileName") String fileName, @RequestParam(value = "bucket") String bucket,HttpServletResponse response) {
+        fileCommonService.getImageInputStream(fileName,bucket,response);
     }
 
 }

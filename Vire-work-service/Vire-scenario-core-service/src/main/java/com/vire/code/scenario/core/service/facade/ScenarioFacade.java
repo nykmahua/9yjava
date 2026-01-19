@@ -4,15 +4,15 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.date.DatePattern;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.extra.spring.SpringUtil;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.vire.code.base.entity.vo.ModelVO;
 import com.vire.code.base.utils.ExcelUtil;
+import com.vire.code.base.utils.FeignUtils;
 import com.vire.code.base.utils.FileUtils;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.core.constans.CommConstants;
-import com.vire.code.scenario.core.constans.ErrorConstants;
+import com.vire.code.base.constants.ErrorConstants;
 import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioAreaPlanAddForm;
 import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioAreaPlanAddGridForm;
 import com.vire.code.scenario.core.entity.form.scenario.route.ScenarioRouteAddForm;
@@ -22,7 +22,6 @@ import com.vire.code.scenario.core.entity.form.scenario.scenario.ScenarioSaveAsF
 import com.vire.code.scenario.core.entity.form.scenario.scenario.ScenarioSearchForm;
 import com.vire.code.scenario.core.entity.model.scenario.*;
 import com.vire.code.scenario.core.entity.model.version.Version;
-import com.vire.code.scenario.core.entity.vo.scenario.route.ScenarioRoutePlanImportVO;
 import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioInfoVO;
 import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioVO;
 import com.vire.code.scenario.core.entity.vo.version.VersionVO;
@@ -38,7 +37,6 @@ import com.vire.code.scenario.core.utils.*;
 import com.vire.code.scenario.core.utils.cache.ScenarioCache;
 import org.apache.commons.lang.StringUtils;
 import org.apache.poi.ss.usermodel.*;
-import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -703,14 +701,14 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
             scenarioPlatform.setLongitudeUnit("degrees"); // TODO
 
             String altitude = ExcelUtil.getStringCellValue(row, 5,evaluator);
-            if (StrUtils.isNotBlank(altitude)) {
+            if (StringUtils.isNotBlank(altitude)) {
                 String[] split = StrUtils.splitValidate(altitude, " ", 2);
                 scenarioPlatform.setAltitude(new BigDecimal(split[0]));
                 scenarioPlatform.setAltitudeUnit("m"); // TODO
             }
 
             String heading = ExcelUtil.getStringCellValue(row, 6,evaluator);
-            if (StrUtils.isNotBlank(heading)) {
+            if (StringUtils.isNotBlank(heading)) {
                 String[] split = StrUtils.splitValidate(heading, " ", 2);
                 scenarioPlatform.setHeading(new BigDecimal(split[0]));
                 scenarioPlatform.setHeadingUnit("degrees");

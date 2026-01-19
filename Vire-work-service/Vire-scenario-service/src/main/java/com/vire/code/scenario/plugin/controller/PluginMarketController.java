@@ -2,6 +2,7 @@ package com.vire.code.scenario.plugin.controller;
 
 
 import com.vire.code.entity.vo.Result;
+import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.plugin.entity.form.market.PluginMarketAddForm;
 import com.vire.code.scenario.plugin.entity.form.market.PluginMarketEditForm;
 import com.vire.code.scenario.plugin.entity.form.market.PluginMarketEditVisibleForm;
@@ -9,13 +10,19 @@ import com.vire.code.scenario.plugin.entity.form.market.PluginMarketSearchForm;
 import com.vire.code.scenario.plugin.entity.vo.market.PluginMarketTreeVO;
 import com.vire.code.scenario.plugin.entity.vo.market.PluginMarketVO;
 import com.vire.code.scenario.plugin.service.IPluginMarketService;
+import com.vire.code.user_auth_starter.annotation.NoLogin;
+import io.minio.GetObjectArgs;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiModelProperty;
 import io.swagger.annotations.ApiOperation;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
 import javax.annotation.Resource;
+import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
+import java.io.InputStream;
 import java.util.List;
 
 
@@ -68,5 +75,20 @@ public class PluginMarketController {
         pluginMarketService.updateVisible(pluginMarketEditForm);
         return Result.success();
     }
+
+    @PostMapping("/upload")
+    @ApiOperation(value = "上传图片")
+    public Result<String> upload(@RequestParam(value = "file") MultipartFile file) {
+        return Result.success(pluginMarketService.upload(file));
+    }
+
+    @GetMapping("/get-image/{path}")
+    @ApiOperation(value = "获取图片")
+    @NoLogin
+    public void getImage(@PathVariable(value = "path") String path,HttpServletResponse response) {
+        pluginMarketService.getImage(path,response);
+    }
+
+
 
 }

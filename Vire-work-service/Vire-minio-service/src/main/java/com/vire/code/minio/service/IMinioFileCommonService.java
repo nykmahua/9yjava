@@ -58,4 +58,11 @@ public interface IMinioFileCommonService extends IService<MinioFileCommon> {
     void downloadZipFileByIds(List<Long> ids, HttpServletRequest request, HttpServletResponse response) throws IOException;
 
     void downloadBatch(List<Long> ids, String name, HttpServletResponse response) throws IOException;
+
+    /**
+     * 根据 URL 获取图片
+     * @param fileName 文件名称
+     * @param bucket 桶
+     */
+    void getImageInputStream(String fileName,String bucket,HttpServletResponse response);
 }

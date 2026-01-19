@@ -44,12 +44,6 @@ import java.util.*;
 public class ScenarioPlatformComponentServiceImpl extends ServiceImpl<ScenarioPlatformComponentMapper, ScenarioPlatformComponent> implements IScenarioPlatformComponentService {
 
     @Resource
-    private IScenarioPlatformComponentPropertyService platformComponentPropertyService;
-
-    @Resource
-    private IScenarioPlatformComponentValueService scenarioPlatformComponentValueService;
-
-    @Resource
     private IScenarioPlatformComponentParamService scenarioPlatformComponentParamService;
 
     @Resource
