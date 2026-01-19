@@ -22,7 +22,7 @@ import com.vire.code.utils.MinioUtils;
 import com.vire.code.utils.RegexUtils;
 import com.vire.code.utils.StringUtils;
 import io.minio.*;
-import io.minio.errors.InvalidResponseException;
+import io.minio.errors.*;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.Headers;
 import org.apache.catalina.connector.ClientAbortException;
@@ -45,6 +45,8 @@ import java.nio.ByteBuffer;
 import java.nio.channels.Channels;
 import java.nio.channels.ReadableByteChannel;
 import java.nio.channels.WritableByteChannel;
+import java.security.InvalidKeyException;
+import java.security.NoSuchAlgorithmException;
 import java.util.*;
 import java.util.zip.Deflater;
 
@@ -393,6 +395,19 @@ public class MinioFileCommonServiceImpl extends ServiceImpl<MinioFileCommonMappe
                 log.error("文件[{}]下载失败", StringUtils.join(ids), e);
                 throw new ServiceException("文件下载失败");
             }
+        }
+    }
+
+    @Override
+    public void getImageInputStream(String fileName,String bucket,HttpServletResponse response) {
+        try(InputStream inputStream = minioClient.getObject(GetObjectArgs.builder().bucket(bucket).object(fileName).build())) {
+            byte[] buffer = new byte[4096];
+            int len;
+            while((len = inputStream.read(buffer)) != -1) {
+                response.getOutputStream().write(buffer,0,len);
+            }
+        } catch (Exception e) {
+            throw new ServiceException("文件不存在");
         }
     }
 

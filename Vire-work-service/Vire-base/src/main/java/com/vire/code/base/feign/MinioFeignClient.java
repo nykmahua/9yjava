@@ -241,4 +241,27 @@ public interface MinioFeignClient {
      */
     @PostMapping(value = "/minio-file-common/deleteByFullPath")
     Result<String> deleteByFullPath(@RequestParam String fullPath);
+
+
+    /**
+     * 获取文件流
+     *
+     * @param fileName 文件名称
+     * @param bucket   桶
+     * @return
+     */
+    @GetMapping(value = "/minio-file-common/get-image")
+    Response getImage(@RequestParam(value = "fileName") String fileName, @RequestParam(value = "bucket") String bucket);
+
+    /**
+     * 下载文件
+     */
+    @SneakyThrows
+    default InputStream getImageInputStream(String fileName,String bucket) {
+        Response response = this.getImage(fileName,bucket);
+        if (response.status() != 200) {
+            throw new ServerException("获取文件失败");
+        }
+        return response.body().asInputStream();
+    }
 }

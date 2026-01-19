@@ -7,35 +7,24 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.utils.CommonUtil;
-import com.vire.code.base.utils.ExcelUtil;
 import com.vire.code.base.utils.MinioUtil;
 import com.vire.code.base.utils.ParallelUtil;
-import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
-import com.vire.code.scenario.core.constans.ErrorConstants;
+import com.vire.code.base.constants.ErrorConstants;
 import com.vire.code.scenario.core.entity.form.scenario.scenario.*;
 import com.vire.code.scenario.core.entity.model.scenario.Scenario;
 import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioComponentVO;
-import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioInfoVO;
 import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioPlatformTypeVO;
 import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioVO;
-import com.vire.code.scenario.core.entity.vo.version.VersionVO;
 import com.vire.code.scenario.core.feign.PlatformTypeFeign;
 import com.vire.code.scenario.core.feign.UserFeign;
-import com.vire.code.scenario.core.feign.vo.Behavior;
 import com.vire.code.scenario.core.feign.vo.PlatformTypeVO;
 import com.vire.code.scenario.core.mapper.scenario.ScenarioMapper;
 import com.vire.code.scenario.core.service.IScenarioService;
-import com.vire.code.scenario.core.service.facade.ScenarioFacade;
 import com.vire.code.scenario.core.utils.CollUtils;
-import com.vire.code.scenario.core.utils.FeignUtils;
+import com.vire.code.base.utils.FeignUtils;
 import com.vire.code.scenario.core.utils.cache.ScenarioCache;
-import org.apache.commons.lang3.StringUtils;
-import org.apache.poi.ss.usermodel.*;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.Resource;
 import javax.servlet.ServletOutputStream;
@@ -44,7 +33,6 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
-import java.util.stream.Collectors;
 
 /**
  * <p>

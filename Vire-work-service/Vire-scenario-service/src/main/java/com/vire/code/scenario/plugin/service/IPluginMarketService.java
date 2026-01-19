@@ -8,7 +8,9 @@ import com.vire.code.scenario.plugin.entity.form.market.PluginMarketSearchForm;
 import com.vire.code.scenario.plugin.entity.model.PluginMarket;
 import com.vire.code.scenario.plugin.entity.vo.market.PluginMarketTreeVO;
 import com.vire.code.scenario.plugin.entity.vo.market.PluginMarketVO;
+import org.springframework.web.multipart.MultipartFile;
 
+import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
 import java.util.List;
 
@@ -53,4 +55,17 @@ public interface IPluginMarketService extends IService<PluginMarket> {
      * @param pluginMarketAddForm 创建数据
      */
     void create(PluginMarketAddForm pluginMarketAddForm);
+
+    /**
+     * 上传图片
+     * @param file 图片
+     * @return
+     */
+    String upload(MultipartFile file);
+
+    /**
+     * 获取文件流
+     * @param path 文件名
+     */
+    void getImage(String path, HttpServletResponse response);
 }

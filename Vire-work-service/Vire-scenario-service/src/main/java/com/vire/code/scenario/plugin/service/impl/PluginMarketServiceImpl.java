@@ -8,6 +8,11 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 
 import com.vire.code.base.constants.CommonConstants;
+import com.vire.code.base.constants.ErrorConstants;
+import com.vire.code.base.feign.MinioFeignClient;
+import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
+import com.vire.code.base.utils.FeignUtils;
+import com.vire.code.base.utils.MinioUtil;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.plugin.entity.form.market.PluginMarketAddForm;
 import com.vire.code.scenario.plugin.entity.form.market.PluginMarketEditForm;
@@ -20,12 +25,18 @@ import com.vire.code.scenario.plugin.enums.PluginMarketTypeEnum;
 import com.vire.code.scenario.plugin.mapper.PluginMarketMapper;
 import com.vire.code.scenario.plugin.service.IPluginMarketService;
 import com.vire.code.scenario.scenario.utils.CollUtils;
+import io.minio.GetObjectArgs;
+import io.minio.MinioClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.PostConstruct;
+import javax.annotation.Resource;
+import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
 import javax.validation.constraints.NotBlank;
+import java.io.InputStream;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -44,6 +55,9 @@ import java.util.stream.Collectors;
  */
 @Service
 public class PluginMarketServiceImpl extends ServiceImpl<PluginMarketMapper, PluginMarket> implements IPluginMarketService {
+
+    @Resource
+    private MinioFeignClient minioFeignClient;
 
     @Override
     public List<PluginMarketVO> list(PluginMarketSearchForm pluginMarketSearchForm) {
@@ -115,6 +129,26 @@ public class PluginMarketServiceImpl extends ServiceImpl<PluginMarketMapper, Plu
         // 过滤出需删除数据
         List<Long> deleteIdList = list.stream().filter(item -> deleteSubtract.contains(item.getName())).map(PluginMarket::getId).collect(Collectors.toList());
         removeByIds(deleteIdList);
+    }
+
+    @Override
+    public String upload(MultipartFile file) {
+        MinioFileCommonVo minioFileCommonVo = FeignUtils.invokeAndGetData(() -> minioFeignClient.addFile("plugin-market", file), ErrorConstants.MINO_FEIGN_ERROR_MESSAGE);
+        return minioFileCommonVo.getMinioPath();
+    }
+
+    @Override
+    public void getImage(String fileName, HttpServletResponse response) {
+        response.setContentType("image/png");
+        try( InputStream inputStream = minioFeignClient.getImageInputStream(fileName, "plugin-market");) {
+            byte[] buffer = new byte[4096];
+            int len;
+            while((len = inputStream.read(buffer)) != -1) {
+                response.getOutputStream().write(buffer,0,len);
+            }
+        } catch (Exception e) {
+            throw new ServiceException("文件不存在");
+        }
     }
 
     @Transactional(rollbackFor = Exception.class)
