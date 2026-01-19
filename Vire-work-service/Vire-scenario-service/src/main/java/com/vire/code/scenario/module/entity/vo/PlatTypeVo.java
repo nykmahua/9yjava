@@ -78,4 +78,7 @@ public class PlatTypeVo {
     @ApiModelProperty("参数")
     private List<PlatParamVo> params;
 
+    @ApiModelProperty(value = "内部总线信息")
+    private List<PlatComponentInternalLinkVO> internalLink;
+
 }

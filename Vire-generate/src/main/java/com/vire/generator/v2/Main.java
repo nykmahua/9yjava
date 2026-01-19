@@ -12,8 +12,8 @@ public class Main {
     private static final String MODULE_NAME = "/Vire-work-service/Vire-scenario-service";
     private static final String PACKAGE_NAME = "scenario";
 
-    private static final List<String> TABLES = Arrays.asList("PLUGIN_MARKET");
-    private static final List<String> TABLE_PREFIXES = Arrays.asList("");
+    private static final List<String> TABLES = Arrays.asList("MM_PLAT_COMPONENT_INTERNAL_LINK");
+    private static final List<String> TABLE_PREFIXES = Arrays.asList("MM_");
 
     public static void main(String[] args) {
         Config config = new Config()
