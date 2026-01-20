@@ -52,13 +52,6 @@ public class InstructionVideo extends BaseEntity {
     private String coverPath;
 
     /**
-     * 视频时长（秒）
-     */
-    @ApiModelProperty("视频时长（秒）")
-    @TableField("DURATION")
-    private Integer duration;
-
-    /**
      * 排序
      */
     @ApiModelProperty("排序")

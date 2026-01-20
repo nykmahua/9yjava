@@ -30,10 +30,6 @@ public class InstructionVideoEditForm {
     @NotBlank(message = "封面图不能为空")
     private MultipartFile coverFile;
 
-    @ApiModelProperty("视频时长（秒）")
-    @NotNull(message = "视频时长不能为空")
-    private Integer duration;
-
     @ApiModelProperty("排序")
     @NotNull(message = "排序不能为空")
     private Integer sort;
