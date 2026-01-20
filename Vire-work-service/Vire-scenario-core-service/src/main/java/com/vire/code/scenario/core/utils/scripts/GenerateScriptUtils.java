@@ -285,16 +285,17 @@ public class GenerateScriptUtils {
                     boolean specialComponent = ComponentTypeEnum.MOVER.getDestName().equals(componentTypeName) || ComponentTypeEnum.FUEL.getDestName().equals(componentTypeName);
                     componentBlock.setName(PlatformComponentClassificationEnum.getComponentScriptName(componentTypeName) + (specialComponent ? "" : CommConstants.BLANK_SPACE + component.getCustomName()) + CommConstants.BLANK_SPACE + componentName);
 
-
-                    // TODO 临时处理、目前新版无内部总线功能，后续此代码删除
-                    if (component.getName().equals("AN_APY-9")) {
-                        componentBlock.addField("off");
-                        componentBlock.addField("maximum_range","120 km");
-                        componentBlock.addField("ignore_same_side");
-                        componentBlock.addField("internal_link","track_proc");
-                        componentBlock.addField("slew_mode","both");
-                        componentBlock.addField("azimuth_field_of_view","-70 deg 70 deg");
-                        componentBlock.addField("elevation_field_of_view","-70 deg 70 deg");
+                    List<String> internalLinkComponentNameList = component.getInternalLinkComponentName();
+                    if (CollUtils.isNotEmpty(internalLinkComponentNameList)) {
+                        for (String internalLinkComponentName : internalLinkComponentNameList) {
+                            componentBlock.addField("internal_link",internalLinkComponentName);
+                        }
+                    }
+                    Map<String, String> params = component.getParams();
+                    if (MapUtils.isNotEmpty(params)) {
+                        String componentParamScript = ScriptBlockUtils.getScript(component.getTemplate(), params.keySet());
+                        componentParamScript = replaceParams(componentParamScript,params);
+                        componentBlock.addField(componentParamScript);
                     }
 
                     componentScript.append(componentBlock.format(0)).append(System.lineSeparator());
@@ -323,11 +324,6 @@ public class GenerateScriptUtils {
             return script;
         }
         script = ScriptBlockUtils.replaceParams(script,params);
-//        for (String paramName : params.keySet()) {
-//            String value = params.get(paramName);
-//            String paramValue = ScriptBlockUtils.convertValue(value, paramName);
-//            script = script.replaceAll("\\$" + paramName + ".*?\\$", paramValue);
-//        }
         return script;
     }
 

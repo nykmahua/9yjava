@@ -2,6 +2,7 @@ package com.vire.code.scenario.module.utils.script;
 
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.common.utils.TreeBuilder;
+import com.vire.code.scenario.scenario.utils.CollUtils;
 import com.vire.code.scenario.scenario.utils.StrUtils;
 import lombok.Getter;
 import lombok.Setter;
@@ -134,6 +135,9 @@ public class ScriptGenerator {
     }
 
     private String handlerInternalLink(String script, List<String> internalLinkComponentName,String componentName,String componentType) {
+        if (CollUtils.isEmpty(internalLinkComponentName)) {
+            return script;
+        }
         String[] lines = script.split("\\n");
         String component = componentName + " " + componentType;
 

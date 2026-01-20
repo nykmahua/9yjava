@@ -73,7 +73,9 @@ public class ScriptBlockUtils {
 
 //    private static final Pattern CONFIG_PATTERN = Pattern.compile("^(\\s*)(\\w+)\\s*\\$(\\2(?:<[^>]*>|[^$]*))\\$\\s*(#.*)?$",Pattern.MULTILINE);
     private static final Pattern CONFIG_PATTERN = Pattern.compile("\\$([^<$]+)(?:<([^>]*)>)?\\$");
+//    private static final Pattern CONFIG_PATTERN = Pattern.compile("\\$([a-zA-Z0-9_]+)(?:<([^>]+)>)?\\$");
 
+    private static final Pattern FIELD_PATTERN = Pattern.compile("\\$(.*?)([<$])");
 
     public static final String START_FILE_CONTENT = "\n" +
             "event_pipe\n" +
@@ -775,6 +777,28 @@ public class ScriptBlockUtils {
             result.deleteCharAt(result.length() - 1);
         }
         return result.toString();
+    }
+
+    public static String getScript(String script,Set<String> targetFields) {
+        if (StrUtils.isBlank(script) || CollUtils.isEmpty(targetFields)) {
+            return "";
+        }
+        Map<String,String> fieldToLine = new HashMap<>();
+        String[] lines = script.split("\n");
+        StringBuilder sb = new StringBuilder();
+        for (String line : lines) {
+            Matcher matcher = FIELD_PATTERN.matcher(line);
+            // 遍历当前行的所有字段
+            while (matcher.find()) {
+                String field = matcher.group(1);
+                if (targetFields.contains(field) && !fieldToLine.containsKey(field)) {
+                    line = StrUtils.trimEnd(line);
+                    fieldToLine.put(field,line);
+                    sb.append(line).append(System.lineSeparator());
+                }
+            }
+        }
+        return sb.toString();
     }
 
 

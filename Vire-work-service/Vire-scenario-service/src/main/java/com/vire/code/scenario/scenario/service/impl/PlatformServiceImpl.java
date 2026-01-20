@@ -92,11 +92,7 @@ public class PlatformServiceImpl implements IPlatformService {
     }
 
     private void generatePlatformType(String platType, String scenarioEditId) throws IOException {
-        String res = ScenarioNativeUtil.getInstance().GetPlatformTypes(ScenarioCacheUtil.getNativeId(scenarioEditId));
-        List<PlatformTypeVo> rootTypeList = LibResultUtil.handleList(res, PlatformTypeVo.class);
-        ArrayList<PlatformTypeVo> allTypeList = new ArrayList<>();
-        TreeUtil.treeToList(rootTypeList, allTypeList, PlatformTypeVo::getChildren);
-        Map<String, PlatformTypeVo> typeVoMap = CommonUtil.toMap(allTypeList, PlatformTypeVo::getName);
+        Map<String, PlatformTypeVo> typeVoMap =  getTypeVOMap(scenarioEditId);
         if (typeVoMap.containsKey(platType)) {
             return;
         }
@@ -248,11 +244,7 @@ public class PlatformServiceImpl implements IPlatformService {
         }
 
         //补充海陆空信息
-        String res = ScenarioNativeUtil.getInstance().GetPlatformTypes(ScenarioCacheUtil.getNativeId(scenarioEditId));
-        List<PlatformTypeVo> rootTypeList = LibResultUtil.handleList(res, PlatformTypeVo.class);
-        ArrayList<PlatformTypeVo> allTypeList = new ArrayList<>();
-        TreeUtil.treeToList(rootTypeList, allTypeList, PlatformTypeVo::getChildren);
-        Map<String, PlatformTypeVo> typeVoMap = CommonUtil.toMap(allTypeList, PlatformTypeVo::getName);
+        Map<String, PlatformTypeVo> typeVoMap = getTypeVOMap(scenarioEditId);
 
         Long scenarioId = ScenarioCacheUtil.getScenarioId(scenarioEditId);
         List<ScenarioLibraryLink> linkList = scenarioLibraryLinkMapper.getByScenarioId(scenarioId);
@@ -288,6 +280,15 @@ public class PlatformServiceImpl implements IPlatformService {
             }
         }
         return platformVoList;
+    }
+
+    @Override
+    public Map<String, PlatformTypeVo> getTypeVOMap(String scenarioEditId) {
+        String res = ScenarioNativeUtil.getInstance().GetPlatformTypes(ScenarioCacheUtil.getNativeId(scenarioEditId));
+        List<PlatformTypeVo> rootTypeList = LibResultUtil.handleList(res, PlatformTypeVo.class);
+        ArrayList<PlatformTypeVo> allTypeList = new ArrayList<>();
+        TreeUtil.treeToList(rootTypeList, allTypeList, PlatformTypeVo::getChildren);
+        return CommonUtil.toMap(allTypeList, PlatformTypeVo::getName);
     }
 
     @Override

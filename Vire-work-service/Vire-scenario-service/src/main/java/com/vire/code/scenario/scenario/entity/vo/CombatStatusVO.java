@@ -42,6 +42,9 @@ public class CombatStatusVO {
     @ApiModelProperty(value = "平台类型")
     private String platType;
 
+    @ApiModelProperty("分类,海陆空天地")
+    private String spatialDomain;
+
     @ApiModelProperty(value = "组件")
     private JsonNode componentList;
 }

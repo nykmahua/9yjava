@@ -1,6 +1,8 @@
 package com.vire.code.scenario.scenario.controller;
 
 import com.vire.code.entity.vo.Result;
+import com.vire.code.scenario.module.entity.vo.CombatStatusTransitionDiagramVO;
+import com.vire.code.scenario.module.entity.vo.TopOperationConceptVO;
 import com.vire.code.scenario.scenario.entity.vo.CombatResourceFlowVO;
 import com.vire.code.scenario.scenario.entity.vo.CombatStatusVO;
 import com.vire.code.scenario.scenario.service.ISystemDesignService;
@@ -23,15 +25,21 @@ public class SystemDesignController {
     private ISystemDesignService systemDesignService;
 
 
-    @GetMapping("/combat-resource-flow")
-    @ApiOperation(value = "作战资源流")
-    public Result<List<CombatStatusVO>> combatResourceFlow(@RequestParam(value = "scenarioEditId") String scenarioEditId) {
-        return Result.success(systemDesignService.combatResourceFlow(scenarioEditId));
+    @GetMapping("/top-operation-concept-map")
+    @ApiOperation(value = "顶层作战概念图")
+    public Result<List<TopOperationConceptVO>> topOperationConceptMap(@RequestParam(value = "scenarioEditId") String scenarioEditId) {
+        return Result.success(systemDesignService.topOperationConceptMap(scenarioEditId));
     }
 
-    @GetMapping("/combat-status-map")
-    @ApiOperation(value = "作战状态图")
-    public Result<List<CombatResourceFlowVO>> combatStatusMap(@RequestParam(value = "scenarioEditId") String scenarioEditId) {
-        return Result.success(systemDesignService.combatStatusMap(scenarioEditId));
+    @GetMapping("/combat-status-transition-diagram")
+    @ApiOperation(value = "作战状态转换图")
+    public Result<List<CombatStatusTransitionDiagramVO>> combatStatusTransitionDiagram(@RequestParam(value = "scenarioEditId") String scenarioEditId) {
+        return Result.success(systemDesignService.combatStatusTransitionDiagram(scenarioEditId));
+    }
+
+    @GetMapping("/combat-resource-flow-diagram")
+    @ApiOperation(value = "作战资源流表述图")
+    public Result<List<CombatResourceFlowVO>> combatResourceFlowDiagram(@RequestParam(value = "scenarioEditId") String scenarioEditId) {
+        return Result.success(systemDesignService.combatResourceFlowDiagram(scenarioEditId));
     }
 }
