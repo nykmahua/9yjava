@@ -21,7 +21,6 @@
         <module>Vire-generate</module>
         <module>Vire-work-service</module>
         <module>Vire-starter</module>
-        <module>Vire-work-service/Vire-instruction-service</module>
     </modules>
 
     <properties>
