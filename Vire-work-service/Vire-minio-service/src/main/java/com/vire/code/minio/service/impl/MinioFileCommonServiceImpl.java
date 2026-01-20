@@ -23,6 +23,7 @@ import com.vire.code.utils.RegexUtils;
 import com.vire.code.utils.StringUtils;
 import io.minio.*;
 import io.minio.errors.*;
+import io.minio.http.Method;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.Headers;
 import org.apache.catalina.connector.ClientAbortException;
@@ -408,6 +409,21 @@ public class MinioFileCommonServiceImpl extends ServiceImpl<MinioFileCommonMappe
             }
         } catch (Exception e) {
             throw new ServiceException("文件不存在");
+        }
+    }
+
+    @Override
+    public String getFileTempUrl(String fileName,String bucket) {
+        try {
+            return minioClient.getPresignedObjectUrl(
+                    GetPresignedObjectUrlArgs.builder()
+                            .bucket(bucket)
+                            .object(fileName)
+                            .method(Method.GET)
+                            .expiry(3600).build()
+            );
+        } catch (Exception e) {
+            throw new ServiceException("获取文件路径失败");
         }
     }
 

@@ -1,6 +1,5 @@
 package com.vire.code.scenario.core.service.impl;
 
-import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -8,13 +7,12 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioCommandChainPlatform;
 import com.vire.code.scenario.core.mapper.scenario.ScenarioCommandChainPlatformMapper;
 import com.vire.code.scenario.core.service.IScenarioCommandChainPlatformService;
-import com.vire.code.scenario.core.utils.CollUtils;
+import com.vire.code.base.utils.CollUtils;
 import com.vire.code.scenario.core.utils.cache.ScenarioCache;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 

@@ -21,7 +21,7 @@ import com.vire.code.scenario.core.feign.UserFeign;
 import com.vire.code.scenario.core.feign.vo.PlatformTypeVO;
 import com.vire.code.scenario.core.mapper.scenario.ScenarioMapper;
 import com.vire.code.scenario.core.service.IScenarioService;
-import com.vire.code.scenario.core.utils.CollUtils;
+import com.vire.code.base.utils.CollUtils;
 import com.vire.code.base.utils.FeignUtils;
 import com.vire.code.scenario.core.utils.cache.ScenarioCache;
 import org.springframework.stereotype.Service;

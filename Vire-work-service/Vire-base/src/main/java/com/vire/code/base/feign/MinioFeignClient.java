@@ -18,6 +18,7 @@ import com.vire.code.base.utils.JacksonUtil;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
 import feign.Response;
+import io.swagger.annotations.ApiOperation;
 import lombok.SneakyThrows;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -252,6 +253,10 @@ public interface MinioFeignClient {
      */
     @GetMapping(value = "/minio-file-common/get-image")
     Response getImage(@RequestParam(value = "fileName") String fileName, @RequestParam(value = "bucket") String bucket);
+
+    @GetMapping("/minio-file-common/file/url")
+    @ApiOperation(value = "获取文件临时访问地址")
+    Result<String> getFileTempUrl(@RequestParam(value = "fileName") String fileName,@RequestParam(value = "bucket") String bucket);
 
     /**
      * 下载文件

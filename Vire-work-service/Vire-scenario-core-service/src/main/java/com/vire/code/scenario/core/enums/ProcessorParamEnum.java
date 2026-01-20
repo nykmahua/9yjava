@@ -1,7 +1,7 @@
 package com.vire.code.scenario.core.enums;
 
 import com.vire.code.exception.ServiceException;
-import com.vire.code.scenario.core.utils.StrUtils;
+import com.vire.code.base.utils.StrUtils;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 

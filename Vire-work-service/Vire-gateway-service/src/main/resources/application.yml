@@ -40,6 +40,14 @@ spring:
           filters:
             - StripPrefix=1
 
+        #使用说明微服务
+        - id: instruction-service
+          uri: lb://instruction-service
+          predicates:
+            - Path=/instruction-service/**
+          filters:
+            - StripPrefix=1
+
         - id: evaluate-service
           uri: lb://evaluate-service
           predicates:

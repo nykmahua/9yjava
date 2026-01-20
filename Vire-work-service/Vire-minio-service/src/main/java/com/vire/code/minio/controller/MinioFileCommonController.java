@@ -239,4 +239,10 @@ public class MinioFileCommonController {
         fileCommonService.getImageInputStream(fileName,bucket,response);
     }
 
+    @GetMapping("/file/url")
+    @ApiOperation(value = "获取文件临时访问地址")
+    public Result<String> getFileTempUrl(@RequestParam(value = "fileName") String fileName,@RequestParam(value = "bucket") String bucket) {
+        return Result.success(fileCommonService.getFileTempUrl(fileName,bucket));
+    }
+
 }

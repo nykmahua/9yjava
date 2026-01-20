@@ -11,17 +11,15 @@ import com.vire.code.scenario.core.constans.CommConstants;
 import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentParamAddForm;
 import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentParamSearchForm;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformComponentParam;
-import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformParam;
 import com.vire.code.scenario.core.entity.vo.scenario.component.ScenarioPlatformComponentParamVO;
 import com.vire.code.scenario.core.mapper.scenario.ScenarioPlatformComponentParamMapper;
 import com.vire.code.scenario.core.service.IScenarioPlatformComponentParamService;
-import com.vire.code.scenario.core.utils.CollUtils;
+import com.vire.code.base.utils.CollUtils;
 import com.vire.code.scenario.core.utils.cache.ScenarioCache;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;

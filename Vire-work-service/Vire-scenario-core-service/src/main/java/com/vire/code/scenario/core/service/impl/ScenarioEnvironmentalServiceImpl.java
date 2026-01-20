@@ -13,7 +13,7 @@ import com.vire.code.scenario.core.entity.vo.scenario.environment.ScenarioEnviro
 import com.vire.code.scenario.core.mapper.scenario.ScenarioEnvironmentalMapper;
 import com.vire.code.scenario.core.service.IScenarioEnvironmentalService;
 import com.vire.code.scenario.core.utils.NumberUtils;
-import com.vire.code.scenario.core.utils.StrUtils;
+import com.vire.code.base.utils.StrUtils;
 import com.vire.code.scenario.core.utils.cache.ScenarioCache;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

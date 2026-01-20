@@ -1,8 +1,7 @@
-package com.vire.code.scenario.core.utils;
+package com.vire.code.base.utils;
 
 import cn.hutool.core.util.StrUtil;
 import com.vire.code.exception.ServiceException;
-import com.vire.code.scenario.core.constans.CommConstants;
 
 public class StrUtils extends StrUtil {
 
@@ -41,7 +40,7 @@ public class StrUtils extends StrUtil {
     public static String getBlank(int num) {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < num; i++) {
-            sb.append(CommConstants.BLANK_SPACE);
+            sb.append(" ");
         }
         return sb.toString();
     }

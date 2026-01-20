@@ -18,14 +18,13 @@ import com.vire.code.scenario.core.mapper.scenario.ScenarioCommandChainMapper;
 import com.vire.code.scenario.core.service.IScenarioCommandChainPlatformService;
 import com.vire.code.scenario.core.service.IScenarioCommandChainService;
 import com.vire.code.scenario.core.service.IScenarioPlatformService;
-import com.vire.code.scenario.core.utils.CollUtils;
-import com.vire.code.scenario.core.utils.StrUtils;
+import com.vire.code.base.utils.CollUtils;
+import com.vire.code.base.utils.StrUtils;
 import com.vire.code.scenario.core.utils.cache.ScenarioCache;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
-import javax.validation.constraints.NotBlank;
 import java.util.*;
 
 /**

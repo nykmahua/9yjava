@@ -14,7 +14,6 @@ import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatfor
 import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentParamSearchForm;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformComponent;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformComponentParam;
-import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformComponentValue;
 import com.vire.code.scenario.core.entity.vo.scenario.component.ScenarioPlatformComponentParamVO;
 import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformComponentInfoVO;
 import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformComponentVO;
@@ -23,8 +22,8 @@ import com.vire.code.scenario.core.enums.PlatformComponentClassificationEnum;
 import com.vire.code.scenario.core.feign.vo.PlatformTypeInfoVO;
 import com.vire.code.scenario.core.mapper.scenario.ScenarioPlatformComponentMapper;
 import com.vire.code.scenario.core.service.*;
-import com.vire.code.scenario.core.utils.CollUtils;
-import com.vire.code.scenario.core.utils.StrUtils;
+import com.vire.code.base.utils.CollUtils;
+import com.vire.code.base.utils.StrUtils;
 import com.vire.code.scenario.core.utils.cache.ScenarioCache;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

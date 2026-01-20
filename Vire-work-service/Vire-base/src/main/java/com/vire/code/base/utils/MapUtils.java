@@ -1,4 +1,4 @@
-package com.vire.code.scenario.core.utils;
+package com.vire.code.base.utils;
 
 import cn.hutool.core.map.MapUtil;
 

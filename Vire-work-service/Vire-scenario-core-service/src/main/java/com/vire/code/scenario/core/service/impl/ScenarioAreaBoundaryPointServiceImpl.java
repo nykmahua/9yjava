@@ -7,7 +7,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioAreaBoundaryPoint;
 import com.vire.code.scenario.core.mapper.scenario.ScenarioAreaBoundaryPointMapper;
 import com.vire.code.scenario.core.service.IScenarioAreaBoundaryPointService;
-import com.vire.code.scenario.core.utils.CollUtils;
+import com.vire.code.base.utils.CollUtils;
 import com.vire.code.scenario.core.utils.cache.ScenarioCache;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

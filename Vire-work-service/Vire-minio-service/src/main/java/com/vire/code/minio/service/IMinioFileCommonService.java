@@ -1,6 +1,7 @@
 package com.vire.code.minio.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.vire.code.entity.vo.Result;
 import com.vire.code.minio.entity.model.MinioFileCommon;
 import com.vire.code.minio.entity.vo.MinioFileCommonVo;
 import org.springframework.web.multipart.MultipartFile;
@@ -65,4 +66,12 @@ public interface IMinioFileCommonService extends IService<MinioFileCommon> {
      * @param bucket 桶
      */
     void getImageInputStream(String fileName,String bucket,HttpServletResponse response);
+
+    /**
+     * 获取文件临时访问地址
+     * @param fileName 文件名称
+     * @param bucket 桶
+     * @return 文件临时访问地址
+     */
+    String getFileTempUrl(String fileName,String bucket);
 }
