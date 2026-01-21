@@ -71,12 +71,6 @@ public class ScriptBlockUtils {
 
     public static final String SET_UP_MODEL_LIBRARY_INIT_SCRIPT = "include_once include_lib_generated.txt" + System.lineSeparator();
 
-//    private static final Pattern CONFIG_PATTERN = Pattern.compile("^(\\s*)(\\w+)\\s*\\$(\\2(?:<[^>]*>|[^$]*))\\$\\s*(#.*)?$",Pattern.MULTILINE);
-    private static final Pattern CONFIG_PATTERN = Pattern.compile("\\$([^<$]+)(?:<([^>]*)>)?\\$");
-//    private static final Pattern CONFIG_PATTERN = Pattern.compile("\\$([a-zA-Z0-9_]+)(?:<([^>]+)>)?\\$");
-
-    private static final Pattern FIELD_PATTERN = Pattern.compile("\\$(.*?)([<$])");
-
     public static final String START_FILE_CONTENT = "\n" +
             "event_pipe\n" +
             "   file output/review.aer\n" +
@@ -747,58 +741,6 @@ public class ScriptBlockUtils {
             }
         }
         return StrUtils.join("\n",newLine);
-    }
-
-    public static String replaceParams(String script, Map<String, String> params) {
-       StringBuilder result = new StringBuilder();
-        String[] lines = script.split("\\n");
-        for (String line : lines) {
-            Matcher matcher = CONFIG_PATTERN.matcher(line);
-            boolean isLineKept = true; // 是否保留当前行
-            String processedLine = line;
-            while (matcher.find()) {
-                String propName = matcher.group(1);
-
-                String newValue = params.getOrDefault(propName,null);
-
-                if (newValue == null || newValue.isEmpty() || "<>".equals(newValue)) {
-                    isLineKept = false;
-                    break;
-                } else {
-                    processedLine = matcher.replaceFirst(newValue);
-                    matcher = CONFIG_PATTERN.matcher(processedLine);
-                }
-            }
-            if (isLineKept) {
-                result.append(processedLine).append(System.lineSeparator());
-            }
-        }
-        if (result.length() > 0) {
-            result.deleteCharAt(result.length() - 1);
-        }
-        return result.toString();
-    }
-
-    public static String getScript(String script,Set<String> targetFields) {
-        if (StrUtils.isBlank(script) || CollUtils.isEmpty(targetFields)) {
-            return "";
-        }
-        Map<String,String> fieldToLine = new HashMap<>();
-        String[] lines = script.split("\n");
-        StringBuilder sb = new StringBuilder();
-        for (String line : lines) {
-            Matcher matcher = FIELD_PATTERN.matcher(line);
-            // 遍历当前行的所有字段
-            while (matcher.find()) {
-                String field = matcher.group(1);
-                if (targetFields.contains(field) && !fieldToLine.containsKey(field)) {
-                    line = StrUtils.trimEnd(line);
-                    fieldToLine.put(field,line);
-                    sb.append(line).append(System.lineSeparator());
-                }
-            }
-        }
-        return sb.toString();
     }
 
 

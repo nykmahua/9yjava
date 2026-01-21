@@ -1,6 +1,7 @@
 package com.vire.code.scenario.module.service.impl;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.module.entity.model.*;
 import com.vire.code.scenario.module.entity.vo.PlatTypeVo;
@@ -222,8 +223,10 @@ public class ScriptGenerateService implements IScriptGenerateService {
     }
 
     public Map<String, String> getPlatComponentParams(long componentId) {
-        List<PlatComponentParam> params = platComponentParamMapper.selectList(Wrappers.
-                <PlatComponentParam>lambdaQuery().eq(PlatComponentParam::getComponentId, componentId));
+        List<PlatComponentParam> params = platComponentParamMapper.selectList(Wrappers
+                        .<PlatComponentParam>lambdaQuery()
+                        .eq(PlatComponentParam::getComponentId, componentId)
+                        .eq(PlatComponentParam::getIsEdit, CommonConstants.TRUE.toString()));
         return ScriptUtil.toParamMap(params, PlatComponentParam::getName, PlatComponentParam::getValue, PlatComponentParam::getDefaultValue, PlatComponentParam::getUnit);
     }
 
