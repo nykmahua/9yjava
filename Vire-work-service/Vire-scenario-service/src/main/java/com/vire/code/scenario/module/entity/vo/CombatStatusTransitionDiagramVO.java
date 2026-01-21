@@ -21,7 +21,6 @@ public class CombatStatusTransitionDiagramVO {
     @ApiModelProperty(value = "组件")
     private List<Component> children;
 
-
     @Data
     public static class Component {
 

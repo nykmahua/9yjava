@@ -10,7 +10,8 @@
         <relativePath>../../pom.xml</relativePath>
     </parent>
 
-    <artifactId>Vire-instruction-service</artifactId>
+    <artifactId>Vire-asset-center-service</artifactId>
+    <description>资产中心服务</description>
 
     <properties>
         <maven.compiler.source>8</maven.compiler.source>

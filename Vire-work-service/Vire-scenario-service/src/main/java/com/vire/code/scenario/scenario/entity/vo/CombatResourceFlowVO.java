@@ -11,7 +11,7 @@ public class CombatResourceFlowVO {
     @ApiModelProperty(value = "阵营")
     private String side;
 
-    private List<Tree> platforms;
+    private List<Tree> children;
 
 
     @Data

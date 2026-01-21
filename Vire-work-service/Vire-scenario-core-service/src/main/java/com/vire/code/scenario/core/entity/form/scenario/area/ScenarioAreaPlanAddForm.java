@@ -1,5 +1,6 @@
 package com.vire.code.scenario.core.entity.form.scenario.area;
 
+import com.vire.code.scenario.core.entity.vo.scenario.Point;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
@@ -63,15 +64,4 @@ public class ScenarioAreaPlanAddForm {
     @ApiModelProperty(value = "边界点")
     private List<Point> pointLists;
 
-    @Data
-    public static class Point {
-
-        @ApiModelProperty(value = "经度")
-        private String longitude;
-
-        @ApiModelProperty(value = "纬度")
-        private String latitude;
-
-
-    }
 }

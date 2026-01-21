@@ -1,28 +1,32 @@
 package com.vire.code.scenario.scenario.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.date.StopWatch;
 import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.vire.code.base.utils.CommonUtil;
-import com.vire.code.base.utils.TreeUtil;
+import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.module.entity.model.ParaModule;
+import com.vire.code.scenario.module.entity.vo.CombatStatusTransitionDiagramInfoVO;
 import com.vire.code.scenario.module.entity.vo.CombatStatusTransitionDiagramVO;
 import com.vire.code.scenario.module.entity.vo.TopOperationConceptVO;
 import com.vire.code.scenario.module.service.IParaModuleService;
+import com.vire.code.scenario.scenario.entity.model.Scenario;
 import com.vire.code.scenario.scenario.entity.model.ScenarioLibraryLink;
 import com.vire.code.scenario.scenario.entity.vo.*;
 import com.vire.code.scenario.scenario.mapper.ScenarioLibraryLinkMapper;
 import com.vire.code.scenario.scenario.service.IPlatformService;
+import com.vire.code.scenario.scenario.service.IScenarioService;
 import com.vire.code.scenario.scenario.service.ISystemDesignService;
 import com.vire.code.scenario.scenario.utils.*;
-import org.springframework.context.annotation.Bean;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
 import java.util.*;
 
+@Slf4j
 @Service
 public class SystemDesignServiceImpl implements ISystemDesignService {
 
@@ -35,9 +39,13 @@ public class SystemDesignServiceImpl implements ISystemDesignService {
     @Resource
     private IPlatformService platformService;
 
+    @Resource
+    private IScenarioService scenarioService;
+
 
     @Override
-    public List<TopOperationConceptVO> topOperationConceptMap(String scenarioEditId) {
+    public List<TopOperationConceptVO> topOperationConceptMap(String scenarioEditId,Long scenarioId) {
+        scenarioEditId = getScenarioEditId(scenarioEditId,scenarioId);
         List<CombatStatusVO> combatResourceFlow = getCombatResourceFlow(scenarioEditId);
         // 查询模型库 ID
         Long libraryId = getModuleLibraryId(scenarioEditId);
@@ -46,15 +54,33 @@ public class SystemDesignServiceImpl implements ISystemDesignService {
     }
 
     @Override
-    public List<CombatStatusTransitionDiagramVO> combatStatusTransitionDiagram(String scenarioEditId) {
+    public CombatStatusTransitionDiagramInfoVO combatStatusTransitionDiagram(String scenarioEditId, Long scenarioId) {
+        scenarioEditId = getScenarioEditId(scenarioEditId,scenarioId);
+        CombatStatusTransitionDiagramInfoVO combatStatusTransitionDiagramInfoVO = new CombatStatusTransitionDiagramInfoVO();
+        combatStatusTransitionDiagramInfoVO.setScenarioEditId(scenarioEditId);
+
         List<CombatStatusVO> combatResourceFlow = getCombatResourceFlow(scenarioEditId);
-        return buildCombatStatusTransitionDiagramVO(combatResourceFlow);
+        List<CombatStatusTransitionDiagramVO> combatStatusTransitionDiagramList = buildCombatStatusTransitionDiagramVO(combatResourceFlow);
+        combatStatusTransitionDiagramInfoVO.setCombatStatusTransitionDiagramList(combatStatusTransitionDiagramList);
+        return combatStatusTransitionDiagramInfoVO;
     }
 
     @Override
-    public List<CombatResourceFlowVO> combatResourceFlowDiagram(String scenarioEditId) {
+    public List<CombatResourceFlowVO> combatResourceFlowDiagram(String scenarioEditId,Long scenarioId) {
+        scenarioEditId = getScenarioEditId(scenarioEditId,scenarioId);
         List<CombatStatusVO> combatResourceFlow = getCombatResourceFlow(scenarioEditId);
         return buildCombatResourceFlowVO(combatResourceFlow);
+    }
+
+    private String getScenarioEditId(String scenarioEditId, Long scenarioId) {
+        if (StrUtils.isNotBlank(scenarioEditId)) {
+            return scenarioEditId;
+        }
+        if (ObjectUtil.isNull(scenarioId)) {
+            throw new ServiceException("想定ID不能为空");
+        }
+        Scenario scenario = scenarioService.getById(scenarioId);
+        return scenarioService.open(scenarioId,scenario.getUsedStartTxt(),null);
     }
 
     private List<CombatStatusTransitionDiagramVO> buildCombatStatusTransitionDiagramVO(List<CombatStatusVO> combatResourceFlow) {
@@ -142,7 +168,7 @@ public class SystemDesignServiceImpl implements ISystemDesignService {
             // 平台
             CombatResourceFlowVO.Tree tree;
             platformTree = new ArrayList<>();
-            combatResourceFlowVO.setPlatforms(platformTree);
+            combatResourceFlowVO.setChildren(platformTree);
 
             // 组件
             List<CombatResourceFlowVO.Tree> children;
@@ -164,6 +190,21 @@ public class SystemDesignServiceImpl implements ISystemDesignService {
                 if (components.has("武器")) {
                     JsonNode weapon = components.get("武器");
                     appendComponentName("武器-",weapon,children);
+                }
+
+                if (components.has("推进器")) {
+                    JsonNode mover = components.get("推进器");
+                    appendComponentName("推进器-",mover,children);
+                }
+
+                if (components.has("通信")) {
+                    JsonNode comm = components.get("通信");
+                    appendComponentName("通信-",comm,children);
+                }
+
+                if (components.has("处理器")) {
+                    JsonNode comm = components.get("处理器");
+                    appendComponentName("处理器-",comm,children);
                 }
             }
         }
@@ -195,10 +236,16 @@ public class SystemDesignServiceImpl implements ISystemDesignService {
     }
 
     private List<CombatStatusVO> getCombatResourceFlow(String scenarioEditId) {
+        StopWatch stopWatch = new StopWatch();
+        stopWatch.start("统计获取平台以及组件耗时任务");
+        StopWatch stopWatchPlatform = new StopWatch();
+        stopWatchPlatform.start("统计获取平台耗时任务");
         List<CombatStatusVO> result = new ArrayList<>();
         CombatStatusVO combatStatusVO;
         String platformsJson = ScenarioNativeUtil.getInstance().GetPlatforms(ScenarioCacheUtil.getNativeId(scenarioEditId));
         List<PlatformVo> platformVoList = LibResultUtil.handleList(platformsJson, PlatformVo.class);
+        stopWatchPlatform.stop();
+        log.info("获取平台耗时：{}秒",stopWatchPlatform.getTotalTimeSeconds());
 
         Map<String, PlatformTypeVo> typeVoMap = platformService.getTypeVOMap(scenarioEditId);
 
@@ -217,6 +264,8 @@ public class SystemDesignServiceImpl implements ISystemDesignService {
             JsonNode components = platformDetailVo.getComponents();
             combatStatusVO.setComponentList(components);
         }
+        stopWatch.stop();
+        log.info("获取平台以及组件耗时:{}秒",stopWatch.getTotalTimeSeconds());
         return result;
     }
 }

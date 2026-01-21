@@ -56,7 +56,6 @@ public class ScenarioAreaPlanServiceImpl extends ServiceImpl<ScenarioAreaPlanMap
         // 保存区域规划
         ScenarioAreaPlan areaPlan = convertAreaPlan(areaPlanAddForm);
         areaPlan.setVersionId(versionId);
-        initDefault(areaPlan);
         save(areaPlan);
 
         // 保存方位角
@@ -90,7 +89,9 @@ public class ScenarioAreaPlanServiceImpl extends ServiceImpl<ScenarioAreaPlanMap
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void saveAreaPlanGrid(ScenarioAreaPlanAddGridForm zoneAddGridForm) {
-        doSaveAreaPlanGrid(zoneAddGridForm);
+        Long versionId = scenarioCache.getCurrentVersionId(zoneAddGridForm.getScenarioId());
+        ScenarioAreaPlan scenarioAreaPlan = buildAreaPlanGrid(zoneAddGridForm, versionId);
+        save(scenarioAreaPlan);
     }
 
     @Override
@@ -131,10 +132,30 @@ public class ScenarioAreaPlanServiceImpl extends ServiceImpl<ScenarioAreaPlanMap
         areaBoundaryPointService.update(points,scenarioAreaPlan.getScenarioId(),scenarioAreaPlan.getId());
     }
 
-    private void doSaveAreaPlanGrid(ScenarioAreaPlanAddGridForm zoneAddGridForm) {
-        Long versionId = scenarioCache.getCurrentVersionId(zoneAddGridForm.getScenarioId());
-        // 单位m
-        Double cellLength = zoneAddGridForm.getCellLength();
+    @Override
+    public List<ScenarioAreaBoundaryPoint> convertAreaBoundaryPoint(List<Point> pointLists,Long scenarioId, Long areaPlanId,Long versionId) {
+        List<ScenarioAreaBoundaryPoint> result = new ArrayList<>();
+        ScenarioAreaBoundaryPoint areaBoundaryPoint;
+        if (CollUtil.isEmpty(pointLists)) {
+            return result;
+        }
+        for (Point point : pointLists) {
+            areaBoundaryPoint = new ScenarioAreaBoundaryPoint();
+            areaBoundaryPoint.setScenarioId(scenarioId);
+            areaBoundaryPoint.setAreaPlanId(areaPlanId);
+            areaBoundaryPoint.setVersionId(versionId);
+            result.add(areaBoundaryPoint);
+
+            BigDecimal longitude = point.getLongitude();
+            BigDecimal latitude = point.getLatitude();
+            areaBoundaryPoint.setLongitude(longitude);
+            areaBoundaryPoint.setLatitude(latitude);
+        }
+        return result;
+    }
+
+    @Override
+    public ScenarioAreaPlan buildAreaPlanGrid(ScenarioAreaPlanAddGridForm zoneAddGridForm, Long versionId) {
         // 左上角顶点的坐标
         ScenarioAreaPlanAddGridForm.Point leftPoint = zoneAddGridForm.getLeftPoint();
         Double longitude = leftPoint.getLongitude();
@@ -170,31 +191,11 @@ public class ScenarioAreaPlanServiceImpl extends ServiceImpl<ScenarioAreaPlanMap
         }
         areaPlan.setFillColor(zoneAddGridForm.getFillColor());
         areaPlan.setBoundaryColor(zoneAddGridForm.getLineColor());
-        save(areaPlan);
+        return areaPlan;
     }
 
-    private List<ScenarioAreaBoundaryPoint> convertAreaBoundaryPoint(List<ScenarioAreaPlanAddForm.Point> pointLists,Long scenarioId, Long areaPlanId,Long versionId) {
-        List<ScenarioAreaBoundaryPoint> result = new ArrayList<>();
-        ScenarioAreaBoundaryPoint areaBoundaryPoint;
-        if (CollUtil.isEmpty(pointLists)) {
-            return result;
-        }
-        for (ScenarioAreaPlanAddForm.Point point : pointLists) {
-            areaBoundaryPoint = new ScenarioAreaBoundaryPoint();
-            areaBoundaryPoint.setScenarioId(scenarioId);
-            areaBoundaryPoint.setAreaPlanId(areaPlanId);
-            areaBoundaryPoint.setVersionId(versionId);
-            result.add(areaBoundaryPoint);
-
-            String longitude = point.getLongitude();
-            String latitude = point.getLatitude();
-            areaBoundaryPoint.setLongitude(new BigDecimal(longitude));
-            areaBoundaryPoint.setLatitude(new BigDecimal(latitude));
-        }
-        return result;
-    }
-
-    private List<ScenarioAreaPlanVO> convertScenarioAreaPlanVO(List<ScenarioAreaPlan> areaPlanList,Map<Long, List<ScenarioAreaBoundaryPoint>> areaBoundaryPointMap) {
+    @Override
+    public List<ScenarioAreaPlanVO> convertScenarioAreaPlanVO(List<ScenarioAreaPlan> areaPlanList,Map<Long, List<ScenarioAreaBoundaryPoint>> areaBoundaryPointMap) {
         if (CollUtil.isEmpty(areaPlanList)) {
             return null;
         }
@@ -301,7 +302,8 @@ public class ScenarioAreaPlanServiceImpl extends ServiceImpl<ScenarioAreaPlanMap
         return color;
     }
 
-    private ScenarioAreaPlan convertAreaPlan(ScenarioAreaPlanAddForm areaPlanAddForm) {
+    @Override
+    public ScenarioAreaPlan convertAreaPlan(ScenarioAreaPlanAddForm areaPlanAddForm) {
         ScenarioAreaPlan areaPlan = new ScenarioAreaPlan();
         areaPlan.setScenarioId(areaPlanAddForm.getScenarioId());
         String zoneName = areaPlanAddForm.getZoneName();
@@ -401,6 +403,8 @@ public class ScenarioAreaPlanServiceImpl extends ServiceImpl<ScenarioAreaPlanMap
 
         String lineColor = areaPlanAddForm.getLineColor();
         areaPlan.setBoundaryColor(lineColor);
+
+        initDefault(areaPlan);
         return areaPlan;
     }
 

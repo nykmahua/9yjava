@@ -1,6 +1,7 @@
 package com.vire.code.scenario.scenario.controller;
 
 import com.vire.code.entity.vo.Result;
+import com.vire.code.scenario.module.entity.vo.CombatStatusTransitionDiagramInfoVO;
 import com.vire.code.scenario.module.entity.vo.CombatStatusTransitionDiagramVO;
 import com.vire.code.scenario.module.entity.vo.TopOperationConceptVO;
 import com.vire.code.scenario.scenario.entity.vo.CombatResourceFlowVO;
@@ -27,19 +28,19 @@ public class SystemDesignController {
 
     @GetMapping("/top-operation-concept-map")
     @ApiOperation(value = "顶层作战概念图")
-    public Result<List<TopOperationConceptVO>> topOperationConceptMap(@RequestParam(value = "scenarioEditId") String scenarioEditId) {
-        return Result.success(systemDesignService.topOperationConceptMap(scenarioEditId));
+    public Result<List<TopOperationConceptVO>> topOperationConceptMap(@RequestParam(value = "scenarioEditId",required = false) String scenarioEditId,@RequestParam(value = "scenarioId",required = false) Long scenarioId) {
+        return Result.success(systemDesignService.topOperationConceptMap(scenarioEditId,scenarioId));
     }
 
     @GetMapping("/combat-status-transition-diagram")
     @ApiOperation(value = "作战状态转换图")
-    public Result<List<CombatStatusTransitionDiagramVO>> combatStatusTransitionDiagram(@RequestParam(value = "scenarioEditId") String scenarioEditId) {
-        return Result.success(systemDesignService.combatStatusTransitionDiagram(scenarioEditId));
+    public Result<CombatStatusTransitionDiagramInfoVO> combatStatusTransitionDiagram(@RequestParam(value = "scenarioEditId",required = false) String scenarioEditId, @RequestParam(value = "scenarioId",required = false)Long scenarioId) {
+        return Result.success(systemDesignService.combatStatusTransitionDiagram(scenarioEditId,scenarioId));
     }
 
     @GetMapping("/combat-resource-flow-diagram")
     @ApiOperation(value = "作战资源流表述图")
-    public Result<List<CombatResourceFlowVO>> combatResourceFlowDiagram(@RequestParam(value = "scenarioEditId") String scenarioEditId) {
-        return Result.success(systemDesignService.combatResourceFlowDiagram(scenarioEditId));
+    public Result<List<CombatResourceFlowVO>> combatResourceFlowDiagram(@RequestParam(value = "scenarioEditId",required = false) String scenarioEditId,@RequestParam(value = "scenarioId",required = false)Long scenarioId) {
+        return Result.success(systemDesignService.combatResourceFlowDiagram(scenarioEditId,scenarioId));
     }
 }

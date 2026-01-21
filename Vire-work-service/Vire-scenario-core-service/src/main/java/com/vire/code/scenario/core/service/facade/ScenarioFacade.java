@@ -20,6 +20,7 @@ import com.vire.code.scenario.core.entity.form.scenario.scenario.ScenarioSaveAsF
 import com.vire.code.scenario.core.entity.form.scenario.scenario.ScenarioSearchForm;
 import com.vire.code.scenario.core.entity.model.scenario.*;
 import com.vire.code.scenario.core.entity.model.version.Version;
+import com.vire.code.scenario.core.entity.vo.scenario.Point;
 import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioInfoVO;
 import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioVO;
 import com.vire.code.scenario.core.entity.vo.version.VersionVO;
@@ -297,8 +298,8 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
         List<ScenarioAreaPlanAddForm> saveList = new ArrayList<>();
         List<ScenarioAreaPlanAddGridForm> planAddGridFormList = new ArrayList<>();
         ScenarioAreaPlanAddForm scenarioAreaPlanAddForm = null;
-        List<ScenarioAreaPlanAddForm.Point> pointList = new ArrayList<>();
-        ScenarioAreaPlanAddForm.Point point = null;
+        List<Point> pointList = new ArrayList<>();
+        Point point = null;
         // 网格区域
         String currentAreaType = null;
         for (int i = 1; i < sheet.getLastRowNum(); i++) {
@@ -369,11 +370,11 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
             String[] split = StrUtils.splitValidate(lastParam, " ", 2);
             // 多边体
             if (AreaPlanTypeEnum.POLYHEDRON.getImportType().equals(currentAreaType)) {
-                point = new ScenarioAreaPlanAddForm.Point();
+                point = new Point();
                 BigDecimal longitude = dmsConvertBigDecimal(split[1]);
-                point.setLongitude(longitude.toString());
+                point.setLongitude(longitude);
                 BigDecimal latitude = dmsConvertBigDecimal(split[0]);
-                point.setLatitude(latitude.toString());
+                point.setLatitude(latitude);
                 pointList.add(point);
                 continue;
             }

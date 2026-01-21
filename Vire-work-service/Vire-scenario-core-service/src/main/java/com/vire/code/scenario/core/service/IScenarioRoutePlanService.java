@@ -4,8 +4,10 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.vire.code.scenario.core.entity.form.scenario.route.ScenarioRouteAddForm;
 import com.vire.code.scenario.core.entity.form.scenario.route.ScenarioRouteDeleteForm;
 import com.vire.code.scenario.core.entity.form.scenario.route.ScenarioRouteEditForm;
+import com.vire.code.scenario.core.entity.form.scenario.route.TrackAddForm;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioRoutePlan;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioRouteWayPoint;
+import com.vire.code.scenario.core.entity.vo.scenario.route.RouteWayPointVO;
 import com.vire.code.scenario.core.entity.vo.scenario.route.ScenarioRoutePlanVO;
 
 import javax.validation.constraints.NotNull;
@@ -122,4 +124,15 @@ public interface IScenarioRoutePlanService extends IService<ScenarioRoutePlan> {
      * @param latitude 纬度
      */
     void updatePlatformInitialCoordinate(Long scenarioId, Long platformId, BigDecimal longitude, BigDecimal latitude);
+
+
+    /**
+     * 转换为航迹 VO
+     * @param trackList 航迹添加数据
+     * @param scenarioId 想定 ID
+     * @param routePlanId 路径 ID
+     * @param versionId 版本 ID
+     * @return
+     */
+    List<RouteWayPointVO> convertWayPointList(List<TrackAddForm> trackList, Long scenarioId, Long routePlanId, Long versionId);
 }
