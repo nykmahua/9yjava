@@ -2,10 +2,7 @@ package com.vire.code.asset.center.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.vire.code.asset.center.entity.form.area.AreaLibraryAddForm;
-import com.vire.code.asset.center.entity.form.area.AreaLibraryAddGridForm;
-import com.vire.code.asset.center.entity.form.area.AreaLibraryEditForm;
-import com.vire.code.asset.center.entity.form.area.AreaLibrarySearchForm;
+import com.vire.code.asset.center.entity.form.area.*;
 import com.vire.code.asset.center.entity.model.AreaLibrary;
 import com.vire.code.asset.center.entity.vo.area.AreaLibraryVO;
 
@@ -50,9 +47,9 @@ public interface IAreaLibraryService extends IService<AreaLibrary> {
 
     /**
      * 删除全局区域数据
-     * @param id ID
+     * @param areaLibraryDeleteForm ID
      */
-    void delete(Long id);
+    void delete(AreaLibraryDeleteForm areaLibraryDeleteForm);
 
     /**
      * 查询分页

@@ -111,7 +111,6 @@ public class PortLibraryServiceImpl extends ServiceImpl<PortLibraryMapper, PortL
                 portLibrary.setLatitude(new BigDecimal(value));
             }
 
-
             // 5. longitude
             value = ExcelUtil.getStringCellValue(row, 4, evaluator);
             if (StringUtils.isNotBlank(value)) {

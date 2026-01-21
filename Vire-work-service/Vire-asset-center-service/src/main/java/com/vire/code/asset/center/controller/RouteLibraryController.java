@@ -2,6 +2,7 @@ package com.vire.code.asset.center.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.vire.code.asset.center.entity.form.area.AreaLibrarySearchForm;
+import com.vire.code.asset.center.entity.form.route.RouteLibraryDeleteForm;
 import com.vire.code.asset.center.entity.model.AreaLibrary;
 import com.vire.code.asset.center.entity.model.RouteLibrary;
 import com.vire.code.asset.center.entity.vo.area.AreaLibraryVO;
@@ -63,8 +64,8 @@ public class RouteLibraryController {
 
     @DeleteMapping
     @ApiOperation(value = "删除路径库")
-    public Result<?> delete(@RequestParam(value = "id")Long id) {
-        routeLibraryService.delete(id);
+    public Result<?> delete(@Valid @RequestBody RouteLibraryDeleteForm routeLibraryDeleteForm) {
+        routeLibraryService.delete(routeLibraryDeleteForm);
         return Result.success();
     }
 }

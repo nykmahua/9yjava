@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.asset.center.entity.form.area.*;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.entity.Point;
 import com.vire.code.base.enums.AreaPlanTypeEnum;
@@ -15,10 +16,6 @@ import com.vire.code.base.utils.EarthPositionCalculateUtil;
 import com.vire.code.base.utils.NumberUtils;
 import com.vire.code.base.utils.StrUtils;
 import com.vire.code.exception.ServiceException;
-import com.vire.code.asset.center.entity.form.area.AreaLibraryAddForm;
-import com.vire.code.asset.center.entity.form.area.AreaLibraryAddGridForm;
-import com.vire.code.asset.center.entity.form.area.AreaLibraryEditForm;
-import com.vire.code.asset.center.entity.form.area.AreaLibrarySearchForm;
 import com.vire.code.asset.center.entity.model.AreaLibrary;
 import com.vire.code.asset.center.entity.model.AreaLibraryBoundaryPoint;
 import com.vire.code.asset.center.entity.vo.area.AreaLibraryVO;
@@ -103,7 +100,8 @@ public class AreaLibraryServiceImpl extends ServiceImpl<AreaLibraryMapper, AreaL
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void delete(Long id) {
+    public void delete(AreaLibraryDeleteForm areaLibraryDeleteForm) {
+        Long id = areaLibraryDeleteForm.getId();
         removeById(id);
         areaLibraryBoundaryPointService.delete(id);
     }

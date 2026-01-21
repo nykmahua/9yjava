@@ -8,6 +8,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.asset.center.entity.form.route.*;
 import com.vire.code.asset.center.entity.model.AreaLibrary;
 import com.vire.code.asset.center.entity.model.AreaLibraryBoundaryPoint;
 import com.vire.code.asset.center.entity.vo.area.AreaLibraryVO;
@@ -16,10 +17,6 @@ import com.vire.code.base.utils.CollUtils;
 import com.vire.code.base.utils.NumberUtils;
 import com.vire.code.base.utils.StrUtils;
 import com.vire.code.exception.ServiceException;
-import com.vire.code.asset.center.entity.form.route.RouteLibraryAddForm;
-import com.vire.code.asset.center.entity.form.route.RouteLibraryEditForm;
-import com.vire.code.asset.center.entity.form.route.RouteLibrarySearchForm;
-import com.vire.code.asset.center.entity.form.route.TrackAddForm;
 import com.vire.code.asset.center.entity.model.RouteLibrary;
 import com.vire.code.asset.center.entity.model.RouteLibraryWayPoint;
 import com.vire.code.asset.center.entity.vo.route.RouteLibraryVO;
@@ -97,7 +94,8 @@ public class RouteLibraryServiceImpl extends ServiceImpl<RouteLibraryMapper, Rou
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void delete(Long id) {
+    public void delete(RouteLibraryDeleteForm routeLibraryDeleteForm) {
+        Long id = routeLibraryDeleteForm.getId();
         removeById(id);
         routeLibraryWayPointService.delete(id);
     }

@@ -3,6 +3,7 @@ package com.vire.code.asset.center.service;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.vire.code.asset.center.entity.form.route.RouteLibraryAddForm;
+import com.vire.code.asset.center.entity.form.route.RouteLibraryDeleteForm;
 import com.vire.code.asset.center.entity.form.route.RouteLibraryEditForm;
 import com.vire.code.asset.center.entity.form.route.RouteLibrarySearchForm;
 import com.vire.code.asset.center.entity.model.RouteLibrary;
@@ -50,8 +51,8 @@ public interface IRouteLibraryService extends IService<RouteLibrary> {
 
     /**
      * 删除路径
-     * @param id ID
+     * @param routeLibraryDeleteForm 删除条件
      */
-    void delete(Long id);
+    void delete(RouteLibraryDeleteForm routeLibraryDeleteForm);
 
 }

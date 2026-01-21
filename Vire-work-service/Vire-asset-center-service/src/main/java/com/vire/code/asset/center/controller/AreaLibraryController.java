@@ -2,12 +2,9 @@ package com.vire.code.asset.center.controller;
 
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.vire.code.asset.center.entity.form.area.*;
 import com.vire.code.asset.center.entity.model.AreaLibrary;
 import com.vire.code.entity.vo.Result;
-import com.vire.code.asset.center.entity.form.area.AreaLibraryAddForm;
-import com.vire.code.asset.center.entity.form.area.AreaLibraryAddGridForm;
-import com.vire.code.asset.center.entity.form.area.AreaLibraryEditForm;
-import com.vire.code.asset.center.entity.form.area.AreaLibrarySearchForm;
 import com.vire.code.asset.center.entity.vo.area.AreaLibraryVO;
 import com.vire.code.asset.center.service.IAreaLibraryService;
 import io.swagger.annotations.Api;
@@ -70,8 +67,8 @@ public class AreaLibraryController {
 
     @DeleteMapping
     @ApiOperation(value = "删除区域库")
-    public Result<?> delete(@RequestParam(value = "id")Long id) {
-        areaLibraryService.delete(id);
+    public Result<?> delete(@Valid @RequestBody AreaLibraryDeleteForm areaLibraryDeleteForm) {
+        areaLibraryService.delete(areaLibraryDeleteForm);
         return Result.success();
     }
 

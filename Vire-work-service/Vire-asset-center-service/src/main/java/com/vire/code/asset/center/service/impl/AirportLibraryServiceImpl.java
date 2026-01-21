@@ -17,12 +17,14 @@ import com.vire.code.base.utils.ExcelUtil;
 import com.vire.code.base.utils.PageConvertUtil;
 import com.vire.code.base.utils.StrUtils;
 import com.vire.code.exception.ServiceException;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.ss.usermodel.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -88,23 +90,73 @@ public class AirportLibraryServiceImpl extends ServiceImpl<AirportLibraryMapper,
             Row row = sheet.getRow(i);
             airportLibrary = new AirportLibrary();
             airportLibraryList.add(airportLibrary);
-            // 1. code
-            Cell cell = row.getCell(0);
-            String value = ExcelUtil.getStringCellValue(row, 0, evaluator);
+            // 1. ident
+            String value = ExcelUtil.getStringCellValue(row, 1, evaluator);
+            airportLibrary.setIdent(value);
 
-            // 2. name
+            // 2. type
+            value = ExcelUtil.getStringCellValue(row, 2, evaluator);
+            airportLibrary.setAirportType(value);
 
-            // 3. name_cn
+            // 3. name
+            value = ExcelUtil.getStringCellValue(row, 3, evaluator);
+            airportLibrary.setAirportName(value);
 
             // 4. latitude
+            value = ExcelUtil.getStringCellValue(row, 4, evaluator);
+            if (StringUtils.isNotBlank(value)) {
+                airportLibrary.setLatitude(new BigDecimal(value));
+            }
+
 
             // 5. longitude
+            value = ExcelUtil.getStringCellValue(row, 5, evaluator);
+            if (StringUtils.isNotBlank(value)) {
+                airportLibrary.setLongitude(new BigDecimal(value));
+            }
 
-            // 6. country
+            // 6. altitude
+            value = ExcelUtil.getStringCellValue(row, 6, evaluator);
+            if (StringUtils.isNotBlank(value)) {
+                airportLibrary.setAltitude(new BigDecimal(value));
+            }
 
-            // 7. zone
+            // 7. continent
+            value = ExcelUtil.getStringCellValue(row, 7, evaluator);
+            airportLibrary.setContinent(value);
 
 
+            // 8. country
+            value = ExcelUtil.getStringCellValue(row, 8, evaluator);
+            airportLibrary.setCountry(value);
+
+            // 9. region
+            value = ExcelUtil.getStringCellValue(row, 9, evaluator);
+            airportLibrary.setRegion(value);
+
+            // 10. municipality
+            value = ExcelUtil.getStringCellValue(row, 10, evaluator);
+            airportLibrary.setMunicipality(value);
+
+            // 11. gps_code
+            value = ExcelUtil.getStringCellValue(row, 11, evaluator);
+            airportLibrary.setGpsCode(value);
+
+            // 12. local_code
+            value = ExcelUtil.getStringCellValue(row, 12, evaluator);
+            airportLibrary.setLocalCode(value);
+
+            // 13. home_link
+            value = ExcelUtil.getStringCellValue(row, 13, evaluator);
+            airportLibrary.setHomeLink(value);
+
+            // 14. wikipedia_link
+            value = ExcelUtil.getStringCellValue(row, 14, evaluator);
+            airportLibrary.setWikipediaLink(value);
+
+            // 15. keywords
+            value = ExcelUtil.getStringCellValue(row, 15, evaluator);
+            airportLibrary.setKeywords(value);
         }
 
         return airportLibraryList;
