@@ -47,6 +47,13 @@ public class PlatComponentInternalLink {
     private Long internalLinkComponentId;
 
     /**
+     * 内链组件名称
+     */
+    @ApiModelProperty(value = "内链组件名称")
+    @TableField("INTERNAL_LINK_COMPONENT_NAME")
+    private String internalLinkComponentName;
+
+    /**
      * 创建时间
      */
     @ApiModelProperty("创建时间")

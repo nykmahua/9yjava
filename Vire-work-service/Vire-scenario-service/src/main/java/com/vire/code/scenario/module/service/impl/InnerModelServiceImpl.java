@@ -112,7 +112,7 @@ public class InnerModelServiceImpl implements IInnerModelService {
             List<PlatComponentInternalLink> platComponentInternalLinks = platfromComponentInternalLinkMap.get(platformType.getId());
             Map<Long, List<PlatComponentInternalLink>> componentInternalLinkMap = CollUtils.groupBy(platComponentInternalLinks, PlatComponentInternalLink::getComponentId);
             List<PlatformComponentInfoVO> componentInfoVOList = componentMap.get(platType.getId());
-            Map<Long, String> componentNameMap = CollUtils.listToMap(componentInfoVOList, PlatformComponentInfoVO::getId, PlatformComponentInfoVO::getName);
+
             List<ModelVO.PlatformTypeComponent> componentList = new ArrayList<>();
             platformType.setComponents(componentList);
             for (PlatformComponentInfoVO platformComponentInfoVO : componentInfoVOList) {
@@ -127,14 +127,7 @@ public class InnerModelServiceImpl implements IInnerModelService {
 
                 if (componentInternalLinkMap.containsKey(component.getId())) {
                     List<PlatComponentInternalLink> componentInternalLinks = componentInternalLinkMap.get(component.getId());
-                    List<Long> internalLink = CollUtils.mapToList(componentInternalLinks, PlatComponentInternalLink::getInternalLinkComponentId);
-                    List<String> internalLinKComponentNameList = new ArrayList<>();
-                    for (Long componentId : internalLink) {
-                        if (componentNameMap.containsKey(componentId)) {
-                            String componentName = componentNameMap.get(componentId);
-                            internalLinKComponentNameList.add(componentName);
-                        }
-                    }
+                    List<String> internalLinKComponentNameList = CollUtils.mapToList(componentInternalLinks, PlatComponentInternalLink::getInternalLinkComponentName);
                     component.setInternalLinkComponentName(internalLinKComponentNameList);
                 }
 
