@@ -59,11 +59,18 @@ public class PortLibrary extends BaseEntity {
     private BigDecimal longitude;
 
     /**
-     * 国家代码
+     * 国家(英文)
      */
-    @ApiModelProperty("国家代码")
-    @TableField("COUNTRY_CODE")
-    private String countryCode;
+    @ApiModelProperty("国家(英文)")
+    @TableField("COUNTRY_EN")
+    private String countryEn;
+
+    /**
+     * 国家(中文)
+     */
+    @ApiModelProperty("国家(中文)")
+    @TableField("COUNTRY")
+    private String country;
 
     /**
      * 区域代码

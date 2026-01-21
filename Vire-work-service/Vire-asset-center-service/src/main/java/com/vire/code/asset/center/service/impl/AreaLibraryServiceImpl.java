@@ -51,7 +51,7 @@ public class AreaLibraryServiceImpl extends ServiceImpl<AreaLibraryMapper, AreaL
     @Override
     public Page<AreaLibraryVO> selectPage(Page<AreaLibrary> page, AreaLibrarySearchForm areaLibrarySearchForm) {
         LambdaQueryWrapper<AreaLibrary> queryWrapper = Wrappers.lambdaQuery(AreaLibrary.class)
-                .eq(AreaLibrary::getAreaName, areaLibrarySearchForm.getAreaName());
+                .eq(StrUtils.isNotBlank(areaLibrarySearchForm.getAreaName()),AreaLibrary::getAreaName, areaLibrarySearchForm.getAreaName());
         Page<AreaLibrary> libraryPage = page(page, queryWrapper);
         List<AreaLibrary> records = libraryPage.getRecords();
         Page<AreaLibraryVO> resultPage = new Page<>();

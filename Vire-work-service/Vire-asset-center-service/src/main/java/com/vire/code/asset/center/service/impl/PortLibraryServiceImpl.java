@@ -14,10 +14,12 @@ import com.vire.code.asset.center.entity.model.PortLibrary;
 import com.vire.code.asset.center.entity.vo.port.PortLibraryVO;
 import com.vire.code.asset.center.mapper.PortLibraryMapper;
 import com.vire.code.asset.center.service.IPortLibraryService;
+import com.vire.code.base.utils.CsvUtils;
 import com.vire.code.base.utils.ExcelUtil;
 import com.vire.code.base.utils.PageConvertUtil;
 import com.vire.code.base.utils.StrUtils;
 import com.vire.code.exception.ServiceException;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.ss.usermodel.*;
 import org.springframework.stereotype.Service;
@@ -37,6 +39,7 @@ import java.util.List;
  * @author xuek@vire.cn
  * @date 2026-01-21 16:43:23
  */
+@Slf4j
 @Service
 public class PortLibraryServiceImpl extends ServiceImpl<PortLibraryMapper, PortLibrary> implements IPortLibraryService {
 
@@ -79,52 +82,62 @@ public class PortLibraryServiceImpl extends ServiceImpl<PortLibraryMapper, PortL
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void importExcel(MultipartFile file) {
-        Workbook workBook = ExcelUtil.getWorkBook(file);
-        Sheet sheet = workBook.getSheetAt(0);
-        List<PortLibrary> portLibraryList = buildPortLibraryList(sheet);
+        List<String[]> csvList = CsvUtils.parse(file);
+        List<PortLibrary> portLibraryList = buildPortLibraryList(csvList);
         saveBatch(portLibraryList);
     }
 
-    private List<PortLibrary> buildPortLibraryList(Sheet sheet) {
-        FormulaEvaluator evaluator = sheet.getWorkbook().getCreationHelper().createFormulaEvaluator();
+    private List<PortLibrary> buildPortLibraryList(List<String[]> csvList) {
         List<PortLibrary> result = new ArrayList<>();
         PortLibrary portLibrary;
-        for (int i = 1; i < sheet.getLastRowNum(); i++) {
-            Row row = sheet.getRow(i);
+        int size = 0;
+        for (int i = 0; i < csvList.size(); i++) {
+            String[] split = csvList.get(i);
+            if (i == 0) {
+                size = split.length;
+                continue;
+            }
             portLibrary = new PortLibrary();
             result.add(portLibrary);
+
             // 1. code
-            String value = ExcelUtil.getStringCellValue(row, 0, evaluator);
+            String value = CsvUtils.getValue(split, size, 0);
             portLibrary.setPortCode(value);
 
             // 2. name
-            value = ExcelUtil.getStringCellValue(row, 1, evaluator);
+            value = CsvUtils.getValue(split, size, 1);
             portLibrary.setPortNameEn(value);
 
             // 3. name_cn
-            value = ExcelUtil.getStringCellValue(row, 2, evaluator);
+            value = CsvUtils.getValue(split, size, 2);
             portLibrary.setPortName(value);
 
             // 4. latitude
-            value = ExcelUtil.getStringCellValue(row, 3, evaluator);
+            value = CsvUtils.getValue(split, size, 3);
             if (StringUtils.isNotBlank(value)) {
                 portLibrary.setLatitude(new BigDecimal(value));
             }
 
             // 5. longitude
-            value = ExcelUtil.getStringCellValue(row, 4, evaluator);
+            value = CsvUtils.getValue(split, size, 4);
             if (StringUtils.isNotBlank(value)) {
                 portLibrary.setLongitude(new BigDecimal(value));
             }
 
             // 6. country
-            value = ExcelUtil.getStringCellValue(row, 5, evaluator);
+            value = CsvUtils.getValue(split, size, 5);
             if (StringUtils.isNotBlank(value)) {
-                portLibrary.setCountryCode(value);
+                portLibrary.setCountryEn(value);
+            }
+
+            // 7. country
+            value = CsvUtils.getValue(split, size, 6);
+            if (StringUtils.isNotBlank(value)) {
+                portLibrary.setCountry(value);
             }
 
             // 7. zone
-            value = ExcelUtil.getStringCellValue(row, 6, evaluator);
+            value = CsvUtils.getValue(split, size, 7);
             if (StringUtils.isNotBlank(value)) {
                 portLibrary.setRegionCode(value);
             }

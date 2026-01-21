@@ -13,17 +13,17 @@ import com.vire.code.asset.center.entity.model.AirportLibrary;
 import com.vire.code.asset.center.entity.vo.airport.AirportLibraryVO;
 import com.vire.code.asset.center.mapper.AirportLibraryMapper;
 import com.vire.code.asset.center.service.IAirportLibraryService;
-import com.vire.code.base.utils.ExcelUtil;
+import com.vire.code.base.utils.CsvUtils;
 import com.vire.code.base.utils.PageConvertUtil;
 import com.vire.code.base.utils.StrUtils;
 import com.vire.code.exception.ServiceException;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.ss.usermodel.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -36,6 +36,7 @@ import java.util.List;
  * @author xuek@vire.cn
  * @date 2026-01-21 16:43:23
  */
+@Slf4j
 @Service
 public class AirportLibraryServiceImpl extends ServiceImpl<AirportLibraryMapper, AirportLibrary> implements IAirportLibraryService {
 
@@ -75,87 +76,117 @@ public class AirportLibraryServiceImpl extends ServiceImpl<AirportLibraryMapper,
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void importExcel(MultipartFile file) {
-        Workbook workBook = ExcelUtil.getWorkBook(file);
-        Sheet sheet = workBook.getSheetAt(0);
-        List<AirportLibrary> airportLibraryList = buildAirportLibraryList(sheet);
+        List<String[]> csvList = CsvUtils.parse(file);
+        List<AirportLibrary> airportLibraryList = buildAirportLibraryList(csvList);
         saveBatch(airportLibraryList);
     }
 
-    private List<AirportLibrary> buildAirportLibraryList(Sheet sheet) {
-        FormulaEvaluator evaluator = sheet.getWorkbook().getCreationHelper().createFormulaEvaluator();
-
+    private List<AirportLibrary> buildAirportLibraryList(List<String[]> csvList) {
         List<AirportLibrary> airportLibraryList = new ArrayList<>();
         AirportLibrary airportLibrary;
-        for (int i = 1; i < sheet.getLastRowNum(); i++) {
-            Row row = sheet.getRow(i);
+        int size = 0;
+        for (int i = 0; i < csvList.size(); i++) {
+            String[] split = csvList.get(i);
+            if (i == 0) {
+                size = split.length;
+                continue;
+            }
+
             airportLibrary = new AirportLibrary();
             airportLibraryList.add(airportLibrary);
             // 1. ident
-            String value = ExcelUtil.getStringCellValue(row, 1, evaluator);
+            String value = CsvUtils.getValue(split,size,1);
             airportLibrary.setIdent(value);
 
             // 2. type
-            value = ExcelUtil.getStringCellValue(row, 2, evaluator);
+            value = CsvUtils.getValue(split,size,2);
             airportLibrary.setAirportType(value);
 
-            // 3. name
-            value = ExcelUtil.getStringCellValue(row, 3, evaluator);
+            // 3. name_en
+            value = CsvUtils.getValue(split,size,3);
+            airportLibrary.setAirportNameEn(value);
+
+            // 4. name
+            value = CsvUtils.getValue(split,size,4);
             airportLibrary.setAirportName(value);
 
-            // 4. latitude
-            value = ExcelUtil.getStringCellValue(row, 4, evaluator);
+            // 5. latitude
+            value = CsvUtils.getValue(split,size,5);
             if (StringUtils.isNotBlank(value)) {
                 airportLibrary.setLatitude(new BigDecimal(value));
             }
 
-
-            // 5. longitude
-            value = ExcelUtil.getStringCellValue(row, 5, evaluator);
+            // 6. longitude
+            value = CsvUtils.getValue(split,size,6);
             if (StringUtils.isNotBlank(value)) {
                 airportLibrary.setLongitude(new BigDecimal(value));
             }
 
-            // 6. altitude
-            value = ExcelUtil.getStringCellValue(row, 6, evaluator);
+            // 7. altitude
+            value = CsvUtils.getValue(split,size,7);
             if (StringUtils.isNotBlank(value)) {
                 airportLibrary.setAltitude(new BigDecimal(value));
             }
 
-            // 7. continent
-            value = ExcelUtil.getStringCellValue(row, 7, evaluator);
+            // 8. continent_en
+            value = CsvUtils.getValue(split,size,8);
+            airportLibrary.setContinentEn(value);
+
+            // 9. continent
+            value = CsvUtils.getValue(split,size,9);
             airportLibrary.setContinent(value);
 
 
-            // 8. country
-            value = ExcelUtil.getStringCellValue(row, 8, evaluator);
+            // 10. country_en
+            value = CsvUtils.getValue(split,size,10);
+            airportLibrary.setCountryEn(value);
+
+            // 11. country
+            value = CsvUtils.getValue(split,size,11);
             airportLibrary.setCountry(value);
 
-            // 9. region
-            value = ExcelUtil.getStringCellValue(row, 9, evaluator);
+            // 12. region
+            value = CsvUtils.getValue(split,size,12);
             airportLibrary.setRegion(value);
 
-            // 10. municipality
-            value = ExcelUtil.getStringCellValue(row, 10, evaluator);
+            // 13. municipality_en
+            value = CsvUtils.getValue(split,size,13);
+            airportLibrary.setMunicipalityEn(value);
+
+            // 14. municipality
+            value = CsvUtils.getValue(split,size,14);
             airportLibrary.setMunicipality(value);
 
-            // 11. gps_code
-            value = ExcelUtil.getStringCellValue(row, 11, evaluator);
+            // 15. scheduled_service
+            value = CsvUtils.getValue(split,size,15);
+            airportLibrary.setScheduledService(value);
+
+            // 16. icao_code
+            value = CsvUtils.getValue(split,size,16);
+            airportLibrary.setICAOCode(value);
+
+            // 17. iata_code
+            value = CsvUtils.getValue(split,size,17);
+            airportLibrary.setIATACode(value);
+
+            // 18. gps_code
+            value = CsvUtils.getValue(split,size,18);
             airportLibrary.setGpsCode(value);
 
-            // 12. local_code
-            value = ExcelUtil.getStringCellValue(row, 12, evaluator);
+            // 19. local_code
+            value = CsvUtils.getValue(split,size,19);
             airportLibrary.setLocalCode(value);
 
-            // 13. home_link
-            value = ExcelUtil.getStringCellValue(row, 13, evaluator);
+            // 20. home_link
+            value = CsvUtils.getValue(split,size,20);
             airportLibrary.setHomeLink(value);
 
-            // 14. wikipedia_link
-            value = ExcelUtil.getStringCellValue(row, 14, evaluator);
+            // 21. wikipedia_link
+            value = CsvUtils.getValue(split,size,21);
             airportLibrary.setWikipediaLink(value);
 
-            // 15. keywords
-            value = ExcelUtil.getStringCellValue(row, 15, evaluator);
+            // 22. keywords
+            value = CsvUtils.getValue(split,size,22);
             airportLibrary.setKeywords(value);
         }
 

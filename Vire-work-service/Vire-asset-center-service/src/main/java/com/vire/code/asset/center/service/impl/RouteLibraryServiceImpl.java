@@ -49,7 +49,7 @@ public class RouteLibraryServiceImpl extends ServiceImpl<RouteLibraryMapper, Rou
     @Override
     public Page<RouteLibraryVO> selectPage(Page<RouteLibrary> page, RouteLibrarySearchForm routeLibrarySearchForm) {
         LambdaQueryWrapper<RouteLibrary> queryWrapper = Wrappers.lambdaQuery(RouteLibrary.class)
-                .eq(RouteLibrary::getRouteName, routeLibrarySearchForm.getRouteName());
+                .eq(StrUtils.isNotBlank(routeLibrarySearchForm.getRouteName()),RouteLibrary::getRouteName, routeLibrarySearchForm.getRouteName());
         Page<RouteLibrary> libraryPage = page(page, queryWrapper);
         List<RouteLibrary> records = libraryPage.getRecords();
         Page<RouteLibraryVO> resultPage = new Page<>();
