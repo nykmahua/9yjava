@@ -19,8 +19,8 @@ spring:
         group: local_hfs
   datasource:
     driver-class-name: dm.jdbc.driver.DmDriver
-    url: jdbc:dm://localhost:5236/EWX_CLOUD_SCENARIO_INSTRUCTION_XK?characterEncoding=UTF-8&useUnicode=true&useSSL=false&serverTimezone=GMT
-    username: EWX_CLOUD_INSTRUCTION_XK
+    url: jdbc:dm://localhost:5236/EWX_CLOUD_ASSET_CENTER_XK?characterEncoding=UTF-8&useUnicode=true&useSSL=false&serverTimezone=GMT
+    username: EWX_CLOUD_ASSET_CENTER_XK
     password: product_123456
     hikari:
       driver-class-name: ${spring.datasource.driver-class-name}
