@@ -12,7 +12,7 @@ import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioAreaPlanAdd
 import com.vire.code.scenario.core.entity.model.scenario.*;
 import com.vire.code.scenario.core.entity.vo.scenario.component.ScenarioPlatformComponentParamVO;
 import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformParamVO;
-import com.vire.code.scenario.core.enums.AreaPlanTypeEnum;
+import com.vire.code.base.enums.AreaPlanTypeEnum;
 import com.vire.code.scenario.core.enums.PlatformComponentClassificationEnum;
 import com.vire.code.scenario.core.feign.vo.Behavior;
 import com.vire.code.base.utils.CollUtils;

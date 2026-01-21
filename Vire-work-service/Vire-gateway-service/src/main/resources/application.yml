@@ -41,10 +41,10 @@ spring:
             - StripPrefix=1
 
         #使用说明微服务
-        - id: instruction-service
-          uri: lb://instruction-service
+        - id: asset-center-service
+          uri: lb://asset-center-service
           predicates:
-            - Path=/instruction-service/**
+            - Path=/asset-center-service/**
           filters:
             - StripPrefix=1
 

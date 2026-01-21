@@ -13,11 +13,11 @@ import com.vire.code.scenario.core.entity.model.scenario.ScenarioAreaBoundaryPoi
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioAreaPlan;
 import com.vire.code.scenario.core.entity.vo.scenario.Point;
 import com.vire.code.scenario.core.entity.vo.scenario.area.ScenarioAreaPlanVO;
-import com.vire.code.scenario.core.enums.AreaPlanTypeEnum;
+import com.vire.code.base.enums.AreaPlanTypeEnum;
 import com.vire.code.scenario.core.mapper.scenario.ScenarioAreaPlanMapper;
 import com.vire.code.scenario.core.service.IScenarioAreaBoundaryPointService;
 import com.vire.code.scenario.core.service.IScenarioAreaPlanService;
-import com.vire.code.scenario.core.utils.EarthPositionCalculateUtil;
+import com.vire.code.base.utils.EarthPositionCalculateUtil;
 import com.vire.code.scenario.core.utils.NumberUtils;
 import com.vire.code.base.utils.StrUtils;
 import com.vire.code.scenario.core.utils.cache.ScenarioCache;

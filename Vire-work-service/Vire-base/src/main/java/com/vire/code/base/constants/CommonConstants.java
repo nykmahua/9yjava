@@ -16,6 +16,8 @@ public interface CommonConstants {
     String REQUEST_TYPE_OUTER = "1";
     String REQUEST_TYPE_INNER = "0";
 
+    String SPACE = " ";
+
     /**
      * 已删除
      */
