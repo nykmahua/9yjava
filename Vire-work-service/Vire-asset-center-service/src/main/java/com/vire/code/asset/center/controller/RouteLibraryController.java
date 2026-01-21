@@ -29,7 +29,7 @@ import java.util.List;
  */
 @RestController
 @Api(tags = "路径库服务", value = "路径库服务")
-@RequestMapping("/scenario-global-route-plan")
+@RequestMapping("/route-library")
 public class RouteLibraryController {
 
     @Resource

@@ -85,6 +85,66 @@ public class AreaLibraryServiceImpl extends ServiceImpl<AreaLibraryMapper, AreaL
         areaLibraryBoundaryPointService.saveBatch(areaBoundaryPointList);
     }
 
+    @Override
+    public void saveAreaPlanGrid(AreaLibraryAddGridForm areaLibraryAddGridForm) {
+        AreaLibrary scenarioAreaPlan = buildAreaPlanGrid(areaLibraryAddGridForm);
+        save(scenarioAreaPlan);
+    }
+
+    @Override
+    public void update(AreaLibraryEditForm areaLibraryEditForm) {
+        validateExist(areaLibraryEditForm.getId());
+        AreaLibrary areaLibrary = BeanUtil.toBean(areaLibraryEditForm, AreaLibrary.class);
+        updateById(areaLibrary);
+
+        List<AreaLibraryBoundaryPoint> points = convertAreaBoundaryPoint(areaLibraryEditForm.getPointLists(), areaLibrary.getId());
+        areaLibraryBoundaryPointService.update(points,areaLibrary.getId());
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void delete(Long id) {
+        removeById(id);
+        areaLibraryBoundaryPointService.delete(id);
+    }
+
+    public AreaLibrary buildAreaPlanGrid(AreaLibraryAddGridForm areaLibraryAddGridForm) {
+        // 左上角顶点的坐标
+        AreaLibraryAddGridForm.Point leftPoint = areaLibraryAddGridForm.getLeftPoint();
+        Double longitude = leftPoint.getLongitude();
+        Double latitude = leftPoint.getLatitude();
+        Integer xCount = areaLibraryAddGridForm.getXaxisCount();
+        Integer yCount = areaLibraryAddGridForm.getYaxisCount();
+
+        AreaLibrary areaPlan = new AreaLibrary();
+        areaPlan.setAreaName(areaLibraryAddGridForm.getZoneNamePrefix());
+        areaPlan.setAreaType(AreaPlanTypeEnum.GRID.getCode());
+        areaPlan.setLeftLongitude(new BigDecimal(longitude));
+        areaPlan.setLeftLatitude(new BigDecimal(latitude));
+        areaPlan.setGridLength(new BigDecimal(areaLibraryAddGridForm.getCellLength()));
+        areaPlan.setCrosswise(xCount);
+        areaPlan.setLengthways(yCount);
+
+        if (StrUtils.isNotBlank(areaLibraryAddGridForm.getMinimumAltitude())) {
+            String[] split = StrUtils.splitValidate(areaLibraryAddGridForm.getMinimumAltitude(), CommonConstants.SPACE, 2);
+            areaPlan.setMinAltitude(new BigDecimal(split[0]));
+            areaPlan.setMinAltitudeUnit(split[1]);
+        }
+        if (StrUtils.isNotBlank(areaLibraryAddGridForm.getMaximumAltitude())) {
+            String[] split = StrUtils.splitValidate(areaLibraryAddGridForm.getMaximumAltitude(), CommonConstants.SPACE, 2);
+            areaPlan.setMaxAltitude(new BigDecimal(split[0]));
+            areaPlan.setMaxAltitudeUnit(split[1]);
+        }
+        if (StrUtils.isNotBlank(areaLibraryAddGridForm.getHeading())) {
+            String[] split = StrUtils.splitValidate(areaLibraryAddGridForm.getHeading(), CommonConstants.SPACE, 2);
+            areaPlan.setAzimuth(new BigDecimal(split[0]));
+            areaPlan.setAzimuthUnit(split[1]);
+        }
+        areaPlan.setFillColor(areaLibraryAddGridForm.getFillColor());
+        areaPlan.setBoundaryColor(areaLibraryAddGridForm.getLineColor());
+        return areaPlan;
+    }
+
     public List<AreaLibraryBoundaryPoint> convertAreaBoundaryPoint(List<Point> pointLists, Long areaPlanId) {
         List<AreaLibraryBoundaryPoint> result = new ArrayList<>();
         AreaLibraryBoundaryPoint areaBoundaryPoint;
@@ -220,66 +280,6 @@ public class AreaLibraryServiceImpl extends ServiceImpl<AreaLibraryMapper, AreaL
                 areaLibrary.setEndAngleUnit("degrees");
             }
         }
-    }
-
-    @Override
-    public void saveAreaPlanGrid(AreaLibraryAddGridForm areaLibraryAddGridForm) {
-        AreaLibrary scenarioAreaPlan = buildAreaPlanGrid(areaLibraryAddGridForm);
-        save(scenarioAreaPlan);
-    }
-
-    public AreaLibrary buildAreaPlanGrid(AreaLibraryAddGridForm areaLibraryAddGridForm) {
-        // 左上角顶点的坐标
-        AreaLibraryAddGridForm.Point leftPoint = areaLibraryAddGridForm.getLeftPoint();
-        Double longitude = leftPoint.getLongitude();
-        Double latitude = leftPoint.getLatitude();
-        Integer xCount = areaLibraryAddGridForm.getXaxisCount();
-        Integer yCount = areaLibraryAddGridForm.getYaxisCount();
-
-        AreaLibrary areaPlan = new AreaLibrary();
-        areaPlan.setAreaName(areaLibraryAddGridForm.getZoneNamePrefix());
-        areaPlan.setAreaType(AreaPlanTypeEnum.GRID.getCode());
-        areaPlan.setLeftLongitude(new BigDecimal(longitude));
-        areaPlan.setLeftLatitude(new BigDecimal(latitude));
-        areaPlan.setGridLength(new BigDecimal(areaLibraryAddGridForm.getCellLength()));
-        areaPlan.setCrosswise(xCount);
-        areaPlan.setLengthways(yCount);
-
-        if (StrUtils.isNotBlank(areaLibraryAddGridForm.getMinimumAltitude())) {
-            String[] split = StrUtils.splitValidate(areaLibraryAddGridForm.getMinimumAltitude(), CommonConstants.SPACE, 2);
-            areaPlan.setMinAltitude(new BigDecimal(split[0]));
-            areaPlan.setMinAltitudeUnit(split[1]);
-        }
-        if (StrUtils.isNotBlank(areaLibraryAddGridForm.getMaximumAltitude())) {
-            String[] split = StrUtils.splitValidate(areaLibraryAddGridForm.getMaximumAltitude(), CommonConstants.SPACE, 2);
-            areaPlan.setMaxAltitude(new BigDecimal(split[0]));
-            areaPlan.setMaxAltitudeUnit(split[1]);
-        }
-        if (StrUtils.isNotBlank(areaLibraryAddGridForm.getHeading())) {
-            String[] split = StrUtils.splitValidate(areaLibraryAddGridForm.getHeading(), CommonConstants.SPACE, 2);
-            areaPlan.setAzimuth(new BigDecimal(split[0]));
-            areaPlan.setAzimuthUnit(split[1]);
-        }
-        areaPlan.setFillColor(areaLibraryAddGridForm.getFillColor());
-        areaPlan.setBoundaryColor(areaLibraryAddGridForm.getLineColor());
-        return areaPlan;
-    }
-
-    @Override
-    public void update(AreaLibraryEditForm areaLibraryEditForm) {
-        validateExist(areaLibraryEditForm.getId());
-        AreaLibrary areaLibrary = BeanUtil.toBean(areaLibraryEditForm, AreaLibrary.class);
-        updateById(areaLibrary);
-
-        List<AreaLibraryBoundaryPoint> points = convertAreaBoundaryPoint(areaLibraryEditForm.getPointLists(), areaLibrary.getId());
-        areaLibraryBoundaryPointService.update(points,areaLibrary.getId());
-    }
-
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public void delete(Long id) {
-        removeById(id);
-        areaLibraryBoundaryPointService.delete(id);
     }
 
 

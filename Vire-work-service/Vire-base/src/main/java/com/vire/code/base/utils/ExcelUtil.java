@@ -20,6 +20,7 @@ import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.io.*;
 import java.lang.reflect.Field;
@@ -313,6 +314,14 @@ public class ExcelUtil {
         Cell cell = row.getCell(index);
         Object cellValue = getCellValue(evaluator, cell);
         return ObjectUtil.isNull(cellValue) ? null : cellValue.toString().trim();
+    }
+
+    public static Workbook getWorkBook(MultipartFile file) {
+        try {
+            return WorkbookFactory.create(file.getInputStream());
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
 
 

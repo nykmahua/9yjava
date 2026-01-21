@@ -29,13 +29,13 @@ import java.util.List;
  */
 @RestController
 @Api(tags = "区域库服务", value = "区域库服务")
-@RequestMapping("/scenario-global-area-plan")
+@RequestMapping("/area-library")
 public class AreaLibraryController {
 
     @Resource
     private IAreaLibraryService areaLibraryService;
 
-    @GetMapping("/select-page")
+    @GetMapping("/page")
     @ApiOperation(value = "获取区域库列表-分页")
     public Result<Page<AreaLibraryVO>> selectPage(Page<AreaLibrary> page, AreaLibrarySearchForm areaLibrarySearchForm) {
         return Result.success(areaLibraryService.selectPage(page,areaLibrarySearchForm));

@@ -21,25 +21,37 @@ import java.util.List;
 public interface IRouteLibraryService extends IService<RouteLibrary> {
 
 
-
-
+    /**
+     * 查询路径规划列表数据-分页
+     * @param page 分页数据
+     * @param routeLibrarySearchForm 查询条件
+     * @return 路径规划列表数据
+     */
     Page<RouteLibraryVO> selectPage(Page<RouteLibrary> page, RouteLibrarySearchForm routeLibrarySearchForm);
 
     /**
      * 查询路径规划列表数据
      * @param routeLibrarySearchForm 查询条件
-     * @return
+     * @return 路径规划列表数据
      */
     List<RouteLibraryVO> list(RouteLibrarySearchForm routeLibrarySearchForm);
 
     /**
-     * 保存全局路径规划数据
-     * @param routeLibraryAddForm 全局路径规划数据
+     * 新增路径
+     * @param routeLibraryAddForm 新增路径数据
      */
     void create(RouteLibraryAddForm routeLibraryAddForm);
 
+    /**
+     * 编辑路径
+     * @param routeLibraryEditForm 编辑路径数据
+     */
     void editRoutePlan(RouteLibraryEditForm routeLibraryEditForm);
 
+    /**
+     * 删除路径
+     * @param id ID
+     */
     void delete(Long id);
 
 }

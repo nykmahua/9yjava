@@ -1,9 +1,11 @@
 package com.vire.code.asset.center.entity.model;
 
 import com.baomidou.mybatisplus.annotation.*;
+import com.vire.code.base.entity.BaseEntity;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -16,12 +18,11 @@ import java.time.LocalDateTime;
  * @author xuek@vire.cn
  * @date 2026-01-20 17:52:39
  */
+@EqualsAndHashCode(callSuper = true)
 @Data
-@TableName("SCENARIO_GLOBAL_ROUTE_WAY_POINT")
-@ApiModel(value = "ScenarioGlobalRouteWayPoint", description = "全局路径规划航点表实体类")
-public class RouteLibraryWayPoint {
-    @TableId(value = "ID", type = IdType.AUTO)
-    private Long id;
+@TableName("ROUTE_LIBRARY_WAY_POINT")
+@ApiModel(value = "RouteLibraryWayPoint", description = "路径航点表实体类")
+public class RouteLibraryWayPoint extends BaseEntity {
 
     /**
      * 路径规划ID
@@ -148,41 +149,6 @@ public class RouteLibraryWayPoint {
     @ApiModelProperty("航点切换模式")
     @TableField("WAYPOINT_MODE")
     private String waypointMode;
-
-    /**
-     * 创建时间
-     */
-    @ApiModelProperty("创建时间")
-    @TableField(value = "CREATED_TIME", fill = FieldFill.INSERT)
-    private LocalDateTime createdTime;
-
-    /**
-     * 创建人
-     */
-    @ApiModelProperty("创建人")
-    @TableField(value = "CREATED_BY", fill = FieldFill.INSERT)
-    private String createdBy;
-
-    /**
-     * 修改时间
-     */
-    @ApiModelProperty("修改时间")
-    @TableField(value = "UPDATED_TIME", fill = FieldFill.INSERT_UPDATE)
-    private LocalDateTime updatedTime;
-
-    /**
-     * 修改人
-     */
-    @ApiModelProperty("修改人")
-    @TableField(value = "UPDATED_BY", fill = FieldFill.INSERT_UPDATE)
-    private String updatedBy;
-
-    /**
-     * 是否删除
-     */
-    @ApiModelProperty("是否删除")
-    @TableField("IS_DELETE")
-    private String isDelete;
 
     /**
      * 路径结束
