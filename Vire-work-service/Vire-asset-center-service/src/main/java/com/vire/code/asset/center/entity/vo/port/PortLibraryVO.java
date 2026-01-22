@@ -8,6 +8,9 @@ import java.math.BigDecimal;
 @Data
 public class PortLibraryVO {
 
+    @ApiModelProperty(value = "ID")
+    private Long id;
+
     @ApiModelProperty("港口代码")
     private String portCode;
 

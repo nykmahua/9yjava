@@ -46,9 +46,9 @@ public class InnerModelServiceImpl implements IInnerModelService {
 
     @Override
     public ModelVO getModelAll() {
-        List<PlatType> platTypeList = platTypeService.selectListNotTemplate();
+        List<PlatType> platTypeList = platTypeService.list();
 
-        List<Model> modelList = modelService.selectListNotTemplate();
+        List<Model> modelList = modelService.list();
         // 获取模型 ID
         List<Long> modelIdList = CollUtils.mapToList(modelList, Model::getId);
         // 获取模型类型 ID

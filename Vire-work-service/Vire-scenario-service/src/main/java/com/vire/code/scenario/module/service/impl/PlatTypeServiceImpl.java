@@ -30,6 +30,7 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.validation.constraints.NotBlank;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -277,7 +278,16 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
     @Transactional(rollbackFor = Exception.class)
     @Override
     public long createFromTemplate(PlatTypeCreateFromTplRequest request) {
+        validateNameExist(request.getName());
         return copy(request.getTemplateId(), request.getCategoryId(), request.getName());
+    }
+
+    private void validateNameExist(String name) {
+        LambdaQueryWrapper<PlatType> queryWrapper = Wrappers.lambdaQuery(PlatType.class)
+                .eq(PlatType::getName, name);
+        if (count(queryWrapper) > 0) {
+            throw new ServiceException("名称不能重复");
+        }
     }
 
     private void createParams(String template, long platTypeId) {
@@ -413,8 +423,7 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
     @Override
     public List<PlatformTypeVO> getPlatformTypeList(String name) {
         LambdaQueryWrapper<PlatType> queryWrapper = Wrappers.lambdaQuery(PlatType.class)
-                .like(StrUtils.isNotBlank(name), PlatType::getName, name)
-                .eq(PlatType::getTemplateType, 0);
+                .like(StrUtils.isNotBlank(name), PlatType::getName, name);
         List<PlatType> platTypeList = list(queryWrapper);
         if (CollUtils.isEmpty(platTypeList)) {
             return Collections.emptyList();

@@ -9,6 +9,9 @@ import java.math.BigDecimal;
 @Data
 public class AirportLibraryVO {
 
+    @ApiModelProperty(value = "ID")
+    private Long id;
+
     @ApiModelProperty("识别码")
     private String ident;
 
