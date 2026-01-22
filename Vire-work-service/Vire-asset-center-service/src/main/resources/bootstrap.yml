@@ -3,7 +3,7 @@ feign:
     enabled: false
 spring:
   application:
-    name: instruction-service
+    name: asset-center-service
 
   cloud:
     nacos:

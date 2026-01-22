@@ -12,6 +12,7 @@ import com.vire.code.scenario.module.mapper.PlatComponentInternalLinkMapper;
 import com.vire.code.scenario.module.service.IPlatComponentInternalLinkService;
 import com.vire.code.scenario.module.service.IPlatComponentService;
 import com.vire.code.scenario.scenario.utils.CollUtils;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -64,11 +65,12 @@ public class PlatComponentInternalLinkServiceImpl extends ServiceImpl<PlatCompon
 
     @Override
     public Map<Long, List<String>> selectMapByPlatTypeIdAndComponentId(Long platTypeId, List<Long> componentIdList) {
-        List<PlatformComponentInfoVO> platformComponentInfoList = platComponentService.selectListByPlatTypeId(platTypeId);
-        Map<Long, String> platformComponentMap = CollUtils.listToMap(platformComponentInfoList, PlatformComponentInfoVO::getId, PlatformComponentInfoVO::getName);
         List<PlatComponentInternalLink> platComponentInternalLinks = selectListByPlatTypeId(platTypeId);
-
         Map<Long, List<PlatComponentInternalLink>> platComponentInternalLinkMap = CollUtils.groupBy(platComponentInternalLinks, PlatComponentInternalLink::getComponentId);
+        return buildPlatComponentInternalComponentNameMap(platComponentInternalLinkMap);
+    }
+
+    private Map<Long, List<String>> buildPlatComponentInternalComponentNameMap(Map<Long, List<PlatComponentInternalLink>> platComponentInternalLinkMap) {
         Map<Long,List<String>> result = new HashMap<>();
         for (Map.Entry<Long, List<PlatComponentInternalLink>> entry : platComponentInternalLinkMap.entrySet()) {
             Long key = entry.getKey();
@@ -77,12 +79,8 @@ public class PlatComponentInternalLinkServiceImpl extends ServiceImpl<PlatCompon
             List<String> platformComponentNameList = new ArrayList<>();
             result.put(key,platformComponentNameList);
             for (PlatComponentInternalLink platComponentInternalLink : value) {
-                Long internalLinkComponentId = platComponentInternalLink.getInternalLinkComponentId();
-                if (!platformComponentMap.containsKey(internalLinkComponentId)) {
-                    continue;
-                }
-                String platformComponentName = platformComponentMap.get(internalLinkComponentId);
-                platformComponentNameList.add(platformComponentName);
+                String internalLinkComponentName = platComponentInternalLink.getInternalLinkComponentName();
+                platformComponentNameList.add(internalLinkComponentName);
             }
         }
         return result;

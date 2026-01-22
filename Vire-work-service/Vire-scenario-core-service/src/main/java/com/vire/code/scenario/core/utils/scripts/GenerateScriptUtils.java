@@ -291,7 +291,7 @@ public class GenerateScriptUtils {
                     }
                     Map<String, String> params = component.getParams();
                     if (MapUtils.isNotEmpty(params)) {
-                        String componentParamScript = ScriptBlockUtils.getScript(component.getTemplate(), params.keySet());
+                        String componentParamScript = ScriptUtils.getScript(component.getTemplate(), params.keySet());
                         componentParamScript = replaceParams(componentParamScript,params);
                         componentBlock.addField(componentParamScript);
                     }
@@ -321,7 +321,7 @@ public class GenerateScriptUtils {
         if (MapUtils.isEmpty(params)) {
             return script;
         }
-        script = ScriptBlockUtils.replaceParams(script,params);
+        script = ScriptUtils.replaceParams(script,params);
         return script;
     }
 

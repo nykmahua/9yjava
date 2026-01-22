@@ -64,7 +64,7 @@ public class PlatComponentParamServiceImpl extends ServiceImpl<PlatComponentPara
         PlatComponentParam newPlatComponentParam = new PlatComponentParam();
         BeanUtils.copyProperties(request, newPlatComponentParam);
         newPlatComponentParam.setId(id);
-
+        newPlatComponentParam.setIsEdit(CommonConstants.TRUE.toString());
         baseMapper.updateById(newPlatComponentParam);
     }
 

@@ -2,13 +2,11 @@ package com.vire.code.scenario.module.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.vire.code.scenario.module.entity.excel.LibraryModelInfoImport;
-import com.vire.code.scenario.module.entity.form.CopyAddForm;
-import com.vire.code.scenario.module.entity.form.ModelRollbackRequest;
-import com.vire.code.scenario.module.entity.form.ReleaseVersionAddForm;
-import com.vire.code.scenario.module.entity.form.ResetVersionAddForm;
+import com.vire.code.scenario.module.entity.form.*;
 import com.vire.code.scenario.module.entity.form.para.ParaSaveModelLibrary;
 import com.vire.code.scenario.module.entity.model.ModelLibrary;
 import com.vire.code.scenario.module.entity.model.ModelLibraryCommit;
+import com.vire.code.scenario.module.entity.vo.AntennaPatternVO;
 import com.vire.code.scenario.module.entity.vo.CategoryModelCount;
 import com.vire.code.scenario.module.entity.vo.ModelLibraryVersionAggVo;
 import com.vire.code.scenario.module.entity.vo.ModelLibraryVo;
@@ -16,6 +14,7 @@ import com.vire.code.scenario.scenario.entity.dto.ModelLibraryConfig;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Supplier;
@@ -114,4 +113,18 @@ public interface IModelLibraryService extends IService<ModelLibrary> {
     void setConfig(Long libraryId, ModelLibraryConfig config);
 
     List<CategoryModelCount> getCategoryModelCount(Long libraryId, String parentCategory);
+
+    /**
+     * 保存天线方向图
+     * @param antennaPatternAddForm 天线方向图数据
+     */
+    void saveAntennaPattern(AntennaPatternAddForm antennaPatternAddForm) throws IOException;
+
+    /**
+     * 获取天线方向图
+     * @param platformType 平台类型
+     * @param componentName 组件名称
+     * @return 天线方向图
+     */
+    AntennaPatternVO getAntennaPattern(Long libraryId,String platformType, String componentName) throws IOException;
 }
