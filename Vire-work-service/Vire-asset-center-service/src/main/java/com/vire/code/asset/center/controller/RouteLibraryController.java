@@ -36,7 +36,7 @@ public class RouteLibraryController {
     @Resource
     private IRouteLibraryService routeLibraryService;
 
-    @GetMapping("/select-page")
+    @GetMapping("/page")
     @ApiOperation(value = "获取路径库-分页")
     public Result<Page<RouteLibraryVO>> selectPage(Page<RouteLibrary> page,RouteLibrarySearchForm routeLibrarySearchForm) {
         return Result.success(routeLibraryService.selectPage(page,routeLibrarySearchForm));

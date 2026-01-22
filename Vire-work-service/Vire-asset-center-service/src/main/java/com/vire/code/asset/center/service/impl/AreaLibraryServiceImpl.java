@@ -54,7 +54,7 @@ public class AreaLibraryServiceImpl extends ServiceImpl<AreaLibraryMapper, AreaL
                 .eq(StrUtils.isNotBlank(areaLibrarySearchForm.getAreaName()),AreaLibrary::getAreaName, areaLibrarySearchForm.getAreaName());
         Page<AreaLibrary> libraryPage = page(page, queryWrapper);
         List<AreaLibrary> records = libraryPage.getRecords();
-        Page<AreaLibraryVO> resultPage = new Page<>();
+        Page<AreaLibraryVO> resultPage = new Page<>(libraryPage.getCurrent(),libraryPage.getSize(),libraryPage.getTotal());
         if (CollUtils.isNotEmpty(records)) {
             Map<Long, List<AreaLibraryBoundaryPoint>> areaBoundaryPointMap = areaLibraryBoundaryPointService.selectMap();
             List<AreaLibraryVO> areaLibraryList = convertScenarioAreaPlanVO(records, areaBoundaryPointMap);

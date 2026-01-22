@@ -35,6 +35,9 @@ public class PlatComponentVo {
     @ApiModelProperty("显示名称")
     private String displayName;
 
+    @ApiModelProperty(value = "组件类型")
+    private String componentType;
+
     @ApiModelProperty(value = "平台组件参数")
     private List<PlatComponentParamVo> params;
 

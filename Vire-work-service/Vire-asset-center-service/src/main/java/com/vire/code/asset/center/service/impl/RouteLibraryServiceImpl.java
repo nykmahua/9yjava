@@ -52,7 +52,7 @@ public class RouteLibraryServiceImpl extends ServiceImpl<RouteLibraryMapper, Rou
                 .eq(StrUtils.isNotBlank(routeLibrarySearchForm.getRouteName()),RouteLibrary::getRouteName, routeLibrarySearchForm.getRouteName());
         Page<RouteLibrary> libraryPage = page(page, queryWrapper);
         List<RouteLibrary> records = libraryPage.getRecords();
-        Page<RouteLibraryVO> resultPage = new Page<>();
+        Page<RouteLibraryVO> resultPage = new Page<>(libraryPage.getCurrent(),libraryPage.getSize(),libraryPage.getTotal());
         if (CollUtils.isNotEmpty(records)) {
             Map<Long, List<RouteLibraryWayPoint>> routeLibraryWayPointMap = routeLibraryWayPointService.selectMap();
             List<RouteLibraryVO> areaLibraryList = convertScenarioRoutePlanVO(records, routeLibraryWayPointMap);
