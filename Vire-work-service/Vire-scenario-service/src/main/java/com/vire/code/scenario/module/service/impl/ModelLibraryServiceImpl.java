@@ -8,6 +8,7 @@ import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.date.StopWatch;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.lang.UUID;
+import cn.hutool.core.util.ObjectUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
@@ -156,6 +157,8 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
 
     @Autowired
     private ParaModuleJsonMapper paraModuleJsonMapper;
+
+    private static final String ANTENNA_PATTERN = "antenna_pattern";
 
     @Override
     @Lock4j(name = CustomerLockExecutor.MODEL_LIBRARY_LOCK, keys = {"#libraryId"}, acquireTimeout = 2000L)
@@ -2460,6 +2463,47 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
         }
 
         return categoryModelCounts;
+    }
+
+    @Override
+    public void saveAntennaPattern(AntennaPatternAddForm antennaPatternAddForm) throws IOException {
+        ModelLibrary modelLibrary = validateExist(antennaPatternAddForm.getLibraryId());
+        String localPath = modelLibrary.getLocalPath();
+        String jsonString = JSONObject.toJSONString(antennaPatternAddForm);
+
+        String fileName = buildAntennaPatternFileName(antennaPatternAddForm.getPlatformType(), antennaPatternAddForm.getComponentName());
+        Path path = Paths.get(localPath,ANTENNA_PATTERN, fileName);
+
+        // 不存在创建
+        if (!FileUtil.exist(path.toAbsolutePath().toString())) {
+            FileUtil.touch(path.toAbsolutePath().toString());
+        }
+        Files.write(path,jsonString.getBytes(StandardCharsets.UTF_8));
+    }
+
+    @Override
+    public AntennaPatternVO getAntennaPattern(Long libraryId,String platformType, String componentName) throws IOException {
+        String fileName = buildAntennaPatternFileName(platformType, componentName);
+        ModelLibrary modelLibrary = validateExist(libraryId);
+        String localPath = modelLibrary.getLocalPath();
+        Path path = Paths.get(localPath,ANTENNA_PATTERN, fileName);
+        if (!FileUtil.exist(path.toAbsolutePath().toString())) {
+            return null;
+        }
+        ObjectMapper objectMapper = new ObjectMapper();
+        return objectMapper.readValue(path.toFile(), AntennaPatternVO.class);
+    }
+
+    private String buildAntennaPatternFileName(String platformType,String componentName) {
+        return platformType + "_" + componentName + ".json";
+    }
+
+    private ModelLibrary validateExist(Long libraryId) {
+        ModelLibrary modelLibrary = getById(libraryId);
+        if (ObjectUtil.isNull(modelLibrary)) {
+            throw new ServiceException("模型库不存在");
+        }
+        return modelLibrary;
     }
 
 }
