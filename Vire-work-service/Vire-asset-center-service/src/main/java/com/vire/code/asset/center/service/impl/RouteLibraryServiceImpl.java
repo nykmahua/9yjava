@@ -48,8 +48,7 @@ public class RouteLibraryServiceImpl extends ServiceImpl<RouteLibraryMapper, Rou
 
     @Override
     public Page<RouteLibraryVO> selectPage(Page<RouteLibrary> page, RouteLibrarySearchForm routeLibrarySearchForm) {
-        LambdaQueryWrapper<RouteLibrary> queryWrapper = Wrappers.lambdaQuery(RouteLibrary.class)
-                .eq(StrUtils.isNotBlank(routeLibrarySearchForm.getRouteName()),RouteLibrary::getRouteName, routeLibrarySearchForm.getRouteName());
+        LambdaQueryWrapper<RouteLibrary> queryWrapper = buildLambdaQueryWrapper(routeLibrarySearchForm.getRouteName());
         Page<RouteLibrary> libraryPage = page(page, queryWrapper);
         List<RouteLibrary> records = libraryPage.getRecords();
         Page<RouteLibraryVO> resultPage = new Page<>(libraryPage.getCurrent(),libraryPage.getSize(),libraryPage.getTotal());
@@ -63,7 +62,8 @@ public class RouteLibraryServiceImpl extends ServiceImpl<RouteLibraryMapper, Rou
 
     @Override
     public List<RouteLibraryVO> list(RouteLibrarySearchForm routeLibrarySearchForm) {
-        List<RouteLibrary> scenarioGlobalRoutePlans = list();
+        LambdaQueryWrapper<RouteLibrary> queryWrapper = buildLambdaQueryWrapper(routeLibrarySearchForm.getRouteName());
+        List<RouteLibrary> scenarioGlobalRoutePlans = list(queryWrapper);
         Map<Long,List<RouteLibraryWayPoint>> routeWayPointMap =  routeLibraryWayPointService.selectMap();
         return convertScenarioRoutePlanVO(scenarioGlobalRoutePlans,routeWayPointMap);
     }
@@ -227,6 +227,11 @@ public class RouteLibraryServiceImpl extends ServiceImpl<RouteLibraryMapper, Rou
             }
         }
         return result;
+    }
+
+    private LambdaQueryWrapper<RouteLibrary> buildLambdaQueryWrapper(String routeName) {
+        return Wrappers.lambdaQuery(RouteLibrary.class)
+                .like(StrUtils.isNotBlank(routeName),RouteLibrary::getRouteName, routeName);
     }
 
 

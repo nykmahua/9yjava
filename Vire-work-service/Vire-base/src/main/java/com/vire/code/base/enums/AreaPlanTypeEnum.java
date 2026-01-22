@@ -36,6 +36,15 @@ public enum AreaPlanTypeEnum {
         return null;
     }
 
+    public static String getDesc(String code) {
+        for (AreaPlanTypeEnum value : values()) {
+            if (value.getCode().equals(code)) {
+                return value.getDesc();
+            }
+        }
+        return null;
+    }
+
     public static String getCode(String importType) {
         for (AreaPlanTypeEnum value : values()) {
             if (value.getImportType().equals(importType)) {

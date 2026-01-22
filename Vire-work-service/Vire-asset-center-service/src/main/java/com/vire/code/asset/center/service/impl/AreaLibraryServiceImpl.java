@@ -50,8 +50,7 @@ public class AreaLibraryServiceImpl extends ServiceImpl<AreaLibraryMapper, AreaL
 
     @Override
     public Page<AreaLibraryVO> selectPage(Page<AreaLibrary> page, AreaLibrarySearchForm areaLibrarySearchForm) {
-        LambdaQueryWrapper<AreaLibrary> queryWrapper = Wrappers.lambdaQuery(AreaLibrary.class)
-                .eq(StrUtils.isNotBlank(areaLibrarySearchForm.getAreaName()),AreaLibrary::getAreaName, areaLibrarySearchForm.getAreaName());
+        LambdaQueryWrapper<AreaLibrary> queryWrapper = buildLambdaQueryWrapper(areaLibrarySearchForm.getAreaName());
         Page<AreaLibrary> libraryPage = page(page, queryWrapper);
         List<AreaLibrary> records = libraryPage.getRecords();
         Page<AreaLibraryVO> resultPage = new Page<>(libraryPage.getCurrent(),libraryPage.getSize(),libraryPage.getTotal());
@@ -65,7 +64,8 @@ public class AreaLibraryServiceImpl extends ServiceImpl<AreaLibraryMapper, AreaL
 
     @Override
     public List<AreaLibraryVO> list(AreaLibrarySearchForm areaLibrarySearchForm) {
-        List<AreaLibrary> scenarioGlobalAreaPlans = list();
+        LambdaQueryWrapper<AreaLibrary> queryWrapper = buildLambdaQueryWrapper(areaLibrarySearchForm.getAreaName());
+        List<AreaLibrary> scenarioGlobalAreaPlans = list(queryWrapper);
         Map<Long, List<AreaLibraryBoundaryPoint>> areaBoundaryPointMap = areaLibraryBoundaryPointService.selectMap();
         return convertScenarioAreaPlanVO(scenarioGlobalAreaPlans,areaBoundaryPointMap);
     }
@@ -289,14 +289,13 @@ public class AreaLibraryServiceImpl extends ServiceImpl<AreaLibraryMapper, AreaL
         List<AreaLibraryVO> result = new ArrayList<>();
         AreaLibraryVO areaLibraryVO;
         AreaLibraryVO.Color color;
-        for (int i = 0; i < areaPlanList.size(); i++) {
-            AreaLibrary areaLibrary = areaPlanList.get(i);
+        for (AreaLibrary areaLibrary : areaPlanList) {
             areaLibraryVO = new AreaLibraryVO();
 
 
             areaLibraryVO.setId(areaLibrary.getId());
             areaLibraryVO.setZoneName(areaLibrary.getAreaName());
-            areaLibraryVO.setZoneType(areaLibrary.getAreaType());
+            areaLibraryVO.setZoneType(AreaPlanTypeEnum.getDesc(areaLibrary.getAreaType()));
             Point areaPlanPoint = new Point();
             areaLibraryVO.setPosition(areaPlanPoint);
 
@@ -310,12 +309,12 @@ public class AreaLibraryServiceImpl extends ServiceImpl<AreaLibraryMapper, AreaL
                 areaLibraryVO.setHeading(NumberUtils.processDecimalScaleFive(areaLibrary.getAzimuth()) + CommonConstants.SPACE + areaLibrary.getAzimuthUnit());
             }
             if (ObjectUtil.isNotNull(areaLibrary.getCenterLatitude())) {
-                areaPlanPoint.setLatitude(NumberUtils.roundDecimals(areaLibrary.getCenterLatitude(),4));
-                areaLibraryVO.setPosition_lat(NumberUtils.roundDecimals(areaLibrary.getCenterLatitude(),4));
+                areaPlanPoint.setLatitude(NumberUtils.roundDecimals(areaLibrary.getCenterLatitude(), 4));
+                areaLibraryVO.setPosition_lat(NumberUtils.roundDecimals(areaLibrary.getCenterLatitude(), 4));
             }
             if (ObjectUtil.isNotNull(areaLibrary.getCenterLongitude())) {
-                areaPlanPoint.setLongitude(NumberUtils.roundDecimals(areaLibrary.getCenterLongitude(),4));
-                areaLibraryVO.setPosition_lon(NumberUtils.roundDecimals(areaLibrary.getCenterLongitude(),4));
+                areaPlanPoint.setLongitude(NumberUtils.roundDecimals(areaLibrary.getCenterLongitude(), 4));
+                areaLibraryVO.setPosition_lon(NumberUtils.roundDecimals(areaLibrary.getCenterLongitude(), 4));
             }
             // 横轴长度
             if (ObjectUtil.isNotNull(areaLibrary.getHorizontalLength())) {
@@ -354,8 +353,8 @@ public class AreaLibraryServiceImpl extends ServiceImpl<AreaLibraryMapper, AreaL
                     areaPlanGrid.setZoneName(areaLibrary.getAreaName() + "_" + (j + 1));
                     List<Point> pointList = list.stream().map(item -> {
                         Point point = new Point();
-                        point.setLatitude(NumberUtils.roundDecimals(new BigDecimal(item.getY()),4));
-                        point.setLongitude(NumberUtils.roundDecimals(new BigDecimal(item.getX()),4));
+                        point.setLatitude(NumberUtils.roundDecimals(new BigDecimal(item.getY()), 4));
+                        point.setLongitude(NumberUtils.roundDecimals(new BigDecimal(item.getX()), 4));
                         return point;
                     }).collect(Collectors.toList());
                     areaPlanGrid.setPointLists(pointList);
@@ -372,6 +371,11 @@ public class AreaLibraryServiceImpl extends ServiceImpl<AreaLibraryMapper, AreaL
             areaLibraryVO.setPointLists(points);
         }
         return result;
+    }
+
+    private LambdaQueryWrapper<AreaLibrary> buildLambdaQueryWrapper(String areaName) {
+        return Wrappers.lambdaQuery(AreaLibrary.class)
+                .like(StrUtils.isNotBlank(areaName),AreaLibrary::getAreaName, areaName);
     }
 
     private AreaLibraryVO.Color buildColor(String colorStr) {
