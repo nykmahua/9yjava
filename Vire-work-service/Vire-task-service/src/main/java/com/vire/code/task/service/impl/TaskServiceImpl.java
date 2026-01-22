@@ -15,10 +15,12 @@ import com.vire.code.base.enums.TaskStatusEnum;
 import com.vire.code.base.enums.TaskTypeEnum;
 import com.vire.code.base.feign.InnerUserFeign;
 import com.vire.code.base.feign.ScenarioFeignClient;
+import com.vire.code.base.feign.entity.para.ScenarioListByIdsPara;
+import com.vire.code.base.feign.entity.vo.ScenarioVo;
 import com.vire.code.base.utils.LockUtils;
 import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.base.utils.ResultHandleUtil;
-import com.vire.code.entity.vo.Result;
+import com.vire.code.base.utils.XResult;
 import com.vire.code.enums.SystemErrorType;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.task.entity.form.TaskQueryForm;
@@ -36,6 +38,7 @@ import com.vire.code.task.utils.TaskExtraUtil;
 import com.vire.code.utils.StringUtils;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cloud.commons.util.InetUtils;
@@ -84,6 +87,8 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements IT
                 Task::getType, Task::getStatus, Task::getPercentRate,
                 Task::getExtra,
                 Task::getStartTime, Task::getEndTime, Task::getCreatedTime, Task::getUpdatedTime, Task::getUserId,
+                Task::getNodeIds,
+                Task::getScenarioId,
                 Task::getShowName);
         taskLambdaQueryWrapper.orderByDesc(Task::getCreatedTime, Task::getId);
         String keyword = queryForm.getKeyword();
@@ -91,6 +96,17 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements IT
             keyword = keyword.trim();
             taskLambdaQueryWrapper.like(Task::getShowName, keyword);
         }
+
+        boolean filterByIds = queryForm.isFilterByIds();
+        if (filterByIds) {
+            List<Long> ids = queryForm.getIds();
+            if (CollectionUtils.isNotEmpty(ids)) {
+                taskLambdaQueryWrapper.in(Task::getId, ids);
+            } else {
+                return ResultPage.fromPage(new Page<>(0, 0, 0));
+            }
+        }
+
         Integer type = queryForm.getType();
         if (Objects.nonNull(type)) {
             List<Integer> typeList = TaskGroupEnum.getList(type);
@@ -156,6 +172,9 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements IT
             }
         }
 
+        List<Long> scenarioIds = resultPage.getRecords().stream().map(Task::getScenarioId).distinct().collect(Collectors.toList());
+        Map<Long, String> scenarioNameMap = getScenarioNameMap(scenarioIds);
+
         List<Long> userIds = records.stream().map(Task::getUserId).filter(Objects::nonNull)
                 .distinct().collect(Collectors.toList());
         Map<Long, String> userInfoMap = ResultHandleUtil.handle(() -> userFeign.userNameMap(userIds), "获取用户信息失败");
@@ -188,10 +207,35 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements IT
             if (StringUtils.isNotBlank(userName)) {
                 taskVo.setUserName(userName);
             }
+
+            taskVo.setScenarioName(scenarioNameMap.get(a.getScenarioId()));
+
             return taskVo;
         }).collect(Collectors.toList());
         taskResultPage.setData(collect);
         return taskResultPage;
+    }
+
+    private Map<Long, String> getScenarioNameMap(List<Long> scenarioIds) {
+        if (CollectionUtil.isEmpty(scenarioIds)) {
+            return Collections.emptyMap();
+        }
+
+        ScenarioListByIdsPara scenarioListByIdsPara = new ScenarioListByIdsPara();
+        scenarioListByIdsPara.setIds(scenarioIds);
+        List<ScenarioVo> scenarios = XResult.unwrap(() -> scenarioFeignClient.listByIds(scenarioListByIdsPara),
+                "获取想定信息失败");
+
+        if (CollectionUtil.isEmpty(scenarios)) {
+            return Collections.emptyMap();
+        }
+
+        Map<Long, String> nameMap = new HashMap<>();
+        for (ScenarioVo scenario : scenarios) {
+            nameMap.put(scenario.getId(), scenario.getScenarioName());
+        }
+
+        return nameMap;
     }
 
     /**
@@ -544,25 +588,31 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements IT
         stopWatch.start();
         log.debug("分发任务开始，{}", new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date()));
         int pageSize = 10;
-        long lastId = 0;
         List<Task> tmpList;
         do {
             // 查询等待执行的任务
             LambdaQueryWrapper<Task> nodeLambdaQueryWrapper = new LambdaQueryWrapper<Task>()
                     .in(Task::getStatus, TaskStatusEnum.WAITING.getCode())
-                    .gt(Task::getId, lastId)
                     .orderByAsc(Task::getId);
             Page<Task> page = page(new Page<>(0, pageSize), nodeLambdaQueryWrapper);
             tmpList = page.getRecords();
             if (CollectionUtil.isNotEmpty(tmpList)) {
-                Optional<Long> max = tmpList.stream().map(Task::getId).max(Long::compare);
-                lastId = max.get();
-
                 for (Task waitTask : tmpList) {
                     List<Node> availableNodes = nodeService.getAvailableNodes(waitTask.getType());
                     if (CollectionUtil.isEmpty(availableNodes)) {
                         continue;
                     }
+
+                    // 指定节点
+                    List<Long> nodeIds = waitTask.getNodeIds();
+                    if (CollectionUtil.isNotEmpty(nodeIds)) {
+                        availableNodes.removeIf(node -> !nodeIds.contains(node.getId()));
+                    }
+
+                    if (CollectionUtil.isEmpty(availableNodes)) {
+                        continue;
+                    }
+
                     Node choose = choose(availableNodes);
                     LockUtils.sync(TASK_UPDATE_RESULT_SYNC_PREFIX + waitTask.getUuid(), () -> {
                         Long taskMId = waitTask.getTaskMId();

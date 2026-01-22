@@ -2,9 +2,11 @@ package com.vire.code.task.entity.model;
 
 import com.baomidou.mybatisplus.annotation.*;
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.vire.code.base.mybatis.typehandlers.LongListTypeHandler;
 import lombok.Data;
 
 import java.util.Date;
+import java.util.List;
 
 
 /**
@@ -12,7 +14,7 @@ import java.util.Date;
  * @date 2024/11/12 10:25
  */
 @Data
-@TableName(value = "TASK")
+@TableName(value = "TASK", autoResultMap = true)
 public class Task {
 
     /**
@@ -43,7 +45,6 @@ public class Task {
 
     /**
      * 任务类型
-     *
      */
     @TableField(value = "TYPE")
     private Integer type;
@@ -105,5 +106,8 @@ public class Task {
 
     @TableField(value = "UUID")
     private String uuid;
+
+    @TableField(value = "NODE_IDS", typeHandler = LongListTypeHandler.class)
+    private List<Long> nodeIds;
 
 }

@@ -4,6 +4,7 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
 import javax.validation.constraints.NotNull;
+import java.util.List;
 
 /**
  * @author luohuanran@vire.cn
@@ -21,4 +22,6 @@ public class SimpleSetTaskAddForm {
     private int[] simpleIndexes;
     @ApiModelProperty("仿真时长")
     private String fzsc;
+    @ApiModelProperty("指定仿真节点")
+    private List<Long> nodeIds;
 }

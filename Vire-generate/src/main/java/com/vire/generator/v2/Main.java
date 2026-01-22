@@ -4,16 +4,16 @@ import java.util.Arrays;
 import java.util.List;
 
 public class Main {
-    private static final String AUTHOR = "xuek@vire.cn";
+    private static final String AUTHOR = "hfs@vire.cn";
     private static final String SCHEMA = "EWX_CLOUD_SCENARIO_HFS";
     private static final String USERNAME = "EWX_CLOUD_SCENARIO_HFS";
     private static final String PASSWORD = "product_123456";
 
     private static final String MODULE_NAME = "/Vire-work-service/Vire-scenario-service";
-    private static final String PACKAGE_NAME = "scenario";
+    private static final String PACKAGE_NAME = "scenario.scenario";
 
-    private static final List<String> TABLES = Arrays.asList("PLUGIN_MARKET");
-    private static final List<String> TABLE_PREFIXES = Arrays.asList("");
+    private static final List<String> TABLES = Arrays.asList("SXD_EXPERIMENT_TASK_DESIGN");
+    private static final List<String> TABLE_PREFIXES = Arrays.asList("SXD");
 
     public static void main(String[] args) {
         Config config = new Config()

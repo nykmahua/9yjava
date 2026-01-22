@@ -163,6 +163,20 @@ public class ExperimentSimpleSetServiceImpl implements IExperimentSimpleSetServi
         return BeanUtil.copyProperties(simpleSet, ExperimentSimpleSetVo.class);
     }
 
+    @Override
+    public ExperimentSimpleSetVo getLatestSimpleSetByDesignId(Long designId) {
+        ExperimentSimpleSet simpleSet = simpleSetProvider.lambdaQuery()
+                .eq(ExperimentSimpleSet::getIsDelete, CommonConstants.FALSE)
+                .eq(ExperimentSimpleSet::getDesignId, designId)
+                .orderByDesc(ExperimentSimpleSet::getId)
+                .last("limit 1")
+                .one();
+        if (simpleSet == null) {
+            return new ExperimentSimpleSetVo();
+        }
+        return BeanUtil.copyProperties(simpleSet, ExperimentSimpleSetVo.class);
+    }
+
 
     @Override
     public ExperimentSimpleSetVo createSimpleSetFullDesign(SimpleSetCreateFullDesignPara para) {

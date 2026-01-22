@@ -30,4 +30,8 @@ public class TaskVo extends Task {
 
     @ApiModelProperty(value = "试验样本名称")
     private String experimentName;
+
+    @ApiModelProperty(value = "想定名称")
+    private String scenarioName;
+
 }

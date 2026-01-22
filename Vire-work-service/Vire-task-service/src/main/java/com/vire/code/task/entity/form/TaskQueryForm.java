@@ -1,9 +1,11 @@
 package com.vire.code.task.entity.form;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.vire.code.base.entity.req.BaseQueryForm;
-import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
+
+import java.util.List;
 
 /**
  * @author luohuanran@vire.cn
@@ -20,4 +22,12 @@ public class TaskQueryForm extends BaseQueryForm {
 
     @ApiModelProperty(value = "仿真运行任务批次ID")
     private Long taskMId;
+
+    @ApiModelProperty(value = "通过ID过滤（否则使用其他查询条件）")
+    @JsonProperty(value = "filterByIds")
+    private boolean filterByIds;
+
+    @ApiModelProperty(value = "ID")
+    private List<Long> ids;
+
 }
