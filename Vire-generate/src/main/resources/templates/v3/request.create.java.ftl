@@ -1,10 +1,19 @@
 package ${FormPkg};
 
+<#assign hasBigDecimal = false>
+<#list table.fields as field>
+    <#if field.propertyType == "BigDecimal">
+        <#assign hasBigDecimal = true>
+        <#break >
+    </#if>
+</#list>
+
+<#if hasBigDecimal>
+import java.math.BigDecimal;
+</#if>
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
-import javax.validation.constraints.Min;
-import javax.validation.constraints.NotNull;
 
 /**
  * <p>
@@ -15,8 +24,8 @@ import javax.validation.constraints.NotNull;
  * @since ${date}
  */
 @Data
-@ApiModel(value = "${entity}CreateRequest", description = "${table.comment!}创建请求")
-public class ${entity}CreateRequest {
+@ApiModel(value = "${entity}SaveRequest", description = "${table.comment!}创建请求")
+public class ${entity}SaveRequest {
 <#-- ----------  BEGIN 字段循环遍历  ---------->
 <#list table.fields as field>
     <#--  忽略字段  -->

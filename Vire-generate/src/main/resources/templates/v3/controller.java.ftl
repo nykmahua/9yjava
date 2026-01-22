@@ -1,9 +1,11 @@
 package ${package.Controller};
 
 import com.vire.code.entity.vo.Result;
-import ${FormPkg}.${entity}CreateRequest;
+import ${FormPkg}.${entity}SearchRequest;
+import ${FormPkg}.${entity}SaveRequest;
 import ${FormPkg}.${entity}EditRequest;
 import ${VoPkg}.${entity}VO;
+import ${VoPkg}.${entity}InfoVO;
 import ${package.Service}.I${entity}Service;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -13,6 +15,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import javax.validation.Valid;
 
 /**
  * <p>
@@ -25,42 +28,43 @@ import java.util.List;
 @RestController
 @Api(tags = "${table.comment!}服务", value = "${table.comment!}服务")
 @RequestMapping("/${controllerMappingHyphen}")
+@Validated
 public class ${table.controllerName} {
 
     @Resource
     private I${entity}Service ${entity?uncap_first}Service;
 
-    @GetMapping("")
-    @ApiOperation(value = "获取${table.comment!}列表", notes = "获取${table.comment!}列表")
-    public Result<List<${entity}VO>> list() {
-        List<${entity}VO> ${entity?uncap_first}List = ${entity?uncap_first}Service.list();
+    @GetMapping
+    @ApiOperation(value = "获取${table.comment!}列表")
+    public Result<List<${entity}VO>> list(${entity}SearchRequest searchRequest) {
+        List<${entity}VO> ${entity?uncap_first}List = ${entity?uncap_first}Service.list(searchRequest);
         return Result.success(${entity?uncap_first}List);
     }
 
-    @GetMapping("/{id}")
-    @ApiOperation(value = "获取${table.comment!}", notes = "根据想定ID获取${table.comment!}")
-    public Result<${entity}VO> getById(@ApiParam(value = "${table.comment!}ID") @PathVariable long id) {
-        ${entity}Vo ${entity?uncap_first} = ${entity?uncap_first}Service.getById(id);
+    @GetMapping("/get-info")
+    @ApiOperation(value = "获取${table.comment!}")
+    public Result<${entity}InfoVO> getInfo(@ApiParam(value = "${table.comment!}ID") @RequestParam(value = "id") Long id) {
+        ${entity}InfoVO ${entity?uncap_first} = ${entity?uncap_first}Service.getInfo(id);
         return Result.success(${entity?uncap_first});
     }
 
     @PostMapping
     @ApiOperation(value = "创建${table.comment!}")
-    public Result<Long> create(@Validated @RequestBody ${entity}SaveRequest saveRequest) {
-        Long id = ${entity?uncap_first}Service.create(request);
-        return Result.success(id);
+    public Result<?> create(@Valid @RequestBody ${entity}SaveRequest saveRequest) {
+        ${entity?uncap_first}Service.create(saveRequest);
+        return Result.success();
     }
 
     @PutMapping
     @ApiOperation(value = "修改${table.comment!}")
     public Result<?> update(@Valid @RequestBody ${entity}EditRequest editRequest) {
-        ${entity?uncap_first}Service.update(id, request);
+        ${entity?uncap_first}Service.update(editRequest);
         return Result.success();
     }
 
     @DeleteMapping
     @ApiOperation(value = "删除${table.comment!}")
-    public Result<?> delete(@RequestParam(value = "id") long id) {
+    public Result<?> delete(@RequestParam(value = "id") Long id) {
         ${entity?uncap_first}Service.delete(id);
         return Result.success();
     }

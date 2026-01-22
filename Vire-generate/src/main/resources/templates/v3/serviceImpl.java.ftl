@@ -3,16 +3,19 @@ package ${package.ServiceImpl};
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import ${superServiceImplClassPackage};
-import ${ConvertPkg}.I${entity}Convert;
-import ${FormPkg}.${entity}CreateRequest;
-import ${FormPkg}.${entity}ModifyRequest;
+import ${FormPkg}.${entity}SearchRequest;
+import ${FormPkg}.${entity}SaveRequest;
+import ${FormPkg}.${entity}EditRequest;
 import ${package.Entity}.${entity};
-import ${VoPkg}.${entity}Vo;
+import ${VoPkg}.${entity}VO;
+import ${VoPkg}.${entity}InfoVO;
 import ${package.Mapper}.${table.mapperName};
 import ${package.Service}.${table.serviceName};
 import com.vire.code.exception.ServiceException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.util.ObjectUtil;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -28,59 +31,50 @@ import java.util.stream.Collectors;
 @Service
 public class ${table.serviceImplName} extends ${superServiceImplClass}<${table.mapperName}, ${entity}> implements ${table.serviceName} {
 
-    @Autowired
-    private I${entity}Convert ${entity?uncap_first}Convert;
-
     @Override
-    public List<${entity}Vo> getList() {
-        LambdaQueryWrapper<${entity}> query = Wrappers.<${entity}>lambdaQuery();
-
-        List<${entity}> ${entity?uncap_first}List = baseMapper.selectList(query);
-        List<${entity}Vo> ${entity?uncap_first}VoList = ${entity?uncap_first}List.stream()
-                .map(e -> ${entity?uncap_first}Convert.toVo(e))
-                .collect(Collectors.toList());
-
-        return ${entity?uncap_first}VoList;
+    public List<${entity}VO> list(${entity}SearchRequest searchRequest) {
+        LambdaQueryWrapper<${entity}> queryWrapper = Wrappers.<${entity}>lambdaQuery();
+        List<${entity}> ${entity?uncap_first}List = list(queryWrapper);
+        return BeanUtil.copyToList(${entity?uncap_first}List,${entity}VO.class);
     }
 
     @Override
-    public ${entity}Vo getById(Long id) {
-        ${entity} ${entity?uncap_first} = baseMapper.selectById(id);
-        if (${entity?uncap_first} == null) {
-            throw new ServiceException("${table.comment!}不存在");
-        }
-
-        ${entity}Vo ${entity?uncap_first}Vo = ${entity?uncap_first}Convert.toVo(${entity?uncap_first});
-        return ${entity?uncap_first}Vo;
+    public ${entity}InfoVO getInfo(Long id) {
+        ${entity} ${entity?uncap_first} = validateExist(id);
+        return BeanUtil.toBean(${entity?uncap_first},${entity}InfoVO.class);
     }
 
     @Override
-    public Long create(${entity}CreateRequest request) {
-        ${entity} ${entity?uncap_first} = ${entity?uncap_first}Convert.toEntity(request);
-        baseMapper.insert(${entity?uncap_first});
-        return ${entity?uncap_first}.getId();
+    public void create(${entity}SaveRequest request) {
+        ${entity} ${entity?uncap_first} = BeanUtil.toBean(request,${entity}.class);
+        save(${entity?uncap_first});
     }
 
     @Override
-    public void modify(Long id, ${entity}ModifyRequest request) {
-        requireExists(id);
-        ${entity} ${entity?uncap_first} = ${entity?uncap_first}Convert.toEntity(request);
-        ${entity?uncap_first}.setId(id);
-        baseMapper.updateById(${entity?uncap_first});
+    public void update(${entity}EditRequest request) {
+        validateExist(request.getId());
+        ${entity} ${entity?uncap_first} = BeanUtil.toBean(request,${entity}.class);
+        updateById(${entity?uncap_first});
     }
 
-    private void requireExists(Long id) {
-        LambdaQueryWrapper<${entity}> query = Wrappers.<${entity}>lambdaQuery()
-                .eq(${entity}::getId, id);
-        Integer count = baseMapper.selectCount(query);
-        if (count == 0) {
-            throw new ServiceException("${table.comment!}不存在");
+    private void validateNameExist(String name,Long id) {
+        LambdaQueryWrapper<${entity}> queryWrapper = Wrappers.lambdaQuery(${entity}.class);
+        if (count(queryWrapper) > 0) {
+            throw new ServiceException("${table.comment!}名称已存在");
         }
     }
 
+    private ${entity} validateExist(Long id) {
+        ${entity} ${entity?uncap_first} = getById(id);
+        if (ObjectUtil.isNull(${entity?uncap_first})) {
+            throw new ServiceException("${table.comment!}不存在");
+        }
+        return ${entity?uncap_first};
+    }
+
     @Override
-    public void remove(Long id) {
-        baseMapper.deleteById(id);
+    public void delete(Long id) {
+        removeById(id);
     }
 
 }

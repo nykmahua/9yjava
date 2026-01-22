@@ -3,21 +3,32 @@ package ${VoPkg};
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 
+<#assign hasBigDecimal = false>
+<#list table.fields as field>
+    <#if field.propertyType == "BigDecimal">
+        <#assign hasBigDecimal = true>
+        <#break >
+    </#if>
+</#list>
+
+<#if hasBigDecimal>
+import java.math.BigDecimal;
+</#if>
 <#if entityLombokModel>
 import lombok.Data;
 </#if>
 
 /**
  * <p>
- * ${table.comment!}Vo类
+ * ${table.comment!}VO类
  * </p>
  *
  * @author ${author}
  * @since ${date}
  */
 @Data
-@ApiModel(value = "${entity}Vo", description = "${table.comment!}Vo类")
-public class ${entity}Vo {
+@ApiModel(value = "${entity}VO", description = "${table.comment!}VO类")
+public class ${entity}VO {
 <#-- ----------  BEGIN 字段循环遍历  ---------->
 <#list table.fields as field>
     <#--  忽略字段  -->

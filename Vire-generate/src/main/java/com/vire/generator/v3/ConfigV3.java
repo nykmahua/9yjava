@@ -40,6 +40,16 @@ public class ConfigV3 extends Config {
     private String voTemplate = "/templates/v3/vo.java.ftl";
 
     /**
+     * 设置Vo模板路径
+     */
+    private String infoVOTemplate = "/templates/v3/infoVO.java.ftl";
+
+    /**
+     * 设置编辑表单模板路径
+     */
+    private String searchRequestTemplate = "/templates/v3/request.search.java.ftl";
+
+    /**
      * 设置Convert模板路径
      */
     private String convertTemplate = "/templates/v3/convert.java.ftl";
@@ -54,6 +64,27 @@ public class ConfigV3 extends Config {
      */
     private String modifyRequestTemplate = "/templates/v3/request.modify.java.ftl";
 
+    /**
+     * XML生成路径
+     */
+    private String mapperXmlPath = "/src/main/resources/mappers";
+
+    public String getSearchRequestTemplate() {
+        return searchRequestTemplate;
+    }
+
+    public void setSearchRequestTemplate(String searchRequestTemplate) {
+        this.searchRequestTemplate = searchRequestTemplate;
+    }
+
+
+    public String getInfoVOTemplate() {
+        return infoVOTemplate;
+    }
+
+    public void setInfoVOTemplate(String infoVOTemplate) {
+        this.infoVOTemplate = infoVOTemplate;
+    }
 
     @Override
     public String getEntityTemplate() {
@@ -162,6 +193,17 @@ public class ConfigV3 extends Config {
     @Override
     public ConfigV3 setModifyRequestTemplate(String modifyRequestTemplate) {
         this.modifyRequestTemplate = modifyRequestTemplate;
+        return this;
+    }
+
+    @Override
+    public String getMapperXmlPath() {
+        return mapperXmlPath;
+    }
+
+    @Override
+    public ConfigV3 setMapperXmlPath(String mapperXmlPath) {
+        this.mapperXmlPath = mapperXmlPath;
         return this;
     }
 }
