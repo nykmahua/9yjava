@@ -170,7 +170,7 @@ public class InnerModelServiceImpl implements IInnerModelService {
 
     private void setParams(Map<String,String> params,String paramName,String value,String unit) {
         if (StrUtils.isBlank(value)) {
-            return;
+            value = "";
         }
         if (StrUtils.isNotBlank(unit)) {
             value = value + " " + unit;
