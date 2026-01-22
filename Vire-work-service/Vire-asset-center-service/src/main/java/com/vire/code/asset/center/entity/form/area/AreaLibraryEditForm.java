@@ -14,6 +14,9 @@ public class AreaLibraryEditForm {
     @NotNull(message = "ID不能为空")
     private Long id;
 
+    @ApiModelProperty(value = "区域名称")
+    private String areaName;
+
     @ApiModelProperty(value = "填充颜色")
     private String fillColor;
 

@@ -81,6 +81,7 @@ import com.vire.code.scenario.scenario.service.*;
 import com.vire.code.scenario.scenario.service.provider.ExperimentDesignProvider;
 import com.vire.code.scenario.scenario.service.provider.ExperimentSimpleSetProvider;
 import com.vire.code.scenario.scenario.utils.*;
+import com.vire.code.scenario.scenario.utils.EarthPositionCalculateUtil;
 import com.vire.code.scenario.scenario.utils.StrUtils;
 import com.vire.code.scenario.version.constant.VersionConstant;
 import com.vire.code.scenario.version.entity.form.ScenarioVersionCreateRequest;
