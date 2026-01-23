@@ -10,7 +10,7 @@ if "%OUT_DIR%"=="" (
 
 if "%BACKUP%"=="" set "BACKUP=true"
 
-set MODULES=analyze evaluate gateway minio scenario scenario-behavior scenario-core task user
+set MODULES=analyze evaluate gateway minio scenario scenario-behavior scenario-core task user asset-center
 for %%M in (%MODULES%) do (
     call :ensure_dir "%OUT_DIR%\%%M"
 )
