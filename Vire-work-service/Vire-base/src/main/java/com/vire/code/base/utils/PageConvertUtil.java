@@ -14,7 +14,7 @@ import java.util.function.Function;
 
 public class PageConvertUtil<E,V> {
 
-    public static <E,V> Page<V> autoConvert(Page<E> entityPage,Class<V> voClass) {
+    public static <E,V> Page<V> convert(Page<E> entityPage,Class<V> voClass) {
         return convert(entityPage, entity -> {
             try {
                 return BeanUtil.toBean(entity,voClass);

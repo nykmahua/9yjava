@@ -7,6 +7,7 @@ import ${FormPkg}.${entity}EditRequest;
 import ${package.Entity}.${entity};
 import ${VoPkg}.${entity}VO;
 import ${VoPkg}.${entity}InfoVO;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import java.util.List;
 
@@ -19,6 +20,8 @@ import java.util.List;
  * @date ${date}
  */
 public interface ${table.serviceName} extends ${superServiceClass}<${entity}> {
+
+    Page<${entity}VO> selectPage(Page<${entity}> page,${entity}SearchRequest searchRequest);
 
     List<${entity}VO> list(${entity}SearchRequest searchRequest);
 

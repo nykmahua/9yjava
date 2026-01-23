@@ -16,6 +16,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.ObjectUtil;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.vire.code.base.utils.PageConvertUtil;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -30,6 +32,13 @@ import java.util.stream.Collectors;
  */
 @Service
 public class ${table.serviceImplName} extends ${superServiceImplClass}<${table.mapperName}, ${entity}> implements ${table.serviceName} {
+
+    @Override
+    public Page<${entity}VO> selectPage(Page<${entity}> page,${entity}SearchRequest searchRequest) {
+        LambdaQueryWrapper<${entity}> queryWrapper = Wrappers.<${entity}>lambdaQuery();
+        Page<${entity}> ${entity?uncap_first}Page = page(page,queryWrapper);
+        return PageConvertUtil.convert(${entity?uncap_first}Page,${entity}VO.class);
+    }
 
     @Override
     public List<${entity}VO> list(${entity}SearchRequest searchRequest) {

@@ -1,6 +1,7 @@
 package ${package.Controller};
 
 import com.vire.code.entity.vo.Result;
+import ${package.Entity}.${entity};
 import ${FormPkg}.${entity}SearchRequest;
 import ${FormPkg}.${entity}SaveRequest;
 import ${FormPkg}.${entity}EditRequest;
@@ -13,6 +14,7 @@ import io.swagger.annotations.ApiParam;
 import javax.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import java.util.List;
 import javax.validation.Valid;
@@ -33,6 +35,12 @@ public class ${table.controllerName} {
 
     @Resource
     private I${entity}Service ${entity?uncap_first}Service;
+
+    @GetMapping("/page")
+    @ApiOperation(value = "获取${table.comment!}列表-分页")
+    public Result<Page<${entity}VO>> selectPage(Page<${entity}> page,${entity}SearchRequest searchRequest) {
+        return Result.success(${entity?uncap_first}Service.selectPage(page,searchRequest));
+    }
 
     @GetMapping
     @ApiOperation(value = "获取${table.comment!}列表")

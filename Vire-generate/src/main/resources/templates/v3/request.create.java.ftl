@@ -32,9 +32,6 @@ public class ${entity}SaveRequest {
     <#if !field.keyFlag && field.propertyName != "createdTime" && field.propertyName != "updatedTime" && field.propertyName != "createdBy" && field.propertyName != "updatedBy">
 
     <#if field.comment!?length gt 0>
-    /**
-     * ${field.comment}
-     */
     @ApiModelProperty(value = "${field.comment}", required = false)
     </#if>
     private ${field.propertyType} ${field.propertyName};

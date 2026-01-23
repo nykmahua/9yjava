@@ -48,7 +48,7 @@ public class PortLibraryServiceImpl extends ServiceImpl<PortLibraryMapper, PortL
     public Page<PortLibraryVO> selectPage(Page<PortLibrary> page, PortLibrarySearchForm portLibrarySearchForm) {
         LambdaQueryWrapper<PortLibrary> queryWrapper = buildLambdaQueryWrapper(portLibrarySearchForm.getPortName());
         Page<PortLibrary> portLibraryPage = page(page, queryWrapper);
-        return PageConvertUtil.autoConvert(portLibraryPage,PortLibraryVO.class);
+        return PageConvertUtil.convert(portLibraryPage,PortLibraryVO.class);
     }
 
     @Override

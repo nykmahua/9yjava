@@ -44,7 +44,7 @@ public class AirportLibraryServiceImpl extends ServiceImpl<AirportLibraryMapper,
     public Page<AirportLibraryVO> selectPage(Page<AirportLibrary> page, AirportLibrarySearchForm airportLibrarySearchForm) {
         LambdaQueryWrapper<AirportLibrary> queryWrapper = buildLambdaQueryWrapper(airportLibrarySearchForm.getAirportName());
         Page<AirportLibrary> airportLibraryPage = page(page, queryWrapper);
-        return PageConvertUtil.autoConvert(airportLibraryPage,AirportLibraryVO.class);
+        return PageConvertUtil.convert(airportLibraryPage,AirportLibraryVO.class);
     }
 
     @Override
