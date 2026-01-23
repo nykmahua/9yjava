@@ -97,7 +97,7 @@
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <configuration>
                     <includeSystemScope>true</includeSystemScope>
-                    <mainClass>com.vire.code.scenario.core.ScenarioCoreApplication</mainClass>
+                    <mainClass>com.vire.code.asset.center.AssetCenterApplication</mainClass>
                     <layout>ZIP</layout>
                 </configuration>
             </plugin>
