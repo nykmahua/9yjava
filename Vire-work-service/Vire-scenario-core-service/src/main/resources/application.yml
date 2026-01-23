@@ -86,4 +86,4 @@ ai:
   model: qwen-1.5b
 
 geo:
-  endpoint: http://192.168.5.42:8088
+  endpoint: http://127.0.0.1:8088
