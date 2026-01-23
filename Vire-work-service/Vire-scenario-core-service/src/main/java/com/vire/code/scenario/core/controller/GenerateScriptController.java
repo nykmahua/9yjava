@@ -24,9 +24,6 @@ public class GenerateScriptController {
     @Resource
     private IGenerateScriptService generateScriptService;
 
-    @Resource
-    private GenerateScriptUtils generateScriptUtils;
-
     @PostMapping
     @ApiOperation(value = "生成脚本并保存至minio")
     public Result<?> generateScript(@Valid @RequestBody ScenarioPlatformGenerateScriptForm platformGenerateScriptForm) throws IOException {

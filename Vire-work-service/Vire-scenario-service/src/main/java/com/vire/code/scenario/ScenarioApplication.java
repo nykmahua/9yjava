@@ -1,5 +1,6 @@
 package com.vire.code.scenario;
 
+import com.vire.code.base.config.DefaultMetaObjectHandler;
 import com.vire.code.scenario.scenario.rmi.RmiServer;
 import com.vire.code.utils.SpringContextUtils;
 import org.mybatis.spring.annotation.MapperScan;
@@ -32,7 +33,7 @@ import java.util.Objects;
         "com.vire.code.scenario.plugin.mapper",
         "com.vire.code.scenario.experiment.mapper"
 })
-@SpringBootApplication
+@SpringBootApplication(exclude = DefaultMetaObjectHandler.class)
 @EnableScheduling
 @EnableAsync
 @Import({SpringContextUtils.class})

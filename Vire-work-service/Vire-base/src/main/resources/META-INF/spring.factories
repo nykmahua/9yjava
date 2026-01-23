@@ -4,4 +4,5 @@ org.springframework.boot.autoconfigure.EnableAutoConfiguration=\
   com.vire.code.base.config.ExceptionHandleAutoConfigure,\
   com.vire.code.base.config.ComponentAutoConfigure, \
   com.vire.code.base.config.ProjectManagerAutoConfigure, \
-  com.vire.code.base.config.TimeLogAutoConfigure
+  com.vire.code.base.config.TimeLogAutoConfigure,\
+  com.vire.code.base.config.DefaultMetaObjectHandler

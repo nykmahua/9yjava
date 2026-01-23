@@ -1,4 +1,4 @@
-package com.vire.code.scenario.core.config;
+package com.vire.code.base.config;
 
 import com.baomidou.mybatisplus.core.handlers.MetaObjectHandler;
 import com.vire.code.base.entity.BaseEntity;
@@ -9,9 +9,8 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
-@Component("defaultMetaObjectHandler")
+@Component
 public class DefaultMetaObjectHandler implements MetaObjectHandler {
-
 
     @Override
     public void insertFill(MetaObject metaObject) {
