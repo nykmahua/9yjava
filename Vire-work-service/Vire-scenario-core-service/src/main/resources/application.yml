@@ -80,3 +80,10 @@ freexserver:
 model-library:
   export:
     key: 783e8c4f3a5902c92db5f11d60b9631599e8e62b09b1254094eb6667e8a8c974
+
+ai:
+  endpoint: http://127.0.0.1:11434
+  model: qwen-1.5b
+
+geo:
+  endpoint: http://192.168.5.42:8088
