@@ -1,5 +1,6 @@
 package com.vire.code.scenario.core.entity.form.scenario.area;
 
+import com.vire.code.scenario.core.entity.vo.scenario.Point;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
@@ -24,6 +25,6 @@ public class ScenarioAreaPlanEditForm {
     private String lineColor;
 
     @ApiModelProperty(value = "边界点")
-    private List<ScenarioAreaPlanAddForm.Point> pointLists;
+    private List<Point> pointLists;
 
 }

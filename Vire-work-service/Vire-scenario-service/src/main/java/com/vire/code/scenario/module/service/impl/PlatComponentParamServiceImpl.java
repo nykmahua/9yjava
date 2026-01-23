@@ -3,10 +3,10 @@ package com.vire.code.scenario.module.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.module.entity.form.PlatComponentParamCreateRequest;
 import com.vire.code.scenario.module.entity.form.PlatComponentParamModifyRequest;
-import com.vire.code.scenario.module.entity.model.PlatComponentParam;
 import com.vire.code.scenario.module.entity.model.PlatComponentParam;
 import com.vire.code.scenario.module.entity.vo.PlatComponentParamVo;
 import com.vire.code.scenario.module.service.IPlatComponentParamService;
@@ -15,8 +15,6 @@ import com.vire.code.scenario.scenario.utils.CollUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
-
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -66,7 +64,7 @@ public class PlatComponentParamServiceImpl extends ServiceImpl<PlatComponentPara
         PlatComponentParam newPlatComponentParam = new PlatComponentParam();
         BeanUtils.copyProperties(request, newPlatComponentParam);
         newPlatComponentParam.setId(id);
-
+        newPlatComponentParam.setIsEdit(CommonConstants.TRUE.toString());
         baseMapper.updateById(newPlatComponentParam);
     }
 
@@ -83,6 +81,7 @@ public class PlatComponentParamServiceImpl extends ServiceImpl<PlatComponentPara
 
     public List<PlatComponentParam> selectListByComponentId(List<Long> componentIdList) {
         LambdaQueryWrapper<PlatComponentParam> queryWrapper = Wrappers.lambdaQuery(PlatComponentParam.class)
+                .eq(PlatComponentParam::getIsEdit, CommonConstants.TRUE)
                 .in(PlatComponentParam::getComponentId, componentIdList);
         return list(queryWrapper);
     }

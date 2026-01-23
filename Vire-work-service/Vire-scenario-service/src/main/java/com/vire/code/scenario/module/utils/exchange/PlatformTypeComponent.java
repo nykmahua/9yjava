@@ -12,4 +12,5 @@ public class PlatformTypeComponent {
     private String name;
     private String displayName;
     private List<PlatformTypeComponentParam> params;
+    private List<PlatformTypeComponentInternalLink> platformTypeComponentInternalLinks;
 }

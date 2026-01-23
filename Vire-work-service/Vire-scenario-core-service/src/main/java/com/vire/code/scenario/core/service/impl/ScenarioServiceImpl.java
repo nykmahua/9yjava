@@ -21,7 +21,7 @@ import com.vire.code.scenario.core.feign.UserFeign;
 import com.vire.code.scenario.core.feign.vo.PlatformTypeVO;
 import com.vire.code.scenario.core.mapper.scenario.ScenarioMapper;
 import com.vire.code.scenario.core.service.IScenarioService;
-import com.vire.code.scenario.core.utils.CollUtils;
+import com.vire.code.base.utils.CollUtils;
 import com.vire.code.base.utils.FeignUtils;
 import com.vire.code.scenario.core.utils.cache.ScenarioCache;
 import org.springframework.stereotype.Service;
@@ -202,6 +202,15 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         updateById(scenario);
 
         scenarioCache.setCurrentVersionId(scenarioOpenForm.getScenarioId(),scenario.getVersionId());
+    }
+
+    @Override
+    public void validateNameExist(String scenarioName) {
+        LambdaQueryWrapper<Scenario> queryWrapper = Wrappers.lambdaQuery(Scenario.class)
+                .eq(Scenario::getScenarioName, scenarioName);
+        if (count(queryWrapper) > 0) {
+            throw new ServiceException("想定名称重复");
+        }
     }
 
 

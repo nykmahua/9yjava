@@ -77,4 +77,10 @@ public class PlatComponentParam {
      */
     @TableField(value = "DISPLAY_NAME")
     private String displayName;
+
+    /**
+     * 是否修改过;默认0:未修改;1:已修改
+     */
+    @TableField(value = "IS_EDIT")
+    private String isEdit;
 }

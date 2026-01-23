@@ -36,6 +36,7 @@
         <module>Vire-task-service</module>
         <module>Vire-scenario-behavior-service</module>
         <module>Vire-analyze-service</module>
+        <module>Vire-asset-center-service</module>
     </modules>
 
     <dependencies>

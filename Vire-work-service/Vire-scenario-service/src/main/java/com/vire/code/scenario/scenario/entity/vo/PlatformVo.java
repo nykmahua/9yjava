@@ -193,6 +193,7 @@ public class PlatformVo {
     public static class ComponentListVo {
         private String name;
         private String type;
+        private Integer num;
     }
 
     public void setHeading(String heading) {

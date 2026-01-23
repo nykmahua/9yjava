@@ -30,6 +30,7 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.validation.constraints.NotBlank;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -61,11 +62,13 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
 
     private final IModelTypeService modelTypeService;
 
+    private final IPlatComponentInternalLinkService platComponentInternalLinkService;
+
     public PlatTypeServiceImpl(PlatParamMapper platParamMapper,
                                PlatComponentMapper platComponentMapper,
                                PlatComponentParamMapper platComponentParamMapper,
                                PlatCategoryMapper platCategoryMapper, ITemplateParamService templateParamService,
-                               IPlatComponentService platComponentService, IResourceService resourceService, IPlatParamService platParamService, IPlatCategoryService platCategoryService, IModelService modelService, IModelParamService modelParamService, IModelTypeService modelTypeService) {
+                               IPlatComponentService platComponentService, IResourceService resourceService, IPlatParamService platParamService, IPlatCategoryService platCategoryService, IModelService modelService, IModelParamService modelParamService, IModelTypeService modelTypeService, IPlatComponentInternalLinkService platComponentInternalLinkService) {
         this.platParamMapper = platParamMapper;
         this.platComponentMapper = platComponentMapper;
         this.platComponentParamMapper = platComponentParamMapper;
@@ -78,6 +81,7 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
         this.modelService = modelService;
         this.modelParamService = modelParamService;
         this.modelTypeService = modelTypeService;
+        this.platComponentInternalLinkService = platComponentInternalLinkService;
     }
 
     @Override
@@ -93,12 +97,11 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
             query = query.eq(PlatType::getCategoryLevel2, categoryLevel2);
         }
 
-        List<PlatTypeVo> platTypes = baseMapper.selectList(query).stream().map(e -> {
+        return baseMapper.selectList(query).stream().map(e -> {
             PlatTypeVo vo = new PlatTypeVo();
             BeanUtils.copyProperties(e, vo);
             return vo;
         }).collect(Collectors.toList());
-        return platTypes;
     }
 
     @Override
@@ -233,6 +236,10 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
         List<PlatParamVo> params = getPlatParams(id);
         platTypeVo.setComponents(components);
         platTypeVo.setParams(params);
+
+        List<PlatComponentInternalLink> platComponentInternalLinkList = platComponentInternalLinkService.selectListByPlatTypeId(platTypeVo.getId());
+        List<PlatComponentInternalLinkVO> componentInternalLinkList = BeanUtil.copyToList(platComponentInternalLinkList, PlatComponentInternalLinkVO.class);
+        platTypeVo.setInternalLink(componentInternalLinkList);
         return platTypeVo;
     }
 
@@ -271,7 +278,16 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
     @Transactional(rollbackFor = Exception.class)
     @Override
     public long createFromTemplate(PlatTypeCreateFromTplRequest request) {
+        validateNameExist(request.getName());
         return copy(request.getTemplateId(), request.getCategoryId(), request.getName());
+    }
+
+    private void validateNameExist(String name) {
+        LambdaQueryWrapper<PlatType> queryWrapper = Wrappers.lambdaQuery(PlatType.class)
+                .eq(PlatType::getName, name);
+        if (count(queryWrapper) > 0) {
+            throw new ServiceException("名称不能重复");
+        }
     }
 
     private void createParams(String template, long platTypeId) {
@@ -407,8 +423,7 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
     @Override
     public List<PlatformTypeVO> getPlatformTypeList(String name) {
         LambdaQueryWrapper<PlatType> queryWrapper = Wrappers.lambdaQuery(PlatType.class)
-                .like(StrUtils.isNotBlank(name), PlatType::getName, name)
-                .eq(PlatType::getTemplateType, 0);
+                .like(StrUtils.isNotBlank(name), PlatType::getName, name);
         List<PlatType> platTypeList = list(queryWrapper);
         if (CollUtils.isEmpty(platTypeList)) {
             return Collections.emptyList();

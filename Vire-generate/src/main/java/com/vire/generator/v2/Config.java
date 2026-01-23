@@ -103,6 +103,7 @@ public class Config {
      */
     private String modifyRequestTemplate = "/templates/request.modify.java.ftl";
 
+
     public String getParentPackage() {
         return parentPackage;
     }

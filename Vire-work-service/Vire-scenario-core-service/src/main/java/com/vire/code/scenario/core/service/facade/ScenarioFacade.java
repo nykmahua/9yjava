@@ -6,10 +6,10 @@ import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.vire.code.base.entity.vo.ModelVO;
-import com.vire.code.base.utils.ExcelUtil;
-import com.vire.code.base.utils.FeignUtils;
-import com.vire.code.base.utils.FileUtils;
+import com.vire.code.base.enums.AreaPlanTypeEnum;
+import com.vire.code.base.utils.*;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.core.constans.CommConstants;
 import com.vire.code.base.constants.ErrorConstants;
@@ -22,6 +22,7 @@ import com.vire.code.scenario.core.entity.form.scenario.scenario.ScenarioSaveAsF
 import com.vire.code.scenario.core.entity.form.scenario.scenario.ScenarioSearchForm;
 import com.vire.code.scenario.core.entity.model.scenario.*;
 import com.vire.code.scenario.core.entity.model.version.Version;
+import com.vire.code.scenario.core.entity.vo.scenario.Point;
 import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioInfoVO;
 import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioVO;
 import com.vire.code.scenario.core.entity.vo.version.VersionVO;
@@ -33,7 +34,7 @@ import com.vire.code.scenario.core.feign.dto.EllipseCalculationFormDTO;
 import com.vire.code.scenario.core.feign.vo.Point3D;
 import com.vire.code.scenario.core.service.*;
 import com.vire.code.scenario.core.service.AbstractVersionServiceImpl;
-import com.vire.code.scenario.core.utils.*;
+import com.vire.code.scenario.core.utils.DateUtils;
 import com.vire.code.scenario.core.utils.cache.ScenarioCache;
 import org.apache.commons.lang.StringUtils;
 import org.apache.poi.ss.usermodel.*;
@@ -105,6 +106,7 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
 
     @Transactional(rollbackFor = Exception.class)
     public ScenarioInfoVO saveScenario(ScenarioAddForm scenarioAddForm) {
+        scenarioService.validateNameExist(scenarioAddForm.getScenarioName());
         ScenarioInfoVO scenarioInfoVO = new ScenarioInfoVO();
         scenarioInfoVO.setScenarioName(scenarioAddForm.getScenarioName());
         // 保存想定
@@ -120,6 +122,7 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
         scenarioInfoVO.setVersionId(versionId);
         return scenarioInfoVO;
     }
+
 
     public Map<Long, List<VersionVO>> selectMapByScenarioIdList(List<Long> scenariIdList) {
         LambdaQueryWrapper<Version> queryWrapper = buildLambdaQueryWrapper(scenariIdList, BusinessTypeEnum.SCENARIO.getBusinessType(), null);
@@ -299,8 +302,8 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
         List<ScenarioAreaPlanAddForm> saveList = new ArrayList<>();
         List<ScenarioAreaPlanAddGridForm> planAddGridFormList = new ArrayList<>();
         ScenarioAreaPlanAddForm scenarioAreaPlanAddForm = null;
-        List<ScenarioAreaPlanAddForm.Point> pointList = new ArrayList<>();
-        ScenarioAreaPlanAddForm.Point point = null;
+        List<Point> pointList = new ArrayList<>();
+        Point point = null;
         // 网格区域
         String currentAreaType = null;
         for (int i = 1; i < sheet.getLastRowNum(); i++) {
@@ -371,11 +374,11 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
             String[] split = StrUtils.splitValidate(lastParam, " ", 2);
             // 多边体
             if (AreaPlanTypeEnum.POLYHEDRON.getImportType().equals(currentAreaType)) {
-                point = new ScenarioAreaPlanAddForm.Point();
+                point = new Point();
                 BigDecimal longitude = dmsConvertBigDecimal(split[1]);
-                point.setLongitude(longitude.toString());
+                point.setLongitude(longitude);
                 BigDecimal latitude = dmsConvertBigDecimal(split[0]);
-                point.setLatitude(latitude.toString());
+                point.setLatitude(latitude);
                 pointList.add(point);
                 continue;
             }

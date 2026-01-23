@@ -294,6 +294,9 @@ public class ModelServiceImpl extends ServiceImpl<ModelMapper, Model>
 
     @Override
     public Map<Long, ModelInfoVO> selectMapByPlatComponentId(List<Long> componentIdList) {
+        if (CollUtils.isEmpty(componentIdList)) {
+            return Collections.emptyMap();
+        }
         LambdaQueryWrapper<Model> queryWrapper = Wrappers.lambdaQuery(Model.class)
                 .in(Model::getId, componentIdList);
         List<Model> list = list(queryWrapper);

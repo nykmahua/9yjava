@@ -1,6 +1,7 @@
 package com.vire.code.minio;
 
 
+import com.vire.code.base.config.DefaultMetaObjectHandler;
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -16,7 +17,7 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
 @EnableFeignClients
 @MapperScan(basePackages = "com.vire.code.minio.mapper")
 @EnableDiscoveryClient
-@SpringBootApplication
+@SpringBootApplication(exclude = DefaultMetaObjectHandler.class)
 public class MinioApplication {
     public static void main(String[] args) {
         SpringApplication.run(MinioApplication.class, args);

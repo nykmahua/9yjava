@@ -9,7 +9,6 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.exception.ServiceException;
-import com.vire.code.scenario.core.constans.CommConstants;
 import com.vire.code.scenario.core.entity.form.common.general.GeneralBusinessNameForm;
 import com.vire.code.scenario.core.entity.form.scenario.force.*;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioForceComposition;
@@ -21,15 +20,14 @@ import com.vire.code.scenario.core.mapper.scenario.ScenarioForceCompositionMappe
 import com.vire.code.scenario.core.service.IGeneralBusinessNameRecordService;
 import com.vire.code.scenario.core.service.IScenarioForceCompositionService;
 import com.vire.code.scenario.core.service.IScenarioPlatformService;
-import com.vire.code.scenario.core.utils.CollUtils;
-import com.vire.code.scenario.core.utils.StrUtils;
+import com.vire.code.base.utils.CollUtils;
+import com.vire.code.base.utils.StrUtils;
 import com.vire.code.scenario.core.utils.cache.ScenarioCache;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletResponse;
-import javax.validation.constraints.NotBlank;
 import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;

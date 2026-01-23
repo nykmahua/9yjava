@@ -40,12 +40,15 @@ public class InnerModelServiceImpl implements IInnerModelService {
     @Resource
     private IResourceService resourceService;
 
+    @Resource
+    private IPlatComponentInternalLinkService platComponentInternalLinkService;
+
 
     @Override
     public ModelVO getModelAll() {
-        List<PlatType> platTypeList = platTypeService.selectListNotTemplate();
+        List<PlatType> platTypeList = platTypeService.list();
 
-        List<Model> modelList = modelService.selectListNotTemplate();
+        List<Model> modelList = modelService.list();
         // 获取模型 ID
         List<Long> modelIdList = CollUtils.mapToList(modelList, Model::getId);
         // 获取模型类型 ID
@@ -62,7 +65,9 @@ public class InnerModelServiceImpl implements IInnerModelService {
         // 平台参数 Map
         Map<Long, List<PlatParam>> platformParamMap = platParamService.selectMapByPlatTypeId(platformTypeIdList);
         Map<Long,List<PlatformComponentInfoVO>> componentMap = platComponentService.selectMapByPlatTypeId(platformTypeIdList);
-        return buildModelVO(platTypeList,modelList,modelParamMap,platformParamMap,modelTypeMap,componentMap,resourceMap);
+        // 获取内链数据
+        Map<Long, List<PlatComponentInternalLink>> platfromComponentInternalLinkMap = platComponentInternalLinkService.selectMapByPlatTypeId(platformTypeIdList);
+        return buildModelVO(platTypeList,modelList,modelParamMap,platformParamMap,modelTypeMap,componentMap,resourceMap,platfromComponentInternalLinkMap);
     }
 
     private ModelVO buildModelVO(List<PlatType> platTypeList,
@@ -71,7 +76,8 @@ public class InnerModelServiceImpl implements IInnerModelService {
                                  Map<Long, List<PlatParam>> platformParamMap,
                                  Map<Long, ModelType> modelTypeMap,
                                  Map<Long, List<PlatformComponentInfoVO>> componentMap,
-                                 Map<Long,String> resourceMap) {
+                                 Map<Long,String> resourceMap,
+                                 Map<Long, List<PlatComponentInternalLink>> platfromComponentInternalLinkMap) {
         ModelVO modelVO = new ModelVO();
         List<ModelVO.PlatformType> platformTypeList = new ArrayList<>();
         List<ModelVO.PlatformTypeComponent> platformTypeComponentList = new ArrayList<>();
@@ -103,18 +109,28 @@ public class InnerModelServiceImpl implements IInnerModelService {
             if (!componentMap.containsKey(platType.getId())) {
                 continue;
             }
+            List<PlatComponentInternalLink> platComponentInternalLinks = platfromComponentInternalLinkMap.get(platformType.getId());
+            Map<Long, List<PlatComponentInternalLink>> componentInternalLinkMap = CollUtils.groupBy(platComponentInternalLinks, PlatComponentInternalLink::getComponentId);
             List<PlatformComponentInfoVO> componentInfoVOList = componentMap.get(platType.getId());
+
             List<ModelVO.PlatformTypeComponent> componentList = new ArrayList<>();
             platformType.setComponents(componentList);
             for (PlatformComponentInfoVO platformComponentInfoVO : componentInfoVOList) {
                 component = new ModelVO.PlatformTypeComponent();
                 componentList.add(component);
                 component.setId(platformComponentInfoVO.getId());
+                component.setModelComponentId(platformComponentInfoVO.getModelComponentId());
                 component.setName(platformComponentInfoVO.getName());
                 component.setType(platformComponentInfoVO.getType());
                 component.setTemplate(platformComponentInfoVO.getTemplate());
                 component.setComponentType(platformComponentInfoVO.getModelTypeName());
                 component.setCustomName(platformComponentInfoVO.getCustomName());
+
+                if (componentInternalLinkMap.containsKey(component.getId())) {
+                    List<PlatComponentInternalLink> componentInternalLinks = componentInternalLinkMap.get(component.getId());
+                    List<String> internalLinKComponentNameList = CollUtils.mapToList(componentInternalLinks, PlatComponentInternalLink::getInternalLinkComponentName);
+                    component.setInternalLinkComponentName(internalLinKComponentNameList);
+                }
 
                 List<PlatComponentParam> platComponentParamList = platformComponentInfoVO.getPlatComponentParamList();
                 if (CollUtils.isEmpty(platComponentParamList)) {

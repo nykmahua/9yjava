@@ -124,6 +124,11 @@ public class MinioFeignClientCallback implements MinioFeignClient {
         throw new ServiceException("远程调用失败");
     }
 
+    @Override
+    public Result<String> getFileTempUrl(String fileName, String bucket) {
+        throw new ServiceException("远程调用失败");
+    }
+
 
     @Override
     public Result<String> deleteBatch(String ids) {

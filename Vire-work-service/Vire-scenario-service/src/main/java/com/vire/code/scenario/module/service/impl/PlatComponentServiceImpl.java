@@ -70,15 +70,17 @@ public class PlatComponentServiceImpl extends ServiceImpl<PlatComponentMapper, P
             componentIds.add(platComponent.getComponentId());
         }
 
-        Map<Long, Model> parentCmpMap = getParentCmpMap(componentIds);
+//        Map<Long, Model> parentCmpMap = getParentCmpMap(componentIds);
+        Map<Long, ModelInfoVO> modelInfoMap = modelService.selectMapByPlatComponentId(componentIds);
         Map<Long, List<PlatComponentParamVo>> paramsMap = getParamsMap(platComponentIds);
 
         for (PlatComponentVo p : platComponents) {
-            if (parentCmpMap != null) {
-                Model parentCmp = parentCmpMap.get(p.getComponentId());
+            if (modelInfoMap != null) {
+                ModelInfoVO parentCmp = modelInfoMap.get(p.getComponentId());
                 if (parentCmp != null) {
                     p.setCmpCategoryId(parentCmp.getTypeId());
                     p.setType(parentCmp.getType());
+                    p.setComponentType(parentCmp.getModelTypeName());
                     p.setParentName(parentCmp.getName());
                 }
             }
@@ -223,7 +225,8 @@ public class PlatComponentServiceImpl extends ServiceImpl<PlatComponentMapper, P
             platformComponentInfo.setCustomName(platComponent.getName());
             if (modelMap.containsKey(platComponent.getComponentId())) {
                 ModelInfoVO model = modelMap.get(platComponent.getComponentId());
-                platformComponentInfo.setId(platComponent.getComponentId());
+                platformComponentInfo.setId(platComponent.getId());
+                platformComponentInfo.setModelComponentId(platComponent.getComponentId());
                 platformComponentInfo.setName(model.getName());
                 platformComponentInfo.setType(model.getType());
                 platformComponentInfo.setTemplate(model.getTemplate());

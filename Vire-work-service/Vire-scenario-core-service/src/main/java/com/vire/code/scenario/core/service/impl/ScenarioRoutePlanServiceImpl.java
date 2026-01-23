@@ -15,15 +15,16 @@ import com.vire.code.scenario.core.entity.form.scenario.route.ScenarioRouteEditF
 import com.vire.code.scenario.core.entity.form.scenario.route.TrackAddForm;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioRoutePlan;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioRouteWayPoint;
+import com.vire.code.scenario.core.entity.vo.scenario.route.RouteWayPointVO;
 import com.vire.code.scenario.core.entity.vo.scenario.route.ScenarioRoutePlanVO;
 import com.vire.code.scenario.core.entity.vo.scenario.route.ScenarioRouteWayPointVO;
 import com.vire.code.scenario.core.mapper.scenario.ScenarioRoutePlanMapper;
 import com.vire.code.scenario.core.service.IScenarioPlatformComponentService;
 import com.vire.code.scenario.core.service.IScenarioRoutePlanService;
 import com.vire.code.scenario.core.service.IScenarioRouteWayPointService;
-import com.vire.code.scenario.core.utils.CollUtils;
+import com.vire.code.base.utils.CollUtils;
 import com.vire.code.scenario.core.utils.NumberUtils;
-import com.vire.code.scenario.core.utils.StrUtils;
+import com.vire.code.base.utils.StrUtils;
 import com.vire.code.scenario.core.utils.cache.ScenarioCache;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -65,8 +66,9 @@ public class ScenarioRoutePlanServiceImpl extends ServiceImpl<ScenarioRoutePlanM
         ScenarioRoutePlan routePlan = BeanUtil.toBean(routeAddForm, ScenarioRoutePlan.class);
         routePlan.setVersionId(scenarioId);
         save(routePlan);
-        List<ScenarioRouteWayPoint> routeWayPointList = convertWayPointList(routeAddForm.getTrackList(),scenarioId,routePlan.getId(),versionId);
-        routeWayPointService.saveBatch(routeWayPointList);
+        List<RouteWayPointVO> routeWayPointList = convertWayPointList(routeAddForm.getTrackList(),scenarioId,routePlan.getId(),versionId);
+        List<ScenarioRouteWayPoint> routeWayPoints = BeanUtil.copyToList(routeWayPointList, ScenarioRouteWayPoint.class);
+        routeWayPointService.saveBatch(routeWayPoints);
     }
 
 
@@ -82,8 +84,9 @@ public class ScenarioRoutePlanServiceImpl extends ServiceImpl<ScenarioRoutePlanM
         updateById(routePlan);
 
         routeWayPointService.removeByRouteIdAndScenarioId(routePlan.getId(),routePlan.getScenarioId());
-        List<ScenarioRouteWayPoint> routeWayPointList = convertWayPointList(editForm.getTrackList(),scenarioId,routePlan.getId(),versionId);
-        routeWayPointService.saveBatch(routeWayPointList);
+        List<RouteWayPointVO> routeWayPointList = convertWayPointList(editForm.getTrackList(),scenarioId,routePlan.getId(),versionId);
+        List<ScenarioRouteWayPoint> routeWayPoints = BeanUtil.copyToList(routeWayPointList, ScenarioRouteWayPoint.class);
+        routeWayPointService.saveBatch(routeWayPoints);
     }
 
     @Override
@@ -269,15 +272,16 @@ public class ScenarioRoutePlanServiceImpl extends ServiceImpl<ScenarioRoutePlanM
         }
     }
 
-    private List<ScenarioRouteWayPoint> convertWayPointList(List<TrackAddForm> trackList, Long scenarioId,Long routePlanId,Long versionId) {
+    @Override
+    public List<RouteWayPointVO> convertWayPointList(List<TrackAddForm> trackList, Long scenarioId, Long routePlanId, Long versionId) {
         if (CollUtil.isEmpty(trackList)) {
             return null;
         }
-        List<ScenarioRouteWayPoint> result = new ArrayList<>();
-        ScenarioRouteWayPoint wayPoint;
+        List<RouteWayPointVO> result = new ArrayList<>();
+        RouteWayPointVO wayPoint;
         int sort = 1;
         for (TrackAddForm trackAddForm : trackList) {
-            wayPoint = new ScenarioRouteWayPoint();
+            wayPoint = new RouteWayPointVO();
             result.add(wayPoint);
             wayPoint.setRoutePlanId(routePlanId);
             wayPoint.setRouteEnd(trackAddForm.getEndOfPath());

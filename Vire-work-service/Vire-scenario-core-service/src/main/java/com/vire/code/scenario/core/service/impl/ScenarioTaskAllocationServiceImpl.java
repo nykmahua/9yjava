@@ -18,7 +18,7 @@ import com.vire.code.scenario.core.feign.vo.Behavior;
 import com.vire.code.scenario.core.mapper.scenario.ScenarioTaskAllocationMapper;
 import com.vire.code.scenario.core.service.IScenarioPlatformService;
 import com.vire.code.scenario.core.service.IScenarioTaskAllocationService;
-import com.vire.code.scenario.core.utils.CollUtils;
+import com.vire.code.base.utils.CollUtils;
 import com.vire.code.base.utils.FeignUtils;
 import com.vire.code.scenario.core.utils.NumberUtils;
 import com.vire.code.scenario.core.utils.cache.ScenarioCache;

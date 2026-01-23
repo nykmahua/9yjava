@@ -36,6 +36,9 @@ public class PlatformComponentInfoVO {
     @ApiModelProperty(value = "模型类型;传感器;运动;处理器")
     private String modelTypeName;
 
+    @ApiModelProperty(value = "模型组件ID")
+    private Long modelComponentId;
+
     private List<PlatComponentParam> platComponentParamList;
 
 

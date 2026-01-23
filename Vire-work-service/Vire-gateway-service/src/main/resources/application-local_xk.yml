@@ -1,0 +1,193 @@
+server:
+  port: 60001
+
+spring:
+  cloud:
+    gateway:
+      httpclient:
+        websocket:
+          # 64*1024*1000
+          max-frame-payload-length: 65536000
+      routes:
+        #想定管理微服务
+        - id: scenario-service
+          uri: lb://scenario-service
+          predicates:
+            - Path=/scenario-service/**
+          filters:
+            - StripPrefix=1
+
+      #想定管理微服务-新
+        - id: scenario-core-service
+          uri: lb://scenario-core-service
+          predicates:
+            - Path=/scenario-core-service/**
+          filters:
+            - StripPrefix=1
+
+        #使用说明微服务
+        - id: asset-center-service
+          uri: lb://asset-center-service
+          predicates:
+            - Path=/asset-center-service/**
+          filters:
+            - StripPrefix=1
+
+        - id: minio-service # 文件服务管理接口
+          uri: lb://minio-service
+          predicates:
+            - Path=/minio-service/**
+          filters:
+            - StripPrefix=1
+
+        # 效能评估服务
+        - id: evaluate-service
+          uri: lb://evaluate-service
+          predicates:
+            - Path=/evaluate-service/**
+          filters:
+            - StripPrefix=1
+
+        # 模型管理服务
+        - id: module-service
+          # 将模型服务的路由合并到想定服务
+          uri: lb://scenario-service
+          predicates:
+            - Path=/module-service/**
+          filters:
+            - StripPrefix=1
+
+        # 用户服务
+        - id: user-service
+          uri: lb://user-service
+          predicates:
+            - Path=/user-service/**
+          filters:
+            - StripPrefix=1
+
+        - id: runner-service
+          uri: http://127.0.0.1:8123
+          predicates:
+            - Path=/runner-service/**
+          filters:
+            - StripPrefix=1
+        - id: runner-service-websocket
+          uri: ws://127.0.0.1:8123/ws
+          predicates:
+            - Path=/runner-service/ws/**
+          filters:
+            - StripPrefix=1
+        # 仿真运行过程中会出现8090端口，该端口会产生导航干扰等数据
+        - id: statistics-echarts-service
+          uri: http://127.0.0.1:8090
+          predicates:
+            - Path=/statistics-echarts-service/**
+          filters:
+            - StripPrefix=1
+
+        - id: runner-service-8125
+          uri: http://127.0.0.1:8125
+          predicates:
+            - Path=/runner-service-8125/**
+          filters:
+            - StripPrefix=1
+        - id: runner-service-websocket-8125
+          uri: ws://127.0.0.1:8125/ws
+          predicates:
+            - Path=/runner-service-8125/ws/**
+          filters:
+            - StripPrefix=1
+
+        # c++仿真回放服务
+        - id: reviewer-service-websocket
+          uri: ws://127.0.0.1:6888/ws
+          predicates:
+            - Path=/reviewer-service/ws/**
+          filters:
+            - StripPrefix=1
+        # c++仿真回放服务
+        - id: reviewer-service
+          uri: http://127.0.0.1:6888
+          predicates:
+            - Path=/reviewer-service/**
+          filters:
+            - StripPrefix=1
+
+        - id: model-dev-service
+          uri: http://192.168.1.238:8888
+          predicates:
+            - Path=/integrate-service/**
+          filters:
+            - StripPrefix=1
+
+        # VREM服务
+        - id: vrem-service
+          uri: http://127.0.0.1:9099
+          predicates:
+            - Path=/vrem-service/**
+          filters:
+            - StripPrefix=1
+
+        - id: task-service
+          uri: lb://task-service
+          predicates:
+            - Path=/task-service/**
+          filters:
+            - StripPrefix=1
+
+        - id: license-service
+          uri: lb://license-service
+          predicates:
+            - Path=/license-service/**
+          filters:
+            - StripPrefix=1
+
+        - id: scenario-behavior-service
+          uri: lb://scenario-behavior-service
+          predicates:
+            - Path=/scenario-behavior-service/**
+          filters:
+            - StripPrefix=1
+logging:
+  level:
+#    root: debug
+    org.springframework.web: DEBUG
+    org.springframework.security: DEBUG
+    org.apache.ibatis: DEBUG
+    java.sql.PreparedStatement: DEBUG
+    com.alibaba.nacos.client.naming: WARN
+  file:
+    max-size: 1GB
+    name: logs/gateway.log
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: '*'
+
+ribbon:
+  connectTimeout: 2500
+  ReadTimeout: 20000
+  OkToRetryOnAllOperations: true
+  MaxAutoRetriesNextServer: 1
+  MaxAutoRetries: 0
+hystrix:
+  command:
+    default:
+      execution:
+        isolation:
+          thread:
+            timeoutInMillisecond: 60000
+
+---
+spring:
+  cloud:
+    inetutils:
+      preferred-networks:
+        - 192.168.20
+    nacos:
+      discovery:
+        server-addr: localhost:38848
+        namespace: ewx
+        group: local_xk

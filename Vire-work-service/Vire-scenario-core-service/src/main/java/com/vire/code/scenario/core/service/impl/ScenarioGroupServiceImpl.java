@@ -15,7 +15,7 @@ import com.vire.code.scenario.core.entity.model.scenario.ScenarioGroup;
 import com.vire.code.scenario.core.entity.vo.scenario.scenario.group.ScenarioGroupVO;
 import com.vire.code.scenario.core.mapper.scenario.ScenarioGroupMapper;
 import com.vire.code.scenario.core.service.IScenarioGroupService;
-import com.vire.code.scenario.core.utils.StrUtils;
+import com.vire.code.base.utils.StrUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

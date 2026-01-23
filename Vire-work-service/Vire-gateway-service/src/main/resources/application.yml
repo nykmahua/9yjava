@@ -40,6 +40,14 @@ spring:
           filters:
             - StripPrefix=1
 
+        #使用说明微服务
+        - id: asset-center-service
+          uri: lb://asset-center-service
+          predicates:
+            - Path=/asset-center-service/**
+          filters:
+            - StripPrefix=1
+
         - id: evaluate-service
           uri: lb://evaluate-service
           predicates:

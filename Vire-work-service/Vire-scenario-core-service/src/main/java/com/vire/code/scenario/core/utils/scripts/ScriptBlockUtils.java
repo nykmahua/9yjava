@@ -12,15 +12,14 @@ import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioAreaPlanAdd
 import com.vire.code.scenario.core.entity.model.scenario.*;
 import com.vire.code.scenario.core.entity.vo.scenario.component.ScenarioPlatformComponentParamVO;
 import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformParamVO;
-import com.vire.code.scenario.core.enums.AreaPlanTypeEnum;
+import com.vire.code.base.enums.AreaPlanTypeEnum;
 import com.vire.code.scenario.core.enums.PlatformComponentClassificationEnum;
 import com.vire.code.scenario.core.feign.vo.Behavior;
-import com.vire.code.scenario.core.utils.CollUtils;
-import com.vire.code.scenario.core.utils.MapUtils;
+import com.vire.code.base.utils.CollUtils;
+import com.vire.code.base.utils.MapUtils;
 import com.vire.code.scenario.core.utils.NumberUtils;
-import com.vire.code.scenario.core.utils.StrUtils;
+import com.vire.code.base.utils.StrUtils;
 import javafx.geometry.Point3D;
-import jdk.nashorn.internal.ir.Block;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -38,6 +37,8 @@ import java.util.regex.Pattern;
  */
 
 public class ScriptBlockUtils {
+
+    public static final String STARTUP_FILE_NAME = "startup.txt";
 
     public static final String COMMON_PLATFORM_TYPE = "WSF_PLATFORM";
 
@@ -71,10 +72,6 @@ public class ScriptBlockUtils {
     public static final String BLOCK_TYPE = "@type";
 
     public static final String SET_UP_MODEL_LIBRARY_INIT_SCRIPT = "include_once include_lib_generated.txt" + System.lineSeparator();
-
-//    private static final Pattern CONFIG_PATTERN = Pattern.compile("^(\\s*)(\\w+)\\s*\\$(\\2(?:<[^>]*>|[^$]*))\\$\\s*(#.*)?$",Pattern.MULTILINE);
-    private static final Pattern CONFIG_PATTERN = Pattern.compile("\\$([^<$]+)(?:<([^>]*)>)?\\$");
-
 
     public static final String START_FILE_CONTENT = "\n" +
             "event_pipe\n" +
@@ -191,7 +188,7 @@ public class ScriptBlockUtils {
         }
     }
 
-    private static void validatePathExist(Path path) {
+    public static void validatePathExist(Path path) {
         if (!FileUtil.exist(path.toAbsolutePath().toString())) {
             FileUtil.touch(path.toAbsolutePath().toString());
         }
@@ -746,36 +743,6 @@ public class ScriptBlockUtils {
             }
         }
         return StrUtils.join("\n",newLine);
-    }
-
-    public static String replaceParams(String script, Map<String, String> params) {
-       StringBuilder result = new StringBuilder();
-        String[] lines = script.split("\\n");
-        for (String line : lines) {
-            Matcher matcher = CONFIG_PATTERN.matcher(line);
-            boolean isLineKept = true; // 是否保留当前行
-            String processedLine = line;
-            while (matcher.find()) {
-                String propName = matcher.group(1);
-
-                String newValue = params.getOrDefault(propName,null);
-
-                if (newValue == null || newValue.isEmpty() || "<>".equals(newValue)) {
-                    isLineKept = false;
-                    break;
-                } else {
-                    processedLine = matcher.replaceFirst(newValue);
-                    matcher = CONFIG_PATTERN.matcher(processedLine);
-                }
-            }
-            if (isLineKept) {
-                result.append(processedLine).append(System.lineSeparator());
-            }
-        }
-        if (result.length() > 0) {
-            result.deleteCharAt(result.length() - 1);
-        }
-        return result.toString();
     }
 
 

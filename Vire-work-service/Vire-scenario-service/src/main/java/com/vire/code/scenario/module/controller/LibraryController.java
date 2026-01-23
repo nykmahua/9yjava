@@ -5,11 +5,9 @@ import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ErrorType;
 import com.vire.code.scenario.config.CustomerLockExecutor;
-import com.vire.code.scenario.module.entity.form.CopyAddForm;
-import com.vire.code.scenario.module.entity.form.ModelRollbackRequest;
-import com.vire.code.scenario.module.entity.form.ReleaseVersionAddForm;
-import com.vire.code.scenario.module.entity.form.ResetVersionAddForm;
+import com.vire.code.scenario.module.entity.form.*;
 import com.vire.code.scenario.module.entity.form.para.ParaSaveModelLibrary;
+import com.vire.code.scenario.module.entity.vo.AntennaPatternVO;
 import com.vire.code.scenario.module.entity.vo.CategoryModelCount;
 import com.vire.code.scenario.module.entity.vo.ModelLibraryVersionAggVo;
 import com.vire.code.scenario.module.entity.vo.ModelLibraryVo;
@@ -25,7 +23,9 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
+import javax.validation.Valid;
 import javax.validation.constraints.NotNull;
+import java.io.IOException;
 import java.util.List;
 
 /**
@@ -35,6 +35,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/library")
 @Api(value = "模型库", tags = "模型库")
+@Validated
 public class LibraryController {
     @Autowired
     private IModelLibraryService modelLibraryService;
@@ -247,6 +248,21 @@ public class LibraryController {
                                                                   @ApiParam(value = "分类path") @RequestParam String path) {
         List<CategoryModelCount> categoryModelCounts = modelLibraryService.getCategoryModelCount(id, path);
         return Result.success(categoryModelCounts);
+    }
+
+    @ApiOperation(value = "保存天线方向图")
+    @PostMapping("/save-antenna-pattern")
+    public Result<?> saveAntennaPattern(@Valid @RequestBody AntennaPatternAddForm antennaPatternAddForm) throws IOException {
+        modelLibraryService.saveAntennaPattern(antennaPatternAddForm);
+        return Result.success();
+    }
+
+    @ApiOperation(value = "获取天线方向图")
+    @GetMapping("/get-antenna-pattern")
+    public Result<AntennaPatternVO> getAntennaPattern(@RequestParam(value = "libraryId")Long libraryId,
+                                                      @RequestParam(value = "platformType") String platformType,
+                                                      @RequestParam(value = "componentName") String componentName) throws IOException {
+        return Result.success(modelLibraryService.getAntennaPattern(libraryId,platformType,componentName));
     }
 
 }

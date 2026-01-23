@@ -11,8 +11,8 @@ import com.vire.code.scenario.core.entity.form.common.version.VersionSearchForm;
 import com.vire.code.scenario.core.entity.model.version.Version;
 import com.vire.code.scenario.core.entity.vo.version.VersionVO;
 import com.vire.code.scenario.core.mapper.VersionMapper;
-import com.vire.code.scenario.core.utils.CollUtils;
-import com.vire.code.scenario.core.utils.StrUtils;
+import com.vire.code.base.utils.CollUtils;
+import com.vire.code.base.utils.StrUtils;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;

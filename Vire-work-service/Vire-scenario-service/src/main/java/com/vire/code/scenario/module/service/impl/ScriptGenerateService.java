@@ -1,12 +1,16 @@
 package com.vire.code.scenario.module.service.impl;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.module.entity.model.*;
 import com.vire.code.scenario.module.entity.vo.PlatTypeVo;
 import com.vire.code.scenario.module.mapper.*;
+import com.vire.code.scenario.module.service.IModelService;
+import com.vire.code.scenario.module.service.IPlatComponentInternalLinkService;
 import com.vire.code.scenario.module.service.IScriptGenerateService;
 import com.vire.code.scenario.module.utils.script.*;
+import com.vire.code.scenario.scenario.utils.CollUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -27,6 +31,9 @@ public class ScriptGenerateService implements IScriptGenerateService {
     private ModelMapper modelMapper;
 
     @Autowired
+    private IModelService modelService;
+
+    @Autowired
     private ModelParamMapper modelParamMapper;
 
     @Autowired
@@ -40,6 +47,9 @@ public class ScriptGenerateService implements IScriptGenerateService {
 
     @Autowired
     private PlatComponentParamMapper platComponentParamMapper;
+
+    @Autowired
+    private IPlatComponentInternalLinkService platComponentInternalLinkService;
 
     @Override
     public String genComponentScript(long id) {
@@ -181,6 +191,14 @@ public class ScriptGenerateService implements IScriptGenerateService {
         List<PlatComponent> platComponents = platComponentMapper.selectList(Wrappers.<PlatComponent>lambdaQuery()
                 .eq(PlatComponent::getPlatTypeId, platId));
 
+        if (CollUtils.isEmpty(platComponents)) {
+            return Collections.emptyList();
+        }
+        List<Long> componentIdList = CollUtils.mapToList(platComponents, PlatComponent::getId);
+        // 查询
+        Map<Long,List<String>> platComponentInternalLinkMap = platComponentInternalLinkService.selectMapByPlatTypeIdAndComponentId(platId,componentIdList);
+
+
         List<PlatformTypeComponent> rComponents = new ArrayList<>();
         for (PlatComponent platComponent : platComponents) {
             Component component = getComponent(platComponent.getComponentId());
@@ -194,6 +212,10 @@ public class ScriptGenerateService implements IScriptGenerateService {
             rComponent.setParentType(component);
             rComponent.setTemplate(component.getTemplate());
             rComponent.setParams(getPlatComponentParams(platComponent.getId()));
+            if (platComponentInternalLinkMap.containsKey(platComponent.getId())) {
+                List<String> platformComponentNameList = platComponentInternalLinkMap.get(platComponent.getId());
+                rComponent.setInternalLinkComponentName(platformComponentNameList);
+            }
             rComponents.add(rComponent);
         }
 
@@ -201,8 +223,10 @@ public class ScriptGenerateService implements IScriptGenerateService {
     }
 
     public Map<String, String> getPlatComponentParams(long componentId) {
-        List<PlatComponentParam> params = platComponentParamMapper.selectList(Wrappers.
-                <PlatComponentParam>lambdaQuery().eq(PlatComponentParam::getComponentId, componentId));
+        List<PlatComponentParam> params = platComponentParamMapper.selectList(Wrappers
+                        .<PlatComponentParam>lambdaQuery()
+                        .eq(PlatComponentParam::getComponentId, componentId)
+                        .eq(PlatComponentParam::getIsEdit, CommonConstants.TRUE.toString()));
         return ScriptUtil.toParamMap(params, PlatComponentParam::getName, PlatComponentParam::getValue, PlatComponentParam::getDefaultValue, PlatComponentParam::getUnit);
     }
 

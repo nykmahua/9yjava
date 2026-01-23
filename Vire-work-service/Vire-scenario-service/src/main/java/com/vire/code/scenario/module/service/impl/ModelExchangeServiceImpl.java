@@ -1,14 +1,17 @@
 package com.vire.code.scenario.module.service.impl;
 
+import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.type.CollectionType;
+import com.vire.code.base.utils.CollUtils;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.module.entity.model.*;
 import com.vire.code.scenario.module.mapper.*;
 import com.vire.code.scenario.module.service.IModelExchangeService;
+import com.vire.code.scenario.module.service.IPlatComponentInternalLinkService;
 import com.vire.code.scenario.module.utils.JsonObjectUtil;
 import com.vire.code.scenario.module.utils.ZipUtil;
 import com.vire.code.scenario.module.utils.exchange.*;
@@ -25,6 +28,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -56,6 +60,9 @@ public class ModelExchangeServiceImpl implements IModelExchangeService {
 
     @Autowired
     private PlatComponentParamMapper platComponentParamMapper;
+
+    @Autowired
+    private IPlatComponentInternalLinkService platComponentInternalLinkService;
 
     @Override
     public void exportAll(OutputStream os) throws IOException {
@@ -117,6 +124,9 @@ public class ModelExchangeServiceImpl implements IModelExchangeService {
         Map<Long, List<PlatformTypeParam>> platformTypeParams = getPlatformTypeParams(filterIds);
         Map<Long, List<PlatformTypeComponent>> platformTypeComponents = getPlatformTypeComponents(filterIds);
 
+        List<Long> platformTypeIdList = CollUtils.mapToList(platformTypes, PlatformType::getId);
+        Map<Long, List<PlatComponentInternalLink>> internalLinkMap = platComponentInternalLinkService.selectMapByPlatTypeId(platformTypeIdList);
+
         Set<Long> platformTypeComponentIds = new HashSet<>();
         platformTypeComponents.forEach((k, v) -> {
             for (PlatformTypeComponent c : v) {
@@ -127,8 +137,15 @@ public class ModelExchangeServiceImpl implements IModelExchangeService {
                 getPlatformTypeComponentParams(platformTypeComponentIds.toArray(new Long[0]));
 
         platformTypeComponents.forEach((k, v) -> {
+            List<PlatComponentInternalLink> platComponentInternalLinks = internalLinkMap.get(k);
+            Map<Long, List<PlatComponentInternalLink>> componentInternalLinkMap = CollUtils.groupBy(platComponentInternalLinks, PlatComponentInternalLink::getComponentId);
             for (PlatformTypeComponent c : v) {
                 c.setParams(platformTypeComponentParams.get(c.getId()));
+                if (componentInternalLinkMap.containsKey(c.getId())) {
+                    List<PlatComponentInternalLink> componentInternalLinks = componentInternalLinkMap.get(c.getId());
+                    List<PlatformTypeComponentInternalLink> links = BeanUtil.copyToList(componentInternalLinks, PlatformTypeComponentInternalLink.class);
+                    c.setPlatformTypeComponentInternalLinks(links);
+                }
             }
         });
 
@@ -153,6 +170,7 @@ public class ModelExchangeServiceImpl implements IModelExchangeService {
         importPlatformTypeCategories(dir, platformCategoryIdMap);
 
         Map<Long, Long> componentIdMap = new HashMap<>();
+
         importComponents(dir, componentGroupIdMap, componentIdMap);
 
         Map<Long, Long> platformTypeIdMap = new HashMap<>();
@@ -408,9 +426,10 @@ public class ModelExchangeServiceImpl implements IModelExchangeService {
         }
 
         Map<String, Long> dbNameIdMap = new HashMap<>();
+        Long platformTypeId = platformIdMap.get(components.get(0).getPlatTypeId());
         List<PlatComponent> dbPlatComponents = platComponentMapper.selectList(Wrappers.<PlatComponent>lambdaQuery()
                 .select(PlatComponent::getId, PlatComponent::getName)
-                .eq(PlatComponent::getPlatTypeId, platformIdMap.get(components.get(0).getPlatTypeId())));
+                .eq(PlatComponent::getPlatTypeId, platformTypeId));
         for (PlatComponent component : dbPlatComponents) {
             dbNameIdMap.put(component.getName(), component.getId());
         }
@@ -446,6 +465,9 @@ public class ModelExchangeServiceImpl implements IModelExchangeService {
             Long dbId = idMap.get(jsonId);
             Long dbPlatTypeId = platformIdMap.get(jsonPlatTypeId);
             Long dbComponentId = componentIdMap.get(jsonComponentId);
+
+            importPlatformTypeComponentInternalLink(c.getPlatformTypeComponentInternalLinks(),dbId,platformTypeId,idMap);
+
             if (dbId == null || (dbPlatTypeId == null && dbComponentId == null) ||
                     (Objects.equals(dbPlatTypeId, jsonPlatTypeId) && Objects.equals(dbComponentId, jsonComponentId))) {
                 continue;
@@ -456,7 +478,26 @@ public class ModelExchangeServiceImpl implements IModelExchangeService {
             component.setPlatTypeId(dbPlatTypeId);
             component.setComponentId(dbComponentId);
             platComponentMapper.updateById(component);
+
         }
+    }
+
+    private void importPlatformTypeComponentInternalLink(List<PlatformTypeComponentInternalLink> platformTypeComponentInternalLinks, Long componentId, Long platTypeId,Map<Long, Long> idMap) {
+        if (CollUtils.isEmpty(platformTypeComponentInternalLinks)) {
+            return;
+        }
+        List<PlatComponentInternalLink> saveList = new ArrayList<>();
+        PlatComponentInternalLink platComponentInternalLink;
+        for (PlatformTypeComponentInternalLink componentInternalLink : platformTypeComponentInternalLinks) {
+            platComponentInternalLink = new PlatComponentInternalLink();
+            saveList.add(platComponentInternalLink);
+            platComponentInternalLink.setPlatTypeId(platTypeId);
+            platComponentInternalLink.setComponentId(componentId);
+            platComponentInternalLink.setInternalLinkComponentId(idMap.get(componentInternalLink.getInternalLinkComponentId()));
+            platComponentInternalLink.setInternalLinkComponentName(componentInternalLink.getInternalLinkComponentName());
+            platComponentInternalLink.setCreateTime(LocalDateTime.now());
+        }
+        platComponentInternalLinkService.saveBatch(saveList);
     }
 
     private void importPlatformTypeComponentParams(List<PlatformTypeComponentParam> params,

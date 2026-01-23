@@ -25,6 +25,14 @@ spring:
           filters:
             - StripPrefix=1
 
+        #使用说明微服务
+        - id: asset-center-service
+          uri: lb://asset-center-service
+          predicates:
+            - Path=/asset-center-service/**
+          filters:
+            - StripPrefix=1
+
         - id: minio-service # 文件服务管理接口
           uri: lb://minio-service
           predicates:

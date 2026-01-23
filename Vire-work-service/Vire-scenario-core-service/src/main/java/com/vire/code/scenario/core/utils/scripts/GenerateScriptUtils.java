@@ -6,10 +6,9 @@ import cn.hutool.core.io.file.PathUtil;
 import cn.hutool.core.lang.UUID;
 import cn.hutool.core.util.ObjectUtil;
 import com.alibaba.fastjson2.JSONObject;
+import com.vire.code.base.entity.WSFScript;
 import com.vire.code.base.entity.vo.ModelVO;
-import com.vire.code.base.utils.CommonUtil;
-import com.vire.code.base.utils.FeignUtils;
-import com.vire.code.base.utils.MinioUtil;
+import com.vire.code.base.utils.*;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.core.constans.CommConstants;
 import com.vire.code.base.constants.ErrorConstants;
@@ -25,7 +24,7 @@ import com.vire.code.scenario.core.feign.PlatformTypeFeign;
 import com.vire.code.scenario.core.feign.ScenarioFeign;
 import com.vire.code.scenario.core.feign.vo.Behavior;
 import com.vire.code.scenario.core.service.*;
-import com.vire.code.scenario.core.utils.*;
+import com.vire.code.scenario.core.utils.DateUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -42,7 +41,7 @@ import java.nio.file.attribute.BasicFileAttributes;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static com.vire.code.scenario.core.utils.scripts.ScriptBlockUtils.COMPONENT_PATH;
+import static com.vire.code.scenario.core.utils.scripts.ScriptBlockUtils.*;
 
 /**
  *
@@ -85,17 +84,24 @@ public class GenerateScriptUtils {
 
     private final BehaviorFeign behaviorFeign;
 
-    private final PlatformTypeFeign platformTypeFeign;
-
     private final InnerModelFeign innerModelFeign;
 
-    @Resource
-    private ScenarioFeign scenarioFeign;
-
-    @Value("${init_script_dir:}")
-    private String initScriptDir;
-
-    public GenerateScriptUtils(IScenarioService scenarioService, IScenarioPlatformService platformService, IScenarioPlatformComponentService platformComponentService, IScenarioEnvironmentalService environmentalService, IScenarioRoutePlanService routePlanService, IScenarioRouteWayPointService routeWayPointService, IScenarioAreaPlanService areaPlanService, IScenarioAreaBoundaryPointService areaBoundaryPointService, IScenarioCommandChainService chainCommandService, IScenarioCommandChainPlatformService chainCommandPlatformService, IScenarioSimulationParameterConfigService scenarioSimulationParameterConfigService, IScenarioTaskAllocationService scenarioTaskAllocationService, BehaviorFeign behaviorFeign, PlatformTypeFeign platformTypeFeign, IScenarioPlatformComponentParamService scenarioPlatformComponentParamService, IScenarioPlatformParamService scenarioPlatformParamService, InnerModelFeign innerModelFeign) {
+    public GenerateScriptUtils(IScenarioService scenarioService,
+                               IScenarioPlatformService platformService,
+                               IScenarioPlatformComponentService platformComponentService,
+                               IScenarioEnvironmentalService environmentalService,
+                               IScenarioRoutePlanService routePlanService,
+                               IScenarioRouteWayPointService routeWayPointService,
+                               IScenarioAreaPlanService areaPlanService,
+                               IScenarioAreaBoundaryPointService areaBoundaryPointService,
+                               IScenarioCommandChainService chainCommandService,
+                               IScenarioCommandChainPlatformService chainCommandPlatformService,
+                               IScenarioSimulationParameterConfigService scenarioSimulationParameterConfigService,
+                               IScenarioTaskAllocationService scenarioTaskAllocationService,
+                               BehaviorFeign behaviorFeign,
+                               IScenarioPlatformComponentParamService scenarioPlatformComponentParamService,
+                               IScenarioPlatformParamService scenarioPlatformParamService,
+                               InnerModelFeign innerModelFeign) {
         this.scenarioService = scenarioService;
         this.platformService = platformService;
         this.platformComponentService = platformComponentService;
@@ -109,7 +115,6 @@ public class GenerateScriptUtils {
         this.scenarioSimulationParameterConfigService = scenarioSimulationParameterConfigService;
         this.scenarioTaskAllocationService = scenarioTaskAllocationService;
         this.behaviorFeign = behaviorFeign;
-        this.platformTypeFeign = platformTypeFeign;
         this.scenarioPlatformComponentParamService = scenarioPlatformComponentParamService;
         this.scenarioPlatformParamService = scenarioPlatformParamService;
         this.innerModelFeign = innerModelFeign;
@@ -120,59 +125,42 @@ public class GenerateScriptUtils {
         StopWatch stopWatch = new StopWatch();
         stopWatch.start("generate-scenario-script");
         log.info("生成想定脚本开始,想定ID:{}",scenarioId);
+
+        List<WSFScript> scriptList = previewScript(scenarioId);
+
+        Path path = generateTempRootPath();
+        writeFile(scriptList,path);
+        Long fileId = MinioUtil.zipAndUploadScenarioIgnoreLib(path.toFile(), null, true);
+        scenarioService.updateScenario(scenarioId,fileId,STARTUP_FILE_NAME);
+
+        stopWatch.stop();
+        log.info("生成想定脚本结束,想定ID:{},耗时:{}秒,保存文件位置:{}",scenarioId,stopWatch.getTotalTimeSeconds(),path.toAbsolutePath());
+    }
+
+    private void writeFile(List<WSFScript> scriptList, Path path) throws IOException {
+        if (CollUtils.isEmpty(scriptList)) {
+            return;
+        }
+        for (WSFScript wsfScript : scriptList) {
+            Boolean directory = wsfScript.getDirectory();
+            if (directory) {
+                List<WSFScript> children = wsfScript.getChildren();
+                Path directoryPath = path.resolve(wsfScript.getFileName());
+                writeFile(children,directoryPath);
+            } else {
+                Path filePath = path.resolve(wsfScript.getFileName());
+                ScriptBlockUtils.validatePathExist(filePath);
+                Files.write(filePath,wsfScript.getScript().getBytes(StandardCharsets.UTF_8),StandardOpenOption.TRUNCATE_EXISTING,StandardOpenOption.CREATE);
+            }
+        }
+    }
+
+    private Path generateTempRootPath() {
         String tmpDirPath = FileUtil.getTmpDirPath();
         String uuid = UUID.fastUUID().toString(true);
         Path path = Paths.get(tmpDirPath,uuid, "project");
         PathUtil.mkdir(path);
-
-        // 1.生成平台脚本
-        List<ScenarioPlatform> scenarioPlatformList = platformService.selectListByScenarioId(scenarioId);
-        String platformScript = generatePlatformScript(scenarioId,scenarioPlatformList);
-        // 2.生成全局路径规划脚本
-        String routePlanScript = generateGlobalRoutePlanScript(scenarioId);
-        // 3.生成区域规划脚本
-        String areaPlanScript = generateAreaPlanScript(scenarioId);
-        // 4.生成环境脚本
-        String environmentalScript = generateEnvironmentalScript(scenarioId);
-        // 5.生成事件脚本
-        String eventScript = generateEventScript(scenarioId);
-        // 6.生成行为脚本
-        String processorScript = generateProcessorScript(scenarioId);
-        // 7.生成模型库
-        generateModelLibrary(path);
-        // 8.处理模型库中不存在的平台类型
-//        String platformTypeScript = generatePlatformTypeScript(scenarioPlatformList,platformTypeNameList);
-
-        StringBuilder sb = new StringBuilder(ScriptBlockUtils.SET_UP_MODEL_LIBRARY_INIT_SCRIPT);
-        writeFile(sb,path,ScriptBlockUtils.PLATFORM_PATH, ScriptBlockUtils.PLATFORM_FILE_NAME,platformScript);
-        writeFile(sb,path,ScriptBlockUtils.ROUTE_PATH, ScriptBlockUtils.ROUTE_FILE_NAME,routePlanScript);
-        writeFile(sb,path,ScriptBlockUtils.ZONE_PATH, ScriptBlockUtils.ZONE_FILE_NAME,areaPlanScript);
-        writeFile(sb,path,ScriptBlockUtils.PROCESSOR_PATH, ScriptBlockUtils.PROCESSOR_FILE_NAME,processorScript);
-//        writeFile(sb,path,ScriptBlockUtils.PLATFORM_TYPE_PATH, ScriptBlockUtils.PLATFORM_TYPE_FILE_NAME,platformTypeScript);
-
-        sb.append(ScriptBlockUtils.START_FILE_CONTENT).append(System.lineSeparator());
-
-        // 事件
-        if (StrUtils.isNotBlank(eventScript)) {
-            sb.append(eventScript);
-        } else {
-            // 事件为空时默认添加仿真时长
-            sb.append("end_time 1 h").append(System.lineSeparator());
-        }
-
-        // 环境
-        if (StrUtils.isNotBlank(environmentalScript)) {
-            sb.append(environmentalScript);
-        }
-
-        String startUp = "startup.txt";
-        Path startupFile = path.resolve(startUp);
-        Files.write(startupFile,sb.toString().getBytes(StandardCharsets.UTF_8));
-
-        Long fileId = MinioUtil.zipAndUploadScenarioIgnoreLib(path.toFile(), null, true);
-        scenarioService.updateScenario(scenarioId,fileId,startUp);
-        stopWatch.stop();
-        log.info("生成想定脚本结束,想定ID:{},耗时:{}秒,保存文件位置:{}",scenarioId,stopWatch.getTotalTimeSeconds(),tmpDirPath + "/" + uuid);
+        return path;
     }
 
     private String generatePlatformTypeScript(List<ScenarioPlatform> scenarioPlatformList, List<String> platformTypeNameList) {
@@ -191,18 +179,19 @@ public class GenerateScriptUtils {
         return sb.toString();
     }
 
-    private List<String> generateModelLibrary(Path rootPath) throws IOException {
+    private void generateModelLibrary(List<WSFScript> wsfScripts){
         // 调用想定服务获取模型列表
         ModelVO modelVO = FeignUtils.invokeAndGetData(innerModelFeign::getModelAll, ErrorConstants.SCENARIO_FEIGN_ERROR_MESSAGE);
         if (ObjectUtil.isEmpty(modelVO)) {
-            return null;
+            return;
         }
         // 生成默认引用脚本
-        generateIncludeLib(rootPath);
+        generateIncludeLib(wsfScripts);
 
         // 创建模型库目录
-        Path modelLibraryPath = rootPath.resolve(ScriptBlockUtils.MODEL_LIBRARY);
-        PathUtil.mkdir(modelLibraryPath);
+        WSFScript wsfScript = buildDirectoryWSFScript(MODEL_LIBRARY);
+        wsfScript.setSort(1);
+        wsfScripts.add(wsfScript);
 
         List<ModelVO.PlatformType> platformTypeList = modelVO.getPlatformTypeList();
         // 获取平台类型里所有组件 ID
@@ -214,31 +203,33 @@ public class GenerateScriptUtils {
         // 过滤出未被平台类型引用的组件
         List<ModelVO.PlatformTypeComponent> otherComponent = componentList.stream().filter(item -> !componentIdList.contains(item.getId())).collect(Collectors.toList());
         // 生成平台类型脚本
-        StringBuilder sb = generateModelLibraryPlatformType(platformTypeList, componentList, modelLibraryPath);
+        StringBuilder sb = generateModelLibraryPlatformType(platformTypeList, wsfScript);
         if (CollUtils.isNotEmpty(otherComponent) && ObjectUtil.isNotNull(sb)) {
             otherComponent.forEach(item -> {
                 sb.append("include_once ").append(COMPONENT_PATH).append("/").append(item.getName()).append(".txt").append(System.lineSeparator());
             });
         }
         // 生成组件脚本
-        generateModelLibraryPlatformTypeComponent(componentList,modelLibraryPath);
+        generateModelLibraryPlatformTypeComponent(componentList,wsfScript);
         if (ObjectUtil.isNotNull(sb)) {
-            Path setUpFile = modelLibraryPath.resolve("setup.txt");
-            Files.write(setUpFile,sb.toString().getBytes(StandardCharsets.UTF_8),StandardOpenOption.TRUNCATE_EXISTING,StandardOpenOption.CREATE);
+            WSFScript setupWSFScript = buildFileWSFScript(sb.toString(), "setup.txt");
+            wsfScript.addChildren(setupWSFScript);
         }
-        return CollUtils.mapToList(platformTypeList,ModelVO.PlatformType::getName);
     }
 
-    private void generateModelLibraryPlatformTypeComponent(List<ModelVO.PlatformTypeComponent> componentList,Path modelLibraryPath) throws IOException {
+    private void generateModelLibraryPlatformTypeComponent(List<ModelVO.PlatformTypeComponent> componentList,WSFScript wsfScript){
         if (CollUtils.isEmpty(componentList)) {
             return;
         }
-        Path componentPath = modelLibraryPath.resolve(COMPONENT_PATH);
-        PathUtil.mkdir(componentPath);
+        WSFScript childrenWSFScript = buildDirectoryWSFScript(COMPONENT_PATH);
+        childrenWSFScript.setSort(1);
+        wsfScript.addChildren(childrenWSFScript);
+
+        List<WSFScript> childrenWSFScriptList = new ArrayList<>();
+        childrenWSFScript.setChildren(childrenWSFScriptList);
+
         for (ModelVO.PlatformTypeComponent platformTypeComponent : componentList) {
             String name = platformTypeComponent.getName();
-            Path componentFileName = componentPath.resolve(name + ".txt");
-
             String type = platformTypeComponent.getType();
             String template = platformTypeComponent.getTemplate();
             Map<String, String> params = platformTypeComponent.getParams();
@@ -247,17 +238,21 @@ public class GenerateScriptUtils {
             template = StringUtils.replace(template, ScriptBlockUtils.BLOCK_TYPE, type);
             template = replaceParams(template,params);
 
-            Files.write(componentFileName,template.getBytes(StandardCharsets.UTF_8),StandardOpenOption.TRUNCATE_EXISTING,StandardOpenOption.CREATE);
+            WSFScript componentWSFScript = buildFileWSFScript(template, name + ".txt");
+            childrenWSFScriptList.add(componentWSFScript);
         }
     }
 
-    private StringBuilder generateModelLibraryPlatformType(List<ModelVO.PlatformType> platformTypeList,List<ModelVO.PlatformTypeComponent> componentList,Path modelLibraryPath) throws IOException {
+    private StringBuilder generateModelLibraryPlatformType(List<ModelVO.PlatformType> platformTypeList,WSFScript wsfScript){
         if (CollUtils.isEmpty(platformTypeList)) {
             return null;
         }
+        List<WSFScript> childrenWSFScriptList = new ArrayList<>();
 
-        Path platformPath = modelLibraryPath.resolve(ScriptBlockUtils.PLATFORM_PATH);
-        PathUtil.mkdir(platformPath);
+        WSFScript childrenWSFScript = buildDirectoryWSFScript(PLATFORM_PATH);
+        childrenWSFScript.setSort(2);
+        wsfScript.addChildren(childrenWSFScript);
+        childrenWSFScript.setChildren(childrenWSFScriptList);
 
         StringBuilder setUp = new StringBuilder();
         String script;
@@ -266,7 +261,6 @@ public class GenerateScriptUtils {
             String name = platformType.getName();
             String type = platformType.getType();
 
-            Path platformTypeFileName = platformPath.resolve(name + ".txt");
             setUp.append("include_once " + ScriptBlockUtils.PLATFORM_PATH + "/").append(name).append(".txt").append(System.lineSeparator());
 
             script = StringUtils.replace(script, ScriptBlockUtils.BLOCK_NAME, name);
@@ -285,16 +279,17 @@ public class GenerateScriptUtils {
                     boolean specialComponent = ComponentTypeEnum.MOVER.getDestName().equals(componentTypeName) || ComponentTypeEnum.FUEL.getDestName().equals(componentTypeName);
                     componentBlock.setName(PlatformComponentClassificationEnum.getComponentScriptName(componentTypeName) + (specialComponent ? "" : CommConstants.BLANK_SPACE + component.getCustomName()) + CommConstants.BLANK_SPACE + componentName);
 
-
-                    // TODO 临时处理、目前新版无内部总线功能，后续此代码删除
-                    if (component.getName().equals("AN_APY-9")) {
-                        componentBlock.addField("off");
-                        componentBlock.addField("maximum_range","120 km");
-                        componentBlock.addField("ignore_same_side");
-                        componentBlock.addField("internal_link","track_proc");
-                        componentBlock.addField("slew_mode","both");
-                        componentBlock.addField("azimuth_field_of_view","-70 deg 70 deg");
-                        componentBlock.addField("elevation_field_of_view","-70 deg 70 deg");
+                    List<String> internalLinkComponentNameList = component.getInternalLinkComponentName();
+                    if (CollUtils.isNotEmpty(internalLinkComponentNameList)) {
+                        for (String internalLinkComponentName : internalLinkComponentNameList) {
+                            componentBlock.addField("internal_link",internalLinkComponentName);
+                        }
+                    }
+                    Map<String, String> params = component.getParams();
+                    if (MapUtils.isNotEmpty(params)) {
+                        String componentParamScript = ScriptUtils.getScript(component.getTemplate(), params.keySet());
+                        componentParamScript = replaceParams(componentParamScript,params);
+                        componentBlock.addField(componentParamScript);
                     }
 
                     componentScript.append(componentBlock.format(0)).append(System.lineSeparator());
@@ -303,47 +298,26 @@ public class GenerateScriptUtils {
             script = StringUtils.replace(script, ScriptBlockUtils.BLOCK_COMPONENT, componentScript.toString());
             script = componentInclude + script;
             script = ScriptBlockUtils.insertOtherParam(script,platformType);
-            Files.write(platformTypeFileName,script.getBytes(StandardCharsets.UTF_8),StandardOpenOption.TRUNCATE_EXISTING,StandardOpenOption.CREATE);
+
+            WSFScript platformTypeScript = buildFileWSFScript(script, name + ".txt");
+            childrenWSFScriptList.add(platformTypeScript);
         }
         return setUp;
-    }
-
-    private String getCustomComponentName(Set<String> componentNameSet, String componentName,int index) {
-        String customComponentName = componentName + CommConstants.LINE + index;
-        if (componentNameSet.contains(customComponentName)) {
-            return getCustomComponentName(componentNameSet, componentName, index + 1);
-        } else {
-            componentNameSet.add(customComponentName);
-            return customComponentName;
-        }
     }
 
     private String replaceParams(String script,Map<String,String> params) {
         if (MapUtils.isEmpty(params)) {
             return script;
         }
-        script = ScriptBlockUtils.replaceParams(script,params);
-//        for (String paramName : params.keySet()) {
-//            String value = params.get(paramName);
-//            String paramValue = ScriptBlockUtils.convertValue(value, paramName);
-//            script = script.replaceAll("\\$" + paramName + ".*?\\$", paramValue);
-//        }
+        script = ScriptUtils.replaceParams(script,params);
         return script;
     }
 
-    private void writeFile(StringBuilder sb,Path rootPath,String filePath,String fileName,String script) throws IOException {
-        if (StrUtils.isBlank(script)) {
+    private void generateProcessorScript(Long scenarioId,List<WSFScript> scriptList) {
+        List<ScenarioTaskAllocation> scenarioTaskAllocations = scenarioTaskAllocationService.selectListByScenarioId(scenarioId);
+        if (CollUtils.isEmpty(scenarioTaskAllocations)) {
             return;
         }
-        sb.append("include_once ").append(filePath).append("/").append(fileName).append(System.lineSeparator());
-        Path childrenPath = rootPath.resolve(filePath);
-        PathUtil.mkdir(childrenPath);
-        Path file = childrenPath.resolve(fileName);
-        Files.write(file,script.getBytes(StandardCharsets.UTF_8));
-    }
-
-    private String generateProcessorScript(Long scenarioId) {
-        List<ScenarioTaskAllocation> scenarioTaskAllocations = scenarioTaskAllocationService.selectListByScenarioId(scenarioId);
         Map<Long, Behavior> behaviorMap = getBehaviorMap(scenarioTaskAllocations);
 
         StringBuilder sb = new StringBuilder();
@@ -354,45 +328,7 @@ public class GenerateScriptUtils {
             }
             sb.append(content).append(System.lineSeparator());
         }
-        return sb.toString();
-    }
-
-
-    private String initFiles() {
-        String tmpDirPath = new File(FileUtil.getTmpDirPath(), UUID.fastUUID().toString(true)).getAbsolutePath();
-        File projectDir = new File(tmpDirPath, "project");
-        String fileContent = CommonUtil.readResourceFile("scenario/template/startup.tpl");
-        try {
-            fileContent = addExtraScripts(projectDir, fileContent);
-            return fileContent;
-        } catch (IOException e) {
-            throw new ServiceException("新增额外脚本失败");
-        }
-    }
-
-    private String addExtraScripts(File scenarioDir, String startupFile) throws IOException {
-        File scenarioInitScriptDir = scenarioDir.toPath().resolve("init_scripts").toFile();
-        FileUtils.forceMkdirParent(scenarioInitScriptDir);
-
-        Path scriptDir = new File(this.initScriptDir).toPath();
-        if (!scriptDir.toFile().exists()) {
-            log.info("初始脚本目录 {} 不存在,已跳过", scriptDir.toAbsolutePath());
-            return startupFile;
-        }
-
-        StringBuilder sb = new StringBuilder();
-        Files.walkFileTree(scriptDir, new SimpleFileVisitor<Path>() {
-            @Override
-            public @NotNull FileVisitResult visitFile(@NotNull Path file, @NotNull BasicFileAttributes attrs) throws IOException {
-                FileUtils.copyFileToDirectory(file.toFile(), scenarioInitScriptDir);
-                String scriptPath = scriptDir.relativize(file).toString();
-                scriptPath = scriptPath.replace("\\", "/");
-                sb.append("include_once ").append("init_scripts/").append(scriptPath).append("\n");
-                return FileVisitResult.CONTINUE;
-            }
-        });
-
-        return sb + startupFile;
+        buildWSFScript(scriptList,sb.toString(),PROCESSOR_PATH,PROCESSOR_FILE_NAME);
     }
 
     private String generateEventScript(Long scenarioId) {
@@ -491,31 +427,62 @@ public class GenerateScriptUtils {
         if (ObjectUtil.isNull(environmental)) {
             return null;
         }
-        return ScriptBlockUtils.buildEnvironmentalScript(environmental);
+        return buildEnvironmentalScript(environmental);
     }
 
-    private String generateAreaPlanScript(Long scenarioId) {
+    private void generateAreaPlanScript(Long scenarioId,List<WSFScript> scriptList) {
         List<ScenarioAreaPlan> areaPlanList = areaPlanService.selectListByScenarioId(scenarioId);
         if (CollUtils.isEmpty(areaPlanList)) {
-            return null;
+            return;
         }
         Map<Long,List<ScenarioAreaBoundaryPoint>> pointMap = areaBoundaryPointService.selectMapByScenarioId(scenarioId);
-        return ScriptBlockUtils.buildAreaPlanScript(areaPlanList,pointMap);
+        String areaPlanScript = buildAreaPlanScript(areaPlanList, pointMap);
+        buildWSFScript(scriptList,areaPlanScript,ZONE_PATH,ZONE_FILE_NAME);
     }
 
-    private String generateGlobalRoutePlanScript(Long scenarioId) {
+    private void generateGlobalRoutePlanScript(Long scenarioId,List<WSFScript> scriptList) {
         List<ScenarioRoutePlan> routePlanList = routePlanService.selectListByScenarioId(scenarioId);
         routePlanList = CollUtils.filterToList(routePlanList,item -> ObjectUtil.isNull(item.getPlatformId()));
         Map<Long, List<ScenarioRouteWayPoint>> routeWayPointMap = routeWayPointService.selectMapByScenarioId(scenarioId);
         if (CollUtils.isEmpty(routePlanList)) {
-            return null;
+            return;
         }
-        return ScriptBlockUtils.buildGlobalRoutePlanScript(routePlanList,routeWayPointMap);
+        String routePlanScript = buildGlobalRoutePlanScript(routePlanList, routeWayPointMap);
+        buildWSFScript(scriptList,routePlanScript,ROUTE_PATH,ROUTE_FILE_NAME);
     }
 
-    private String generatePlatformScript(Long scenarioId,List<ScenarioPlatform> scenarioPlatformList) {
+
+    private void buildWSFScript(List<WSFScript> scriptList,String script,String directoryName,String fileName) {
+        WSFScript wsfScript = new WSFScript();
+        wsfScript.setDirectory(Boolean.TRUE);
+        wsfScript.setFileName(directoryName);
+
+        WSFScript childrenWSFScript = new WSFScript();
+        childrenWSFScript.setDirectory(Boolean.FALSE);
+        childrenWSFScript.setFileName(fileName);
+        childrenWSFScript.setScript(script);
+        wsfScript.setChildren(Collections.singletonList(childrenWSFScript));
+        scriptList.add(wsfScript);
+    }
+
+    private WSFScript buildDirectoryWSFScript(String fileName) {
+        WSFScript wsfScript = new WSFScript();
+        wsfScript.setDirectory(Boolean.TRUE);
+        wsfScript.setFileName(fileName);
+        return wsfScript;
+    }
+
+    private WSFScript buildFileWSFScript(String script,String fileName) {
+        WSFScript wsfScript = new WSFScript();
+        wsfScript.setDirectory(Boolean.FALSE);
+        wsfScript.setFileName(fileName);
+        wsfScript.setScript(script);
+        return wsfScript;
+    }
+
+    private void generatePlatformScript(Long scenarioId,List<ScenarioPlatform> scenarioPlatformList,List<WSFScript> scriptList) {
         if (CollUtils.isEmpty(scenarioPlatformList)) {
-            return null;
+            return;
         }
         List<Long> platformIdList = CollUtils.mapToList(scenarioPlatformList, ScenarioPlatform::getId);
         // 平台参数
@@ -537,8 +504,10 @@ public class GenerateScriptUtils {
         List<ScenarioTaskAllocation> scenarioTaskAllocations = scenarioTaskAllocationService.selectListByScenarioId(scenarioId);
         Map<Long, ScenarioTaskAllocation> platformAllocationMap = CollUtils.listToMap(scenarioTaskAllocations, ScenarioTaskAllocation::getPlatformId);
         Map<Long, Behavior> behaviorMap = getBehaviorMap(scenarioTaskAllocations);
-        return ScriptBlockUtils.buildScenarioPlatformScript(scenarioPlatformList,platformParamMap, platformComponentMap,platformComponentParamMap,routePlanMap,routeWayPointMap, chainMap,chainPlatformMap,platformAllocationMap,behaviorMap);
+        String platformScript = ScriptBlockUtils.buildScenarioPlatformScript(scenarioPlatformList, platformParamMap, platformComponentMap, platformComponentParamMap, routePlanMap, routeWayPointMap, chainMap, chainPlatformMap, platformAllocationMap, behaviorMap);
+        buildWSFScript(scriptList,platformScript,PLATFORM_PATH,PLATFORM_FILE_NAME);
     }
+
 
     private Map<Long,Behavior> getBehaviorMap(List<ScenarioTaskAllocation> scenarioTaskAllocations) {
         Map<Long,Behavior> resultMap = new HashMap<>();
@@ -552,13 +521,70 @@ public class GenerateScriptUtils {
     }
 
 
-    private void generateIncludeLib(Path rootPath) throws IOException {
-        Path resolve = rootPath.resolve("include_lib_generated.txt");
+    private void generateIncludeLib(List<WSFScript> wsfScripts){
         String content = "file_path " + ScriptBlockUtils.MODEL_LIBRARY + System.lineSeparator() + "include_once " + ScriptBlockUtils.MODEL_LIBRARY + "/setup.txt";
-        Files.write(resolve,content.getBytes(StandardCharsets.UTF_8),StandardOpenOption.TRUNCATE_EXISTING,StandardOpenOption.CREATE);
+        WSFScript wsfScript = buildFileWSFScript(content, "include_lib_generated.txt");
+        wsfScripts.add(wsfScript);
     }
 
-    private void generateStartUp(Path rootPath) {
 
+    public List<WSFScript> previewScript(Long scenarioId) {
+        List<WSFScript> scriptList = new ArrayList<>();
+        // 1.生成平台脚本
+        List<ScenarioPlatform> scenarioPlatformList = platformService.selectListByScenarioId(scenarioId);
+        generatePlatformScript(scenarioId,scenarioPlatformList,scriptList);
+        // 2.生成全局路径规划脚本
+        generateGlobalRoutePlanScript(scenarioId,scriptList);
+        // 3.生成区域规划脚本
+        generateAreaPlanScript(scenarioId,scriptList);
+        // 4.生成行为脚本
+        generateProcessorScript(scenarioId,scriptList);
+        // 5.生成启动文件脚本
+        generateSetUpScript(scenarioId,scriptList);
+        // 6.生成模型库
+        generateModelLibrary(scriptList);
+        return scriptList;
+    }
+
+    private void generateSetUpScript(Long scenarioId, List<WSFScript> scriptList) {
+        // 1.生成环境脚本
+        String environmentalScript = generateEnvironmentalScript(scenarioId);
+        // 2.生成事件脚本
+        String eventScript = generateEventScript(scenarioId);
+
+        StringBuilder sb = new StringBuilder(ScriptBlockUtils.SET_UP_MODEL_LIBRARY_INIT_SCRIPT);
+        recursionAppendIncludeOnce(scriptList,sb,"include_once ");
+        sb.append(ScriptBlockUtils.START_FILE_CONTENT).append(System.lineSeparator());
+
+        // 事件
+        if (StrUtils.isNotBlank(eventScript)) {
+            sb.append(eventScript);
+        } else {
+            // 事件为空时默认添加仿真时长
+            sb.append("end_time 1 h").append(System.lineSeparator());
+        }
+
+        // 环境
+        if (StrUtils.isNotBlank(environmentalScript)) {
+            sb.append(environmentalScript);
+        }
+        WSFScript wsfScript = buildFileWSFScript(sb.toString(), STARTUP_FILE_NAME);
+        scriptList.add(wsfScript);
+    }
+
+    private void recursionAppendIncludeOnce(List<WSFScript> scriptList, StringBuilder sb,String includePrefix) {
+        if (CollUtils.isEmpty(scriptList)) {
+            return;
+        }
+        for (WSFScript wsfScript : scriptList) {
+            Boolean directory = wsfScript.getDirectory();
+            // 目录递归
+            if (directory) {
+                List<WSFScript> children = wsfScript.getChildren();
+                recursionAppendIncludeOnce(children,sb,includePrefix + wsfScript.getFileName() + "/");
+            } else {
+                sb.append(includePrefix).append(wsfScript.getFileName()).append(System.lineSeparator());
+            }
+        }
     }
 }

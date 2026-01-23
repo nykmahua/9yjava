@@ -17,4 +17,5 @@ public class PlatformTypeComponentParam {
     private List<String> candidateUnits;
     private String displayName;
     private Long componentId;
+    private String isEdit;
 }
