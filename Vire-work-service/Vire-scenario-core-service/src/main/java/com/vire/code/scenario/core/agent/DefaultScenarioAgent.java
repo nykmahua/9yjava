@@ -79,6 +79,7 @@ public class DefaultScenarioAgent implements IScenarioAgent {
                 .replaceAll("^```\\s*", "")
                 .replaceAll("```$", "")
                 .replaceAll("(?s)<think>.*?</think>", "")
+                .replaceAll("^\"\\s*", "")
                 .trim();
     }
 

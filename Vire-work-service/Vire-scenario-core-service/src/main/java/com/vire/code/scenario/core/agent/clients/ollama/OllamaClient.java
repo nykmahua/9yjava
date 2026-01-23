@@ -19,6 +19,7 @@
 
 package com.vire.code.scenario.core.agent.clients.ollama;
 
+import com.vire.code.exception.ServiceException;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.*;
 
@@ -63,7 +64,7 @@ public class OllamaClient {
             return fromJson(response.body().string(), OllamaGenerateResponse.class);
         } catch (IOException e) {
             log.error("IO Error", e);
-            return null;
+            throw new ServiceException("操作生成失败:" + e.getMessage());
         }
     }
 

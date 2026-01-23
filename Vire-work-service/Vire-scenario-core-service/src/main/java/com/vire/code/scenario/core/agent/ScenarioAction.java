@@ -21,77 +21,97 @@ package com.vire.code.scenario.core.agent;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
+import org.apache.commons.lang3.StringUtils;
 
 import java.util.List;
 
 @Data
 public class ScenarioAction {
 
-    @JsonProperty("动作")
-    private String action;
-
-    @JsonProperty("目标")
-    private String target;
-
-    @JsonProperty("实体")
-    private List<Entity> entities;
-
-    @JsonProperty("部署位置")
-    private List<Position> positions;
-
-    @JsonProperty("航路信息")
-    private List<Route> routes;
-
-    @JsonProperty("行动策略")
-    private List<Strategy> strategies;
-
     @JsonProperty("仿真配置信息")
     private Simulation simulation;
+
+    @JsonProperty("实体信息")
+    private List<Entity> entities;
 
     @Data
     public static class Entity {
 
-        @JsonProperty(value = "名称")
+        @JsonProperty(value = "操作")
+        private String action;
+
+        @JsonProperty(value = "实体名称")
         private String name;
 
-        @JsonProperty(value = "数量")
-        private String count;
+        @JsonProperty(value = "实体类型")
+        private String type;
 
-    }
-
-    @Data
-    public static class Position {
-
-        @JsonProperty(value = "实体")
-        private String entityName;
-
-        @JsonProperty(value = "地点")
+        @JsonProperty(value = "部署位置")
         private String position;
+
+        @JsonProperty("实体路径")
+        private Route route;
+
+        @JsonProperty("行动策略")
+        private List<Strategy> strategies;
+
+        public boolean isAdd() {
+            return StringUtils.equalsAny(action, "增加", "新增");
+        }
+
+        public boolean isModify() {
+            return StringUtils.equals(action, "修改");
+        }
+
+        public boolean isRemove() {
+            return StringUtils.equals(action, "删除");
+        }
 
     }
 
     @Data
     public static class Route {
 
-        @JsonProperty(value = "实体")
-        private String entityName;
+        @JsonProperty(value = "操作")
+        private String action;
 
-        @JsonProperty(value = "航路点")
-        private List<String> waypoints;
+        @JsonProperty(value = "路径点")
+        private List<String> points;
+
+        public boolean isAdd() {
+            return StringUtils.equalsAny(action, "增加", "新增");
+        }
+
+        public boolean isModify() {
+            return StringUtils.equals(action, "修改");
+        }
+
+        public boolean isRemove() {
+            return StringUtils.equals(action, "删除");
+        }
 
     }
 
     @Data
     public static class Strategy {
 
-        @JsonProperty(value = "实体")
-        private String entityName;
+        @JsonProperty(value = "操作")
+        private String action;
 
         @JsonProperty(value = "策略")
         private String name;
 
-        @JsonProperty(value = "描述")
-        private String description;
+        public boolean isAdd() {
+            return StringUtils.equalsAny(action, "增加", "新增");
+        }
+
+        public boolean isModify() {
+            return StringUtils.equals(action, "修改");
+        }
+
+        public boolean isRemove() {
+            return StringUtils.equals(action, "删除");
+        }
 
     }
 
@@ -99,7 +119,7 @@ public class ScenarioAction {
     public static class Simulation {
 
         @JsonProperty(value = "仿真时间")
-        private String endTime;
+        private String duration;
 
         @JsonProperty(value = "是否生成仿真记录")
         private String recordReplay;
@@ -107,18 +127,6 @@ public class ScenarioAction {
         @JsonProperty(value = "是否采集仿真事件")
         private String collectEvents;
 
-    }
-
-    public boolean isAdd() {
-        return action != null && action.equals("增加");
-    }
-
-    public boolean isModify() {
-        return action != null && action.equals("修改");
-    }
-
-    public boolean isDelete() {
-        return action != null && action.equals("删除");
     }
 
 }

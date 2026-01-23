@@ -21,6 +21,7 @@ package com.vire.code.scenario.core.agent.clients.ollama;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.vire.code.exception.ServiceException;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -37,7 +38,7 @@ public class JsonUtil {
             return mapper.writeValueAsString(object);
         } catch (Exception e) {
             log.error("json write error", e);
-            return "";
+            throw new ServiceException("序列化失败");
         }
     }
 
@@ -46,7 +47,7 @@ public class JsonUtil {
             return mapper.readValue(json, clz);
         } catch (Exception e) {
             log.error("json read error", e);
-            return null;
+            throw new ServiceException("反序列化失败");
         }
     }
 

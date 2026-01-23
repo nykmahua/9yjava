@@ -92,7 +92,7 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void saveScenarioPlatform(ScenarioPlatformAddForm data) {
+    public Long saveScenarioPlatform(ScenarioPlatformAddForm data) {
         Long versionId = scenarioCache.getCurrentVersionId(data.getScenarioId());
         validateNameExist(data.getScenarioId(),data.getName());
         ScenarioPlatform scenarioPlatform = convertScenarioPlatform(data,data.getScenarioId());
@@ -105,6 +105,8 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
             scenarioPlatform.setIcon(model3DName);
             updateById(scenarioPlatform);
         }
+
+        return scenarioPlatform.getId();
     }
 
 
