@@ -240,7 +240,7 @@ public class RouteLibraryServiceImpl extends ServiceImpl<RouteLibraryMapper, Rou
                 .eq(RouteLibrary::getRouteName, routeName)
                 .ne(ObjectUtil.isNotNull(id), RouteLibrary::getId, id);
         if (count(queryWrapper) > 0) {
-            throw new ServiceException("区域规划路径不能为空");
+            throw new ServiceException("区域规划路径名称重复");
         }
     }
 }
