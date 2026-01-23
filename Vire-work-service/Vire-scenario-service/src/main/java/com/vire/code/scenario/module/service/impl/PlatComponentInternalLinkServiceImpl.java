@@ -50,6 +50,9 @@ public class PlatComponentInternalLinkServiceImpl extends ServiceImpl<PlatCompon
 
     @Override
     public Map<Long, List<PlatComponentInternalLink>> selectMapByPlatTypeId(List<Long> platTypeIdList) {
+        if (CollUtils.isEmpty(platTypeIdList)) {
+            return Collections.emptyMap();
+        }
         LambdaQueryWrapper<PlatComponentInternalLink> queryWrapper = Wrappers.lambdaQuery(PlatComponentInternalLink.class)
                 .in(PlatComponentInternalLink::getPlatTypeId, platTypeIdList);
         List<PlatComponentInternalLink> platComponentInternalLinkList = list(queryWrapper);

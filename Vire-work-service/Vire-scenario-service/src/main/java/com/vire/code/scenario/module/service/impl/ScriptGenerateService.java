@@ -194,7 +194,7 @@ public class ScriptGenerateService implements IScriptGenerateService {
         if (CollUtils.isEmpty(platComponents)) {
             return Collections.emptyList();
         }
-        List<Long> componentIdList = CollUtils.mapToList(platComponents, PlatComponent::getComponentId);
+        List<Long> componentIdList = CollUtils.mapToList(platComponents, PlatComponent::getId);
         // 查询
         Map<Long,List<String>> platComponentInternalLinkMap = platComponentInternalLinkService.selectMapByPlatTypeIdAndComponentId(platId,componentIdList);
 
@@ -212,8 +212,8 @@ public class ScriptGenerateService implements IScriptGenerateService {
             rComponent.setParentType(component);
             rComponent.setTemplate(component.getTemplate());
             rComponent.setParams(getPlatComponentParams(platComponent.getId()));
-            if (platComponentInternalLinkMap.containsKey(platComponent.getComponentId())) {
-                List<String> platformComponentNameList = platComponentInternalLinkMap.get(platComponent.getComponentId());
+            if (platComponentInternalLinkMap.containsKey(platComponent.getId())) {
+                List<String> platformComponentNameList = platComponentInternalLinkMap.get(platComponent.getId());
                 rComponent.setInternalLinkComponentName(platformComponentNameList);
             }
             rComponents.add(rComponent);

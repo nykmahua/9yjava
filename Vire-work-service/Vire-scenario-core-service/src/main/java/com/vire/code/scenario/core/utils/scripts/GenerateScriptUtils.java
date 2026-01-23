@@ -118,6 +118,7 @@ public class GenerateScriptUtils {
         StopWatch stopWatch = new StopWatch();
         stopWatch.start("generate-scenario-script");
         log.info("生成想定脚本开始,想定ID:{}",scenarioId);
+
         String tmpDirPath = FileUtil.getTmpDirPath();
         String uuid = UUID.fastUUID().toString(true);
         Path path = Paths.get(tmpDirPath,uuid, "project");
@@ -212,7 +213,7 @@ public class GenerateScriptUtils {
         // 过滤出未被平台类型引用的组件
         List<ModelVO.PlatformTypeComponent> otherComponent = componentList.stream().filter(item -> !componentIdList.contains(item.getId())).collect(Collectors.toList());
         // 生成平台类型脚本
-        StringBuilder sb = generateModelLibraryPlatformType(platformTypeList, componentList, modelLibraryPath);
+        StringBuilder sb = generateModelLibraryPlatformType(platformTypeList, modelLibraryPath);
         if (CollUtils.isNotEmpty(otherComponent) && ObjectUtil.isNotNull(sb)) {
             otherComponent.forEach(item -> {
                 sb.append("include_once ").append(COMPONENT_PATH).append("/").append(item.getName()).append(".txt").append(System.lineSeparator());
@@ -249,7 +250,7 @@ public class GenerateScriptUtils {
         }
     }
 
-    private StringBuilder generateModelLibraryPlatformType(List<ModelVO.PlatformType> platformTypeList,List<ModelVO.PlatformTypeComponent> componentList,Path modelLibraryPath) throws IOException {
+    private StringBuilder generateModelLibraryPlatformType(List<ModelVO.PlatformType> platformTypeList,Path modelLibraryPath) throws IOException {
         if (CollUtils.isEmpty(platformTypeList)) {
             return null;
         }

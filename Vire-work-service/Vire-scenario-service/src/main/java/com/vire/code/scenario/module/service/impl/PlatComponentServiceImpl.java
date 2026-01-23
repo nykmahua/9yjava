@@ -225,7 +225,8 @@ public class PlatComponentServiceImpl extends ServiceImpl<PlatComponentMapper, P
             platformComponentInfo.setCustomName(platComponent.getName());
             if (modelMap.containsKey(platComponent.getComponentId())) {
                 ModelInfoVO model = modelMap.get(platComponent.getComponentId());
-                platformComponentInfo.setId(platComponent.getComponentId());
+                platformComponentInfo.setId(platComponent.getId());
+                platformComponentInfo.setModelComponentId(platComponent.getComponentId());
                 platformComponentInfo.setName(model.getName());
                 platformComponentInfo.setType(model.getType());
                 platformComponentInfo.setTemplate(model.getTemplate());

@@ -56,7 +56,7 @@ public class AreaLibraryServiceImpl extends ServiceImpl<AreaLibraryMapper, AreaL
         Page<AreaLibraryVO> resultPage = new Page<>(libraryPage.getCurrent(),libraryPage.getSize(),libraryPage.getTotal());
         if (CollUtils.isNotEmpty(records)) {
             Map<Long, List<AreaLibraryBoundaryPoint>> areaBoundaryPointMap = areaLibraryBoundaryPointService.selectMap();
-            List<AreaLibraryVO> areaLibraryList = convertScenarioAreaPlanVO(records, areaBoundaryPointMap);
+            List<AreaLibraryVO> areaLibraryList = convertScenarioAreaPlanVO(records, areaBoundaryPointMap,true);
             resultPage.setRecords(areaLibraryList);
         }
         return resultPage;
@@ -67,7 +67,7 @@ public class AreaLibraryServiceImpl extends ServiceImpl<AreaLibraryMapper, AreaL
         LambdaQueryWrapper<AreaLibrary> queryWrapper = buildLambdaQueryWrapper(areaLibrarySearchForm.getAreaName());
         List<AreaLibrary> scenarioGlobalAreaPlans = list(queryWrapper);
         Map<Long, List<AreaLibraryBoundaryPoint>> areaBoundaryPointMap = areaLibraryBoundaryPointService.selectMap();
-        return convertScenarioAreaPlanVO(scenarioGlobalAreaPlans,areaBoundaryPointMap);
+        return convertScenarioAreaPlanVO(scenarioGlobalAreaPlans,areaBoundaryPointMap,false);
     }
 
     @Override
@@ -282,7 +282,7 @@ public class AreaLibraryServiceImpl extends ServiceImpl<AreaLibraryMapper, AreaL
 
 
 
-    public List<AreaLibraryVO> convertScenarioAreaPlanVO(List<AreaLibrary> areaPlanList,Map<Long, List<AreaLibraryBoundaryPoint>> areaBoundaryPointMap) {
+    public List<AreaLibraryVO> convertScenarioAreaPlanVO(List<AreaLibrary> areaPlanList,Map<Long, List<AreaLibraryBoundaryPoint>> areaBoundaryPointMap,boolean isConvertAreaType) {
         if (CollUtil.isEmpty(areaPlanList)) {
             return null;
         }
@@ -295,7 +295,7 @@ public class AreaLibraryServiceImpl extends ServiceImpl<AreaLibraryMapper, AreaL
 
             areaLibraryVO.setId(areaLibrary.getId());
             areaLibraryVO.setZoneName(areaLibrary.getAreaName());
-            areaLibraryVO.setZoneType(AreaPlanTypeEnum.getDesc(areaLibrary.getAreaType()));
+            areaLibraryVO.setZoneType(isConvertAreaType ? AreaPlanTypeEnum.getDesc(areaLibrary.getAreaType()) : areaLibrary.getAreaType());
             Point areaPlanPoint = new Point();
             areaLibraryVO.setPosition(areaPlanPoint);
 

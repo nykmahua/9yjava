@@ -119,6 +119,7 @@ public class InnerModelServiceImpl implements IInnerModelService {
                 component = new ModelVO.PlatformTypeComponent();
                 componentList.add(component);
                 component.setId(platformComponentInfoVO.getId());
+                component.setModelComponentId(platformComponentInfoVO.getModelComponentId());
                 component.setName(platformComponentInfoVO.getName());
                 component.setType(platformComponentInfoVO.getType());
                 component.setTemplate(platformComponentInfoVO.getTemplate());

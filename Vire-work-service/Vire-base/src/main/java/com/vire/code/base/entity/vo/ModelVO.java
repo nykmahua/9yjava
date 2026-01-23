@@ -69,6 +69,8 @@ public class ModelVO implements Serializable {
         @ApiModelProperty(value = "模板")
         private String template;
 
+        private Long modelComponentId;
+
         @ApiModelProperty(value = "参数")
         private Map<String,String> params;
 
