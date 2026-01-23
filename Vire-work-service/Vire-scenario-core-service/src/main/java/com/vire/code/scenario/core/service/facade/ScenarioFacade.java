@@ -6,6 +6,7 @@ import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.vire.code.base.entity.vo.ModelVO;
 import com.vire.code.base.enums.AreaPlanTypeEnum;
 import com.vire.code.base.utils.*;
@@ -105,6 +106,7 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
 
     @Transactional(rollbackFor = Exception.class)
     public ScenarioInfoVO saveScenario(ScenarioAddForm scenarioAddForm) {
+        scenarioService.validateNameExist(scenarioAddForm.getScenarioName());
         ScenarioInfoVO scenarioInfoVO = new ScenarioInfoVO();
         scenarioInfoVO.setScenarioName(scenarioAddForm.getScenarioName());
         // 保存想定
@@ -120,6 +122,7 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
         scenarioInfoVO.setVersionId(versionId);
         return scenarioInfoVO;
     }
+
 
     public Map<Long, List<VersionVO>> selectMapByScenarioIdList(List<Long> scenariIdList) {
         LambdaQueryWrapper<Version> queryWrapper = buildLambdaQueryWrapper(scenariIdList, BusinessTypeEnum.SCENARIO.getBusinessType(), null);

@@ -1,0 +1,51 @@
+server:
+  port: 60008
+  compression:
+    enabled: true
+    #10KB
+    min-response-size: 10240
+
+mybatis-plus:
+  #  configuration:
+  #    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  mapper-locations: classpath*:/mappers/**/*.xml
+
+logging:
+  file:
+    max-size: 1GB
+    #    path: logs
+    name: logs/user.log
+
+spring:
+  datasource:
+    driver-class-name: dm.jdbc.driver.DmDriver
+    url: jdbc:dm://localhost:5236/EWX_CLOUD_USER_XK?characterEncoding=UTF-8&useUnicode=true&useSSL=false&serverTimezone=GMT
+    username: EWX_CLOUD_USER_XK
+    password: product_123456
+    hikari:
+      driver-class-name: ${spring.datasource.driver-class-name}
+      jdbc-url: ${spring.datasource.url}
+      username: ${spring.datasource.username}
+      password: ${spring.datasource.password}
+  cloud:
+    # 配置网络优先级, 本地windows存在多个网卡, 可能获取不到正确可访问的IP
+    inetutils:
+      preferred-networks:
+        - 192.168.20
+    nacos:
+      discovery:
+        server-addr: localhost:38848
+        namespace: ewx
+        group: local_xk
+
+user:
+  info:
+    inner-user: admin
+    inner-role:
+      - '超级管理员'
+    default-role: '超级管理员'
+  token:
+    # 10分钟不操作就过期min 10
+    expire-time: 600000000
+
+

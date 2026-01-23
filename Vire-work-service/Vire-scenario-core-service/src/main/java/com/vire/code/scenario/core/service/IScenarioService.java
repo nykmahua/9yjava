@@ -105,4 +105,10 @@ public interface IScenarioService extends IService<Scenario> {
      * @param scenarioOpenForm 打开想定
      */
     void open(ScenarioOpenForm scenarioOpenForm);
+
+    /**
+     * 校验想定名称是否重复
+     * @param scenarioName 想定名称
+     */
+    void validateNameExist(String scenarioName);
 }

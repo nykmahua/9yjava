@@ -5,8 +5,8 @@ server:
 spring:
   datasource:
     driver-class-name: dm.jdbc.driver.DmDriver
-    url: jdbc:dm://localhost:5236/EWX_CLOUD_MINIO_HFS?characterEncoding=UTF-8&useUnicode=true&useSSL=false&serverTimezone=GMT
-    username: EWX_CLOUD_MINIO_HFS
+    url: jdbc:dm://localhost:5236/EWX_CLOUD_MINIO_XK?characterEncoding=UTF-8&useUnicode=true&useSSL=false&serverTimezone=GMT
+    username: EWX_CLOUD_MINIO_XK
     password: product_123456
     hikari:
       driver-class-name: ${spring.datasource.driver-class-name}
@@ -31,7 +31,7 @@ spring:
     nacos:
       discovery:
         server-addr: localhost:38848
-        group: local_hfs
+        group: local_xk
         namespace: ewx
 
 ribbon:

@@ -38,6 +38,8 @@ import java.util.regex.Pattern;
 
 public class ScriptBlockUtils {
 
+    public static final String STARTUP_FILE_NAME = "startup.txt";
+
     public static final String COMMON_PLATFORM_TYPE = "WSF_PLATFORM";
 
     public static final String PLATFORM_PATH = "platforms";
@@ -186,7 +188,7 @@ public class ScriptBlockUtils {
         }
     }
 
-    private static void validatePathExist(Path path) {
+    public static void validatePathExist(Path path) {
         if (!FileUtil.exist(path.toAbsolutePath().toString())) {
             FileUtil.touch(path.toAbsolutePath().toString());
         }

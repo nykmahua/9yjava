@@ -1,0 +1,26 @@
+server:
+  port: 60011
+#spring配置
+spring:
+  datasource:
+    driver-class-name: dm.jdbc.driver.DmDriver
+    url: jdbc:dm://localhost:5236/EWX_CLOUD_SCENARIO_BEHAVIOR_XK?characterEncoding=UTF-8&useUnicode=true&useSSL=false&serverTimezone=GMT
+    username: EWX_CLOUD_SCENARIO_BEHAVIOR_XK
+    password: product_123456
+  cloud:
+    nacos:
+      discovery:
+        server-addr: localhost:38848
+        namespace: ewx
+        group: local_xk
+#minio配置
+minio:
+  endpoint: http://localhost:39000
+  accesskey: ewxminioadmin
+  secretkey: ewxminioadmin
+  bucket-name-scenario: vire-scenario    #想定的桶
+  bucket-name-model: vire-model    #模型的桶
+
+#模型解析工具地址
+model:
+  import-tools-path:

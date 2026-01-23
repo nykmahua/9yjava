@@ -16,7 +16,7 @@ spring:
       discovery:
         server-addr: localhost:38848
         namespace: ewx
-        group: local_hfs
+        group: local_xk
   datasource:
     driver-class-name: dm.jdbc.driver.DmDriver
     url: jdbc:dm://localhost:5236/EWX_CLOUD_ASSET_CENTER_XK?characterEncoding=UTF-8&useUnicode=true&useSSL=false&serverTimezone=GMT

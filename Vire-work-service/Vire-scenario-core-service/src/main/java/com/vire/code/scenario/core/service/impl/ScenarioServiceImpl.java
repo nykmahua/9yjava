@@ -204,6 +204,15 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         scenarioCache.setCurrentVersionId(scenarioOpenForm.getScenarioId(),scenario.getVersionId());
     }
 
+    @Override
+    public void validateNameExist(String scenarioName) {
+        LambdaQueryWrapper<Scenario> queryWrapper = Wrappers.lambdaQuery(Scenario.class)
+                .eq(Scenario::getScenarioName, scenarioName);
+        if (count(queryWrapper) > 0) {
+            throw new ServiceException("想定名称重复");
+        }
+    }
+
 
     private ScenarioPlatformTypeVO initDefaultPlatformTypeVO(List<ScenarioPlatformTypeVO> result) {
         ScenarioPlatformTypeVO platformType = new ScenarioPlatformTypeVO();
