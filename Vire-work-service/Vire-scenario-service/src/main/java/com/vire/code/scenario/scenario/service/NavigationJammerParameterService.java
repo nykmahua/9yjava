@@ -95,13 +95,4 @@ public class NavigationJammerParameterService extends ServiceImpl<NavigationJamm
         this.baseMapper.delete(new LambdaQueryWrapper<NavigationJammerParameter>().eq(NavigationJammerParameter::getScenarioEditId, scenarioEditId));
     }
 
-    public void copyData(String scenarioEditId) {
-        List<NavigationJammerParameter> navigationJammerParameters = this.baseMapper.selectList(new LambdaQueryWrapper<NavigationJammerParameter>().isNull(NavigationJammerParameter::getScenarioEditId));
-        navigationJammerParameters.forEach(a -> {
-            a.setScenarioEditId(scenarioEditId);
-            a.setId(null);
-        });
-        saveBatch(navigationJammerParameters);
-    }
-
 }

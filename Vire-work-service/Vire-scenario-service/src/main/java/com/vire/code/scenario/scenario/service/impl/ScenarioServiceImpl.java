@@ -1630,12 +1630,6 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             }
             scenarioEditId = UUID.fastUUID().toString(true);
 
-            try {
-                navigationJammerParameterService.copyData(scenarioEditId);
-            } catch (Exception e) {
-                LOGGER.error("复制想定缓存数据失败", e);
-            }
-
             StopWatch stopWatch = new StopWatch();
             stopWatch.start();
             ArrayList<String> libraryPaths = new ArrayList<>();
