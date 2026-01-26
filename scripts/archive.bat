@@ -1,0 +1,1 @@
+"C:\Program Files\7-Zip\7z" a ../DasimCloudR3.7z . -v4092M -x@exclude.txt

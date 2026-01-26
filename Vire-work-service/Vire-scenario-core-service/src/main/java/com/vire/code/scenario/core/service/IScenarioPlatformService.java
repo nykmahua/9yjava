@@ -9,8 +9,6 @@ import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformC
 import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformInfoVO;
 import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformVO;
 
-import javax.validation.Valid;
-import javax.validation.constraints.NotNull;
 import java.util.List;
 import java.util.Map;
 
@@ -26,9 +24,11 @@ public interface IScenarioPlatformService extends IService<ScenarioPlatform> {
 
     /**
      * 保存平台信息
+     *
      * @param data 数据
+     * @return
      */
-    void saveScenarioPlatform(ScenarioPlatformAddForm data);
+    Long saveScenarioPlatform(ScenarioPlatformAddForm data);
 
     /**
      * 查询想定平台列表

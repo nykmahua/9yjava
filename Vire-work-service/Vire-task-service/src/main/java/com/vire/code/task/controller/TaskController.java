@@ -47,9 +47,9 @@ public class TaskController {
      */
     @ApiOperation(value = "大样本试验方案批量运行")
     @PostMapping("/runDesignTask")
-    public Result<?> runDesignTask(@RequestBody SimpleSetTaskAddForm simpleSetTaskAddForm) {
-        taskMService.runDesignTask(simpleSetTaskAddForm);
-        return Result.success();
+    public Result<List<Long>> runDesignTask(@RequestBody SimpleSetTaskAddForm simpleSetTaskAddForm) {
+        List<Long> taskIds = taskMService.runDesignTask(simpleSetTaskAddForm);
+        return Result.success(taskIds);
     }
 
     @ApiOperation(value = "任务列表")

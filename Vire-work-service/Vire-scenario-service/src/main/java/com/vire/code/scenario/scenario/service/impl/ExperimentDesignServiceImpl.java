@@ -43,7 +43,7 @@ public class ExperimentDesignServiceImpl implements IExperimentDesignService {
     public List<ExperimentDesignVo> list(long scenarioId, String startupFile, String searchKey) {
         List<ExperimentDesign> list = designProvider.lambdaQuery()
                 .eq(ExperimentDesign::getScenarioId, scenarioId)
-                .eq(ExperimentDesign::getStartupFile, startupFile)
+                .eq(startupFile != null, ExperimentDesign::getStartupFile, startupFile)
                 .eq(ExperimentDesign::getIsDelete, CommonConstants.FALSE)
                 .like(StringUtils.isNoneBlank(searchKey), ExperimentDesign::getName, searchKey)
                 .orderByAsc(ExperimentDesign::getId)

@@ -33,9 +33,9 @@ public class ScenarioPlatformController {
 
     @PostMapping
     @ApiOperation(value = "保存平台")
-    public Result<Void> save(@Valid @RequestBody ScenarioPlatformAddForm platformAddForm) {
-        scenarioPlatformService.saveScenarioPlatform(platformAddForm);
-        return Result.success();
+    public Result<Long> save(@Valid @RequestBody ScenarioPlatformAddForm platformAddForm) {
+        Long id = scenarioPlatformService.saveScenarioPlatform(platformAddForm);
+        return Result.success(id);
     }
 
     @PutMapping
@@ -75,14 +75,14 @@ public class ScenarioPlatformController {
 
     @GetMapping("/general-platform-name")
     @ApiOperation(value = "生成平台名称")
-    public Result<String> generalPlatformName(@RequestParam(value = "scenarioId") Long scenarioId,@RequestParam(value = "platformType") String platformType) {
-        return Result.success(scenarioPlatformService.generalPlatformName(scenarioId,null,platformType));
+    public Result<String> generalPlatformName(@RequestParam(value = "scenarioId") Long scenarioId, @RequestParam(value = "platformType") String platformType) {
+        return Result.success(scenarioPlatformService.generalPlatformName(scenarioId, null, platformType));
     }
 
     @GetMapping("/get-platform-info")
     @ApiOperation(value = "获取平台详细信息")
     public Result<ScenarioPlatformInfoVO> getScenarioInfoVO(Long scenarioId, Long platformId) {
-        return Result.success(scenarioPlatformService.getScenarioPlatformInfoVO(scenarioId,platformId));
+        return Result.success(scenarioPlatformService.getScenarioPlatformInfoVO(scenarioId, platformId));
     }
 
     @GetMapping("/get-platform-type")
@@ -93,8 +93,8 @@ public class ScenarioPlatformController {
 
     @GetMapping("/get-component-type-list")
     @ApiOperation(value = "获取组件类型列表")
-    public Result<ScenarioPlatformComponentTypeVO> getComponentTypeList(@RequestParam(value = "scenarioId") Long scenarioId,@RequestParam(value = "platformId",required = false) Long platformId) {
-        return Result.success(scenarioPlatformService.getComponentTypeList(scenarioId,platformId));
+    public Result<ScenarioPlatformComponentTypeVO> getComponentTypeList(@RequestParam(value = "scenarioId") Long scenarioId, @RequestParam(value = "platformId", required = false) Long platformId) {
+        return Result.success(scenarioPlatformService.getComponentTypeList(scenarioId, platformId));
     }
 
     @GetMapping("/get-not-allocated-route-plan-platform")
@@ -105,8 +105,8 @@ public class ScenarioPlatformController {
 
     @GetMapping("/get-platform-or-type-parents")
     @ApiOperation(value = "获取平台或平台类型的父级")
-    public Result<List<ScenarioPlatformBaseVO>> getPlatformOrTypeParents(@RequestParam(value = "scenarioId") Long scenarioId,@RequestParam(value = "")Long platformId) {
-        return Result.success(scenarioPlatformService.getPlatformOrTypeParents(scenarioId,platformId));
+    public Result<List<ScenarioPlatformBaseVO>> getPlatformOrTypeParents(@RequestParam(value = "scenarioId") Long scenarioId, @RequestParam(value = "") Long platformId) {
+        return Result.success(scenarioPlatformService.getPlatformOrTypeParents(scenarioId, platformId));
     }
 
 }

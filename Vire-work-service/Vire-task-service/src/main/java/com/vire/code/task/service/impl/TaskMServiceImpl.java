@@ -71,7 +71,7 @@ public class TaskMServiceImpl extends ServiceImpl<TaskMMapper, TaskM> implements
 
     @Transactional(rollbackFor = Exception.class)
     @Override
-    public void runDesignTask(SimpleSetTaskAddForm simpleSetTaskAddForm) {
+    public List<Long> runDesignTask(SimpleSetTaskAddForm simpleSetTaskAddForm) {
         Result<ExperimentSimpleSetVo> simpleSetById = scenarioFeignClient.getSimpleSetById(simpleSetTaskAddForm.getSimpleSetId());
         if (simpleSetById.isFail()) {
             log.info("查询样本信息失败：{}", simpleSetById);
@@ -158,6 +158,7 @@ public class TaskMServiceImpl extends ServiceImpl<TaskMMapper, TaskM> implements
             task.setUuid(taskUid);
             task.setUserId(LoginUtil.currentUserId());
             task.setScenarioId(simpleSetTaskAddForm.getScenarioId());
+            task.setNodeIds(simpleSetTaskAddForm.getNodeIds());
             JSONObject object = new JSONObject();
             object.put("startUp", startupFile);
             object.put("variableFile", filename);
@@ -168,6 +169,12 @@ public class TaskMServiceImpl extends ServiceImpl<TaskMMapper, TaskM> implements
             return task;
         }).collect(Collectors.toList());
         taskService.saveBatch(collect);
+
+        List<Long> taskIds = new ArrayList<>();
+        for (Task task : collect) {
+            taskIds.add(task.getId());
+        }
+        return taskIds;
     }
 
     /**

@@ -26,6 +26,8 @@ public interface IExperimentSimpleSetService {
      */
     ExperimentSimpleSetVo createSimpleSetRandomMultiSimple(SimpleSetRandomMultiSimplePara para);
 
+    ExperimentSimpleSetVo getLatestSimpleSetByDesignId(Long designId);
+
     /**
      * 创建样本集全面设计
      */

@@ -91,6 +91,9 @@ import com.vire.code.utils.BaseUtils;
 import com.vire.code.utils.SpringContextUtils;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
+import org.apache.commons.compress.archivers.zip.ZipArchiveInputStream;
+import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.io.IOUtils;
@@ -124,9 +127,6 @@ import java.util.concurrent.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
-import java.util.zip.ZipOutputStream;
 
 import static com.vire.code.scenario.common.constant.Constant.DOWNLOADS_COUNTER_SCENARIO;
 import static com.vire.code.scenario.common.constant.Constant.RATING_TYPE_SCENARIO;
@@ -1629,12 +1629,6 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
                 throw new ServiceException("该想定未设置启动文件, 请设置后再使用");
             }
             scenarioEditId = UUID.fastUUID().toString(true);
-
-            try {
-                navigationJammerParameterService.copyData(scenarioEditId);
-            } catch (Exception e) {
-                LOGGER.error("复制想定缓存数据失败", e);
-            }
 
             StopWatch stopWatch = new StopWatch();
             stopWatch.start();
@@ -3140,10 +3134,10 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         ByteArrayOutputStream newZipFileOStream = new ByteArrayOutputStream();
 
         String fullFilePath = "";
-        try (ZipInputStream zis = new ZipInputStream(originalZipFileIStream);
-             ZipOutputStream zou = new ZipOutputStream(newZipFileOStream)) {
-            ZipEntry entry;
-            while ((entry = zis.getNextEntry()) != null) {
+        try (ZipArchiveInputStream zis = new ZipArchiveInputStream(originalZipFileIStream);
+             ZipArchiveOutputStream zou = new ZipArchiveOutputStream(newZipFileOStream)) {
+            ZipArchiveEntry entry;
+            while ((entry = zis.getNextZipEntry()) != null) {
                 String entryName = entry.getName();
 
                 if (StringUtils.isBlank(fullFilePath)) {
@@ -3155,16 +3149,14 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
                     continue;
                 }
 
-                zou.putNextEntry(new ZipEntry(entryName));
+                zou.putArchiveEntry(new ZipArchiveEntry(entryName));
                 IOUtils.copy(zis, zou);
-                zis.closeEntry();
-                zou.closeEntry();
+                zou.closeArchiveEntry();
             }
 
-            zou.putNextEntry(new ZipEntry(fullFilePath));
+            zou.putArchiveEntry(new ZipArchiveEntry(fullFilePath));
             IOUtils.write(markdown, zou, "UTF-8");
-            zis.closeEntry();
-            zou.closeEntry();
+            zou.closeArchiveEntry();
         } catch (IOException e) {
             log.error("markdown修改失败", e);
             throw new ServiceException("markdown修改失败");
@@ -3195,10 +3187,10 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         ByteArrayOutputStream newZipFileOStream = new ByteArrayOutputStream();
 
         String fullFilePath = "";
-        try (ZipInputStream zis = new ZipInputStream(originalZipFileIStream);
-             ZipOutputStream zou = new ZipOutputStream(newZipFileOStream)) {
-            ZipEntry entry;
-            while ((entry = zis.getNextEntry()) != null) {
+        try (ZipArchiveInputStream zis = new ZipArchiveInputStream(originalZipFileIStream);
+             ZipArchiveOutputStream zou = new ZipArchiveOutputStream(newZipFileOStream)) {
+            ZipArchiveEntry entry;
+            while ((entry = zis.getNextZipEntry()) != null) {
                 String entryName = entry.getName();
 
                 if (StringUtils.isBlank(fullFilePath)) {
@@ -3210,16 +3202,14 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
                     continue;
                 }
 
-                zou.putNextEntry(new ZipEntry(entryName));
+                zou.putArchiveEntry(new ZipArchiveEntry(entryName));
                 IOUtils.copy(zis, zou);
-                zis.closeEntry();
-                zou.closeEntry();
+                zou.closeArchiveEntry();
             }
 
-            zou.putNextEntry(new ZipEntry(fullFilePath));
+            zou.putArchiveEntry(new ZipArchiveEntry(fullFilePath));
             IOUtils.copy(newFileIs, zou);
-            zis.closeEntry();
-            zou.closeEntry();
+            zou.closeArchiveEntry();
         } catch (IOException e) {
             log.error("图片新增失败", e);
             throw new ServiceException("图片新增失败");
@@ -3243,17 +3233,18 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         Long scenarioFileId = scenario.getFileId();
         InputStream is = minioFeignClient.downloadFile(scenarioFileId);
 
-        try (ZipInputStream zis = new ZipInputStream(is)) {
-            ZipEntry zipEntry;
-            while ((zipEntry = zis.getNextEntry()) != null) {
+        try (ZipArchiveInputStream zis = new ZipArchiveInputStream(is)) {
+            ZipArchiveEntry zipEntry;
+            while ((zipEntry = zis.getNextZipEntry()) != null) {
                 String name = zipEntry.getName();
-                if (StringUtils.containsIgnoreCase(name, "readme.md")) {
+                boolean isDirectory = zipEntry.isDirectory();
+                if (!isDirectory &&
+                        StringUtils.containsIgnoreCase(name, "doc")
+                        && StringUtils.containsIgnoreCase(name, "readme.md")) {
                     String text = IOUtils.toString(zis, StandardCharsets.UTF_8);
                     resp.setText(handleMarkdownImg(id, text));
-                    zis.closeEntry();
                     break;
                 }
-                zis.closeEntry();
             }
         }
 
@@ -3287,16 +3278,14 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         Long scenarioFileId = scenario.getFileId();
         InputStream is = minioFeignClient.downloadFile(scenarioFileId);
 
-        try (ZipInputStream zis = new ZipInputStream(is)) {
-            ZipEntry zipEntry;
-            while ((zipEntry = zis.getNextEntry()) != null) {
+        try (ZipArchiveInputStream zis = new ZipArchiveInputStream(is)) {
+            ZipArchiveEntry zipEntry;
+            while ((zipEntry = zis.getNextZipEntry()) != null) {
                 String name = zipEntry.getName();
                 if (StringUtils.containsIgnoreCase(name, path)) {
                     IOUtils.copy(zis, os);
-                    zis.closeEntry();
                     break;
                 }
-                zis.closeEntry();
             }
         }
     }

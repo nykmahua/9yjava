@@ -2,6 +2,7 @@ package com.vire.code.base.feign;
 
 import com.vire.code.base.config.FeignInterceptor;
 import com.vire.code.base.entity.form.*;
+import com.vire.code.base.feign.entity.para.SimpleSetTaskAddForm;
 import com.vire.code.entity.vo.Result;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -39,5 +40,8 @@ public interface TaskFeignClient {
 
     @GetMapping("/task/getTaskMDataBySimpleSetId")
     Result<List<TaskMessageForm>> getTaskMDataBySimpleSetId(@RequestParam Long simpleSetId);
+
+    @PostMapping("/task/runDesignTask")
+    Result<List<Long>> runDesignTask(@RequestBody SimpleSetTaskAddForm simpleSetTaskAddForm);
 
 }

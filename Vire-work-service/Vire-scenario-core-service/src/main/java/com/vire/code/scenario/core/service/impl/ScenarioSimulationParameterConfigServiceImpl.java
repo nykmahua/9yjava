@@ -6,6 +6,8 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.vire.code.base.utils.CollUtils;
+import com.vire.code.base.utils.StrUtils;
 import com.vire.code.scenario.core.entity.form.scenario.scenario.SimulationEventItemAddForm;
 import com.vire.code.scenario.core.entity.form.scenario.scenario.SimulationGeneralAddForm;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioSimulationParameterConfig;
@@ -17,16 +19,17 @@ import com.vire.code.scenario.core.enums.EventEnum;
 import com.vire.code.scenario.core.enums.GeneralSettingFieldEnum;
 import com.vire.code.scenario.core.mapper.scenario.ScenarioSimulationParameterConfigMapper;
 import com.vire.code.scenario.core.service.IScenarioSimulationParameterConfigService;
-import com.vire.code.base.utils.CollUtils;
 import com.vire.code.scenario.core.utils.NumberUtils;
-import com.vire.code.base.utils.StrUtils;
 import com.vire.code.scenario.core.utils.cache.ScenarioCache;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
 import java.math.BigDecimal;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -70,6 +73,9 @@ public class ScenarioSimulationParameterConfigServiceImpl extends ServiceImpl<Sc
         Long versionId = scenarioCache.getCurrentVersionId(simulationEventItemAddForm.getScenarioId());
         LambdaQueryWrapper<ScenarioSimulationParameterConfig> queryWrapper = buildLambdaQueryWrapper(simulationEventItemAddForm.getScenarioId());
         ScenarioSimulationParameterConfig simulationParameterConfig = getOne(queryWrapper);
+        if (simulationParameterConfig == null) {
+            simulationParameterConfig = new ScenarioSimulationParameterConfig();
+        }
         simulationParameterConfig.setVersionId(versionId);
         JSONObject jsonObject = new JSONObject();
         if (ObjectUtil.isNotNull(simulationParameterConfig)) {
@@ -83,7 +89,7 @@ public class ScenarioSimulationParameterConfigServiceImpl extends ServiceImpl<Sc
 
         List<SimulationEventItemAddForm.Event> paraList = simulationEventItemAddForm.getParaList();
         for (SimulationEventItemAddForm.Event event : paraList) {
-            jsonObject.put(event.getName(),event.getValue());
+            jsonObject.put(event.getName(), event.getValue());
         }
         String config = JSONObject.toJSONString(jsonObject);
         simulationParameterConfig.setConfig(config);
@@ -104,7 +110,7 @@ public class ScenarioSimulationParameterConfigServiceImpl extends ServiceImpl<Sc
         for (EventEnum.EventParameterEnum eventParameterEnum : EventEnum.EventParameterEnum.values()) {
             eventState = new SimulationEventVO.EventState();
             eventStateList.add(eventState);
-            editEventState(eventState,eventParameterEnum.getCommand(),eventParameterEnum.getDefaultValue(),jsonObject);
+            editEventState(eventState, eventParameterEnum.getCommand(), eventParameterEnum.getDefaultValue(), jsonObject);
         }
 
         List<SimulationEventVO> childrenEventList = new ArrayList<>();
@@ -130,13 +136,13 @@ public class ScenarioSimulationParameterConfigServiceImpl extends ServiceImpl<Sc
             for (EventEnum.EventChildren eventChild : childrenList) {
                 eventState = new SimulationEventVO.EventState();
                 eventStateChildList.add(eventState);
-                editEventState(eventState,eventChild.getCommand(),eventChild.getDefaultValue(),jsonObject);
+                editEventState(eventState, eventChild.getCommand(), eventChild.getDefaultValue(), jsonObject);
             }
         }
         return event;
     }
 
-    private void editEventState(SimulationEventVO.EventState event,String command,String defaultValue,JSONObject jsonObject) {
+    private void editEventState(SimulationEventVO.EventState event, String command, String defaultValue, JSONObject jsonObject) {
         event.setName(command);
         event.setState(defaultValue);
         if (jsonObject.containsKey(command)) {
@@ -196,7 +202,7 @@ public class ScenarioSimulationParameterConfigServiceImpl extends ServiceImpl<Sc
         }
 
         // 开始时间
-        String defaultValue = getGeneralSettingDefaultValue(jsonObject,GeneralSettingFieldEnum.START_DATE);
+        String defaultValue = getGeneralSettingDefaultValue(jsonObject, GeneralSettingFieldEnum.START_DATE);
         String[] date = StrUtils.splitValidate(defaultValue, "-", 3);
         generalSetting.setStartYear(Integer.valueOf(date[0]));
         generalSetting.setStartEpochYear(Integer.valueOf(date[0]));
@@ -205,43 +211,43 @@ public class ScenarioSimulationParameterConfigServiceImpl extends ServiceImpl<Sc
         generalSetting.setStartDay(Integer.valueOf(date[2]));
         generalSetting.setStartEpochDay(Integer.valueOf(date[2]));
 
-        defaultValue = getGeneralSettingDefaultValue(jsonObject,GeneralSettingFieldEnum.START_TIME);
+        defaultValue = getGeneralSettingDefaultValue(jsonObject, GeneralSettingFieldEnum.START_TIME);
         generalSetting.setStartTime(defaultValue);
 
         // 仿真步长
-        defaultValue = getGeneralSettingDefaultValue(jsonObject,GeneralSettingFieldEnum.FRAME_TIME);
+        defaultValue = getGeneralSettingDefaultValue(jsonObject, GeneralSettingFieldEnum.FRAME_TIME);
         generalSetting.setFrameTime(defaultValue);
 
         // 仿真时长
-        defaultValue = getGeneralSettingDefaultValue(jsonObject,GeneralSettingFieldEnum.END_TIME);
+        defaultValue = getGeneralSettingDefaultValue(jsonObject, GeneralSettingFieldEnum.END_TIME);
         generalSetting.setEndTime(defaultValue);
 
         // 是否启用仿真线程
-        defaultValue = getGeneralSettingDefaultValue(jsonObject,GeneralSettingFieldEnum.MULTI_THREAD);
+        defaultValue = getGeneralSettingDefaultValue(jsonObject, GeneralSettingFieldEnum.MULTI_THREAD);
         generalSetting.setMultiThread(Boolean.valueOf(defaultValue));
 
         // 线程数量
-        defaultValue = getGeneralSettingDefaultValue(jsonObject,GeneralSettingFieldEnum.NUMBER_OF_THREADS);
+        defaultValue = getGeneralSettingDefaultValue(jsonObject, GeneralSettingFieldEnum.NUMBER_OF_THREADS);
         generalSetting.setNumberOfThreads(Integer.valueOf(defaultValue));
 
         // 多线程更新时间
-        defaultValue = getGeneralSettingDefaultValue(jsonObject,GeneralSettingFieldEnum.MULTI_THREAD_UPDATE_INTERVAL);
+        defaultValue = getGeneralSettingDefaultValue(jsonObject, GeneralSettingFieldEnum.MULTI_THREAD_UPDATE_INTERVAL);
         generalSetting.setMultiThreadUpdateInterval(defaultValue);
 
         // 平台更新间隔
-        defaultValue = getGeneralSettingDefaultValue(jsonObject,GeneralSettingFieldEnum.PLATFORM_UPDATE_MULTIPLIER);
-        generalSetting.setPlatformUpdateMultiplier(NumberUtils.roundDecimals(new BigDecimal(defaultValue),5));
+        defaultValue = getGeneralSettingDefaultValue(jsonObject, GeneralSettingFieldEnum.PLATFORM_UPDATE_MULTIPLIER);
+        generalSetting.setPlatformUpdateMultiplier(NumberUtils.roundDecimals(new BigDecimal(defaultValue), 5));
 
         // 传感器更新间隔
-        defaultValue = getGeneralSettingDefaultValue(jsonObject,GeneralSettingFieldEnum.SENSOR_UPDATE_MULTIPLIER);
-        generalSetting.setSensorUpdateMultiplier(NumberUtils.roundDecimals(new BigDecimal(defaultValue),5));
+        defaultValue = getGeneralSettingDefaultValue(jsonObject, GeneralSettingFieldEnum.SENSOR_UPDATE_MULTIPLIER);
+        generalSetting.setSensorUpdateMultiplier(NumberUtils.roundDecimals(new BigDecimal(defaultValue), 5));
 
         // 传感器更新超时时间
-        defaultValue = getGeneralSettingDefaultValue(jsonObject,GeneralSettingFieldEnum.SENSOR_UPDATE_BREAK_TIME);
+        defaultValue = getGeneralSettingDefaultValue(jsonObject, GeneralSettingFieldEnum.SENSOR_UPDATE_BREAK_TIME);
         generalSetting.setSensorUpdateBreakTime(defaultValue);
 
         // 进程优先级
-        defaultValue = getGeneralSettingDefaultValue(jsonObject,GeneralSettingFieldEnum.PROCESS_PRIORITY);
+        defaultValue = getGeneralSettingDefaultValue(jsonObject, GeneralSettingFieldEnum.PROCESS_PRIORITY);
         generalSetting.setSensorUpdateBreakTime(defaultValue);
         return generalSetting;
     }
@@ -267,14 +273,14 @@ public class ScenarioSimulationParameterConfigServiceImpl extends ServiceImpl<Sc
 
         List<SimulationGeneralAddForm.Event> paramList = simulationGeneralAddForm.getParamList();
         for (SimulationGeneralAddForm.Event event : paramList) {
-            jsonObject.put(event.getName(),event.getValue());
+            jsonObject.put(event.getName(), event.getValue());
         }
         String config = JSONObject.toJSONString(jsonObject);
         simulationParameterConfig.setGeneralConfig(config);
         saveOrUpdate(simulationParameterConfig);
     }
 
-    private String getGeneralSettingDefaultValue(JSONObject jsonObject,GeneralSettingFieldEnum generalSettingFieldEnum) {
+    private String getGeneralSettingDefaultValue(JSONObject jsonObject, GeneralSettingFieldEnum generalSettingFieldEnum) {
         String defaultValue = generalSettingFieldEnum.getDefaultValue().toString();
         if (jsonObject.containsKey(generalSettingFieldEnum.getFieldName())) {
             defaultValue = jsonObject.get(generalSettingFieldEnum.getFieldName()).toString();
@@ -285,7 +291,7 @@ public class ScenarioSimulationParameterConfigServiceImpl extends ServiceImpl<Sc
     private LambdaQueryWrapper<ScenarioSimulationParameterConfig> buildLambdaQueryWrapper(Long scenarioId) {
         Long versionId = scenarioCache.getCurrentVersionId(scenarioId);
         return Wrappers.lambdaQuery(ScenarioSimulationParameterConfig.class)
-                .eq(ScenarioSimulationParameterConfig::getScenarioId,scenarioId)
-                .eq(ScenarioSimulationParameterConfig::getVersionId,versionId);
+                .eq(ScenarioSimulationParameterConfig::getScenarioId, scenarioId)
+                .eq(ScenarioSimulationParameterConfig::getVersionId, versionId);
     }
 }

@@ -15,7 +15,7 @@ import java.util.List;
  */
 public interface ITaskMService extends IService<TaskM> {
 
-    void runDesignTask(SimpleSetTaskAddForm simpleSetTaskAddForm);
+    List<Long> runDesignTask(SimpleSetTaskAddForm simpleSetTaskAddForm);
 
     List<TaskMVo> experimentBatchList(ExperimentBatchQueryForm queryForm);
 
