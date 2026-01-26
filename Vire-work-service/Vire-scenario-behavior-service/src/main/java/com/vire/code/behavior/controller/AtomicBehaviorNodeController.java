@@ -59,6 +59,11 @@ public class AtomicBehaviorNodeController {
     @PostMapping("/add")
     public Result<?> addCategory(@Validated BehaviorCategoryAddForm addForm) {
         addForm.setType(BehaviorCategoryDataTypeEnum.ATOMIC_BEHAVIOR_NODE.name());
+
+        if (StrUtils.isBlank(addForm.getName())) {
+            addForm.setName("新增原子动作节点");
+        }
+
         atomicAdd(addForm);
         return Result.success();
     }
@@ -75,6 +80,11 @@ public class AtomicBehaviorNodeController {
                 String parserBehavior = dataObject.getString("parserBehavior");
                 JSONObject jsonObject = JSON.parseObject(parserBehavior);
                 String nodeChineseName = jsonObject.getString("nodeChineseName");
+
+                if (StrUtils.isBlank(nodeChineseName))  {
+                    nodeChineseName = behaviorCategoryService.checkName(addForm.getName(), addForm.getType(), addForm.getNodeType());
+                }
+
                 String nodeDesc = jsonObject.getString("nodeDesc");
                 String fileName = jsonObject.getString("fileName");
 
@@ -127,6 +137,9 @@ public class AtomicBehaviorNodeController {
     @PostMapping("/conditionAdd")
     public Result<?> conditionAdd(@Validated BehaviorCategoryAddForm addForm) {
         addForm.setType(BehaviorCategoryDataTypeEnum.ATOMIC_CONDITION.name());
+        if (StrUtils.isBlank(addForm.getName())) {
+            addForm.setName("新增原子条件节点");
+        }
         atomicAdd(addForm);
         return Result.success();
     }
