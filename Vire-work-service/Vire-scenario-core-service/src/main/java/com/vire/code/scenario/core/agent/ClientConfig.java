@@ -32,4 +32,6 @@ public class ClientConfig {
 
     private String model;
 
+    private int maxRetry;
+
 }

@@ -235,6 +235,8 @@ public class ScenarioAgentServiceImpl implements IScenarioAgentService {
     }
 
     private void handleRoute(Context ctx, ScenarioAction.Entity entity, ScenarioAction.Route route) {
+        if (entity == null || route == null) return;
+
         if (route.isAdd()) {
             addRoute(ctx, entity, route);
         } else if (route.isModify()) {
@@ -254,7 +256,7 @@ public class ScenarioAgentServiceImpl implements IScenarioAgentService {
         form.setRouteName(entityName + "_Route");
 
         List<String> points = route.getPoints();
-        if (CollectionUtils.isEmpty(points)) {
+        if (CollectionUtils.isEmpty(points) || points.size() < 2) {
             return;
         }
 
@@ -300,7 +302,7 @@ public class ScenarioAgentServiceImpl implements IScenarioAgentService {
     }
 
     private void handleStrategies(Context ctx, ScenarioAction.Entity entity, List<ScenarioAction.Strategy> strategies) {
-        if (strategies == null || strategies.isEmpty()) return;
+        if (entity == null || strategies == null || strategies.isEmpty()) return;
 
         for (ScenarioAction.Strategy strategy : strategies) {
             if (strategy.isAdd()) {

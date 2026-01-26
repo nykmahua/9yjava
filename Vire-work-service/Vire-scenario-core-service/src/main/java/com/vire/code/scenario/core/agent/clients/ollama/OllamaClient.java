@@ -51,6 +51,7 @@ public class OllamaClient {
 
     public OllamaGenerateResponse generate(String prompt) {
         OllamaGenerateRequest request = new OllamaGenerateRequest();
+        request.setTemperature(0);
         request.setModel(model);
         request.setPrompt(prompt);
 

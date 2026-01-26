@@ -39,8 +39,11 @@ public class DefaultScenarioAgent implements IScenarioAgent {
 
     private final String promptTemplate;
 
+    private final int maxRetry;
+
     public DefaultScenarioAgent(ClientConfig config) {
         ollamaClient = new OllamaClient(config.getEndpoint(), config.getModel());
+        maxRetry = config.getMaxRetry();
         promptTemplate = loadPromptTemplate();
     }
 
@@ -54,12 +57,22 @@ public class DefaultScenarioAgent implements IScenarioAgent {
 
         log.info("prompt = {}", prompt);
 
-        OllamaGenerateResponse response = ollamaClient.generate(prompt);
-        String responseJson = normalize(response.getResponse());
+        int tryCount = 0;
+        do {
+            try {
+                OllamaGenerateResponse response = ollamaClient.generate(prompt);
+                String responseJson = normalize(response.getResponse());
 
-        log.info("responseJson = {}", responseJson);
+                log.info("responseJson = {}", responseJson);
 
-        return JsonUtil.fromJson(responseJson, ScenarioAction.class);
+                return JsonUtil.fromJson(responseJson, ScenarioAction.class);
+            } catch (Exception e) {
+                log.error("error generate response", e);
+                tryCount++;
+            }
+        } while (tryCount < maxRetry);
+
+        return null;
     }
 
     private String loadPromptTemplate() {

@@ -84,6 +84,7 @@ model-library:
 ai:
   endpoint: http://127.0.0.1:11434
   model: qwen-1.5b
+  max-retry: 10
 
 geo:
   endpoint: http://127.0.0.1:8088

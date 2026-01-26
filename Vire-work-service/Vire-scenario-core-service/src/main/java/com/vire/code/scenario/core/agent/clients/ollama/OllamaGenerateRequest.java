@@ -28,6 +28,8 @@ public class OllamaGenerateRequest {
 
     private String prompt;
 
+    private double temperature;
+
     private boolean stream;
 
 }
