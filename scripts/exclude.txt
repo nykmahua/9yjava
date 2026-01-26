@@ -20,3 +20,12 @@ services/server/engine/EWX/bin/review_server/*
 services/server/engine/EWX/logs/*
 services/server/engine/EWX/bin/*.pdb
 services/server/engine/EWX/bin/*.ilk
+*/log/
+*.log
+*/logs/
+dependencies/monitor/trend-data/
+dependencies/nginx/temp/proxy_temp/*
+services/server/engine/EWX/bin/GetPlatforms.json
+services/server/engine/EWX/bin/local_zone_1204.json
+services/server/engine/EWX/bin/GeneratedAgFile.txt
+sync.ffs_db
