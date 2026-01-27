@@ -71,9 +71,8 @@ public class MAtomicActionController {
     @ApiOperation(value = "行为建模-保存/修改方案并解析拼接好的json获得txt文件", notes = "行为建模-最终")
     @ApiResponses(@ApiResponse(code = 200, message = "处理成功", response = Result.class))
     @PostMapping("/parseLastJson")
-    public Result parseLastJson(@Valid @RequestBody MAtomicActionParseVo vo){
-        service.parseLastJson(vo);
-        return Result.success();
+    public Result<String> parseLastJson(@Valid @RequestBody MAtomicActionParseVo vo){
+        return Result.success(service.parseLastJson(vo));
     }
 
     @ApiOperation(value = "行为建模-提前解析txt文件用于展示", notes = "行为建模-提前处理txt")

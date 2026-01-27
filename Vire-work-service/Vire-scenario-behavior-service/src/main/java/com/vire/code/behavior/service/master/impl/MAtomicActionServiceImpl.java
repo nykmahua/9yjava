@@ -124,7 +124,7 @@ public class MAtomicActionServiceImpl extends ServiceImpl<MAtomicActionMapper, M
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void parseLastJson(MAtomicActionParseVo vo) {
+    public String parseLastJson(MAtomicActionParseVo vo) {
         String actionJson = vo.getActionJson();
         String resC = "";
         Long schemeId = null;
@@ -256,6 +256,7 @@ public class MAtomicActionServiceImpl extends ServiceImpl<MAtomicActionMapper, M
                 actionSchemeService.save(scheme);
             }
         }
+        return uploadUrl;
     }
 
     @Override

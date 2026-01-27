@@ -34,7 +34,7 @@ public interface MAtomicActionService extends IService<MAtomicActionDo> {
      * @param vo
      * @return
      */
-    void parseLastJson(MAtomicActionParseVo vo);
+    String parseLastJson(MAtomicActionParseVo vo);
 
     /**
      * 解析txt文件

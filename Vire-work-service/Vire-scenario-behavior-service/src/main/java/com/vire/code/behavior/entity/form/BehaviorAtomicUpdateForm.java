@@ -7,6 +7,7 @@ import lombok.Data;
 
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
+import java.util.List;
 
 @Data
 public class BehaviorAtomicUpdateForm {
@@ -34,6 +35,8 @@ public class BehaviorAtomicUpdateForm {
     @ApiModelProperty(value = "节点的类型, CATEGORY: 分类, DATA: 数据节点", required = true)
     @NotBlank(message = "节点的类型不能为空")
     private String nodeType;
+
+    private List<String> tags;
 
 
 }
