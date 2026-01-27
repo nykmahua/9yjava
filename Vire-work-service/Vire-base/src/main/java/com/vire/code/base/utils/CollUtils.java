@@ -78,4 +78,18 @@ public class CollUtils extends CollUtil {
                 .filter(e -> !targetKeys.contains(keyExtractor.apply(e)))
                 .collect(Collectors.toList());
     }
+
+    public static <T> List<T> findAllDuplicated(Collection<T> collection,Function<T,String> getNameFunc) {
+        if (isEmpty(collection)) {
+            return Collections.emptyList();
+        }
+        Map<String,Long> nameCount = collection.stream()
+                .map(getNameFunc)
+                .collect(Collectors.groupingBy(s -> s,Collectors.counting()));
+
+
+        return collection.stream()
+                .filter(t -> nameCount.get(getNameFunc.apply(t)) > 1)
+                .collect(Collectors.toList());
+    }
 }

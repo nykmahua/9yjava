@@ -14,10 +14,7 @@ import com.vire.code.asset.center.entity.model.PortLibrary;
 import com.vire.code.asset.center.entity.vo.port.PortLibraryVO;
 import com.vire.code.asset.center.mapper.PortLibraryMapper;
 import com.vire.code.asset.center.service.IPortLibraryService;
-import com.vire.code.base.utils.CsvUtils;
-import com.vire.code.base.utils.ExcelUtil;
-import com.vire.code.base.utils.PageConvertUtil;
-import com.vire.code.base.utils.StrUtils;
+import com.vire.code.base.utils.*;
 import com.vire.code.exception.ServiceException;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -84,7 +81,17 @@ public class PortLibraryServiceImpl extends ServiceImpl<PortLibraryMapper, PortL
     public void importExcel(MultipartFile file) {
         List<String[]> csvList = CsvUtils.parse(file);
         List<PortLibrary> portLibraryList = buildPortLibraryList(csvList);
+        List<String> portNameList = CollUtils.mapToList(portLibraryList, PortLibrary::getPortName);
+        validateNameExist(portNameList);
         saveBatch(portLibraryList);
+    }
+
+    private void validateNameExist(List<String> portNameList) {
+        LambdaQueryWrapper<PortLibrary> queryWrapper = Wrappers.lambdaQuery(PortLibrary.class)
+                .in(PortLibrary::getPortName, portNameList);
+        if (count(queryWrapper) > 0) {
+            throw new ServiceException("港口名称已存在");
+        }
     }
 
     private List<PortLibrary> buildPortLibraryList(List<String[]> csvList) {

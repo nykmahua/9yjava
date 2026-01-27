@@ -2,6 +2,7 @@ package com.vire.code.asset.center.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.ObjectUtil;
+import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -13,6 +14,7 @@ import com.vire.code.asset.center.entity.model.AirportLibrary;
 import com.vire.code.asset.center.entity.vo.airport.AirportLibraryVO;
 import com.vire.code.asset.center.mapper.AirportLibraryMapper;
 import com.vire.code.asset.center.service.IAirportLibraryService;
+import com.vire.code.base.utils.CollUtils;
 import com.vire.code.base.utils.CsvUtils;
 import com.vire.code.base.utils.PageConvertUtil;
 import com.vire.code.base.utils.StrUtils;
@@ -78,7 +80,22 @@ public class AirportLibraryServiceImpl extends ServiceImpl<AirportLibraryMapper,
     public void importExcel(MultipartFile file) {
         List<String[]> csvList = CsvUtils.parse(file);
         List<AirportLibrary> airportLibraryList = buildAirportLibraryList(csvList);
+        // 取出重复数据
+        List<AirportLibrary> allDuplicated = CollUtils.findAllDuplicated(airportLibraryList,AirportLibrary::getAirportName);
+        List<String> airportName = CollUtils.mapToList(airportLibraryList, AirportLibrary::getAirportName);
+        validateNameExist(airportName);
+        if (CollUtils.isNotEmpty(allDuplicated)) {
+            throw new ServiceException("存在重复数据,请检测后再次导入");
+        }
         saveBatch(airportLibraryList);
+    }
+
+    private void validateNameExist(List<String> airportName) {
+        LambdaQueryWrapper<AirportLibrary> queryWrapper = Wrappers.lambdaQuery(AirportLibrary.class)
+                .in(AirportLibrary::getAirportName, airportName);
+        if (count(queryWrapper) > 0) {
+            throw new ServiceException("机场名称已存在");
+        }
     }
 
     private List<AirportLibrary> buildAirportLibraryList(List<String[]> csvList) {
