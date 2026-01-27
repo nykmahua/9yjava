@@ -9,7 +9,6 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.asset.center.entity.form.port.PortLibraryAddForm;
 import com.vire.code.asset.center.entity.form.port.PortLibraryEditForm;
 import com.vire.code.asset.center.entity.form.port.PortLibrarySearchForm;
-import com.vire.code.asset.center.entity.model.AirportLibrary;
 import com.vire.code.asset.center.entity.model.PortLibrary;
 import com.vire.code.asset.center.entity.vo.port.PortLibraryVO;
 import com.vire.code.asset.center.mapper.PortLibraryMapper;
@@ -81,9 +80,11 @@ public class PortLibraryServiceImpl extends ServiceImpl<PortLibraryMapper, PortL
     public void importExcel(MultipartFile file) {
         List<String[]> csvList = CsvUtils.parse(file);
         List<PortLibrary> portLibraryList = buildPortLibraryList(csvList);
-        List<String> portNameList = CollUtils.mapToList(portLibraryList, PortLibrary::getPortName);
+        // 去重
+        List<PortLibrary> deduplicate = CollUtils.deduplicate(portLibraryList, PortLibrary::getPortName);
+        List<String> portNameList = CollUtils.mapToList(deduplicate, PortLibrary::getPortName);
         validateNameExist(portNameList);
-        saveBatch(portLibraryList);
+        saveBatch(deduplicate);
     }
 
     private void validateNameExist(List<String> portNameList) {

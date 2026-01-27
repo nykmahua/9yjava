@@ -79,6 +79,13 @@ public class CollUtils extends CollUtil {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * 查询集合中某个字段重复数据
+     * @param collection
+     * @param getNameFunc
+     * @return
+     * @param <T>
+     */
     public static <T> List<T> findAllDuplicated(Collection<T> collection,Function<T,String> getNameFunc) {
         if (isEmpty(collection)) {
             return Collections.emptyList();
@@ -91,5 +98,18 @@ public class CollUtils extends CollUtil {
         return collection.stream()
                 .filter(t -> nameCount.get(getNameFunc.apply(t)) > 1)
                 .collect(Collectors.toList());
+    }
+
+    public static <T,R> List<T> deduplicate(Collection<T> collection,Function<T,R> function) {
+        if (isEmpty(collection)) {
+            return Collections.emptyList();
+        }
+        Map<R, T> collectMap = collection.stream()
+                .collect(Collectors.toMap(
+                        function,
+                        T -> T,
+                        (old, newT) -> old
+                ));
+        return new ArrayList<>(collectMap.values());
     }
 }
