@@ -120,8 +120,8 @@ public class OriginDataSetController {
         }
 
         String dataSetName = filename.substring(0, filename.lastIndexOf("."));
-        Long dataSetId = originDataSetService.importDataSet(is, filename, dataSetName);
-        return Result.success(dataSetId);
+        List<Long> ids = originDataSetService.importDataSet(is, filename, dataSetName);
+        return Result.success(ids.get(0));
     }
 
     @PostMapping("/import-multi-data-set")
