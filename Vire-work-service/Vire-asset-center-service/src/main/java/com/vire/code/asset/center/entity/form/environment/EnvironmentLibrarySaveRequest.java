@@ -93,4 +93,7 @@ public class EnvironmentLibrarySaveRequest {
 
     @ApiModelProperty(value = "地面粗糙度", required = false)
     private BigDecimal groundRoughness;
+
+    @ApiModelProperty(value = "描述")
+    private String description;
 }

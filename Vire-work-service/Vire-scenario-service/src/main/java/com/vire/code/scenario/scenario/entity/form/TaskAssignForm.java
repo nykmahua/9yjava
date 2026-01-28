@@ -29,4 +29,8 @@ public class TaskAssignForm {
     @ApiModelProperty(value = "行为树节点内容")
 //    @NotBlank(message = "行为树内容不能为空")
     private String actionJson = "";
+
+    @ApiModelProperty(value = "操作;create:新增;update:修改")
+//    @NotBlank(message = "操作不能为空")
+    private String operator;
 }

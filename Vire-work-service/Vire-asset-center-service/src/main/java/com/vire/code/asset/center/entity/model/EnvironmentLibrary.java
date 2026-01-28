@@ -198,4 +198,8 @@ public class EnvironmentLibrary extends BaseEntity {
     @ApiModelProperty("地面粗糙度")
     @TableField("GROUND_ROUGHNESS")
     private BigDecimal groundRoughness;
+
+    @ApiModelProperty(value = "描述")
+    @TableField("DESCRIPTION")
+    private String description;
 }

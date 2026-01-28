@@ -5,6 +5,7 @@ import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
+import javax.validation.constraints.NotNull;
 import java.math.BigDecimal;
 
 /**
@@ -19,6 +20,7 @@ import java.math.BigDecimal;
 @ApiModel(value = "EnvironmentLibraryEditRequest", description = "环境库修改请求")
 public class EnvironmentLibraryEditRequest {
 
+    @NotNull(message = "ID不能为空")
     private Long id;
 
     @ApiModelProperty(value = "环境名称", required = false)
@@ -95,4 +97,7 @@ public class EnvironmentLibraryEditRequest {
 
     @ApiModelProperty(value = "地面粗糙度", required = false)
     private BigDecimal groundRoughness;
+
+    @ApiModelProperty(value = "描述")
+    private String description;
 }
