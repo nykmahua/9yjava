@@ -50,7 +50,7 @@ public class ModelLibraryAdditionInit implements ApplicationRunner {
             }
 
             ModelLibraryCommit modelLibraryCommit = modelLibraryService.addCommit(library.getUniqueId(), "增加演示模型");
-            Consumer<ComponentInfo> componentInfoConsumer = moduleService.consumerComponentInfoWhenUpload(null, library.getId(), library.getUniqueId(), modelLibraryCommit.getId(), Collections.emptyMap(), "admin");
+            Consumer<ComponentInfo> componentInfoConsumer = moduleService.consumerComponentInfoWhenUpload(null, library.getId(), library.getUniqueId(), library.getLocalPath(), modelLibraryCommit.getId(), Collections.emptyMap(), "admin");
             ClassPathResource classPathResource = new ClassPathResource("module/additional/module/VIRE_NAVIGATION_MODEL.json");
             try (InputStream inputStream = classPathResource.getInputStream()) {
                 String paraModuleJson = IoUtil.read(inputStream, false).toString(StandardCharsets.UTF_8);

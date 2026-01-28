@@ -120,19 +120,39 @@ public class LoadoutSchemeServiceImpl extends ServiceImpl<LoadoutSchemeMapper, L
     @Transactional(rollbackFor = Exception.class)
     @Override
     public Long create(LoadoutSchemeCreateRequest request) {
+        Long libraryId = request.getLibraryId();
+        String platformType = request.getPlatformType();
+
         requireUniqueName(null, request.getLibraryId(), request.getPlatformType(), request.getName());
 
         LoadoutScheme loadoutScheme = loadoutSchemeConvert.toEntity(request);
-        Long scriptArchiveId = uploadScriptArchive(request.getLibraryId(), request.getPlatformType());
+
+        String scriptPath = getScriptPath(libraryId, platformType);
+        String modelLibraryDir = modelLibraryService.getModuleLibraryLocalPath(libraryId);
+
+        Long scriptArchiveId = uploadScriptArchive(scriptPath, modelLibraryDir);
         loadoutScheme.setScriptArchiveId(scriptArchiveId);
 
         baseMapper.insert(loadoutScheme);
         return loadoutScheme.getId();
     }
 
-    private Long uploadScriptArchive(long libraryId, String platformType) {
-        String scriptPath = getScriptPath(libraryId, platformType);
-        String modelLibraryDir = modelLibraryService.getModuleLibraryLocalPath(libraryId);
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public Long createDefault(String platformType, String scriptPath, String modelLibraryDir, Long libraryId) {
+        LoadoutScheme loadoutScheme = new LoadoutScheme();
+        loadoutScheme.setName("基础方案");
+        loadoutScheme.setPlatformType(platformType);
+        loadoutScheme.setLibraryId(libraryId);
+
+        Long scriptArchiveId = uploadScriptArchive(scriptPath, modelLibraryDir);
+        loadoutScheme.setScriptArchiveId(scriptArchiveId);
+
+        baseMapper.insert(loadoutScheme);
+        return loadoutScheme.getId();
+    }
+
+    private Long uploadScriptArchive(String scriptPath, String modelLibraryDir) {
         List<String> dependencies = getDependencies(scriptPath, modelLibraryDir);
 
         ByteArrayOutputStream tmpOut = new ByteArrayOutputStream();
@@ -262,7 +282,10 @@ public class LoadoutSchemeServiceImpl extends ServiceImpl<LoadoutSchemeMapper, L
     }
 
     public void updateScriptArchive(LoadoutScheme originLoadoutScheme, long libraryId, String platformType) {
-        Long scriptArchiveId = uploadScriptArchive(libraryId, platformType);
+        String scriptPath = getScriptPath(libraryId, platformType);
+        String modelLibraryDir = modelLibraryService.getModuleLibraryLocalPath(libraryId);
+
+        Long scriptArchiveId = uploadScriptArchive(scriptPath, modelLibraryDir);
 
         LoadoutScheme loadoutScheme = new LoadoutScheme();
         loadoutScheme.setId(originLoadoutScheme.getId());

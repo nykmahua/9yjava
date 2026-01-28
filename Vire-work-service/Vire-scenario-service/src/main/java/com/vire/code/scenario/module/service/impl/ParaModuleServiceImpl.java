@@ -150,6 +150,9 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
     @Autowired
     private LibraryEncryptor libraryEncryptor;
 
+    @Autowired
+    private ILoadoutSchemeService loadoutSchemeService;
+
     private static final String MODEL_LIBRARY_SAVE_LOCK_PREFIX = "ModelLibrarySave-";
 
     private static final String MODEL_EXPORT_KEY = "ModelExport";
@@ -692,7 +695,6 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
             }
 
             JSONObject jsonObject = JSON.parseObject(json);
-            ;
             if (StringUtils.isNotBlank(addForm.getModuleFilePath())) {
                 JSONArray platformTypes = jsonObject.getJSONArray("platformTypes");
                 for (Object platformType : platformTypes) {
@@ -745,9 +747,6 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                 }
             }
 
-            save(paraModule);
-            moduleId = paraModule.getId();
-
             String relativePath = "";
             // 集成模型统一放在 GlobalConst.INTEGRATION_DIR_PATH 目录下
             if (isPlat) {
@@ -761,6 +760,21 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                 }
                 relativePath += "other/" + fileName;
             }
+
+            if (isPlat) {
+                // 创建默认挂载方案
+                Long schemeId = loadoutSchemeService.createDefault(
+                        addForm.getModule(),
+                        relativePath,
+                        library.getLocalPath(),
+                        libraryId
+                );
+                paraModule.setLoadoutSchemeId(schemeId);
+            }
+
+            save(paraModule);
+            moduleId = paraModule.getId();
+
             paraModuleJSON.put("sourceFile", relativePath);
             // json里分类存引擎实际用的分类
             paraModuleJSON.put("classification", engineClassification);
@@ -1840,7 +1854,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
 
                     // 调用模型导入EXE进行解析
                     jsonFilePath = ModelLibraryImportUtil.getModelLibraryJsonFile(modelCommonCacheRandomPath);
-                    ModelLibraryAnalyseUtil.getModels(jsonFilePath, consumerComponentInfoWhenImport(writeFileSet, libraryId, libraryUniqueId, lastCommitId, startCommitId, descriptionMap, userName),
+                    ModelLibraryAnalyseUtil.getModels(jsonFilePath, consumerComponentInfoWhenImport(writeFileSet, libraryId, libraryUniqueId, lastCommitId, startCommitId, descriptionMap, userName, moduleLibraryLocalPath),
                             behaviorNode -> {
                             });
                 } catch (Exception e) {
@@ -1980,8 +1994,8 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
     }
 
     @Override
-    public Consumer<ComponentInfo> consumerComponentInfoWhenUpload(Set<String> keys, Long libraryId, String libraryUniqueId, Long startCommitId,
-                                                                   Map<String, LibraryModelInfoImport> descriptionMap, String authorName) {
+    public Consumer<ComponentInfo> consumerComponentInfoWhenUpload(Set<String> keys, Long libraryId, String libraryUniqueId, String libraryDir,
+                                                                   Long startCommitId, Map<String, LibraryModelInfoImport> descriptionMap, String authorName) {
         return model -> {
             ParaModuleInfo modelParaModuleInfo = model.getParaModule();
             String module = modelParaModuleInfo.getModule();
@@ -2034,6 +2048,15 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                     }
                 }
                 paraModule.read(libraryModelInfoImport);
+
+                // 创建默认挂载方案
+                Long schemeId = loadoutSchemeService.createDefault(
+                        model.getParaModule().getModule(),
+                        model.getParaModule().getSourceFile(),
+                        libraryDir,
+                        libraryId
+                );
+                paraModule.setLoadoutSchemeId(schemeId);
             } else {
                 String classification = modelParaModuleInfo.getClassification();
                 if (StringUtils.isNotBlank(classification)) {
@@ -2149,7 +2172,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
      * @return
      */
     private Consumer<ComponentInfo> consumerComponentInfoWhenImport(Set<String> keys, Long libraryId, String libraryUniqueId, Long lastCommitId, Long startCommitId,
-                                                                    Map<String, LibraryModelInfoImport> descriptionMap, String authorName) {
+                                                                    Map<String, LibraryModelInfoImport> descriptionMap, String authorName, String moduleLibraryLocalPath) {
         return model -> {
             ParaModuleInfo modelParaModuleInfo = model.getParaModule();
             String module = modelParaModuleInfo.getModule();
@@ -2216,6 +2239,17 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                     }
                 }
                 paraModule.read(libraryModelInfoImport);
+
+                // 创建默认挂载方案
+                if (oldModuleJson == null) {
+                    Long schemeId = loadoutSchemeService.createDefault(
+                            model.getParaModule().getModule(),
+                            model.getParaModule().getSourceFile(),
+                            moduleLibraryLocalPath,
+                            libraryId
+                    );
+                    paraModule.setLoadoutSchemeId(schemeId);
+                }
             } else {
                 String classification = modelParaModuleInfo.getClassification();
                 if (StringUtils.isNotBlank(classification)) {
@@ -2316,14 +2350,14 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
 
 
     @Override
-    public void dealModelFromModelLibrary(String jsonFilePath, Long libraryId, String libraryUniqueId, Long startCommitId, List<LibraryModelInfoImport> descriptionList) {
+    public void dealModelFromModelLibrary(String jsonFilePath, Long libraryId, String libraryUniqueId, String libraryDir, Long startCommitId, List<LibraryModelInfoImport> descriptionList) {
         try {
 
             Map<Long, String> userInfoMap = ResultHandleUtil.handle(() -> userFeign.userNameMap(Collections.singletonList(LoginUtil.currentUserId())), "获取用户信息失败");
             String userName = userInfoMap.get(LoginUtil.currentUserId());
 
             Map<String, LibraryModelInfoImport> descriptionMap = descriptionList.stream().collect(Collectors.toMap(LibraryModelInfoImport::getModule, a -> a, (a1, a2) -> a2));
-            Consumer<ComponentInfo> componentInfoConsumer = consumerComponentInfoWhenUpload(null, libraryId, libraryUniqueId, startCommitId, descriptionMap, userName);
+            Consumer<ComponentInfo> componentInfoConsumer = consumerComponentInfoWhenUpload(null, libraryId, libraryUniqueId, libraryDir, startCommitId, descriptionMap, userName);
             ModelLibraryAnalyseUtil.getModels(jsonFilePath, componentInfoConsumer, behaviorNode -> {
                 String name = behaviorNode.get("name").asText();
                 BehaviorNode node = new BehaviorNode();
