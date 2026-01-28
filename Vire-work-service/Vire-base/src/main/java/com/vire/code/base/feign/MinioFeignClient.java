@@ -13,6 +13,7 @@ import com.vire.code.base.components.ApplicationContext;
 import com.vire.code.base.components.MinioFeignClientCallback;
 import com.vire.code.base.config.FeignInterceptor;
 import com.vire.code.base.feign.entity.form.MinioFileCopyRequest;
+import com.vire.code.base.feign.entity.form.UrlQueryRequest;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
 import com.vire.code.base.utils.JacksonUtil;
 import com.vire.code.entity.vo.Result;
@@ -225,8 +226,15 @@ public interface MinioFeignClient {
     /**
      * 批量根据id获取url
      */
+    @Deprecated
     @GetMapping(value = "/minio-file-common/urls")
     Result<Map<String, String>> urls(@RequestParam String ids);
+
+    /**
+     * 批量根据id获取url(新)
+     */
+    @GetMapping(value = "/minio-file-common/query-urls")
+    Result<Map<Long, String>> queryUrls(@org.springframework.web.bind.annotation.RequestBody UrlQueryRequest request);
 
     @PostMapping(value = "/minio-file-common/deleteBatch/{ids}")
     Result<String> deleteBatch(@PathVariable String ids);
@@ -256,14 +264,14 @@ public interface MinioFeignClient {
 
     @GetMapping("/minio-file-common/file/url")
     @ApiOperation(value = "获取文件临时访问地址")
-    Result<String> getFileTempUrl(@RequestParam(value = "fileName") String fileName,@RequestParam(value = "bucket") String bucket);
+    Result<String> getFileTempUrl(@RequestParam(value = "fileName") String fileName, @RequestParam(value = "bucket") String bucket);
 
     /**
      * 下载文件
      */
     @SneakyThrows
-    default InputStream getImageInputStream(String fileName,String bucket) {
-        Response response = this.getImage(fileName,bucket);
+    default InputStream getImageInputStream(String fileName, String bucket) {
+        Response response = this.getImage(fileName, bucket);
         if (response.status() != 200) {
             throw new ServerException("获取文件失败");
         }

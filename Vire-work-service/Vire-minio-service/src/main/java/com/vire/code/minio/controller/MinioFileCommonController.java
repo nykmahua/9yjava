@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.minio.entity.form.MinioFileCopyRequest;
+import com.vire.code.minio.entity.form.UrlQueryRequest;
 import com.vire.code.minio.entity.model.MinioFileCommon;
 import com.vire.code.minio.entity.vo.MinioFileCommonVo;
 import com.vire.code.minio.service.IMinioFileCommonService;
@@ -21,7 +22,6 @@ import org.springframework.web.multipart.MultipartFile;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -184,6 +184,7 @@ public class MinioFileCommonController {
     /**
      * 批量根据id获取url
      */
+    @Deprecated
     @ApiOperation(value = "ids批量查询文件url")
     @GetMapping(value = "/urls")
     public Result<Map<String, String>> urls(@RequestParam String ids) {
@@ -197,6 +198,15 @@ public class MinioFileCommonController {
                 f -> f.getId().toString(),
                 f -> fileCommonService.getProxyUrl(f.getFullPath())));
         return Result.success(map);
+    }
+
+    /**
+     * 批量根据id获取url(new)
+     */
+    @ApiOperation(value = "ids批量查询文件url")
+    @PostMapping(value = "/query-urls")
+    public Result<Map<Long, String>> queryUrls(@RequestBody UrlQueryRequest request) {
+        return Result.success(fileCommonService.getUrls(request.getFileIds()));
     }
 
 
@@ -235,14 +245,14 @@ public class MinioFileCommonController {
 
     @ApiOperation(value = "通过全路径删除文件")
     @GetMapping(value = "/get-image")
-    public void getImageInputStream(@RequestParam(value = "fileName") String fileName, @RequestParam(value = "bucket") String bucket,HttpServletResponse response) {
-        fileCommonService.getImageInputStream(fileName,bucket,response);
+    public void getImageInputStream(@RequestParam(value = "fileName") String fileName, @RequestParam(value = "bucket") String bucket, HttpServletResponse response) {
+        fileCommonService.getImageInputStream(fileName, bucket, response);
     }
 
     @GetMapping("/file/url")
     @ApiOperation(value = "获取文件临时访问地址")
-    public Result<String> getFileTempUrl(@RequestParam(value = "fileName") String fileName,@RequestParam(value = "bucket") String bucket) {
-        return Result.success(fileCommonService.getFileTempUrl(fileName,bucket));
+    public Result<String> getFileTempUrl(@RequestParam(value = "fileName") String fileName, @RequestParam(value = "bucket") String bucket) {
+        return Result.success(fileCommonService.getFileTempUrl(fileName, bucket));
     }
 
 }

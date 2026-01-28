@@ -3,6 +3,7 @@ package com.vire.code.base.components;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.vire.code.base.feign.MinioFeignClient;
 import com.vire.code.base.feign.entity.form.MinioFileCopyRequest;
+import com.vire.code.base.feign.entity.form.UrlQueryRequest;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
@@ -106,6 +107,11 @@ public class MinioFeignClientCallback implements MinioFeignClient {
      */
     @Override
     public Result<Map<String, String>> urls(String ids) {
+        return Result.success(new HashMap<>());
+    }
+
+    @Override
+    public Result<Map<Long, String>> queryUrls(UrlQueryRequest request) {
         return Result.success(new HashMap<>());
     }
 
