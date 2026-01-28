@@ -120,7 +120,7 @@ public class LoadoutSchemeServiceImpl extends ServiceImpl<LoadoutSchemeMapper, L
     @Transactional(rollbackFor = Exception.class)
     @Override
     public Long create(LoadoutSchemeCreateRequest request) {
-        requireUniqueName(null, request.getLibraryId(), request.getName());
+        requireUniqueName(null, request.getLibraryId(), request.getPlatformType(), request.getName());
 
         LoadoutScheme loadoutScheme = loadoutSchemeConvert.toEntity(request);
         Long scriptArchiveId = uploadScriptArchive(request.getLibraryId(), request.getPlatformType());
@@ -251,7 +251,7 @@ public class LoadoutSchemeServiceImpl extends ServiceImpl<LoadoutSchemeMapper, L
         if (originLoadoutScheme == null) {
             throw new ServiceException("方案不存在");
         }
-        requireUniqueName(id, originLoadoutScheme.getLibraryId(), request.getName());
+        requireUniqueName(id, originLoadoutScheme.getLibraryId(), originLoadoutScheme.getPlatformType(), request.getName());
 
         LoadoutScheme loadoutScheme = loadoutSchemeConvert.toEntity(request);
         loadoutScheme.setId(id);
@@ -275,9 +275,10 @@ public class LoadoutSchemeServiceImpl extends ServiceImpl<LoadoutSchemeMapper, L
         }
     }
 
-    private void requireUniqueName(Long id, Long libraryId, String name) {
+    private void requireUniqueName(Long id, Long libraryId, String platformType, String name) {
         LambdaQueryWrapper<LoadoutScheme> query = Wrappers.<LoadoutScheme>lambdaQuery()
                 .eq(LoadoutScheme::getName, name)
+                .eq(LoadoutScheme::getPlatformType, platformType)
                 .eq(LoadoutScheme::getLibraryId, libraryId);
         if (id != null) {
             query = query.ne(LoadoutScheme::getId, id);
