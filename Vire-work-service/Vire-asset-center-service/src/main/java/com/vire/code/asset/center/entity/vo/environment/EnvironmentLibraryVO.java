@@ -1,4 +1,4 @@
-package com.vire.code.asset.center.entity.entity.vo;
+package com.vire.code.asset.center.entity.vo.environment;
 
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
@@ -8,15 +8,15 @@ import java.math.BigDecimal;
 
 /**
  * <p>
- * 环境库InfoVO类
+ * 环境库VO类
  * </p>
  *
  * @author xuek@vire.cn
  * @since 2026-01-28 11:33:43
  */
 @Data
-@ApiModel(value = "EnvironmentLibraryInfoVO", description = "环境库InfoVO")
-public class EnvironmentLibraryInfoVO {
+@ApiModel(value = "EnvironmentLibraryVO", description = "环境库VO类")
+public class EnvironmentLibraryVO {
 
     private Long id;
 
@@ -72,7 +72,7 @@ public class EnvironmentLibraryInfoVO {
      * 下雨高度范围
      */
     @ApiModelProperty("下雨高度范围")
-    private String rainAlititudeRange;
+    private String rainAltitudeRange;
 
     /**
      * 海况

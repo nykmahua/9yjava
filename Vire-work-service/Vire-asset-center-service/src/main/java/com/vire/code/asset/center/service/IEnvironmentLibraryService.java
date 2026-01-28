@@ -2,12 +2,12 @@ package com.vire.code.asset.center.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.vire.code.asset.center.entity.entity.form.EnvironmentLibraryEditRequest;
-import com.vire.code.asset.center.entity.entity.form.EnvironmentLibrarySaveRequest;
-import com.vire.code.asset.center.entity.entity.form.EnvironmentLibrarySearchRequest;
-import com.vire.code.asset.center.entity.entity.model.EnvironmentLibrary;
-import com.vire.code.asset.center.entity.entity.vo.EnvironmentLibraryInfoVO;
-import com.vire.code.asset.center.entity.entity.vo.EnvironmentLibraryVO;
+import com.vire.code.asset.center.entity.form.environment.EnvironmentLibraryEditRequest;
+import com.vire.code.asset.center.entity.form.environment.EnvironmentLibrarySaveRequest;
+import com.vire.code.asset.center.entity.form.environment.EnvironmentLibrarySearchRequest;
+import com.vire.code.asset.center.entity.model.EnvironmentLibrary;
+import com.vire.code.asset.center.entity.vo.environment.EnvironmentLibraryInfoVO;
+import com.vire.code.asset.center.entity.vo.environment.EnvironmentLibraryVO;
 
 import java.util.List;
 

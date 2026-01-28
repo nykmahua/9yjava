@@ -1,4 +1,4 @@
-package com.vire.code.asset.center.entity.entity.form;
+package com.vire.code.asset.center.entity.form.environment;
 
 
 import io.swagger.annotations.ApiModel;
@@ -44,7 +44,7 @@ public class EnvironmentLibrarySaveRequest {
     private BigDecimal rainfallRate;
 
     @ApiModelProperty(value = "下雨高度范围", required = false)
-    private String rainAlititudeRange;
+    private String rainAltitudeRange;
 
     @ApiModelProperty(value = "海况", required = false)
     private BigDecimal seaConditions;
@@ -93,8 +93,4 @@ public class EnvironmentLibrarySaveRequest {
 
     @ApiModelProperty(value = "地面粗糙度", required = false)
     private BigDecimal groundRoughness;
-
-    @ApiModelProperty(value = "逻辑删除", required = false)
-    private String isDelete;
-
 }

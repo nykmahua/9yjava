@@ -24,9 +24,9 @@ import lombok.EqualsAndHashCode;
 public class ${entity} extends BaseEntity {
 <#-- ----------  BEGIN 字段循环遍历  ---------->
 <#list table.fields as field>
-    <#if field.keyFlag>
-        <#assign keyPropertyName="${field.propertyName}"/>
-    </#if>
+    <#--  忽略字段  -->
+    <#if !field.keyFlag && field.propertyName != "createdTime" && field.propertyName != "updatedTime" && field.propertyName != "createdBy" && field.propertyName != "updatedBy" && field.propertyName != "isDelete">
+
     <#if field.comment!?length gt 0>
 
     /**
@@ -35,14 +35,6 @@ public class ${entity} extends BaseEntity {
     @ApiModelProperty("${field.comment}")
     </#if>
     <#if field.keyFlag>
-        <#-- 主键 -->
-        <#if field.keyIdentityFlag>
-    @TableId(value = "${field.annotationColumnName}", type = IdType.AUTO)
-        <#elseif idType??>
-    @TableId(value = "${field.annotationColumnName}", type = IdType.${idType})
-        <#elseif field.convert>
-    @TableId("${field.annotationColumnName}")
-        </#if>
         <#-- 普通字段 -->
     <#elseif field.fill??>
     <#-- -----   存在字段填充设置   ----->
@@ -63,6 +55,7 @@ public class ${entity} extends BaseEntity {
     @TableLogic
     </#if>
     private ${field.propertyType} ${field.propertyName};
+    </#if>
 </#list>
 
 }

@@ -1,7 +1,7 @@
 package com.vire.code.asset.center.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.vire.code.asset.center.entity.entity.model.EnvironmentLibrary;
+import com.vire.code.asset.center.entity.model.EnvironmentLibrary;
 
 /**
  * <p>
