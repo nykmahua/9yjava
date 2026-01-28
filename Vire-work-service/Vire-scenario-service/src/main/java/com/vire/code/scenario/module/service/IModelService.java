@@ -46,4 +46,5 @@ public interface IModelService extends IService<Model> {
      */
     List<Model> selectListNotTemplate();
 
+    ModelVo getModelByNameAndType(String name, String modelTypeName);
 }

@@ -50,12 +50,13 @@ public class ScenarioPlatformComponentServiceImpl extends ServiceImpl<ScenarioPl
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void addPlatformComponent(ScenarioPlatformComponentAddForm para) {
+    public Long addPlatformComponent(ScenarioPlatformComponentAddForm para) {
         Long versionId = scenarioCache.getCurrentVersionId(para.getScenarioId());
         validateExist(para,para.getScenarioId());
         ScenarioPlatformComponent platformComponent = convertPlatformComponent(para);
         platformComponent.setVersionId(versionId);
         save(platformComponent);
+        return platformComponent.getId();
     }
 
     @Override

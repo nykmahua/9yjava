@@ -25,6 +25,7 @@ import com.vire.code.scenario.module.service.ITemplateParamService;
 import com.vire.code.scenario.module.utils.script.ScriptUtil;
 import com.vire.code.scenario.scenario.entity.vo.ModelTreeVo;
 import com.vire.code.scenario.scenario.utils.CollUtils;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,6 +35,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.*;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 public class ModelServiceImpl extends ServiceImpl<ModelMapper, Model>
         implements IModelService {
@@ -304,7 +306,7 @@ public class ModelServiceImpl extends ServiceImpl<ModelMapper, Model>
             return Collections.emptyMap();
         }
 
-        Map<Long,ModelType> modelTypeMap = modelTypeService.selectMap();
+        Map<Long, ModelType> modelTypeMap = modelTypeService.selectMap();
         List<ModelInfoVO> modelInfoList = BeanUtil.copyToList(list, ModelInfoVO.class);
         for (ModelInfoVO modelInfoVO : modelInfoList) {
             if (modelTypeMap.containsKey(modelInfoVO.getTypeId())) {
@@ -312,7 +314,7 @@ public class ModelServiceImpl extends ServiceImpl<ModelMapper, Model>
                 modelInfoVO.setModelTypeName(modelType.getName());
             }
         }
-        return CollUtils.listToMap(modelInfoList,ModelInfoVO::getId);
+        return CollUtils.listToMap(modelInfoList, ModelInfoVO::getId);
     }
 
     @Override
@@ -320,6 +322,25 @@ public class ModelServiceImpl extends ServiceImpl<ModelMapper, Model>
         LambdaQueryWrapper<Model> queryWrapper = Wrappers.lambdaQuery(Model.class)
                 .eq(Model::getTemplateType, 0);
         return list(queryWrapper);
+    }
+
+    @Override
+    public ModelVo getModelByNameAndType(String name, String modelTypeName) {
+        ModelType modelType = modelTypeMapper.selectOne(
+                Wrappers.<ModelType>lambdaQuery().eq(ModelType::getName, modelTypeName).last("limit 1")
+        );
+        if (modelType == null) {
+            log.error("类型{}不存在", modelTypeName);
+            throw new ServiceException("类型" + modelTypeName + "不存在");
+        }
+        Model model = baseMapper.selectOne(Wrappers.<Model>lambdaQuery().eq(Model::getName, name).last("limit 1"));
+        if (model == null) {
+            log.error("模型{}不存在", name);
+            throw new ServiceException("模型" + name + "不存在");
+        }
+        ModelVo modelVo = new ModelVo();
+        BeanUtils.copyProperties(model, modelVo);
+        return modelVo;
     }
 
 }
