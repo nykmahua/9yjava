@@ -1,12 +1,14 @@
 package com.vire.code.behavior.enums;
 
 import com.vire.code.base.enums.BaseEnum;
+import lombok.Getter;
 
 /**
  * 行为树形结构节点类型枚举
  * @author luohuanran@vire.cn
  * @date 2025/3/13 9:38
  */
+@Getter
 public enum BehaviorCategoryNodeTypeEnum implements BaseEnum<BehaviorCategoryNodeTypeEnum> {
 
     /**
@@ -24,9 +26,5 @@ public enum BehaviorCategoryNodeTypeEnum implements BaseEnum<BehaviorCategoryNod
 
     BehaviorCategoryNodeTypeEnum(int code) {
         this.code = code;
-    }
-
-    public int getCode() {
-        return code;
     }
 }

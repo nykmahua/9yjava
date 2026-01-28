@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.vire.code.behavior.entity.model.model.MAtomicActionSchemeDo;
 import com.vire.code.behavior.entity.resp.KVPair;
 
+import javax.validation.constraints.NotBlank;
+import javax.validation.constraints.NotNull;
 import java.util.List;
 import java.util.Map;
 
@@ -26,5 +28,19 @@ public interface MAtomicActionSchemeService extends IService<MAtomicActionScheme
      * @return
      */
     Map<Long, MAtomicActionSchemeDo> selectMapByBehaviorIdList(List<Long> behaviorIdList);
+
+    /**
+     * 校验是否存在
+     * @param id ID
+     */
+    MAtomicActionSchemeDo validateExist(Long id);
+
+    /**
+     * 修改方案表
+     * @param id 行为 ID
+     * @param name 行为名称
+     * @return 方案实体
+     */
+    MAtomicActionSchemeDo update(Long id, String name);
 }
 

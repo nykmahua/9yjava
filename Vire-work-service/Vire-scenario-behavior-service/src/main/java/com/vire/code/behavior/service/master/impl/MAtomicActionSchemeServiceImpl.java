@@ -1,13 +1,17 @@
 package com.vire.code.behavior.service.master.impl;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.ObjectUtil;
+import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.base.utils.StrUtils;
 import com.vire.code.behavior.entity.model.model.MAtomicActionSchemeDo;
 import com.vire.code.behavior.mapper.model.MAtomicActionSchemeMapper;
 import com.vire.code.behavior.service.master.MAtomicActionSchemeService;
 import com.vire.code.behavior.utils.MinioUtils;
+import com.vire.code.exception.ServiceException;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -53,6 +57,34 @@ public class MAtomicActionSchemeServiceImpl extends ServiceImpl<MAtomicActionSch
             return Collections.emptyMap();
         }
         return mAtomicActionSchemeDos.stream().collect(Collectors.toMap(MAtomicActionSchemeDo::getId, Function.identity()));
+    }
+
+    @Override
+    public MAtomicActionSchemeDo validateExist(Long id) {
+        MAtomicActionSchemeDo actionSchemeDo = getById(id);
+        if (ObjectUtil.isNull(actionSchemeDo)) {
+            throw new ServiceException("行为树不存在");
+        }
+        return actionSchemeDo;
+    }
+
+    @Override
+    public MAtomicActionSchemeDo update(Long id, String name) {
+        MAtomicActionSchemeDo mAtomicActionSchemeDo = validateExist(id);
+        mAtomicActionSchemeDo.setName(name);
+
+        String actionJson = mAtomicActionSchemeDo.getActionJson();
+        if (StrUtils.isNotBlank(actionJson)) {
+            JSONObject jsonObject = JSONObject.parseObject(actionJson);
+            if (jsonObject.containsKey("processorName")) {
+                jsonObject.put("processorName",name);
+            }
+            String jsonString = JSONObject.toJSONString(jsonObject);
+            mAtomicActionSchemeDo.setActionJson(jsonString);
+        }
+
+        updateById(mAtomicActionSchemeDo);
+        return mAtomicActionSchemeDo;
     }
 
     private List<MAtomicActionSchemeDo> selectListByBehaviorIdList(List<Long> behaviorIdList) {

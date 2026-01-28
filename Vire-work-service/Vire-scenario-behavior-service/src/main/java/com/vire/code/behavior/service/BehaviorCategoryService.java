@@ -21,6 +21,7 @@ import com.vire.code.base.feign.MinioFeignClient;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
 import com.vire.code.base.utils.ParallelUtil;
 import com.vire.code.base.utils.ResultHandleUtil;
+import com.vire.code.base.utils.URLUtils;
 import com.vire.code.behavior.config.MinioConfig;
 import com.vire.code.behavior.constant.BehaviorCategoryConstant;
 import com.vire.code.behavior.constant.VireConstant;
@@ -81,7 +82,7 @@ import java.util.zip.ZipInputStream;
  * @date 2025/3/13 9:46
  */
 @Slf4j
-@Service
+@Service(value = "behaviorCategoryServiceV1")
 public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper, BehaviorCategory> {
 
     @Autowired
@@ -521,30 +522,19 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
         return randomDir;
     }
 
-    //没有路径修改一下名字，有路径上传文件
     @Transactional(rollbackFor = Exception.class)
     public void editBehaviorTreeAndName(BehaviorTreeScriptEditNameForm form) {
-        if (StringUtils.isBlank(form.getMinioPath())) {
-            BehaviorCategoryEditForm categoryEditform = new BehaviorCategoryEditForm();
-            categoryEditform.setId(form.getId());
-            categoryEditform.setName(form.getName());
-            categoryEditform.setDesc(form.getName());
-            this.editCategory(categoryEditform);
-            return;
-        }
+        // 修改分类表
+        BehaviorCategory behaviorCategory = BeanUtil.toBean(form, BehaviorCategory.class);
+        updateById(behaviorCategory);
 
-        URL url = null;
-        try {
-            url = new URL(form.getMinioPath());
-        } catch (MalformedURLException e) {
-            e.printStackTrace();
-        }
-        String content = FileUtil.readString(url, Charset.defaultCharset());
-        BehaviorTreeScriptEditName formBehavior = new BehaviorTreeScriptEditName();
-        formBehavior.setId(form.getId());
-        formBehavior.setScript(content);
-        formBehavior.setName(form.getName());
-        this.editBehaviorTreeName(formBehavior);
+        // 修改方案表
+        MAtomicActionSchemeDo mAtomicActionSchemeDo = mAtomicActionSchemeService.update(form.getId(),form.getName());
+
+        MAtomicActionParseVo parseVo = BeanUtil.toBean(mAtomicActionSchemeDo, MAtomicActionParseVo.class);
+        parseVo.setSchemeId(mAtomicActionSchemeDo.getId());
+        parseVo.setType(String.valueOf(mAtomicActionSchemeDo.getSchemeType()));
+        mAtomicActionService.parseLastJson(parseVo);
     }
 
 
@@ -565,15 +555,8 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
 
     @Transactional(rollbackFor = Exception.class)
     public void editBehaviorTreeName(BehaviorTreeScriptEditName form) {
-        BehaviorCategory originCategory = getById(form.getId());
-        if (originCategory == null) {
-            throw new ServiceException("分类不存在");
-        }
-
-        MAtomicActionSchemeDo originScheme = mAtomicActionSchemeService.getById(form.getId());
-        if (originScheme == null) {
-            throw new ServiceException("行为树不存在");
-        }
+        BehaviorCategory originCategory = validateExist(form.getId(), "分类不存在");
+        mAtomicActionSchemeService.validateExist(form.getId());
 
         String script = form.getScript();
         script = script.replaceAll("_" + uuidRegex, "");
