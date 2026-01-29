@@ -5,18 +5,27 @@ import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.base.feign.MinioFeignClient;
+import com.vire.code.base.utils.URLUtils;
+import com.vire.code.base.utils.ZipUtil;
 import com.vire.code.behavior.entity.form.BehaviorTreeScriptEditNameForm;
 import com.vire.code.behavior.entity.form.behavior.BehaviorCategoryEditRequest;
 import com.vire.code.behavior.entity.model.BehaviorCategory;
+import com.vire.code.behavior.entity.model.model.MAtomicActionSchemeDo;
 import com.vire.code.behavior.enums.BehaviorCategoryNodeTypeEnum;
 import com.vire.code.behavior.mapper.BehaviorCategoryMapper;
 import com.vire.code.behavior.service.BehaviorCategoryService;
 import com.vire.code.behavior.service.IBehaviorCategoryService;
+import com.vire.code.behavior.service.master.MAtomicActionSchemeService;
 import com.vire.code.exception.ServiceException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
+import javax.servlet.http.HttpServletResponse;
+import java.io.UnsupportedEncodingException;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * <p>
@@ -33,6 +42,11 @@ public class BehaviorCategoryServiceImpl extends ServiceImpl<BehaviorCategoryMap
     @Resource
     private BehaviorCategoryService behaviorCategoryService; // 旧版服务
 
+    @Resource
+    private MAtomicActionSchemeService mAtomicActionSchemeService;
+
+    @Resource
+    private MinioFeignClient minioFeignClient;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -47,6 +61,22 @@ public class BehaviorCategoryServiceImpl extends ServiceImpl<BehaviorCategoryMap
 
         BehaviorTreeScriptEditNameForm behaviorTreeScriptEditNameForm = BeanUtil.toBean(editRequest, BehaviorTreeScriptEditNameForm.class);
         behaviorCategoryService.editBehaviorTreeAndName(behaviorTreeScriptEditNameForm);
+    }
+
+    @Override
+    public void download(Long id, HttpServletResponse response) throws UnsupportedEncodingException {
+        MAtomicActionSchemeDo mAtomicActionSchemeDo = mAtomicActionSchemeService.validateExist(id);
+        String fileUrl = mAtomicActionSchemeDo.getFileUrl();
+        String fileContent = URLUtils.getFileContent(fileUrl);
+
+        Map<String,byte[]> fileContentMap = new HashMap<>();
+
+        String dir = "processor/" + mAtomicActionSchemeDo.getName() + ".txt";
+        fileContentMap.put(dir,fileContent.getBytes());
+
+        String setupTxt = "include_once " + dir;
+        fileContentMap.put("setup.txt",setupTxt.getBytes());
+        ZipUtil.exportZip(response,mAtomicActionSchemeDo.getName() + ".zip",fileContentMap);
     }
 
 

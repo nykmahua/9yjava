@@ -186,6 +186,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
                     behaviorCategoryVo.setFileUrl(mAtomicActionSchemeDo.getFileUrl());
                     behaviorCategoryVo.setSchemeJson(mAtomicActionSchemeDo.getSchemeJson());
                     behaviorCategoryVo.setActionJson(mAtomicActionSchemeDo.getActionJson());
+                    behaviorCategoryVo.setZipPath(mAtomicActionSchemeDo.getZipUrl());
                     Integer schemeType = mAtomicActionSchemeDo.getSchemeType();
                     if (schemeType == null) {
                         schemeType = VireConstant.SCHEME_TYPE_BEHAVIOR_TREE;

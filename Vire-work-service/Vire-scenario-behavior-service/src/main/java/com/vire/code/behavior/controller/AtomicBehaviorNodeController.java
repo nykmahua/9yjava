@@ -4,11 +4,13 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
+import com.vire.code.base.utils.StrUtils;
 import com.vire.code.behavior.entity.form.*;
 import com.vire.code.behavior.entity.vo.BehaviorCategoryVo;
 import com.vire.code.behavior.enums.BehaviorCategoryDataTypeEnum;
 import com.vire.code.behavior.service.BehaviorCategoryService;
 import com.vire.code.behavior.service.master.MAtomicActionService;
+import com.vire.code.behavior.utils.StrUtil;
 import com.vire.code.behavior.utils.UuidUtil;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
@@ -57,6 +59,11 @@ public class AtomicBehaviorNodeController {
     @PostMapping("/add")
     public Result<?> addCategory(@Validated BehaviorCategoryAddForm addForm) {
         addForm.setType(BehaviorCategoryDataTypeEnum.ATOMIC_BEHAVIOR_NODE.name());
+
+        if (StrUtils.isBlank(addForm.getName())) {
+            addForm.setName("新增原子动作节点");
+        }
+
         atomicAdd(addForm);
         return Result.success();
     }
@@ -73,6 +80,11 @@ public class AtomicBehaviorNodeController {
                 String parserBehavior = dataObject.getString("parserBehavior");
                 JSONObject jsonObject = JSON.parseObject(parserBehavior);
                 String nodeChineseName = jsonObject.getString("nodeChineseName");
+
+                if (StrUtils.isBlank(nodeChineseName))  {
+                    nodeChineseName = behaviorCategoryService.checkName(addForm.getName(), addForm.getType(), addForm.getNodeType());
+                }
+
                 String nodeDesc = jsonObject.getString("nodeDesc");
                 String fileName = jsonObject.getString("fileName");
 
@@ -125,6 +137,9 @@ public class AtomicBehaviorNodeController {
     @PostMapping("/conditionAdd")
     public Result<?> conditionAdd(@Validated BehaviorCategoryAddForm addForm) {
         addForm.setType(BehaviorCategoryDataTypeEnum.ATOMIC_CONDITION.name());
+        if (StrUtils.isBlank(addForm.getName())) {
+            addForm.setName("新增原子条件节点");
+        }
         atomicAdd(addForm);
         return Result.success();
     }
@@ -161,6 +176,10 @@ public class AtomicBehaviorNodeController {
     public Result<?> addAtomic(@Validated BehaviorCategoryAddForm addForm) {
         addForm.setType(BehaviorCategoryDataTypeEnum.ATOMIC_BEHAVIOR_NODE.name());
 
+        if (StrUtils.isBlank(addForm.getName())) {
+            addForm.setName("新增原子动作节点");
+        }
+
         // 校验名称
         String checkName = behaviorCategoryService.checkName(addForm.getName(), addForm.getType(), addForm.getNodeType());
         MultipartFile file = textToMultipartFile("# File content\n" +
@@ -189,6 +208,11 @@ public class AtomicBehaviorNodeController {
     @PostMapping("/addAtomicCondition")
     public Result<?> addAtomicCondition(@Validated BehaviorCategoryAddForm addForm) {
         addForm.setType(BehaviorCategoryDataTypeEnum.ATOMIC_CONDITION.name());
+
+        if (StrUtils.isBlank(addForm.getName())) {
+            addForm.setName("新增原子条件节点");
+        }
+
         // 校验名称
         String checkName = behaviorCategoryService.checkName(addForm.getName(), addForm.getType(), addForm.getNodeType());
         MultipartFile file = textToMultipartFile("# File content\n" +

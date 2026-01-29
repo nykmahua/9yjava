@@ -60,7 +60,7 @@ public class NativeDllLoadUtil {
      */
     public String parserStateMachineNode(String localPath) {
         try {
-            return NATIVE_DLL.parserStateMachineNode(localPath);
+            return NATIVE_DLL.parserStateMachineStateNode(localPath);
         } catch (Throwable e) {
             log.error("路径为{}，解析文件失败", localPath, e);
             throw e;

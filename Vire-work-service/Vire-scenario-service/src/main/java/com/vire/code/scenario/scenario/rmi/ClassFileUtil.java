@@ -1,9 +1,12 @@
 package com.vire.code.scenario.scenario.rmi;
 
+import com.sun.jna.NativeLibrary;
+import com.vire.code.scenario.common.utils.NativeUtil;
 import javassist.*;
 import lombok.SneakyThrows;
 
 import java.rmi.RemoteException;
+import java.util.HashMap;
 
 /**
  *

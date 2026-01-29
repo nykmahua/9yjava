@@ -5,6 +5,7 @@ import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.vire.code.base.constants.CommonConstants;
+import com.vire.code.base.enums.OperatorTypeEnum;
 import com.vire.code.base.feign.BehaviorFeignClient;
 import com.vire.code.base.feign.entity.vo.MAtomicActionSchemeDo;
 import com.vire.code.base.utils.ResultHandleUtil;
@@ -172,8 +173,14 @@ public class TaskAssignService {
         data.put("platformName", taskAssignForm.getPlatformName());
         data.put("procText", behaviorRawContent);
         data.put("processorName", behaviorInfo.getName());
-        data.put("label", behaviorInfo.getLabel());
-        String result = ScenarioNativeUtil.getInstance().AddProcessorLC(ScenarioCacheUtil.getNativeId(scenarioEditId), JSON.toJSONString(data));
+        data.put("actionJson",JSONObject.parseObject(taskAssignForm.getActionJson()));
+
+        String result = "";
+        if (OperatorTypeEnum.CREATE.getOperator().equals(taskAssignForm.getOperator())) {
+            result = ScenarioNativeUtil.getInstance().AddProcessorLC(ScenarioCacheUtil.getNativeId(scenarioEditId), JSON.toJSONString(data));
+        } else {
+            result = ScenarioNativeUtil.getInstance().EditBehaviorTreeLC(ScenarioCacheUtil.getNativeId(scenarioEditId), JSON.toJSONString(data));
+        }
         LibResultUtil.validate(result);
     }
 
@@ -183,16 +190,17 @@ public class TaskAssignService {
             a.put("actionJson", taskAssignForm.getActionJson());
             MAtomicActionSchemeDo behaviorInfo = ResultHandleUtil.handle(() -> behaviorFeignClient.bak(taskAssignForm.getBehaviorId(), a), "获取行为树信息失败");
             String behaviorRawContent = behaviorInfo.getBakContent();
+
             Long startTime = taskAssignForm.getStartTime();
             Long endTime = taskAssignForm.getEndTime();
-
             JSONObject data = new JSONObject();
             data.put("startTime", startTime + " s");
             data.put("endTime", endTime + " s");
-            data.put("platformName", platName);
+            data.put("platformName",platName);
             data.put("procText", behaviorRawContent);
             data.put("processorName", behaviorInfo.getName());
-            data.put("label", behaviorInfo.getLabel());
+            data.put("actionJson",taskAssignForm.getActionJson());
+
             String result = ScenarioNativeUtil.getInstance().AddProcessorLC(ScenarioCacheUtil.getNativeId(scenarioEditId), JSON.toJSONString(data));
             LibResultUtil.validate(result);
         }

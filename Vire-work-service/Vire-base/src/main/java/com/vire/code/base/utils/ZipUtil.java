@@ -8,22 +8,25 @@ import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
+import org.springframework.http.MediaType;
 
-import java.io.File;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
+import javax.servlet.http.HttpServletResponse;
+import java.io.*;
+import java.net.URLEncoder;
 import java.nio.ByteBuffer;
 import java.nio.channels.Channels;
 import java.nio.channels.FileChannel;
 import java.nio.channels.ReadableByteChannel;
 import java.nio.channels.WritableByteChannel;
 import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.StandardOpenOption;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 import java.util.zip.Deflater;
 import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 /**
  * @author luohuanran@vire.cn
@@ -120,6 +123,34 @@ public class ZipUtil {
                 }
             }
             zos.closeArchiveEntry();
+        }
+    }
+
+    public static void exportZip(HttpServletResponse response, String zipFileName, Map<String,byte[]> fileContentMap) throws UnsupportedEncodingException {
+        response.setContentType(MediaType.APPLICATION_OCTET_STREAM_VALUE);
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+
+        String encodeFileName = URLEncoder.encode(zipFileName,StandardCharsets.UTF_8.name()).replace("+","%20");
+        response.setHeader("Content-Disposition","attachment;filename*=UTF-8''" + encodeFileName);
+        response.setHeader("Pragma","no-cache");
+        response.setHeader("Cache-Control","no-cache");
+
+        try(ZipOutputStream zipOutputStream = new ZipOutputStream(response.getOutputStream());
+            BufferedOutputStream bufferedOutputStream = new BufferedOutputStream(zipOutputStream)) {
+            for (Map.Entry<String, byte[]> entry : fileContentMap.entrySet()) {
+                String zipInnerPath = zipFileName + "/" + entry.getKey();
+                byte[] fileContent = entry.getValue();
+
+                ZipEntry zipEntry = new ZipEntry(zipInnerPath);
+                zipOutputStream.putNextEntry(zipEntry);
+
+                bufferedOutputStream.write(fileContent);
+                bufferedOutputStream.flush();
+                zipOutputStream.closeEntry();
+            }
+            bufferedOutputStream.flush();
+        } catch (IOException e) {
+            throw new RuntimeException(e);
         }
     }
 }
