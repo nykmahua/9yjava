@@ -202,4 +202,20 @@ public class EnvironmentLibrary extends BaseEntity {
     @ApiModelProperty(value = "描述")
     @TableField("DESCRIPTION")
     private String description;
+
+    @ApiModelProperty(value = "海拔")
+    @TableField("ALTITUDE")
+    private BigDecimal altitude;
+
+    @ApiModelProperty(value = "环境类型")
+    @TableField("ENVIRONMENT_TYPE")
+    private String environmentType;
+
+    @ApiModelProperty(value = "半径")
+    @TableField("RADIUS")
+    private BigDecimal radius;
+
+    @ApiModelProperty(value = "罩子高度")
+    @TableField("COVER_ALTITUDE")
+    private BigDecimal coverAltitude;
 }

@@ -7,6 +7,7 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
@@ -43,4 +44,16 @@ public class RouteLibrary extends BaseEntity {
     @ApiModelProperty("出航点")
     @TableField("DEPARTURE_POINT")
     private String departurePoint;
+
+    @ApiModelProperty(value = "起始点")
+    @TableField("START_POINT")
+    private String startPoint;
+
+    @ApiModelProperty(value = "终点")
+    @TableField("END_POINT")
+    private String endPoint;
+
+    @ApiModelProperty(value = "航程距离")
+    @TableField("FLIGHT_DISTANCE")
+    private BigDecimal flightDistance;
 }

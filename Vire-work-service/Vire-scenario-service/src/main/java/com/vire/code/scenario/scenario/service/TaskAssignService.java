@@ -9,6 +9,7 @@ import com.vire.code.base.enums.OperatorTypeEnum;
 import com.vire.code.base.feign.BehaviorFeignClient;
 import com.vire.code.base.feign.entity.vo.MAtomicActionSchemeDo;
 import com.vire.code.base.utils.ResultHandleUtil;
+import com.vire.code.base.utils.URLUtils;
 import com.vire.code.scenario.scenario.entity.dto.BehaviorTree;
 import com.vire.code.scenario.scenario.entity.dto.BehaviorTreeWithPhaseDto;
 import com.vire.code.scenario.scenario.entity.form.*;
@@ -162,8 +163,8 @@ public class TaskAssignService {
 
         Map<String, String> a = new HashMap<>();
         a.put("actionJson", taskAssignForm.getActionJson());
-        MAtomicActionSchemeDo behaviorInfo = ResultHandleUtil.handle(() -> behaviorFeignClient.bak(taskAssignForm.getBehaviorId(), a), "获取行为树信息失败");
-        String behaviorRawContent = behaviorInfo.getBakContent();
+        MAtomicActionSchemeDo behaviorInfo = ResultHandleUtil.handle(() -> behaviorFeignClient.info(taskAssignForm.getBehaviorId()), "获取行为树信息失败");
+        String behaviorRawContent = URLUtils.getFileContent(behaviorInfo.getFileUrl());
 
         Long startTime = taskAssignForm.getStartTime();
         Long endTime = taskAssignForm.getEndTime();

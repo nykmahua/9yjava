@@ -13,7 +13,9 @@ import com.vire.code.asset.center.entity.model.AreaLibrary;
 import com.vire.code.asset.center.entity.model.AreaLibraryBoundaryPoint;
 import com.vire.code.asset.center.entity.vo.area.AreaLibraryVO;
 import com.vire.code.base.constants.CommonConstants;
+import com.vire.code.base.entity.Point;
 import com.vire.code.base.utils.CollUtils;
+import com.vire.code.base.utils.GeoDistanceUtils;
 import com.vire.code.base.utils.NumberUtils;
 import com.vire.code.base.utils.StrUtils;
 import com.vire.code.exception.ServiceException;
@@ -27,6 +29,7 @@ import com.vire.code.asset.center.service.IRouteLibraryWayPointService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.annotation.PostConstruct;
 import javax.annotation.Resource;
 import java.math.BigDecimal;
 import java.util.*;
@@ -176,10 +179,8 @@ public class RouteLibraryServiceImpl extends ServiceImpl<RouteLibraryMapper, Rou
 
         RouteLibraryVO routeLibraryVO;
         for (RouteLibrary routePlan : routePlans) {
-            routeLibraryVO = new RouteLibraryVO();
+            routeLibraryVO = BeanUtil.toBean(routePlan,RouteLibraryVO.class);
             result.add(routeLibraryVO);
-            routeLibraryVO.setId(routePlan.getId());
-            routeLibraryVO.setRouteName(routePlan.getRouteName());
 
             if (routeWayPointMap.containsKey(routePlan.getId())) {
                 List<RouteLibraryWayPointVO> wayPointList = new ArrayList<>();

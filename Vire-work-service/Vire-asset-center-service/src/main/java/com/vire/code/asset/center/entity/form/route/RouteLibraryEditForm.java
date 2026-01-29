@@ -7,6 +7,7 @@ import lombok.Data;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -35,5 +36,14 @@ public class RouteLibraryEditForm implements Serializable {
     @ApiModelProperty(value = "轨迹点集合", required = true)
     @NotNull(message = "路线名称不能为null")
     private List<TrackAddForm> trackList = new ArrayList<>();
+
+    @ApiModelProperty(value = "起始点")
+    private String startPoint;
+
+    @ApiModelProperty(value = "终点")
+    private String endPoint;
+
+    @ApiModelProperty(value = "航程距离")
+    private BigDecimal flightDistance;
 
 }
