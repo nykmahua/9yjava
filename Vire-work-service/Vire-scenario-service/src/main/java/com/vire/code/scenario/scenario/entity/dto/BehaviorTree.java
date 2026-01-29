@@ -23,6 +23,9 @@ public class BehaviorTree {
     @ApiModelProperty("节点列表")
     private List<BehaviorNode> behaviorTreeNode = new ArrayList<>();
 
+    @ApiModelProperty(value = "方案类型")
+    private int schemeType;
+
     @Data
     static public class BehaviorNode {
         @ApiModelProperty("节点id")

@@ -67,6 +67,7 @@ public class TaskAssignService {
 
         return behaviorTrees.stream().map(behaviorTree -> {
             BehaviorTreeWithPhaseVo behaviorTreeWithPhaseVo = new BehaviorTreeWithPhaseVo();
+            behaviorTreeWithPhaseVo.setSchemeType(behaviorTree.getSchemeType());
             behaviorTreeWithPhaseVo.setProcessorName(behaviorTree.getBehaviorTreeName());
             behaviorTreeWithPhaseVo.setStartTime(behaviorTree.getStartTime());
             behaviorTreeWithPhaseVo.setEndTime(behaviorTree.getEndTime());
