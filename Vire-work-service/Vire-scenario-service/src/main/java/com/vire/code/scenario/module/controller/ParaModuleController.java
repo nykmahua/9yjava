@@ -374,5 +374,12 @@ public class ParaModuleController {
         return Result.success();
     }
 
+    @ApiOperation(value = "批量设置模型参数配置(根据模型类型)")
+    @PostMapping("/multi-param-config")
+    public Result<?> setMultiParamConfig(@RequestBody @Validated MultiModelConfigSetRequest request) {
+        paraModuleService.setMultiConfig(request.getLibraryId(), request.getParams());
+        return Result.success();
+    }
+
 }
 

@@ -101,5 +101,7 @@ public interface IParaModuleService extends IService<ParaModule> {
 
     void setParamConfig(Long libraryId, ModelLibraryConfig.ParamConfig.Param param);
 
+    void setMultiConfig(Long libraryId, List<ModelLibraryConfig.ParamConfig.Param> params);
+
     List<ModelLibraryConfig.ParamConfig.Param> getParamConfigByType(Long libraryId, String type);
 }

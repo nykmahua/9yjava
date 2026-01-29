@@ -2648,6 +2648,37 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
     }
 
     @Override
+    public void setMultiConfig(Long libraryId, List<ModelLibraryConfig.ParamConfig.Param> params) {
+        ModelLibraryConfig config = modelLibraryService.getConfig(libraryId);
+        if (config == null) {
+            config = new ModelLibraryConfig();
+        }
+
+        ModelLibraryConfig.ParamConfig paramConfig = config.getParamConfig();
+        if (paramConfig == null) {
+            paramConfig = new ModelLibraryConfig.ParamConfig();
+        }
+
+        Map<String, List<ModelLibraryConfig.ParamConfig.Param>> paramMap = paramConfig.getParamMap();
+        if (paramMap == null) {
+            paramMap = new HashMap<>();
+        }
+
+        for (ModelLibraryConfig.ParamConfig.Param param : params) {
+            List<ModelLibraryConfig.ParamConfig.Param> typeParams = paramMap.computeIfAbsent(
+                    param.getType(), k -> new ArrayList<>()
+            );
+            typeParams.removeIf(p -> StringUtils.equals(p.getLevel(), param.getLevel()));
+            typeParams.add(param);
+        }
+
+        paramConfig.setParamMap(paramMap);
+        config.setParamConfig(paramConfig);
+
+        modelLibraryService.setConfig(libraryId, config);
+    }
+
+    @Override
     public List<ModelLibraryConfig.ParamConfig.Param> getParamConfigByType(Long libraryId, String type) {
         ModelLibraryConfig config = modelLibraryService.getConfig(libraryId);
         if (config == null) {
