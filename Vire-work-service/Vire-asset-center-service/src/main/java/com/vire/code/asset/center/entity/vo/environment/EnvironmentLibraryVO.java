@@ -170,10 +170,19 @@ public class EnvironmentLibraryVO {
     @ApiModelProperty("地面粗糙度")
     private BigDecimal groundRoughness;
 
-    /**
-     * 逻辑删除
-     */
-    @ApiModelProperty("逻辑删除")
-    private String isDelete;
+    @ApiModelProperty(value = "描述")
+    private String description;
+
+    @ApiModelProperty(value = "海拔")
+    private BigDecimal altitude;
+
+    @ApiModelProperty(value = "环境类型")
+    private String environmentType;
+
+    @ApiModelProperty(value = "半径")
+    private BigDecimal radius;
+
+    @ApiModelProperty(value = "罩子高度")
+    private BigDecimal coverAltitude;
 
 }

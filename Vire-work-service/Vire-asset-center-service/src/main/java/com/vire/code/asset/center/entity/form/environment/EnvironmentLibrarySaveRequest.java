@@ -1,6 +1,7 @@
 package com.vire.code.asset.center.entity.form.environment;
 
 
+import com.baomidou.mybatisplus.annotation.TableField;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
@@ -96,4 +97,16 @@ public class EnvironmentLibrarySaveRequest {
 
     @ApiModelProperty(value = "描述")
     private String description;
+
+    @ApiModelProperty(value = "海拔")
+    private BigDecimal altitude;
+
+    @ApiModelProperty(value = "环境类型")
+    private String environmentType;
+
+    @ApiModelProperty(value = "半径")
+    private BigDecimal radius;
+
+    @ApiModelProperty(value = "罩子高度")
+    private BigDecimal coverAltitude;
 }

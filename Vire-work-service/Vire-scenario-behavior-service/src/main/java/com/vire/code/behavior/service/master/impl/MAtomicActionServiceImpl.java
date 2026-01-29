@@ -64,6 +64,7 @@ public class MAtomicActionServiceImpl extends ServiceImpl<MAtomicActionMapper, M
     public void addOrUpdate(MAtomicActionVo vo) {
 
         MAtomicActionDo mAtomicActionDo = BeanUtil.copyProperties(vo, MAtomicActionDo.class);
+        mAtomicActionDo.setNodeType(vo.getAtomicActionNodeType());
         MultipartFile file = vo.getFile();
         String dir = LocalCacheUtil.actionLocalCachePath();
 

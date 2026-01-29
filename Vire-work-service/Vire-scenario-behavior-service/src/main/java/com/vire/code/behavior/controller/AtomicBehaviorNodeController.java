@@ -99,6 +99,7 @@ public class AtomicBehaviorNodeController {
                 behaviorCategoryAddForm.setMinioPath(minioPath);
 
                 Integer nodeType = jsonObject.getInteger("nodeType");
+                behaviorCategoryAddForm.setAtomicActionNodeType(nodeType);
 //                if (BehaviorCategoryDataTypeEnum.ATOMIC_BEHAVIOR_NODE.name().equals(addForm.getType()) && BehaviorCategoryNodeTypeEnum.DATA.name().equals(addForm.getNodeType())) {
 //                    if (nodeType == 8) {
 //                        throw new ServiceException(String.format("%s文件为条件节点文件", fileName));

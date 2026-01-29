@@ -77,10 +77,17 @@ public class MAtomicActionDo extends BaseDo implements Serializable {
     private String json;
 
     /**
+     * 节点类型
+     */
+    @TableField(value = "NODE_TYPE")
+    private Integer nodeType;
+
+    /**
      * 是否可被编辑
      */
     @TableField(exist = false)
     private Integer isEdit = VireConstant.YES;
+
 
     @TableField(exist = false)
     private static final long serialVersionUID = 1L;

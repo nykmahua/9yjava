@@ -166,6 +166,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             if (BehaviorCategoryDataTypeEnum.ATOMIC_BEHAVIOR_NODE.name().equals(queryForm.getType())) {
                 MAtomicActionDo mAtomicActionDo = minioFileUrlMap.get(behaviorCategoryVo.getId());
                 if (Objects.nonNull(mAtomicActionDo)) {
+                    behaviorCategoryVo.setAtomicActionNodeType(mAtomicActionDo.getNodeType());
                     behaviorCategoryVo.setMinioPath(mAtomicActionDo.getMinioPath());
                     behaviorCategoryVo.setFileName(mAtomicActionDo.getFileName());
                     behaviorCategoryVo.setJson(mAtomicActionDo.getJson());
@@ -174,6 +175,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             if (BehaviorCategoryDataTypeEnum.ATOMIC_CONDITION.name().equals(queryForm.getType())) {
                 MAtomicActionDo mAtomicActionDo = conditionMap.get(behaviorCategoryVo.getId());
                 if (Objects.nonNull(mAtomicActionDo)) {
+                    behaviorCategoryVo.setAtomicActionNodeType(mAtomicActionDo.getNodeType());
                     behaviorCategoryVo.setMinioPath(mAtomicActionDo.getMinioPath());
                     behaviorCategoryVo.setFileName(mAtomicActionDo.getFileName());
                     behaviorCategoryVo.setJson(mAtomicActionDo.getJson());
@@ -198,6 +200,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             if (BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_NODE.name().equals(queryForm.getType())) {
                 MAtomicActionDo mAtomicActionDo = activityDiagramNodeMap.get(behaviorCategoryVo.getId());
                 if (Objects.nonNull(mAtomicActionDo)) {
+                    behaviorCategoryVo.setAtomicActionNodeType(mAtomicActionDo.getNodeType());
                     behaviorCategoryVo.setName(mAtomicActionDo.getActionName());
                     behaviorCategoryVo.setMinioPath(mAtomicActionDo.getMinioPath());
                     behaviorCategoryVo.setFileName(mAtomicActionDo.getFileName());
@@ -207,6 +210,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             if (BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_CONDITION.name().equals(queryForm.getType())) {
                 MAtomicActionDo mAtomicActionDo = activityDiagramConditionMap.get(behaviorCategoryVo.getId());
                 if (Objects.nonNull(mAtomicActionDo)) {
+                    behaviorCategoryVo.setAtomicActionNodeType(mAtomicActionDo.getNodeType());
                     behaviorCategoryVo.setName(mAtomicActionDo.getActionName());
                     behaviorCategoryVo.setMinioPath(mAtomicActionDo.getMinioPath());
                     behaviorCategoryVo.setFileName(mAtomicActionDo.getFileName());
@@ -217,6 +221,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             if (BehaviorCategoryDataTypeEnum.STATE_MACHINE_NODE.name().equals(queryForm.getType())) {
                 MAtomicActionDo mAtomicActionDo = stateMachineMap.get(behaviorCategoryVo.getId());
                 if (Objects.nonNull(mAtomicActionDo)) {
+                    behaviorCategoryVo.setAtomicActionNodeType(mAtomicActionDo.getNodeType());
                     behaviorCategoryVo.setName(mAtomicActionDo.getActionName());
                     behaviorCategoryVo.setMinioPath(mAtomicActionDo.getMinioPath());
                     behaviorCategoryVo.setFileName(mAtomicActionDo.getFileName());
@@ -226,6 +231,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             if (BehaviorCategoryDataTypeEnum.STATE_MACHINE_CONDITION.name().equals(queryForm.getType())) {
                 MAtomicActionDo mAtomicActionDo = stateMachineConditionMap.get(behaviorCategoryVo.getId());
                 if (Objects.nonNull(mAtomicActionDo)) {
+                    behaviorCategoryVo.setAtomicActionNodeType(mAtomicActionDo.getNodeType());
                     behaviorCategoryVo.setName(mAtomicActionDo.getActionName());
                     behaviorCategoryVo.setMinioPath(mAtomicActionDo.getMinioPath());
                     behaviorCategoryVo.setFileName(mAtomicActionDo.getFileName());

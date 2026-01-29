@@ -77,6 +77,9 @@ public class MAtomicActionVo extends BaseDo implements Serializable {
     @JsonInclude(value = JsonInclude.Include.NON_NULL)
     private MultipartFile file;
 
+    @ApiModelProperty(value = "原子节点NODE类型")
+    private Integer atomicActionNodeType;
+
 
     private static final long serialVersionUID = 1L;
 

@@ -2,8 +2,10 @@ package com.vire.code.base.feign;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.vire.code.base.config.FeignInterceptor;
+import com.vire.code.base.entity.form.ProjectDesignPlaybackForm;
 import com.vire.code.base.entity.req.RecycleAddForm;
 import com.vire.code.base.entity.vo.ExperimentDesignVo;
+import com.vire.code.base.entity.vo.ProjectDesignPlaybackVO;
 import com.vire.code.base.feign.entity.para.ScenarioListByIdsPara;
 import com.vire.code.base.feign.entity.para.SetPluginAutoLoadReq;
 import com.vire.code.base.feign.entity.vo.ExperimentSimpleSetVo;
@@ -108,4 +110,6 @@ public interface ScenarioFeignClient {
     @PostMapping("/replayFile/countReplayFile")
     Result<Map<String, Integer>> countReplayFile(@RequestBody List<String> ids);
 
+    @GetMapping("/inner-feign/get-project-design-playback")
+    Result<ProjectDesignPlaybackVO> getProjectDesignAndPlayback(ProjectDesignPlaybackForm projectDesignPlaybackForm);
 }

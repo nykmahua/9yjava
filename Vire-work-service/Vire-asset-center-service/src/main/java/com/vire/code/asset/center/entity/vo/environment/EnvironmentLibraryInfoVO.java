@@ -170,10 +170,4 @@ public class EnvironmentLibraryInfoVO {
     @ApiModelProperty("地面粗糙度")
     private BigDecimal groundRoughness;
 
-    /**
-     * 逻辑删除
-     */
-    @ApiModelProperty("逻辑删除")
-    private String isDelete;
-
 }

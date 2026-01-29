@@ -1286,9 +1286,9 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
                         .collect(Collectors.toList());
                 tagList.addAll(collect);
             }
-            if (!StringUtils.isEmpty(type)) {
-                tagList.add(type);
-            }
+//            if (!StringUtils.isEmpty(type)) {
+//                tagList.add(type);
+//            }
             addForm.setTags(JacksonUtil.toJsonStr(tagList));
             addForm.setFormat(type);
             // 不再次检查名称是否重复

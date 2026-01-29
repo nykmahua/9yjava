@@ -15,4 +15,7 @@ public class PluginMarketSearchForm {
 
     @ApiModelProperty(value = "是否显示")
     private String isVisible;
+
+    @ApiModelProperty(value = "插件名称")
+    private String pluginName;
 }

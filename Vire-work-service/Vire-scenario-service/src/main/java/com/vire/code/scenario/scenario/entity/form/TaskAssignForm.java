@@ -16,7 +16,6 @@ public class TaskAssignForm {
     private String platformName;
 
     @ApiModelProperty(value = "行为树ID", required = true)
-    @NotNull(message = "行为树ID不能为空")
     private Long behaviorId;
 
     @ApiModelProperty(value = "开机时间", required = true)
@@ -30,7 +29,6 @@ public class TaskAssignForm {
 //    @NotBlank(message = "行为树内容不能为空")
     private String actionJson = "";
 
-    @ApiModelProperty(value = "操作;create:新增;update:修改")
-//    @NotBlank(message = "操作不能为空")
-    private String operator;
+    @ApiModelProperty(value = "任务名称")
+    private String processorName;
 }

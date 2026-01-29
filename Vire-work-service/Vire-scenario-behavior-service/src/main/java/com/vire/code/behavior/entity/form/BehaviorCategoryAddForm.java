@@ -123,4 +123,7 @@ public class BehaviorCategoryAddForm {
 
     @ApiModelProperty(value = "文件Id")
     private Long fileId;
+
+    @ApiModelProperty(value = "原子节点NODE类型")
+    private Integer atomicActionNodeType;
 }
