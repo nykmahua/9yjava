@@ -63,6 +63,17 @@ public class ModelController {
         return Result.success(model);
     }
 
+    @ApiOperation("获取组件模型(根据名称和类型)")
+    @GetMapping("/get-by-name-type")
+    public Result<ModelVo> getModel(
+            @ApiParam(value = "名称") @RequestParam(required = false) String name,
+            @ApiParam(value = "类型") @RequestParam(required = false) String type
+    ) {
+        ModelVo model = modelService.getModelByNameAndType(name, type);
+        return Result.success(model);
+    }
+
+
     @ApiOperation("新增组件模型")
     @PostMapping()
     public Result<Long> create(@RequestBody @Validated ModelCreateRequest request) {

@@ -27,7 +27,7 @@ public interface IScenarioPlatformComponentService extends IService<ScenarioPlat
      * 添加平台组件
      * @param para 数据
      */
-    void addPlatformComponent(ScenarioPlatformComponentAddForm para);
+    Long addPlatformComponent(ScenarioPlatformComponentAddForm para);
 
     /**
      * 根据想定 ID 查询所有组件

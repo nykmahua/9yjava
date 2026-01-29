@@ -36,6 +36,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 
 /**
@@ -103,21 +107,38 @@ public class OriginDataSetServiceImpl extends ServiceImpl<OriginDataSetMapper, O
     @Override
     public OriginDataSetTableVo getData(Long id, PageQuery pageQuery) {
         List<TableHeader> headers = getHeaders(id);
-        List<String> headerNames = headers.stream().map(TableHeader::getName).collect(Collectors.toList());
+        List<String> headerNames = headers.stream()
+                .map(TableHeader::getName).collect(Collectors.toList());
 
-        List<List<String>> rows = new ArrayList<>();
-        long total = 0;
-        for (TableHeader tableHeader : headers) {
-            Long dataInfoId = tableHeader.getId();
-            TableRow row = getRow(id, dataInfoId, pageQuery);
-            rows.add(row.getValues());
-            total = row.getTotal();
+        ExecutorService executor = Executors.newFixedThreadPool(10);
+        List<List<String>> rows = Collections.synchronizedList(
+                new ArrayList<>(Collections.nCopies(headers.size(), null))
+        );
+        AtomicLong total = new AtomicLong();
+        try {
+            List<CompletableFuture<?>> futures = new ArrayList<>();
+            for (int i = 0; i < headers.size(); i++) {
+                int finalI = i;
+                CompletableFuture<?> future = CompletableFuture.runAsync(() -> {
+                    TableHeader tableHeader = headers.get(finalI);
+                    Long dataInfoId = tableHeader.getId();
+                    TableRow row = getRow(id, dataInfoId, pageQuery);
+                    rows.set(finalI, row.getValues());
+                    if (row.getTotal() > total.get()) {
+                        total.set(row.getTotal());
+                    }
+                }, executor);
+                futures.add(future);
+            }
+            CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
+        } finally {
+            executor.shutdown();
         }
 
         OriginDataSetTableVo originDataSetTableVo = new OriginDataSetTableVo();
         originDataSetTableVo.setHeaders(headerNames);
         originDataSetTableVo.setValues(rows);
-        originDataSetTableVo.setTotal(total);
+        originDataSetTableVo.setTotal(total.get());
 
         return originDataSetTableVo;
     }
@@ -159,8 +180,9 @@ public class OriginDataSetServiceImpl extends ServiceImpl<OriginDataSetMapper, O
 
     private TableRow getRow(Long dataSetId, Long dataInfoId, PageQuery pageQuery) {
         LambdaQueryWrapper<OriginData> dataQuery = Wrappers.<OriginData>lambdaQuery()
-                .eq(OriginData::getDataSetId, dataSetId)
+                .select(OriginData::getId, OriginData::getValue)
                 .eq(OriginData::getDataInfoId, dataInfoId)
+                .eq(OriginData::getDataSetId, dataSetId)
                 .orderByAsc(OriginData::getId);
         Page<OriginData> originData = originDataMapper.selectPage(pageQuery.page(), dataQuery);
 
@@ -182,42 +204,201 @@ public class OriginDataSetServiceImpl extends ServiceImpl<OriginDataSetMapper, O
 
     @Transactional(rollbackFor = Exception.class)
     @Override
-    public Long importDataSet(InputStream is, String originFileName, String dataSetName) throws IOException {
+    public List<Long> importDataSet(InputStream is, String originFileName, String dataSetName) throws IOException {
         if (!StringUtils.endsWith(originFileName, ".csv")) {
             throw new ServiceException("仅支持导入csv格式数据");
         }
 
+        CSVParser parser = CSVFormat.DEFAULT.parse(new InputStreamReader(is));
+        Iterator<CSVRecord> it = parser.iterator();
+
+        boolean dynamic = false;
+        CSVRecord firstDataRow = null;
+        CSVRecord fixedHeader = null;
+        List<CSVRecord> dynamicHeaders = new ArrayList<>();
+        while (it.hasNext()) {
+            CSVRecord nextRow = it.next();
+            String firstCol = nextRow.get(0);
+            if (StringUtils.startsWith(firstCol, "!")) {
+                dynamic = true;
+                dynamicHeaders.add(nextRow);
+            } else {
+                if (dynamic) {
+                    firstDataRow = nextRow;
+                } else {
+                    fixedHeader = nextRow;
+                }
+            }
+            // 如果是固定表头，第一行为表头，直接break
+            // 如果是动态表头，以!开头的为表头，否则break
+            if (!dynamic || !firstCol.startsWith("!")) {
+                break;
+            }
+        }
+
+        List<Long> ids = new ArrayList<>();
+        if (dynamic) {
+            handleDynamicHeaderData(it, dynamicHeaders, firstDataRow, dataSetName);
+        } else {
+            assert fixedHeader != null;
+            Long id = handleStaticHeaderData(it, fixedHeader, dataSetName);
+            ids.add(id);
+        }
+
+        return ids;
+    }
+
+    // TODO: 需要解决大量数据写入，存储，查询问题，异步任务？
+    private void handleDynamicHeaderData(Iterator<CSVRecord> it, List<CSVRecord> headerRows, CSVRecord firstDataRow, String dataSetName) {
+        Map<String, Map<Integer, String>> headerIndexMaps = buildHeaderIndexMap(headerRows);
+
+        Map<String, Map<String, Long>> dataInfoIdMaps = new HashMap<>();
+        Map<String, Long> datasetIdMap = new HashMap<>();
+        Set<String> types = headerIndexMaps.keySet();
+        for (String type : types) {
+            // 数据集
+            OriginDataSetCreateRequest originDataSetCreateRequest = new OriginDataSetCreateRequest();
+            originDataSetCreateRequest.setName(dataSetName + "_" + type);
+            Long dataSetId = create(originDataSetCreateRequest);
+            datasetIdMap.put(type, dataSetId);
+
+            // 数据集字段
+            Map<Integer, String> headerMap = headerIndexMaps.get(type);
+            if (headerMap != null) {
+                Map<String, Long> dataInfoIdMap = batchCreateDataInfo(headerMap.values(), dataSetId);
+                dataInfoIdMaps.put(type, dataInfoIdMap);
+            }
+        }
+
+        List<OriginData> originDataList = new ArrayList<>();
+        CSVRecord row = firstDataRow;
+        do {
+            if (row == null) {
+                row = it.next();
+            }
+
+            int idx = 0;
+            String type = row.get(1);
+
+            Long datasetId = datasetIdMap.get(type);
+            if (datasetId == null) {
+                continue;
+            }
+
+            Map<String, Long> dataInfoIdMap = dataInfoIdMaps.get(type);
+            if (dataInfoIdMap == null) {
+                continue;
+            }
+
+            Map<Integer, String> headerIndexMap = headerIndexMaps.get(type);
+            if (headerIndexMap == null) {
+                continue;
+            }
+
+            for (String col : row) {
+                if (StringUtils.isBlank(col)) {
+                    idx++;
+                    continue;
+                }
+
+                String header = headerIndexMap.get(idx);
+                if (header == null) {
+                    idx++;
+                    continue;
+                }
+
+                Long dataInfoId = dataInfoIdMap.get(header);
+                if (dataInfoId == null) {
+                    idx++;
+                    continue;
+                }
+
+                OriginData originData = new OriginData();
+                originData.setValue(col);
+                originData.setDataInfoId(dataInfoId);
+                originData.setDataSetId(datasetId);
+                originDataList.add(originData);
+
+                if (originDataList.size() % 1000 == 0) {
+                    saveData(originDataList);
+                    originDataList.clear();
+                }
+
+                idx++;
+            }
+
+            row = null;
+        } while (it.hasNext());
+
+        if (!originDataList.isEmpty()) {
+            saveData(originDataList);
+        }
+    }
+
+    private Map<String, Map<Integer, String>> buildHeaderIndexMap(List<CSVRecord> headerRows) {
+        Map<String, Map<Integer, String>> headerIndex = new HashMap<>();
+
+        for (CSVRecord header : headerRows) {
+            String firstCol = header.get(0);
+            String[] colSplits = firstCol.split(" ");
+            String type = null;
+            if (colSplits.length > 1) {
+                type = colSplits[1];
+            }
+            if (type == null) {
+                continue;
+            }
+
+            Map<Integer, String> headerMap = new HashMap<>();
+            int idx = 0;
+            for (String col : header) {
+                if (idx == 0) {
+                    idx++;
+                    continue;
+                }
+
+                int arrowIdx = col.indexOf("<");
+                if (arrowIdx != -1) {
+                    col = col.substring(0, arrowIdx);
+                }
+
+                headerMap.put(idx - 1, col);
+                idx++;
+            }
+
+            headerIndex.put(type, headerMap);
+        }
+
+        return headerIndex;
+    }
+
+    private Long handleStaticHeaderData(Iterator<CSVRecord> it, CSVRecord headerRow, String dataSetName) {
         OriginDataSetCreateRequest originDataSetCreateRequest = new OriginDataSetCreateRequest();
         originDataSetCreateRequest.setName(dataSetName);
         Long dataSetId = create(originDataSetCreateRequest);
 
-        CSVParser parser = CSVFormat.DEFAULT.parse(new InputStreamReader(is));
         List<String> headers = new ArrayList<>();
         Map<Integer, String> indexHeaderMap = new HashMap<>();
 
-        Iterator<CSVRecord> it = parser.iterator();
-        if (it.hasNext()) {
-            CSVRecord row = it.next();
-            String firstCol = row.get(0);
-            if (!StringUtils.equalsIgnoreCase(firstCol, "time")) {
-                throw new ServiceException("第一列列名必须为time");
-            }
+        String firstCol = headerRow.get(0);
+        if (!StringUtils.equalsIgnoreCase(firstCol, "time")) {
+            throw new ServiceException("第一列列名必须为time");
+        }
 
-            int index = 0;
-            for (String col : row) {
-                headers.add(col);
-                indexHeaderMap.put(index, col);
-                index++;
-            }
+        int index = 0;
+        for (String col : headerRow) {
+            headers.add(col);
+            indexHeaderMap.put(index, col);
+            index++;
         }
         Map<String, Long> dataInfoMap = batchCreateDataInfo(headers, dataSetId);
 
         List<OriginData> originDataList = new ArrayList<>();
         while (it.hasNext()) {
             CSVRecord row = it.next();
-            int index = 0;
+            int idx = 0;
             for (String col : row) {
-                String header = indexHeaderMap.get(index);
+                String header = indexHeaderMap.get(idx);
                 Long dataInfoId = dataInfoMap.get(header);
 
                 OriginData originData = new OriginData();
@@ -226,7 +407,7 @@ public class OriginDataSetServiceImpl extends ServiceImpl<OriginDataSetMapper, O
                 originData.setDataSetId(dataSetId);
                 originDataList.add(originData);
 
-                index++;
+                idx++;
             }
         }
 
@@ -235,7 +416,7 @@ public class OriginDataSetServiceImpl extends ServiceImpl<OriginDataSetMapper, O
         return dataSetId;
     }
 
-    private Map<String, Long> batchCreateDataInfo(List<String> names, Long dataSetId) {
+    private Map<String, Long> batchCreateDataInfo(Collection<String> names, Long dataSetId) {
         Map<String, Long> map = new HashMap<>();
         for (String name : names) {
             OriginDataInfo originDataInfo = new OriginDataInfo();

@@ -197,7 +197,7 @@ public class GenerateScriptUtils {
         // 获取平台类型里所有组件 ID
         List<Long> componentIdList = platformTypeList.stream()
                 .flatMap(platformType -> platformType.getComponents().stream())
-                .map(ModelVO.PlatformTypeComponent::getId)
+                .map(ModelVO.PlatformTypeComponent::getModelComponentId)
                 .collect(Collectors.toList());
         List<ModelVO.PlatformTypeComponent> componentList = modelVO.getComponentList();
         // 过滤出未被平台类型引用的组件

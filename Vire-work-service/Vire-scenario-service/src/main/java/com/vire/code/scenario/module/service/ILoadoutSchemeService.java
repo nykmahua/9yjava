@@ -6,6 +6,7 @@ import com.vire.code.scenario.module.entity.form.LoadoutSchemeModifyRequest;
 import com.vire.code.scenario.module.entity.form.LoadoutSchemeSwitchRequest;
 import com.vire.code.scenario.module.entity.model.LoadoutScheme;
 import com.vire.code.scenario.module.entity.vo.LoadoutSchemeVo;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -24,6 +25,8 @@ public interface ILoadoutSchemeService extends IService<LoadoutScheme> {
     LoadoutSchemeVo getById(Long id);
 
     Long create(LoadoutSchemeCreateRequest request);
+
+    Long createDefault(String platformType, String scriptPath, String modelLibraryDir, Long libraryId);
 
     void modify(Long id, LoadoutSchemeModifyRequest request);
 

@@ -20,19 +20,21 @@
 package com.vire.code.scenario.core.service.impl;
 
 import com.vire.code.base.utils.XResult;
+import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.core.agent.IScenarioAgent;
 import com.vire.code.scenario.core.agent.ScenarioAction;
-import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformAddForm;
-import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformDeleteForm;
-import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformEditForm;
+import com.vire.code.scenario.core.entity.form.scenario.platform.*;
 import com.vire.code.scenario.core.entity.form.scenario.route.ScenarioRouteAddForm;
 import com.vire.code.scenario.core.entity.form.scenario.route.ScenarioRouteDeleteForm;
 import com.vire.code.scenario.core.entity.form.scenario.route.TrackAddForm;
 import com.vire.code.scenario.core.entity.form.scenario.scenario.SimulationEventItemAddForm;
 import com.vire.code.scenario.core.entity.form.scenario.scenario.SimulationGeneralAddForm;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatform;
+import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformComponent;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioRoutePlan;
+import com.vire.code.scenario.core.feign.ModelFeign;
 import com.vire.code.scenario.core.feign.PlatformTypeFeign;
+import com.vire.code.scenario.core.feign.vo.OriginModelVo;
 import com.vire.code.scenario.core.feign.vo.PlatformTypeVO;
 import com.vire.code.scenario.core.geo.IGeoService;
 import com.vire.code.scenario.core.geo.Position;
@@ -41,7 +43,6 @@ import com.vire.code.scenario.core.utils.cache.ScenarioCache;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
-import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -50,6 +51,7 @@ import org.springframework.transaction.annotation.Transactional;
 import javax.annotation.Resource;
 import java.math.BigDecimal;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -77,6 +79,9 @@ public class ScenarioAgentServiceImpl implements IScenarioAgentService {
     private IScenarioPlatformComponentService platformComponentService;
 
     @Resource
+    private ModelFeign modelFeign;
+
+    @Resource
     private ScenarioCache scenarioCache;
 
     @Data
@@ -90,28 +95,37 @@ public class ScenarioAgentServiceImpl implements IScenarioAgentService {
 
         Map<String, Long> platformTypeIdMap;
 
-        Set<String> platformNames = new HashSet<>();
+        Map<String, Long> platformComponentIdMap;
+
+        Set<String> platformNames;
 
         public Long getPlatformId(String name) {
-            if (MapUtils.isEmpty(platformTypeIdMap)) {
-                platformTypeIdMap = new HashMap<>();
-            }
             return platformIdMap.get(name);
         }
 
         public Long getPlatformTypeId(String name) {
-            if (MapUtils.isEmpty(platformTypeIdMap)) {
-                platformTypeIdMap = new HashMap<>();
-            }
             return platformTypeIdMap.get(name);
         }
 
-        public void addPlatform(Long id, String name) {
-            if (MapUtils.isEmpty(platformIdMap)) {
-                platformIdMap = new HashMap<>();
+        public Long getPlatformComponentId(String entityName, String componentName) {
+            Long platId = platformIdMap.get(entityName);
+            if (platId == null) {
+                return null;
             }
+            return platformComponentIdMap.get(platId + "_" + componentName);
+        }
+
+        public void addPlatform(Long id, String name) {
             platformIdMap.put(name, id);
             platformNames.add(name);
+        }
+
+        public void addPlatformComponent(Long id, String entityName, String componentName) {
+            Long platId = platformIdMap.get(entityName);
+            if (platId == null) {
+                return;
+            }
+            platformComponentIdMap.put(platId + "_" + componentName, id);
         }
     }
 
@@ -119,15 +133,12 @@ public class ScenarioAgentServiceImpl implements IScenarioAgentService {
     @Override
     public void generate(Long scenarioId, String prompt) {
         ScenarioAction action = agent.generate(prompt);
-
-        Map<String, Long> platformIdMap = getPlatformIdMap(scenarioId);
-        Map<String, Long> platformTypeMap = getPlatformTypeIdMap();
-
-        Set<String> platformNames = new HashSet<>();
         List<ScenarioPlatform> platforms = platformService.selectListByScenarioId(scenarioId);
-        if (CollectionUtils.isNotEmpty(platforms)) {
-            platforms.forEach(platform -> platformNames.add(platform.getPlatformName()));
-        }
+
+        Map<String, Long> platformIdMap = getPlatformIdMap(platforms);
+        Map<String, Long> platformTypeMap = getPlatformTypeIdMap();
+        Set<String> platformNames = getPlatformNames(platforms);
+        Map<String, Long> pComponentIdMap = getPlatformComponentIdMap(scenarioId);
 
         Context context = new Context();
         context.setAction(action);
@@ -135,6 +146,7 @@ public class ScenarioAgentServiceImpl implements IScenarioAgentService {
         context.setPlatformNames(platformNames);
         context.setPlatformIdMap(platformIdMap);
         context.setPlatformTypeIdMap(platformTypeMap);
+        context.setPlatformComponentIdMap(pComponentIdMap);
 
         handlePlatforms(context, action.getEntities());
         handleSimulationConfig(context, action.getSimulation());
@@ -160,6 +172,9 @@ public class ScenarioAgentServiceImpl implements IScenarioAgentService {
         String name = entity.getName();
         String type = entity.getType();
         String positionName = entity.getPosition();
+        if (!isValid(positionName)) {
+            return;
+        }
 
         String platformName = generateName(ctx.getPlatformNames(), name);
         Long platformTypeId = ctx.getPlatformTypeId(name);
@@ -224,7 +239,9 @@ public class ScenarioAgentServiceImpl implements IScenarioAgentService {
     }
 
     public boolean isValid(String string) {
-        return StringUtils.isNotBlank(string) && !StringUtils.equalsIgnoreCase(string, "n/a");
+        return StringUtils.isNotBlank(string)
+                && !StringUtils.equalsIgnoreCase(string, "n/a")
+                && !StringUtils.equalsIgnoreCase(string, "未知");
     }
 
     private void removePlatform(Context ctx, ScenarioAction.Entity entity) {
@@ -263,6 +280,9 @@ public class ScenarioAgentServiceImpl implements IScenarioAgentService {
         List<TrackAddForm> trackList = new ArrayList<>();
         int i = 0;
         for (String point : points) {
+            if (!isValid(point)) {
+                continue;
+            }
             Position p = geoService.queryPositonByName(point);
 
             TrackAddForm trackForm = new TrackAddForm();
@@ -284,6 +304,7 @@ public class ScenarioAgentServiceImpl implements IScenarioAgentService {
         routePlanService.saveRoutePlan(form);
     }
 
+    // 没有原始航路名称，如何修改?
     private void modifyRoute(Context ctx, ScenarioAction.Entity entity, ScenarioAction.Route route) {
         removeRoute(ctx, entity, route);
         addRoute(ctx, entity, route);
@@ -316,15 +337,53 @@ public class ScenarioAgentServiceImpl implements IScenarioAgentService {
     }
 
     private void addStrategy(Context ctx, ScenarioAction.Entity entity, ScenarioAction.Strategy strategy) {
+        String entityName = entity.getName();
+        String strategyName = strategy.getName();
 
+        ScenarioPlatformComponentAddForm form = new ScenarioPlatformComponentAddForm();
+        form.setScenarioId(ctx.getScenarioId());
+        form.setPlatformId(ctx.getPlatformId(entityName));
+
+        OriginModelVo component = getComponent(strategyName, "处理器");
+
+        ScenarioPlatformComponentAddForm.Component pComponent = new ScenarioPlatformComponentAddForm.Component();
+        pComponent.setComponentOriginalName(strategyName);
+        pComponent.setComponentName(strategyName);
+        pComponent.setComponentType("处理器");
+        pComponent.setTemplate(component.getTemplate());
+        form.setComponent(pComponent);
+
+        Long pComponentId = platformComponentService.addPlatformComponent(form);
+        ctx.addPlatformComponent(pComponentId, entityName, strategyName);
     }
 
+    // 没有原始策略名称，如何修改?
     private void modifyStrategy(Context ctx, ScenarioAction.Entity entity, ScenarioAction.Strategy strategy) {
-
+        removeStrategy(ctx, entity, strategy);
+        addStrategy(ctx, entity, strategy);
     }
 
     private void removeStrategy(Context ctx, ScenarioAction.Entity entity, ScenarioAction.Strategy strategy) {
+        String entityName = entity.getName();
+        String strategyName = strategy.getName(); // 处理器名称
 
+        Long scenarioId = ctx.getScenarioId();
+        Long platformId = ctx.getPlatformId(entityName);
+        Long platformComponentId = ctx.getPlatformComponentId(entityName, strategyName);
+        if (platformComponentId == null) {
+            throw new ServiceException("策略[" + strategyName + "]不存在");
+        }
+
+        ScenarioPlatformComponentDeleteForm form = new ScenarioPlatformComponentDeleteForm();
+        form.setScenarioId(scenarioId);
+        form.setPlatformId(platformId);
+        form.setComponentId(platformComponentId);
+
+        platformComponentService.deletePlatformComponent(form);
+    }
+
+    private OriginModelVo getComponent(String name, String type) {
+        return XResult.unwrap(() -> modelFeign.getModelByNameAndType(name, type), "获取模型失败");
     }
 
     private void handleSimulationConfig(Context ctx, ScenarioAction.Simulation simulation) {
@@ -371,6 +430,7 @@ public class ScenarioAgentServiceImpl implements IScenarioAgentService {
     }
 
     private String generateName(Set<String> names, String name) {
+        if (names == null || names.isEmpty()) return name;
         String lName = name;
         for (int i = 1; i < 1_000_000; i++) {
             if (names.contains(lName)) {
@@ -383,32 +443,48 @@ public class ScenarioAgentServiceImpl implements IScenarioAgentService {
         return lName + "_impossible";
     }
 
-    private Map<String, Long> getPlatformIdMap(Long scenarioId) {
-        List<ScenarioPlatform> platforms = platformService.selectListByScenarioId(scenarioId);
+    private Map<String, Long> getPlatformIdMap(List<ScenarioPlatform> platforms) {
         if (CollectionUtils.isEmpty(platforms)) {
-            return Collections.emptyMap();
+            return new HashMap<>();
         }
-
-        Map<String, Long> platformIdMap = new HashMap<>();
-        for (ScenarioPlatform platform : platforms) {
-            platformIdMap.put(platform.getPlatformName(), platform.getId());
-        }
-
-        return platformIdMap;
+        return platforms.stream()
+                .collect(Collectors.toMap(ScenarioPlatform::getPlatformName, ScenarioPlatform::getId));
     }
 
     private Map<String, Long> getPlatformTypeIdMap() {
         List<PlatformTypeVO> platformTypeList = XResult.unwrap(() -> platformTypeFeign.getPlatformTypeList(null), "获取平台类型失败");
         if (CollectionUtils.isEmpty(platformTypeList)) {
-            return Collections.emptyMap();
+            return new HashMap<>();
+        }
+        return platformTypeList.stream()
+                .collect(Collectors.toMap(PlatformTypeVO::getName, PlatformTypeVO::getId));
+    }
+
+    private Set<String> getPlatformNames(List<ScenarioPlatform> platforms) {
+        if (CollectionUtils.isEmpty(platforms)) {
+            return new HashSet<>();
+        }
+        return platforms.stream()
+                .map(ScenarioPlatform::getPlatformName)
+                .collect(Collectors.toSet());
+    }
+
+
+    private Map<String, Long> getPlatformComponentIdMap(Long scenarioId) {
+        Map<Long, List<ScenarioPlatformComponent>> componentMap = platformComponentService.selectMapByScenarioId(scenarioId);
+        if (componentMap == null || componentMap.isEmpty()) {
+            return new HashMap<>();
         }
 
-        Map<String, Long> platformTypeIdMap = new HashMap<>();
-        for (PlatformTypeVO platformType : platformTypeList) {
-            platformTypeIdMap.put(platformType.getName(), platformType.getId());
+        Map<String, Long> componentIdMap = new HashMap<>();
+        for (Long platId : componentMap.keySet()) {
+            List<ScenarioPlatformComponent> components = componentMap.get(platId);
+            for (ScenarioPlatformComponent component : components) {
+                componentIdMap.put(platId + "_" + component.getComponentName(), component.getId());
+            }
         }
 
-        return platformTypeIdMap;
+        return componentIdMap;
     }
 
 }

@@ -70,10 +70,10 @@ public interface IParaModuleService extends IService<ParaModule> {
 
     void dealDisplay(ParaModuleJsonVo vo, Long libraryId);
 
-    Consumer<ComponentInfo> consumerComponentInfoWhenUpload(Set<String> keys, Long libraryId, String libraryUniqueId, Long startCommitId,
+    Consumer<ComponentInfo> consumerComponentInfoWhenUpload(Set<String> keys, Long libraryId, String libraryUniqueId, String libraryDir, Long startCommitId,
                                                             Map<String, LibraryModelInfoImport> descriptionMap, String authorName);
 
-    void dealModelFromModelLibrary(String jsonFilePath, Long libraryId, String libraryUniqueId, Long startCommitId, List<LibraryModelInfoImport> descriptionList);
+    void dealModelFromModelLibrary(String jsonFilePath, Long libraryId, String libraryUniqueId, String libraryDir, Long startCommitId, List<LibraryModelInfoImport> descriptionList);
 
     String addLiteratureWithModel(ParaModule paraModule, ModelLiteratureAddForm addForm);
 

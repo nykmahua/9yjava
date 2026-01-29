@@ -120,19 +120,39 @@ public class LoadoutSchemeServiceImpl extends ServiceImpl<LoadoutSchemeMapper, L
     @Transactional(rollbackFor = Exception.class)
     @Override
     public Long create(LoadoutSchemeCreateRequest request) {
-        requireUniqueName(null, request.getLibraryId(), request.getName());
+        Long libraryId = request.getLibraryId();
+        String platformType = request.getPlatformType();
+
+        requireUniqueName(null, request.getLibraryId(), request.getPlatformType(), request.getName());
 
         LoadoutScheme loadoutScheme = loadoutSchemeConvert.toEntity(request);
-        Long scriptArchiveId = uploadScriptArchive(request.getLibraryId(), request.getPlatformType());
+
+        String scriptPath = getScriptPath(libraryId, platformType);
+        String modelLibraryDir = modelLibraryService.getModuleLibraryLocalPath(libraryId);
+
+        Long scriptArchiveId = uploadScriptArchive(scriptPath, modelLibraryDir);
         loadoutScheme.setScriptArchiveId(scriptArchiveId);
 
         baseMapper.insert(loadoutScheme);
         return loadoutScheme.getId();
     }
 
-    private Long uploadScriptArchive(long libraryId, String platformType) {
-        String scriptPath = getScriptPath(libraryId, platformType);
-        String modelLibraryDir = modelLibraryService.getModuleLibraryLocalPath(libraryId);
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public Long createDefault(String platformType, String scriptPath, String modelLibraryDir, Long libraryId) {
+        LoadoutScheme loadoutScheme = new LoadoutScheme();
+        loadoutScheme.setName("基础方案");
+        loadoutScheme.setPlatformType(platformType);
+        loadoutScheme.setLibraryId(libraryId);
+
+        Long scriptArchiveId = uploadScriptArchive(scriptPath, modelLibraryDir);
+        loadoutScheme.setScriptArchiveId(scriptArchiveId);
+
+        baseMapper.insert(loadoutScheme);
+        return loadoutScheme.getId();
+    }
+
+    private Long uploadScriptArchive(String scriptPath, String modelLibraryDir) {
         List<String> dependencies = getDependencies(scriptPath, modelLibraryDir);
 
         ByteArrayOutputStream tmpOut = new ByteArrayOutputStream();
@@ -251,7 +271,7 @@ public class LoadoutSchemeServiceImpl extends ServiceImpl<LoadoutSchemeMapper, L
         if (originLoadoutScheme == null) {
             throw new ServiceException("方案不存在");
         }
-        requireUniqueName(id, originLoadoutScheme.getLibraryId(), request.getName());
+        requireUniqueName(id, originLoadoutScheme.getLibraryId(), originLoadoutScheme.getPlatformType(), request.getName());
 
         LoadoutScheme loadoutScheme = loadoutSchemeConvert.toEntity(request);
         loadoutScheme.setId(id);
@@ -262,7 +282,10 @@ public class LoadoutSchemeServiceImpl extends ServiceImpl<LoadoutSchemeMapper, L
     }
 
     public void updateScriptArchive(LoadoutScheme originLoadoutScheme, long libraryId, String platformType) {
-        Long scriptArchiveId = uploadScriptArchive(libraryId, platformType);
+        String scriptPath = getScriptPath(libraryId, platformType);
+        String modelLibraryDir = modelLibraryService.getModuleLibraryLocalPath(libraryId);
+
+        Long scriptArchiveId = uploadScriptArchive(scriptPath, modelLibraryDir);
 
         LoadoutScheme loadoutScheme = new LoadoutScheme();
         loadoutScheme.setId(originLoadoutScheme.getId());
@@ -275,9 +298,10 @@ public class LoadoutSchemeServiceImpl extends ServiceImpl<LoadoutSchemeMapper, L
         }
     }
 
-    private void requireUniqueName(Long id, Long libraryId, String name) {
+    private void requireUniqueName(Long id, Long libraryId, String platformType, String name) {
         LambdaQueryWrapper<LoadoutScheme> query = Wrappers.<LoadoutScheme>lambdaQuery()
                 .eq(LoadoutScheme::getName, name)
+                .eq(LoadoutScheme::getPlatformType, platformType)
                 .eq(LoadoutScheme::getLibraryId, libraryId);
         if (id != null) {
             query = query.ne(LoadoutScheme::getId, id);

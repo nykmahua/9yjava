@@ -8,17 +8,18 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.google.common.collect.Lists;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.constants.RecycleEnum;
 import com.vire.code.base.entity.req.RecycleAddForm;
 import com.vire.code.base.entity.vo.ResultPage;
 import com.vire.code.base.feign.InnerUserFeign;
 import com.vire.code.base.feign.MinioFeignClient;
+import com.vire.code.base.feign.entity.form.UrlQueryRequest;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
 import com.vire.code.base.utils.CommonUtil;
 import com.vire.code.base.utils.PicUtil;
 import com.vire.code.base.utils.ResultHandleUtil;
+import com.vire.code.base.utils.XResult;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.common.service.IRecycleService;
 import com.vire.code.scenario.common.utils.TreeBuilder;
@@ -38,10 +39,12 @@ import com.vire.code.scenario.module.service.IModelLiteratureMapService;
 import com.vire.code.scenario.module.service.IResourceService;
 import com.vire.code.scenario.module.utils.EncryptUtil;
 import com.vire.code.scenario.scenario.utils.CollUtils;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.compress.utils.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -54,8 +57,6 @@ import java.io.InputStream;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.*;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.stream.Collectors;
 
@@ -350,32 +351,33 @@ public class ResourceServiceImpl extends ServiceImpl<ResourceMapper, Resource>
         if (CollectionUtil.isEmpty(resourceList)) {
             return resourceVoResultPage;
         }
-        Map<String, String> fileIdMap = new ConcurrentHashMap<>();
+
         Set<Long> fileIds = resourceList.parallelStream().map(Resource::getFileId).filter(Objects::nonNull).collect(Collectors.toSet());
         fileIds.addAll(resourceList.parallelStream().map(Resource::getThumbnailBase64)
                 .filter(Objects::nonNull)
                 .map(Long::parseLong)
                 .collect(Collectors.toSet()));
-
-        if (CollectionUtil.isNotEmpty(fileIds)) {
-            List<List<Long>> partition = Lists.partition(new ArrayList<>(fileIds), 300);
-            List<CompletableFuture<Void>> tasks = new ArrayList<>();
-            for (List<Long> tmp : partition) {
-                CompletableFuture<Void> task = CompletableFuture.runAsync(() -> {
-                    // 从文件服务中获取文件ID对应的文件地址
-                    fileIdMap.putAll(ResultHandleUtil.handle(() ->
-                            minioFeignClient.urls(tmp.stream()
-                                    .map(String::valueOf)
-                                    .collect(Collectors.joining(","))), "获取文件信息失败")
-                    );
-                });
-                tasks.add(task);
-            }
-            CompletableFuture<Void> f = CompletableFuture.allOf(tasks.toArray(new CompletableFuture[0]));
-            f.join();
+        if (CollectionUtils.isEmpty(fileIds)) {
+            return resourceVoResultPage;
         }
+
+        UrlQueryRequest request = new UrlQueryRequest();
+        request.setFileIds(new ArrayList<>(fileIds));
+        Map<Long, String> fileIdMap = XResult.unwrap(() -> minioFeignClient.queryUrls(request), "获取文件信息失败");
+
+        // 补充文件地址、类型、作者名称
+        Map<Long, String> userInfoMap = new HashMap<>();
+        List<Long> userIds = resourceList.parallelStream().map(Resource::getCreatedBy)
+                .filter(Objects::nonNull)
+                .distinct().collect(Collectors.toList());
+        if (CollectionUtil.isNotEmpty(userIds)) {
+            userInfoMap.putAll(ResultHandleUtil.handle(() -> userFeign.userNameMap(userIds), "获取用户信息失败"));
+        }
+
         List<ResourceVo> resourceVos = resourceList.stream().map(resource -> {
-            ResourceVo resourceVo = BeanUtil.copyProperties(resource, ResourceVo.class);
+            ResourceVo resourceVo = new ResourceVo();
+            BeanUtils.copyProperties(resource, resourceVo);
+
             if (Objects.nonNull(resource.getAzi())) {
                 resourceVo.setAzi(resource.getAzi());
             }
@@ -394,36 +396,22 @@ public class ResourceServiceImpl extends ServiceImpl<ResourceMapper, Resource>
             if (Objects.nonNull(resource.getZ())) {
                 resourceVo.setZ(new BigDecimal(resource.getZ()));
             }
-            return resourceVo;
-        }).collect(Collectors.toList());
-        resourceVoResultPage.setData(resourceVos);
-        // 补充文件地址、类型、作者名称
-        Map<Long, String> userInfoMap = new HashMap<>();
-        List<Long> userIds = resourceList.parallelStream().map(Resource::getCreatedBy)
-                .filter(Objects::nonNull)
-                .distinct().collect(Collectors.toList());
-        if (CollectionUtil.isNotEmpty(userIds)) {
-            userInfoMap.putAll(ResultHandleUtil.handle(() -> {
-                return userFeign.userNameMap(userIds);
-            }, "获取用户信息失败"));
-        }
 
-        for (ResourceVo resourceVo : resourceVos) {
             Long authorId = resourceVo.getAuthorId();
             resourceVo.setAuthorName(userInfoMap.get(authorId));
 
             // 填充资源的可用路径
             Long fileId = resourceVo.getFileId();
             if (Objects.nonNull(fileId)) {
-                resourceVo.setFileUrl(fileIdMap.get(String.valueOf(fileId)));
+                resourceVo.setFileUrl(fileIdMap.get(fileId));
             }
             // 三维模型的缩略图
             String thumbnailBase64 = resourceVo.getThumbnailBase64();
             if (StringUtils.isNotBlank(thumbnailBase64)) {
                 try {
-                    resourceVo.setThumbnailBase64(fileIdMap.get(thumbnailBase64));
+                    resourceVo.setThumbnailBase64(fileIdMap.get(Long.parseLong(thumbnailBase64)));
                 } catch (Exception e) {
-                    log.error(String.format("获取缩略图文件地址异常, fileId:%s", thumbnailBase64), e);
+                    log.error("获取缩略图文件地址异常, fileId:{}", thumbnailBase64, e);
                 }
             }
 
@@ -433,7 +421,10 @@ public class ResourceServiceImpl extends ServiceImpl<ResourceMapper, Resource>
                 String[] strings = categoryTmp.split("\\.");
                 resourceVo.setCategory(strings[strings.length - 1]);
             }
-        }
+
+            return resourceVo;
+        }).collect(Collectors.toList());
+        resourceVoResultPage.setData(resourceVos);
         return resourceVoResultPage;
     }
 
@@ -443,7 +434,7 @@ public class ResourceServiceImpl extends ServiceImpl<ResourceMapper, Resource>
                 .eq(Resource::getType, ResourceTypeEnum.THREE_DIMENSION_MODEL.getCode());
 
         List<Resource> resources = baseMapper.selectList(query);
-        Map<String, String> fileUrlMap = getFileIdsFromResources(resources);
+        Map<Long, String> fileUrlMap = getFileIdsFromResources(resources);
 
         Map<String, Boolean> existsCategoryMap = new HashMap<>();
         List<Model3DCategoryNodeVo> categories = new ArrayList<>();
@@ -452,8 +443,8 @@ public class ResourceServiceImpl extends ServiceImpl<ResourceMapper, Resource>
         for (Resource resource : resources) {
             Model3DVo model3DVo = new Model3DVo();
             model3DVo.setName(resource.getName());
-            model3DVo.setModel3dUrl(fileUrlMap.get(Long.toString(resource.getFileId())));
-            model3DVo.setThumbnailUrl(fileUrlMap.get(resource.getThumbnailBase64()));
+            model3DVo.setModel3dUrl(fileUrlMap.get(resource.getFileId()));
+            model3DVo.setThumbnailUrl(fileUrlMap.get(Long.parseLong(resource.getThumbnailBase64())));
 
             String[] splits = StringUtils.split(resource.getCategory(), ".");
             if (splits.length > 0) {
@@ -489,9 +480,7 @@ public class ResourceServiceImpl extends ServiceImpl<ResourceMapper, Resource>
     }
 
 
-    public Map<String, String> getFileIdsFromResources(List<Resource> resources) {
-        Map<String, String> fileUrlMap = new ConcurrentHashMap<>();
-
+    public Map<Long, String> getFileIdsFromResources(List<Resource> resources) {
         Set<Long> fileIds = new HashSet<>();
         for (Resource resource : resources) {
             Long fileId = resource.getFileId();
@@ -505,25 +494,13 @@ public class ResourceServiceImpl extends ServiceImpl<ResourceMapper, Resource>
         }
 
         if (CollectionUtil.isEmpty(fileIds)) {
-            return fileUrlMap;
+            return Collections.emptyMap();
         }
 
-        List<CompletableFuture<Void>> tasks = new ArrayList<>();
-        List<List<Long>> partitions = Lists.partition(new ArrayList<>(fileIds), 300);
-        for (List<Long> partition : partitions) {
-            CompletableFuture<Void> task = CompletableFuture.runAsync(() -> {
-                Map<String, String> fileUrlParts = ResultHandleUtil.handle(() ->
-                        minioFeignClient.urls(partition.stream()
-                                .map(String::valueOf)
-                                .collect(Collectors.joining(","))), "获取文件URL失败");
-                fileUrlMap.putAll(fileUrlParts);
-            });
-            tasks.add(task);
-        }
-        CompletableFuture<Void> task = CompletableFuture.allOf(tasks.toArray(new CompletableFuture[0]));
-        task.join();
+        UrlQueryRequest request = new UrlQueryRequest();
+        request.setFileIds(new ArrayList<>(fileIds));
 
-        return fileUrlMap;
+        return ResultHandleUtil.handle(() -> minioFeignClient.queryUrls(request), "获取文件URL失败");
     }
 
 
@@ -696,6 +673,6 @@ public class ResourceServiceImpl extends ServiceImpl<ResourceMapper, Resource>
     @Override
     public Map<Long, String> selectMapByIdList(List<Long> resourceIdList) {
         List<Resource> resources = listByIds(resourceIdList);
-        return CollUtils.listToMap(resources,Resource::getId,Resource::getName);
+        return CollUtils.listToMap(resources, Resource::getId, Resource::getName);
     }
 }

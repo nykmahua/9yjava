@@ -6,6 +6,7 @@ import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.lang.UUID;
 import cn.hutool.core.util.ZipUtil;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.google.common.io.ByteStreams;
 import com.vire.code.base.timelog.TimeLog;
@@ -22,11 +23,12 @@ import com.vire.code.utils.MinioUtils;
 import com.vire.code.utils.RegexUtils;
 import com.vire.code.utils.StringUtils;
 import io.minio.*;
-import io.minio.errors.*;
+import io.minio.errors.InvalidResponseException;
 import io.minio.http.Method;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.Headers;
 import org.apache.catalina.connector.ClientAbortException;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
 import org.slf4j.Logger;
@@ -46,9 +48,8 @@ import java.nio.ByteBuffer;
 import java.nio.channels.Channels;
 import java.nio.channels.ReadableByteChannel;
 import java.nio.channels.WritableByteChannel;
-import java.security.InvalidKeyException;
-import java.security.NoSuchAlgorithmException;
 import java.util.*;
+import java.util.stream.Collectors;
 import java.util.zip.Deflater;
 
 /**
@@ -257,6 +258,19 @@ public class MinioFileCommonServiceImpl extends ServiceImpl<MinioFileCommonMappe
     }
 
     @Override
+    public Map<Long, String> getUrls(List<Long> ids) {
+        if (CollectionUtils.isEmpty(ids)) {
+            return Collections.emptyMap();
+        }
+        return baseMapper.selectList(Wrappers.<MinioFileCommon>lambdaQuery()
+                        .in(MinioFileCommon::getId, ids)
+                        .select(MinioFileCommon::getId, MinioFileCommon::getFullPath)
+                )
+                .stream()
+                .collect(Collectors.toMap(MinioFileCommon::getId, f -> getProxyUrl(f.getFullPath())));
+    }
+
+    @Override
     public String getProxyUrl(String path) {
         String url;
         // 开启nginx代理时，直接拼接代理地址，否则拼接对外地址（都需要设置bucket可读）
@@ -400,12 +414,12 @@ public class MinioFileCommonServiceImpl extends ServiceImpl<MinioFileCommonMappe
     }
 
     @Override
-    public void getImageInputStream(String fileName,String bucket,HttpServletResponse response) {
-        try(InputStream inputStream = minioClient.getObject(GetObjectArgs.builder().bucket(bucket).object(fileName).build())) {
+    public void getImageInputStream(String fileName, String bucket, HttpServletResponse response) {
+        try (InputStream inputStream = minioClient.getObject(GetObjectArgs.builder().bucket(bucket).object(fileName).build())) {
             byte[] buffer = new byte[4096];
             int len;
-            while((len = inputStream.read(buffer)) != -1) {
-                response.getOutputStream().write(buffer,0,len);
+            while ((len = inputStream.read(buffer)) != -1) {
+                response.getOutputStream().write(buffer, 0, len);
             }
         } catch (Exception e) {
             throw new ServiceException("文件不存在");
@@ -413,7 +427,7 @@ public class MinioFileCommonServiceImpl extends ServiceImpl<MinioFileCommonMappe
     }
 
     @Override
-    public String getFileTempUrl(String fileName,String bucket) {
+    public String getFileTempUrl(String fileName, String bucket) {
         try {
             return minioClient.getPresignedObjectUrl(
                     GetPresignedObjectUrlArgs.builder()

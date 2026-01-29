@@ -11,6 +11,7 @@ import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
+import java.util.Map;
 
 /**
  * @author limeijin@vire.cn
@@ -48,6 +49,8 @@ public interface IMinioFileCommonService extends IService<MinioFileCommon> {
     void deleteByFullPath(String fullPath);
 
     String getUrl(Long id);
+
+    Map<Long, String> getUrls(List<Long> ids);
 
     String getProxyUrl(String path);
 

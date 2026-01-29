@@ -31,7 +31,7 @@ public interface IOriginDataSetService extends IService<OriginDataSet> {
 
     Long create(OriginDataSetCreateRequest request);
 
-    Long importDataSet(InputStream is, String originFileName, String dataSetName) throws IOException;
+    List<Long> importDataSet(InputStream is, String originFileName, String dataSetName) throws IOException;
 
     Integer convert(OriginDataSetConvertRequest request);
 

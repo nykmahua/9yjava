@@ -344,7 +344,7 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
 
             String jsonFilePath = ModelLibraryImportUtil.getModelLibraryJsonFile(dirPath);
             // 处理引擎返回的Json文件
-            paraModuleService.dealModelFromModelLibrary(jsonFilePath, libraryId, libraryUniqueId, startCommitId, platformDescriptionList);
+            paraModuleService.dealModelFromModelLibrary(jsonFilePath, libraryId, libraryUniqueId, localPath, startCommitId, platformDescriptionList);
             stopWatch.stop();
             LOGGER.info("模型库解析入库完成, 耗时{}", stopWatch.getTotalTimeSeconds());
 
@@ -2472,21 +2472,21 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
         String jsonString = JSONObject.toJSONString(antennaPatternAddForm);
 
         String fileName = buildAntennaPatternFileName(antennaPatternAddForm.getPlatformType(), antennaPatternAddForm.getComponentName());
-        Path path = Paths.get(localPath,ANTENNA_PATTERN, fileName);
+        Path path = Paths.get(localPath, ANTENNA_PATTERN, fileName);
 
         // 不存在创建
         if (!FileUtil.exist(path.toAbsolutePath().toString())) {
             FileUtil.touch(path.toAbsolutePath().toString());
         }
-        Files.write(path,jsonString.getBytes(StandardCharsets.UTF_8));
+        Files.write(path, jsonString.getBytes(StandardCharsets.UTF_8));
     }
 
     @Override
-    public AntennaPatternVO getAntennaPattern(Long libraryId,String platformType, String componentName) throws IOException {
+    public AntennaPatternVO getAntennaPattern(Long libraryId, String platformType, String componentName) throws IOException {
         String fileName = buildAntennaPatternFileName(platformType, componentName);
         ModelLibrary modelLibrary = validateExist(libraryId);
         String localPath = modelLibrary.getLocalPath();
-        Path path = Paths.get(localPath,ANTENNA_PATTERN, fileName);
+        Path path = Paths.get(localPath, ANTENNA_PATTERN, fileName);
         if (!FileUtil.exist(path.toAbsolutePath().toString())) {
             return null;
         }
@@ -2494,7 +2494,7 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
         return objectMapper.readValue(path.toFile(), AntennaPatternVO.class);
     }
 
-    private String buildAntennaPatternFileName(String platformType,String componentName) {
+    private String buildAntennaPatternFileName(String platformType, String componentName) {
         return platformType + "_" + componentName + ".json";
     }
 
