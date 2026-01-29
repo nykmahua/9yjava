@@ -5,18 +5,24 @@ import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.lang.UUID;
 import cn.hutool.core.util.ArrayUtil;
+import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.ZipUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.base.constants.ErrorConstants;
+import com.vire.code.base.entity.form.ProjectDesignPlaybackForm;
 import com.vire.code.base.entity.vo.ExperimentDesignVo;
+import com.vire.code.base.entity.vo.ProjectDesignPlaybackVO;
 import com.vire.code.base.enums.TaskStatusEnum;
 import com.vire.code.base.enums.TaskTypeEnum;
 import com.vire.code.base.feign.MinioFeignClient;
 import com.vire.code.base.feign.ScenarioFeignClient;
 import com.vire.code.base.feign.entity.vo.ExperimentSimpleSetVo;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
+import com.vire.code.base.utils.CollUtils;
 import com.vire.code.base.utils.JacksonUtil;
 import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.base.utils.ResultHandleUtil;
@@ -184,21 +190,19 @@ public class TaskMServiceImpl extends ServiceImpl<TaskMMapper, TaskM> implements
      * @return
      */
     @Override
+    @SuppressWarnings("unchecked")
     public List<TaskMVo> experimentBatchList(ExperimentBatchQueryForm queryForm) {
-        LambdaQueryWrapper<TaskM> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.isNotNull(TaskM::getDesignId);
-
-        // 查询具体想定的大样本运行批次
         Long scenarioId = queryForm.getScenarioId();
-        if (Objects.nonNull(scenarioId)) {
-            queryWrapper.eq(TaskM::getScenarioId, scenarioId);
-        }
-        boolean queryReplayCount = Objects.nonNull(scenarioId);
+        boolean queryReplayCount = ObjectUtil.isNotNull(scenarioId);
 
-        queryWrapper.orderByDesc(TaskM::getCreatedTime, TaskM::getId);
-        List<Long> scenarioIds = ResultHandleUtil.handle(() -> {
-            return scenarioFeignClient.currentUserScenarioIdList();
-        }, "获取用户关联的想定列表失败");
+        List<Long> scenarioIds = ResultHandleUtil.handle(() -> scenarioFeignClient.currentUserScenarioIdList(), "获取用户关联的想定列表失败");
+
+        LambdaQueryWrapper<TaskM> queryWrapper = Wrappers.lambdaQuery(TaskM.class)
+                .eq(queryReplayCount,TaskM::getScenarioId,scenarioId)
+                .isNotNull(TaskM::getDesignId)
+                .orderByDesc(TaskM::getCreatedTime,TaskM::getId);
+
+
         if (CollectionUtil.isEmpty(scenarioIds)) {
             // 构造一个永远为假的sql
             queryWrapper.eq(TaskM::getCreatedBy, -1L);
@@ -206,20 +210,22 @@ public class TaskMServiceImpl extends ServiceImpl<TaskMMapper, TaskM> implements
             queryWrapper.in(TaskM::getScenarioId, scenarioIds);
         }
         List<TaskM> records = list(queryWrapper);
-        Map<Long, ExperimentDesignVo> experimentDesignVoMap = new HashedMap<>();
-        List<Long> designIds = records.stream().map(TaskM::getDesignId).distinct().collect(Collectors.toList());
-        if (CollectionUtil.isNotEmpty(designIds)) {
-            Map<Long, ExperimentDesignVo> infoMap = ResultHandleUtil.handle(() -> scenarioFeignClient.infoMap(designIds.stream().map(String::valueOf).collect(Collectors.joining(","))), "获取试验样本信息失败");
-            experimentDesignVoMap.putAll(infoMap);
-        }
-        Map<String, Integer> countMap = new HashMap<>();
-        if (queryReplayCount) {
-            List<String> batchIds = records.stream().map(TaskM::getBatchId).distinct().collect(Collectors.toList());
-            if (CollectionUtil.isNotEmpty(batchIds)) {
-                countMap.putAll(ResultHandleUtil.handle(() -> scenarioFeignClient.countReplayFile(batchIds), "获取回放文件数量失败"));
-            }
-        } else {
-            List<Long> ids = records.stream().map(TaskM::getId).distinct().collect(Collectors.toList());
+        List<Long> designIds = CollUtils.mapToListAndDistinct(records, TaskM::getDesignId);
+        List<String> batchIds = CollUtils.mapToListAndDistinct(records, TaskM::getBatchId);
+
+        // 调用想定服务获取数据
+        ProjectDesignPlaybackForm projectDesignPlaybackForm = new ProjectDesignPlaybackForm();
+        projectDesignPlaybackForm.setDesignIdList(designIds);
+        projectDesignPlaybackForm.setBatchIdList(batchIds);
+        ProjectDesignPlaybackVO projectDesignPlaybackVO = ResultHandleUtil.handle(() -> scenarioFeignClient.getProjectDesignAndPlayback(projectDesignPlaybackForm), ErrorConstants.SCENARIO_FEIGN_ERROR_MESSAGE);
+
+
+        Map<Long, ExperimentDesignVo> experimentDesignVoMap = projectDesignPlaybackVO.getExperimentDesignMap();
+        Map<String, Integer> countMap = projectDesignPlaybackVO.getReplayFileMap();
+
+
+        if (!queryReplayCount) {
+            List<Long> ids = CollUtils.mapToListAndDistinct(records, TaskM::getId);
             Map<Long, Integer> map = taskMapper.countTask(ids);
             for (Map.Entry<Long, Integer> entry : map.entrySet()) {
                 countMap.put(entry.getKey() + "", entry.getValue());

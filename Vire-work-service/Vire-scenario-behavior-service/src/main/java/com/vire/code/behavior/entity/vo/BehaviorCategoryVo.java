@@ -68,4 +68,7 @@ public class BehaviorCategoryVo {
     private Integer schemeType;
 
     private String zipPath;
+
+    @ApiModelProperty(value = "原子节点NODE类型")
+    private Integer atomicActionNodeType;
 }

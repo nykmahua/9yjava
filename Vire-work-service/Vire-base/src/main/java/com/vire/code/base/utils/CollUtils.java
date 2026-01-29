@@ -62,6 +62,13 @@ public class CollUtils extends CollUtil {
         return collection.stream().map(mapper).collect(Collectors.toList());
     }
 
+    public static <T,R> List<R> mapToListAndDistinct(Collection<T> collection,Function<T,R> mapper) {
+        if (isEmpty(collection)) {
+            return Collections.emptyList();
+        }
+        return collection.stream().map(mapper).distinct().collect(Collectors.toList());
+    }
+
     public static <T> List<T> convert(T t) {
         if (Objects.isNull(t)) {
             return null;

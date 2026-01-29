@@ -1,6 +1,7 @@
 package com.vire.code.scenario.scenario.service;
 
 import cn.hutool.core.collection.CollectionUtil;
+import cn.hutool.core.util.ObjectUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
@@ -9,7 +10,9 @@ import com.vire.code.base.enums.OperatorTypeEnum;
 import com.vire.code.base.feign.BehaviorFeignClient;
 import com.vire.code.base.feign.entity.vo.MAtomicActionSchemeDo;
 import com.vire.code.base.utils.ResultHandleUtil;
+import com.vire.code.base.utils.StrUtils;
 import com.vire.code.base.utils.URLUtils;
+import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.scenario.entity.dto.BehaviorTree;
 import com.vire.code.scenario.scenario.entity.dto.BehaviorTreeWithPhaseDto;
 import com.vire.code.scenario.scenario.entity.form.*;
@@ -160,26 +163,26 @@ public class TaskAssignService {
     }
 
     public void taskAssign(String scenarioEditId, TaskAssignForm taskAssignForm) {
-
-        Map<String, String> a = new HashMap<>();
-        a.put("actionJson", taskAssignForm.getActionJson());
-        MAtomicActionSchemeDo behaviorInfo = ResultHandleUtil.handle(() -> behaviorFeignClient.info(taskAssignForm.getBehaviorId()), "获取行为树信息失败");
-        String behaviorRawContent = URLUtils.getFileContent(behaviorInfo.getFileUrl());
-
+        if (ObjectUtil.isNull(taskAssignForm.getBehaviorId()) && StrUtils.isBlank(taskAssignForm.getProcessorName())) {
+            throw new ServiceException("参数错误");
+        }
         Long startTime = taskAssignForm.getStartTime();
         Long endTime = taskAssignForm.getEndTime();
         JSONObject data = new JSONObject();
         data.put("startTime", startTime + " s");
         data.put("endTime", endTime + " s");
         data.put("platformName", taskAssignForm.getPlatformName());
-        data.put("procText", behaviorRawContent);
-        data.put("processorName", behaviorInfo.getName());
         data.put("actionJson",JSONObject.parseObject(taskAssignForm.getActionJson()));
 
         String result = "";
-        if (OperatorTypeEnum.CREATE.getOperator().equals(taskAssignForm.getOperator())) {
+        if (ObjectUtil.isNotNull(taskAssignForm.getBehaviorId())) {
+            MAtomicActionSchemeDo behaviorInfo = ResultHandleUtil.handle(() -> behaviorFeignClient.info(taskAssignForm.getBehaviorId()), "获取行为树信息失败");
+            String behaviorRawContent = URLUtils.getFileContent(behaviorInfo.getFileUrl());
+            data.put("procText", behaviorRawContent);
+            data.put("processorName", behaviorInfo.getName());
             result = ScenarioNativeUtil.getInstance().AddProcessorLC(ScenarioCacheUtil.getNativeId(scenarioEditId), JSON.toJSONString(data));
         } else {
+            data.put("processorName", taskAssignForm.getProcessorName());
             result = ScenarioNativeUtil.getInstance().EditBehaviorTreeLC(ScenarioCacheUtil.getNativeId(scenarioEditId), JSON.toJSONString(data));
         }
         LibResultUtil.validate(result);
