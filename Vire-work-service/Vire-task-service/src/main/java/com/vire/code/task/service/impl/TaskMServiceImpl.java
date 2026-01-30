@@ -2,6 +2,7 @@ package com.vire.code.task.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
+import cn.hutool.core.date.StopWatch;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.lang.UUID;
 import cn.hutool.core.util.ArrayUtil;
@@ -192,24 +193,27 @@ public class TaskMServiceImpl extends ServiceImpl<TaskMMapper, TaskM> implements
     @Override
     @SuppressWarnings("unchecked")
     public List<TaskMVo> experimentBatchList(ExperimentBatchQueryForm queryForm) {
+        StopWatch stopWatch = new StopWatch();
+        stopWatch.start();
         Long scenarioId = queryForm.getScenarioId();
         boolean queryReplayCount = ObjectUtil.isNotNull(scenarioId);
 
         List<Long> scenarioIds = ResultHandleUtil.handle(() -> scenarioFeignClient.currentUserScenarioIdList(), "获取用户关联的想定列表失败");
+        if (CollUtils.isEmpty(scenarioIds)) {
+            return Collections.emptyList();
+        }
 
         LambdaQueryWrapper<TaskM> queryWrapper = Wrappers.lambdaQuery(TaskM.class)
                 .eq(queryReplayCount,TaskM::getScenarioId,scenarioId)
+                .in(TaskM::getScenarioId,scenarioIds)
                 .isNotNull(TaskM::getDesignId)
                 .orderByDesc(TaskM::getCreatedTime,TaskM::getId);
-
-
-        if (CollectionUtil.isEmpty(scenarioIds)) {
-            // 构造一个永远为假的sql
-            queryWrapper.eq(TaskM::getCreatedBy, -1L);
-        } else {
-            queryWrapper.in(TaskM::getScenarioId, scenarioIds);
-        }
         List<TaskM> records = list(queryWrapper);
+        if (CollUtils.isEmpty(records)) {
+            return Collections.emptyList();
+        }
+
+
         List<Long> designIds = CollUtils.mapToListAndDistinct(records, TaskM::getDesignId);
         List<String> batchIds = CollUtils.mapToListAndDistinct(records, TaskM::getBatchId);
 
@@ -227,24 +231,22 @@ public class TaskMServiceImpl extends ServiceImpl<TaskMMapper, TaskM> implements
         if (!queryReplayCount) {
             List<Long> ids = CollUtils.mapToListAndDistinct(records, TaskM::getId);
             Map<Long, Integer> map = taskMapper.countTask(ids);
-            for (Map.Entry<Long, Integer> entry : map.entrySet()) {
-                countMap.put(entry.getKey() + "", entry.getValue());
-            }
+            map.forEach((k,v) -> countMap.put(String.valueOf(k),v));
         }
 
-        return records.stream().map(a -> {
+        List<TaskMVo> collect = records.stream().map(a -> {
             TaskMVo vo = BeanUtil.copyProperties(a, TaskMVo.class);
             ExperimentDesignVo experimentDesignVo = experimentDesignVoMap.get(a.getDesignId());
             if (Objects.nonNull(experimentDesignVo)) {
                 vo.setExperimentName(experimentDesignVo.getName());
             }
-            if (queryReplayCount) {
-                vo.setCount(countMap.get(a.getBatchId()));
-            } else {
-                vo.setCount(countMap.get(a.getId() + ""));
-            }
+            String key = queryReplayCount ? a.getBatchId() : String.valueOf(a.getId());
+            vo.setCount(countMap.get(key));
             return vo;
         }).collect(Collectors.toList());
+        stopWatch.stop();
+        log.info("执行大样本仿真运行任务查询耗时:{}",stopWatch.getTotalTimeSeconds());
+        return collect;
     }
 
     /**
