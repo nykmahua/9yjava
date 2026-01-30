@@ -57,4 +57,9 @@ public class MAtomicActionSchemeDo {
 
     private String bakContent;
 
+    /**
+     * 行为类型,用于区分是行为树、决策树等
+     */
+    private Integer schemeType;
+
 }

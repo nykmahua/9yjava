@@ -6,6 +6,7 @@ import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.vire.code.base.utils.CollUtils;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.module.entity.model.ParaModule;
 import com.vire.code.scenario.module.entity.vo.CombatStatusTransitionDiagramInfoVO;

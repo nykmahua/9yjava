@@ -2,15 +2,14 @@ package com.vire.code.scenario.module.service.impl;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.vire.code.base.constants.CommonConstants;
+import com.vire.code.base.utils.CollUtils;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.module.entity.model.*;
-import com.vire.code.scenario.module.entity.vo.PlatTypeVo;
 import com.vire.code.scenario.module.mapper.*;
 import com.vire.code.scenario.module.service.IModelService;
 import com.vire.code.scenario.module.service.IPlatComponentInternalLinkService;
 import com.vire.code.scenario.module.service.IScriptGenerateService;
 import com.vire.code.scenario.module.utils.script.*;
-import com.vire.code.scenario.scenario.utils.CollUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;

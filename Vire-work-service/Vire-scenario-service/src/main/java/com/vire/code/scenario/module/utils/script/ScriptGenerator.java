@@ -1,8 +1,8 @@
 package com.vire.code.scenario.module.utils.script;
 
+import com.vire.code.base.utils.CollUtils;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.common.utils.TreeBuilder;
-import com.vire.code.scenario.scenario.utils.CollUtils;
 import com.vire.code.scenario.scenario.utils.StrUtils;
 import lombok.Getter;
 import lombok.Setter;

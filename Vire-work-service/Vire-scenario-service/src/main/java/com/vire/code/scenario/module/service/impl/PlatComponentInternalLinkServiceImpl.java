@@ -4,15 +4,13 @@ import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.base.utils.CollUtils;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.module.entity.model.PlatComponentInternalLink;
 import com.vire.code.scenario.module.entity.model.PlatComponentInternalLinkAddForm;
-import com.vire.code.scenario.module.entity.vo.core.PlatformComponentInfoVO;
 import com.vire.code.scenario.module.mapper.PlatComponentInternalLinkMapper;
 import com.vire.code.scenario.module.service.IPlatComponentInternalLinkService;
 import com.vire.code.scenario.module.service.IPlatComponentService;
-import com.vire.code.scenario.scenario.utils.CollUtils;
-import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

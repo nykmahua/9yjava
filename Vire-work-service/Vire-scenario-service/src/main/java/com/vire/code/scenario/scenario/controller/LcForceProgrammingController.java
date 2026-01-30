@@ -5,6 +5,7 @@ import com.vire.code.entity.vo.Result;
 import com.vire.code.scenario.module.entity.form.ModelTreeForm;
 import com.vire.code.scenario.scenario.entity.dto.*;
 import com.vire.code.scenario.scenario.entity.form.EditPlatformLocationPara;
+import com.vire.code.scenario.scenario.entity.form.force.ForceProgrammingExportForm;
 import com.vire.code.scenario.scenario.service.ILcForceProgrammingService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -160,10 +161,8 @@ public class LcForceProgrammingController {
 
     @ApiOperation(value = "导出Excel兵力编成")
     @PostMapping(value = "/exportExcel")
-    private Result<Boolean> exportExcel(HttpServletResponse response, @RequestBody JsonNode jsonNode) {
-        Boolean flag = Objects.isNull(jsonNode.get("flag")) ? null : jsonNode.get("flag").asBoolean();
-        Long forceId = Objects.isNull(jsonNode.get("forceId")) ? null : StringUtils.isNotBlank(jsonNode.get("forceId").asText()) ? jsonNode.get("forceId").asLong() : null;
-        lcForceProgrammingService.exportExcel(response, flag, forceId);
+    private Result<Boolean> exportExcel(@RequestBody ForceProgrammingExportForm programmingExportForm,HttpServletResponse response) throws IOException {
+        lcForceProgrammingService.exportExcel(programmingExportForm,response);
         return Result.success(true);
     }
 
@@ -207,11 +206,9 @@ public class LcForceProgrammingController {
     }
 
     @ApiOperation(value = "生成兵力编成")
-    @GetMapping(value = "/generateForceJson")
-    private Result<Boolean> generateForceJson(HttpServletResponse response,
-                                              @RequestParam(value = "flag", required = false) Boolean flag,
-                                              @RequestParam(value = "forceId", required = false) Long forceId) {
-        lcForceProgrammingService.generateForceJson(response, flag, forceId);
+    @PostMapping(value = "/generateForceJson")
+    private Result<Boolean> generateForceJson(@RequestBody ForceProgrammingExportForm forceProgrammingExportForm,HttpServletResponse response) {
+        lcForceProgrammingService.generateForceJson(forceProgrammingExportForm,response);
         return Result.success(true);
     }
 
