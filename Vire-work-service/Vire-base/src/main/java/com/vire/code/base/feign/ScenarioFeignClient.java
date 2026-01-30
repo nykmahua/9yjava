@@ -110,6 +110,6 @@ public interface ScenarioFeignClient {
     @PostMapping("/replayFile/countReplayFile")
     Result<Map<String, Integer>> countReplayFile(@RequestBody List<String> ids);
 
-    @GetMapping("/inner-feign/get-project-design-playback")
-    Result<ProjectDesignPlaybackVO> getProjectDesignAndPlayback(ProjectDesignPlaybackForm projectDesignPlaybackForm);
+    @PostMapping("/inner-feign/get-project-design-playback")
+    Result<ProjectDesignPlaybackVO> getProjectDesignAndPlayback(@RequestBody ProjectDesignPlaybackForm projectDesignPlaybackForm);
 }

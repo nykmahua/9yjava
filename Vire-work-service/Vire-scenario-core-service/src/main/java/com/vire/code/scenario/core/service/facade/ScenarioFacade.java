@@ -244,15 +244,21 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
      * @param platformMap 平台 Map
      */
     private void handlerTaskProcessor(Sheet sheet,Long scenarioId,Long versionId,Map<String, Long> platformMap) {
+        if (ObjectUtil.isNull(sheet)) {
+            return;
+        }
         FormulaEvaluator evaluator = sheet.getWorkbook().getCreationHelper().createFormulaEvaluator();
-        StringBuilder sb = new StringBuilder();
+
         ScenarioPlatformComponent platformComponent = null;
         String currentProcessorScript = null;
         for (int i = 1; i <= sheet.getLastRowNum(); i++) {
             Row row = sheet.getRow(i);
             // 任务名称
             String taskName = ExcelUtil.getStringCellValue(row, 0,evaluator);
-
+            // 如果首次获取的任务名称为空,则说明此 sheet 页无数据，break
+            if (i == 1 && StrUtils.isBlank(taskName)) {
+                break;
+            }
             if (StrUtils.isNotBlank(taskName)) {
                 savePlatformComponent(platformComponent,currentProcessorScript);
                 String processorName = ProcessorScriptEnum.getProcessorName(taskName);
