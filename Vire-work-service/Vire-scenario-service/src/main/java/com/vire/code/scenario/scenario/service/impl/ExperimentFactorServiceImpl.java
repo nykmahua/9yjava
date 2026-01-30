@@ -5,7 +5,6 @@ import cn.hutool.core.bean.copier.CopyOptions;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.lang.func.LambdaUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.fasterxml.jackson.databind.JsonNode;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.utils.CommonUtil;
 import com.vire.code.base.utils.JacksonUtil;
@@ -15,12 +14,13 @@ import com.vire.code.scenario.scenario.consts.Constants;
 import com.vire.code.scenario.scenario.consts.FactorScope;
 import com.vire.code.scenario.scenario.designgenerate.DesignGenerator;
 import com.vire.code.scenario.scenario.entity.dto.MultiSimpleParamDto;
-import com.vire.code.scenario.scenario.entity.dto.TerrainDTO;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.ExperimentDesign;
 import com.vire.code.scenario.scenario.entity.model.ExperimentFactor;
 import com.vire.code.scenario.scenario.entity.model.ExperimentFactorDesign;
-import com.vire.code.scenario.scenario.entity.vo.*;
+import com.vire.code.scenario.scenario.entity.vo.ExperimentFactorFullVo;
+import com.vire.code.scenario.scenario.entity.vo.ExperimentParamGroupVo;
+import com.vire.code.scenario.scenario.entity.vo.ExperimentParamListVo;
 import com.vire.code.scenario.scenario.enums.experiment.*;
 import com.vire.code.scenario.scenario.service.IExperimentFactorService;
 import com.vire.code.scenario.scenario.service.IPlatformService;
@@ -29,7 +29,6 @@ import com.vire.code.scenario.scenario.service.provider.ExperimentFactorDesignPr
 import com.vire.code.scenario.scenario.service.provider.ExperimentFactorProvider;
 import com.vire.code.scenario.scenario.service.provider.ModuleParamProvider;
 import com.vire.code.scenario.scenario.utils.LibResultUtil;
-import com.vire.code.scenario.scenario.utils.NativeCommonUtil;
 import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
 import com.vire.code.scenario.scenario.utils.ScenarioNativeUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -37,7 +36,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.CollectionUtils;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -306,6 +304,16 @@ public class ExperimentFactorServiceImpl implements IExperimentFactorService {
             BeanUtil.copyProperties(design, fullVo, CopyOptions.create().setOverride(false));
         }
         fullVos.sort(Comparator.comparing(ExperimentFactorFullVo::getOrderNum));
+
+        for (ExperimentFactorFullVo fullVo : fullVos) {
+            if (fullVo.getName().contains("azimuth")) {
+                fullVo.setParamName("azimuth");
+                continue;
+            }
+            if (fullVo.getName().contains("distance")) {
+                fullVo.setParamName("distance");
+            }
+        }
         return fullVos;
     }
 
@@ -695,27 +703,6 @@ public class ExperimentFactorServiceImpl implements IExperimentFactorService {
         fogEnvRootNode.getChildren().add(fogDensityNode);
         envNodeList.add(fogEnvRootNode);
 
-//        TreeUtil.Node<Object> landCoverNode = new TreeUtil.Node<>();
-//        ExperimentParamListVo landCoverVo = ExperimentParamListVo.builder()
-//                .paramName("land_cover").label("地表覆盖")
-//                .scope(FactorScope.ENV).valueType(DataType.ENUM.dataName()).build();
-//        landCoverNode.setNodeValue(landCoverVo);
-//        envRootNode.getChildren().add(landCoverNode);
-//
-//        TreeUtil.Node<Object> landFormationNode = new TreeUtil.Node<>();
-//        ExperimentParamListVo landFormationVo = ExperimentParamListVo.builder()
-//                .paramName("land_formation").label("地形")
-//                .scope(FactorScope.ENV).valueType(DataType.ENUM.dataName()).build();
-//        landFormationNode.setNodeValue(landFormationVo);
-//        envRootNode.getChildren().add(landFormationNode);
-//
-//        TreeUtil.Node<Object> seaStateNode = new TreeUtil.Node<>();
-//        ExperimentParamListVo seaStateVo = ExperimentParamListVo.builder()
-//                .paramName("sea_state").label("海况")
-//                .scope(FactorScope.ENV).valueType(DataType.ENUM.dataName()).build();
-//        seaStateNode.setNodeValue(seaStateVo);
-//        envRootNode.getChildren().add(seaStateNode);
-
         return envNodeList;
     }
 
@@ -750,7 +737,8 @@ public class ExperimentFactorServiceImpl implements IExperimentFactorService {
             TreeUtil.Node<Object> postionNode = new TreeUtil.Node<>();
             platformNode.getChildren().add(postionNode);
             postionNode.setNodeValue(positionGroup);
-            List<String> names = Arrays.asList("latitude", "longitude", "height", "heading");
+            List<String> names = Arrays.asList("latitude", "longitude", "altitude", "heading");
+
             for (MultiSimpleParamDto.PlatParam param : platform.getPlatParam()) {
                 if (!names.contains(param.getParaName())) {
                     //忽略其他参数
@@ -771,81 +759,136 @@ public class ExperimentFactorServiceImpl implements IExperimentFactorService {
                 node.setNodeValue(vo);
             }
 
-            //添加各个平台的组件
-//            List<TreeUtil.Node<Object>> allComponentsNode = getPlatformAllComponentsNode(scenarioEditId, platform.getPlatName());
-//            platformNode.getChildren().addAll(allComponentsNode);
+            TreeUtil.Node<Object> sensorNode = getSensorNode(platform, nameLabelMap);
+            platformNode.getChildren().add(sensorNode);
+
+            TreeUtil.Node<Object> commNode = getCommNode(platform, nameLabelMap);
+            platformNode.getChildren().add(commNode);
         }
+
         return platformRootNode;
     }
 
+    public TreeUtil.Node<Object> getSensorNode(MultiSimpleParamDto.PlatParamObj platform, Map<String, ModuleParam> nameLabelMap) {
+        TreeUtil.Node<Object> sensorsNode = createGroupNode("传感器参数", "传感器组件列表");
 
-    private List<TreeUtil.Node<Object>> getPlatformAllComponentsNode(String scenarioEditId, String platformName) {
-        PlatformDetailPara detailPara = new PlatformDetailPara();
-        detailPara.setScenarioEditId(scenarioEditId);
-        detailPara.setPlatformName(platformName);
-        PlatformDetailVo platformAndParameters = platformService.getPlatformAndParameters(detailPara);
-        JsonNode components = platformAndParameters.getComponents();
-        JsonNode sensor = components.get("传感器");
-        JsonNode comm = components.get("通信");
-        JsonNode weapon = components.get("武器");
-        JsonNode processor = components.get("处理器");
-        JsonNode mover = components.get("运动");
-        JsonNode fuel = components.get("燃料");
-        ArrayList<TreeUtil.Node<Object>> list = new ArrayList<>();
-        list.addAll(getComponentTypeNode(sensor, platformName));
-        list.addAll(getComponentTypeNode(comm, platformName));
-        list.addAll(getComponentTypeNode(weapon, platformName));
-        list.addAll(getComponentTypeNode(processor, platformName));
-        list.addAll(getComponentTypeNode(mover, platformName));
-        list.addAll(getComponentTypeNode(fuel, platformName));
-        return list;
+        for (MultiSimpleParamDto.CommParamObj sensor : platform.getSensor()) {
+            TreeUtil.Node<Object> sensorNode = createGroupNode(sensor.getComponentName(), "传感器组件");
+            sensorsNode.getChildren().add(sensorNode);
+
+            TreeUtil.Node<Object> transmitterNode = createGroupNode("发射机", "接发机");
+            sensorNode.getChildren().add(transmitterNode);
+
+            TreeUtil.Node<Object> receiverNode = createGroupNode("接收机", "接发机");
+            sensorNode.getChildren().add(receiverNode);
+
+            if (sensor.getComponentParam() != null && sensor.getComponentParam().getTransmitter() != null) {
+                for (MultiSimpleParamDto.PlatParam param : sensor.getComponentParam().getTransmitter()) {
+                    String paramName = param.getParaName();
+                    ModuleParam moduleParam = nameLabelMap.get(paramName);
+                    String pathName = platform.getPlatName() + ".comm." + sensor.getComponentName() + ".transmitter." + paramName;
+                    String pathNameZh = null;
+                    if (moduleParam != null) {
+                        pathNameZh = platform.getPlatName() + ".comm." + sensor.getComponentName() + ".transmitter." + moduleParam.getLabel();
+                    }
+                    appendParamNode(transmitterNode, platform.getPlatName(), sensor.getComponentName(),
+                            pathName, pathNameZh, FactorScope.ENTITY, param, moduleParam);
+                }
+            }
+
+            if (sensor.getComponentParam() != null && sensor.getComponentParam().getReceiver() != null) {
+                for (MultiSimpleParamDto.PlatParam param : sensor.getComponentParam().getReceiver()) {
+                    String paramName = param.getParaName();
+                    ModuleParam moduleParam = nameLabelMap.get(paramName);
+                    String pathName = platform.getPlatName() + ".sensor." + sensor.getComponentName() + ".receiver." + paramName;
+                    String pathNameZh = null;
+                    if (moduleParam != null) {
+                        pathNameZh = platform.getPlatName() + ".sensor." + sensor.getComponentName() + ".receiver." + moduleParam.getLabel();
+                    }
+                    appendParamNode(receiverNode, platform.getPlatName(), sensor.getComponentName(),
+                            pathName, pathNameZh, FactorScope.ENTITY, param, moduleParam
+                    );
+                }
+            }
+        }
+
+        return sensorsNode;
     }
 
-    private List<TreeUtil.Node<Object>> getComponentTypeNode(JsonNode typeNode, String platformName) {
-        if (typeNode == null || typeNode.isNull()) {
-            return Collections.emptyList();
-        }
-        if (!typeNode.isArray()) {
-            log.error("获取组件类型信息数据结构错误:{}", typeNode);
-            return Collections.emptyList();
+    public TreeUtil.Node<Object> getCommNode(MultiSimpleParamDto.PlatParamObj platform, Map<String, ModuleParam> nameLabelMap) {
+        TreeUtil.Node<Object> commsNode = createGroupNode("通信参数", "通信组件列表");
+
+        for (MultiSimpleParamDto.CommParamObj comm : platform.getComm()) {
+            TreeUtil.Node<Object> commNode = createGroupNode(comm.getComponentName(), "通信组件");
+            commsNode.getChildren().add(commNode);
+
+            TreeUtil.Node<Object> transmitterNode = createGroupNode("发射机", "接发机");
+            commNode.getChildren().add(transmitterNode);
+
+            TreeUtil.Node<Object> receiverNode = createGroupNode("接收机", "接发机");
+            commNode.getChildren().add(receiverNode);
+
+            if (comm.getComponentParam() != null && comm.getComponentParam().getTransmitter() != null) {
+                for (MultiSimpleParamDto.PlatParam param : comm.getComponentParam().getTransmitter()) {
+                    String paramName = param.getParaName();
+                    String pathName = platform.getPlatName() + ".comm." + comm.getComponentName() + ".transmitter." + paramName;
+                    String pathNameZh = null;
+                    ModuleParam moduleParam = nameLabelMap.get(paramName);
+                    if (moduleParam != null) {
+                        pathNameZh = platform.getPlatName() + ".comm." + comm.getComponentName() + ".transmitter." + moduleParam.getLabel();
+                    }
+                    appendParamNode(transmitterNode, platform.getPlatName(), comm.getComponentName(),
+                            pathName, pathNameZh, FactorScope.ENTITY, param, moduleParam);
+                }
+            }
+
+            if (comm.getComponentParam() != null && comm.getComponentParam().getReceiver() != null) {
+                for (MultiSimpleParamDto.PlatParam param : comm.getComponentParam().getReceiver()) {
+                    String paramName = param.getParaName();
+                    String pathName = platform.getPlatName() + ".comm." + comm.getComponentName() + ".receiver." + paramName;
+                    String pathNameZh = null;
+                    ModuleParam moduleParam = nameLabelMap.get(paramName);
+                    if (moduleParam != null) {
+                        pathNameZh = platform.getPlatName() + ".comm." + comm.getComponentName() + ".receiver." + moduleParam.getLabel();
+                    }
+                    appendParamNode(receiverNode, platform.getPlatName(), comm.getComponentName(),
+                            pathName, pathNameZh, FactorScope.ENTITY, param, moduleParam);
+                }
+            }
         }
 
-        TreeUtil.Node<Object> type = new TreeUtil.Node<>();
-        ExperimentParamGroupVo typeGroup = new ExperimentParamGroupVo();
-        type.setNodeValue(typeGroup);
-        typeGroup.setGroupType("组件");
-        typeNode.forEach(component -> {
-            typeGroup.setGroupName(component.get("type").asText());
-            TreeUtil.Node<Object> componentNode = new TreeUtil.Node<>();
-            ExperimentParamGroupVo componentGroup = new ExperimentParamGroupVo();
-            type.getChildren().add(componentNode);
-            componentGroup.setGroupName(component.get("name").asText());
-            componentGroup.setGroupType("组件");
-            componentNode.setNodeValue(componentGroup);
-            //查找所有组件参数
-            componentNode.getChildren().addAll(getComponentNodes(component, platformName));
-        });
-        return Collections.singletonList(type);
+        return commsNode;
     }
 
-    private List<TreeUtil.Node<Object>> getComponentNodes(JsonNode component, String platformName) {
-        ArrayList<TreeUtil.Node<Object>> list = new ArrayList<>();
-        for (JsonNode para : component.get("data").get("moduleParameters")) {
-            ExperimentParamListVo vo = new ExperimentParamListVo();
-            vo.setParamName(para.get("name").asText());
-            vo.setLabel(para.get("label").asText());
-            vo.setParamUnit(para.get("unit").asText());
-            vo.setPlatformName(platformName);
-            vo.setComponentName(component.get("name").asText());
-            vo.setScope(FactorScope.ENTITY);
-            String nativeType = para.get("type").asText();
-            String convertType = NativeCommonUtil.nativeTypeConvert(nativeType);
-            vo.setValueType(convertType);
-            TreeUtil.Node<Object> node = new TreeUtil.Node<>();
-            node.setNodeValue(vo);
-            list.add(node);
+    private TreeUtil.Node<Object> createGroupNode(String name, String type) {
+        ExperimentParamGroupVo group = new ExperimentParamGroupVo();
+        group.setGroupName(name);
+        group.setGroupType(type);
+        TreeUtil.Node<Object> node = new TreeUtil.Node<>();
+        node.setNodeValue(group);
+        return node;
+    }
+
+    private void appendParamNode(TreeUtil.Node<Object> parentNode, String platName,
+                                 String componentName, String pathName, String pathZhName, String scope,
+                                 MultiSimpleParamDto.PlatParam param, ModuleParam paramMap) {
+        ExperimentParamListVo expParam = new ExperimentParamListVo();
+        expParam.setScope(scope);
+        expParam.setPlatformName(platName);
+        expParam.setComponentName(componentName);
+        expParam.setParamName(param.getParaName());
+        expParam.setParamUnit(param.getParaUnit());
+        expParam.setPathName(pathName);
+        expParam.setPathNameZh(pathZhName);
+
+        if (paramMap != null) {
+            expParam.setLabel(paramMap.getLabel());
+            expParam.setValueType(paramMap.getValueType());
         }
-        return list;
+
+        TreeUtil.Node<Object> paramNode = new TreeUtil.Node<>();
+        parentNode.getChildren().add(paramNode);
+        paramNode.setNodeValue(expParam);
     }
 
 }

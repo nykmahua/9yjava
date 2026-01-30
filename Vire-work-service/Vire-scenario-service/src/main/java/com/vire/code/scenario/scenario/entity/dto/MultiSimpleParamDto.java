@@ -24,6 +24,8 @@ public class MultiSimpleParamDto {
     public static class PlatParamObj {
         private String platName;
         private List<PlatParam> platParam = new ArrayList<>();
+        private List<CommParamObj> sensor = new ArrayList<>();
+        private List<CommParamObj> comm = new ArrayList<>();
     }
 
     @Data
@@ -31,4 +33,17 @@ public class MultiSimpleParamDto {
         private String paraName;
         private String paraUnit;
     }
+
+    @Data
+    public static class CommParamObj {
+        private String componentName;
+        private ComponentParam componentParam;
+    }
+
+    @Data
+    public static class ComponentParam {
+        private List<PlatParam> transmitter;
+        private List<PlatParam> receiver;
+    }
+
 }
