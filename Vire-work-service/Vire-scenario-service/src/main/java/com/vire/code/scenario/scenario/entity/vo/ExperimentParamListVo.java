@@ -58,7 +58,21 @@ public class ExperimentParamListVo {
     @ApiModelProperty("平台组件名称")
     private String componentName;
 
+    /**
+     * 路径
+     */
+    private String pathName;
+
+    /**
+     * 中文路径
+     */
+    private String pathNameZh;
+
+
     public String getPathName() {
+        if (pathName != null) {
+            return pathName;
+        }
         StringBuilder pathName = new StringBuilder();
         if (!StringUtil.isEmpty(platformName)) {
             pathName.append(platformName).append(".");
@@ -70,6 +84,9 @@ public class ExperimentParamListVo {
     }
 
     public String getPathNameZh() {
+        if (pathNameZh != null) {
+            return pathNameZh;
+        }
         if (StringUtils.isNotEmpty(label)) {
             StringBuilder pathName = new StringBuilder();
             if (!StringUtil.isEmpty(platformName)) {
@@ -83,4 +100,5 @@ public class ExperimentParamListVo {
             return "";
         }
     }
+
 }
