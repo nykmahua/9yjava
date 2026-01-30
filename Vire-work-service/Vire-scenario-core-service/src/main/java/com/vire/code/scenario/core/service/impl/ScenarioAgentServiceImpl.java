@@ -172,12 +172,16 @@ public class ScenarioAgentServiceImpl implements IScenarioAgentService {
         String name = entity.getName();
         String type = entity.getType();
         String positionName = entity.getPosition();
+        String side = entity.getSide();
         if (!isValid(positionName)) {
             return;
         }
+        if (!isValid(side)) {
+            side = "";
+        }
 
         String platformName = generateName(ctx.getPlatformNames(), name);
-        Long platformTypeId = ctx.getPlatformTypeId(name);
+        Long platformTypeId = ctx.getPlatformTypeId(type);
         if (platformTypeId == null) {
             type = "WSF_PLATFORM";
         }
@@ -186,6 +190,7 @@ public class ScenarioAgentServiceImpl implements IScenarioAgentService {
         form.setScenarioId(ctx.getScenarioId());
         form.setPlatType(type);
         form.setPlatformTypeId(platformTypeId);
+        form.setSide(side);
         form.setName(platformName);
 
         Position position = geoService.queryPositonByName(positionName);

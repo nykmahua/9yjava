@@ -52,6 +52,9 @@ public class ScenarioAction {
         @JsonProperty("实体路径")
         private Route route;
 
+        @JsonProperty("阵营")
+        private String side;
+
         @JsonProperty("行动策略")
         private List<Strategy> strategies;
 
