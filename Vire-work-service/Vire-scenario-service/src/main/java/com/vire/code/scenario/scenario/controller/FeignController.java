@@ -10,9 +10,7 @@ import com.vire.code.scenario.scenario.entity.model.ExperimentDesign;
 import com.vire.code.scenario.scenario.service.IReplayRecordService;
 import com.vire.code.scenario.scenario.service.provider.ExperimentDesignProvider;
 import io.swagger.annotations.Api;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
 import java.util.List;
@@ -30,8 +28,8 @@ public class FeignController {
     @Resource
     private ExperimentDesignProvider designProvider;
 
-    @GetMapping("/get-project-design-playback")
-    public Result<ProjectDesignPlaybackVO> get(ProjectDesignPlaybackForm projectDesignPlaybackForm) {
+    @PostMapping("/get-project-design-playback")
+    public Result<ProjectDesignPlaybackVO> get(@RequestBody ProjectDesignPlaybackForm projectDesignPlaybackForm) {
         ProjectDesignPlaybackVO projectDesignPlaybackVO = new ProjectDesignPlaybackVO();
 
         // 查询回放
