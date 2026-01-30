@@ -76,6 +76,13 @@ public class PortLibrary extends BaseEntity {
      * 区域代码
      */
     @ApiModelProperty("区域代码")
+    @TableField("REGION_CODE_EN")
+    private String regionCodeEn;
+
+    /**
+     * 区域代码(中文)
+     */
+    @ApiModelProperty("区域代码(中文)")
     @TableField("REGION_CODE")
     private String regionCode;
 }
