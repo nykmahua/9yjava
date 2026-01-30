@@ -58,9 +58,8 @@ public class EnvironmentLibraryController {
 
     @PostMapping
     @ApiOperation(value = "创建环境库")
-    public Result<?> create(@Valid @RequestBody EnvironmentLibrarySaveRequest saveRequest) {
-        environmentLibraryService.create(saveRequest);
-        return Result.success();
+    public Result<Long> create(@Valid @RequestBody EnvironmentLibrarySaveRequest saveRequest) {
+        return Result.success(environmentLibraryService.create(saveRequest));
     }
 
     @PutMapping

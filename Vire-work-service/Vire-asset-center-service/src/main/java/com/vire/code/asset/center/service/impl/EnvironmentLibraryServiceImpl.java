@@ -53,10 +53,11 @@ public class EnvironmentLibraryServiceImpl extends ServiceImpl<EnvironmentLibrar
     }
 
     @Override
-    public void create(EnvironmentLibrarySaveRequest request) {
+    public Long create(EnvironmentLibrarySaveRequest request) {
         validateNameExist(request.getEnvironmentName(),null);
         EnvironmentLibrary environmentLibrary = BeanUtil.toBean(request,EnvironmentLibrary.class);
         save(environmentLibrary);
+        return environmentLibrary.getId();
     }
 
     @Override

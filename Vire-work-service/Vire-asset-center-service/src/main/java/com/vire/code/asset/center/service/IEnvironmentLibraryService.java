@@ -47,7 +47,7 @@ public interface IEnvironmentLibraryService extends IService<EnvironmentLibrary>
      * 新增环境
      * @param request 新增环境数据
      */
-    void create(EnvironmentLibrarySaveRequest request);
+    Long create(EnvironmentLibrarySaveRequest request);
 
     /**
      * 编辑环境
