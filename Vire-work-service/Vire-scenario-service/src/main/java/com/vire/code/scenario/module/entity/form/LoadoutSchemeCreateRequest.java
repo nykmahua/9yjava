@@ -3,8 +3,6 @@ package com.vire.code.scenario.module.entity.form;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
-import javax.validation.constraints.Min;
-import javax.validation.constraints.NotNull;
 
 /**
  * <p>
@@ -27,8 +25,8 @@ public class LoadoutSchemeCreateRequest {
     /**
      * 平台类型
      */
-    @ApiModelProperty(value = "平台类型", required = true)
-    private String platformType;
+    @ApiModelProperty(value = "平台类型ID", required = true)
+    private Long platformTypeId;
 
     /**
      * 模型库ID

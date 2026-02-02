@@ -37,9 +37,9 @@ public class LoadoutScheme {
     /**
      * 平台类型
      */
-    @ApiModelProperty("平台类型")
-    @TableField("PLATFORM_TYPE")
-    private String platformType;
+    @ApiModelProperty("平台类型ID")
+    @TableField("PLATFORM_TYPE_ID")
+    private Long platformTypeId;
 
     /**
      * 脚本

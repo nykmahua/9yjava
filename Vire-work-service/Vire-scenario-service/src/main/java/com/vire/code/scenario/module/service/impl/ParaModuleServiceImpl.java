@@ -761,19 +761,19 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                 relativePath += "other/" + fileName;
             }
 
+            save(paraModule);
+            moduleId = paraModule.getId();
+
             if (isPlat) {
-                // 创建默认挂载方案
                 Long schemeId = loadoutSchemeService.createDefault(
-                        addForm.getModule(),
+                        moduleId,
                         relativePath,
                         library.getLocalPath(),
                         libraryId
                 );
                 paraModule.setLoadoutSchemeId(schemeId);
+                save(paraModule);
             }
-
-            save(paraModule);
-            moduleId = paraModule.getId();
 
             paraModuleJSON.put("sourceFile", relativePath);
             // json里分类存引擎实际用的分类
@@ -2048,15 +2048,6 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                     }
                 }
                 paraModule.read(libraryModelInfoImport);
-
-                // 创建默认挂载方案
-                Long schemeId = loadoutSchemeService.createDefault(
-                        model.getParaModule().getModule(),
-                        model.getParaModule().getSourceFile(),
-                        libraryDir,
-                        libraryId
-                );
-                paraModule.setLoadoutSchemeId(schemeId);
             } else {
                 String classification = modelParaModuleInfo.getClassification();
                 if (StringUtils.isNotBlank(classification)) {
@@ -2072,8 +2063,18 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
             // 模型ID
             Long moduleId = paraModule.getId();
 
-            // 进行paraModuleJson处理
             if (model instanceof PlatformInfo) {
+                // 创建默认挂载方案
+                Long schemeId = loadoutSchemeService.createDefault(
+                        moduleId,
+                        model.getParaModule().getSourceFile(),
+                        libraryDir,
+                        libraryId
+                );
+                paraModule.setLoadoutSchemeId(schemeId);
+                save(paraModule);
+
+                // 进行paraModuleJson处理
                 Map<String, List<ComponentInfo>> components = ((PlatformInfo) model).getComponent();
                 if (CollectionUtil.isNotEmpty(components)) {
                     for (Map.Entry<String, List<ComponentInfo>> entry : components.entrySet()) {
@@ -2239,17 +2240,6 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                     }
                 }
                 paraModule.read(libraryModelInfoImport);
-
-                // 创建默认挂载方案
-                if (oldModuleJson == null) {
-                    Long schemeId = loadoutSchemeService.createDefault(
-                            model.getParaModule().getModule(),
-                            model.getParaModule().getSourceFile(),
-                            moduleLibraryLocalPath,
-                            libraryId
-                    );
-                    paraModule.setLoadoutSchemeId(schemeId);
-                }
             } else {
                 String classification = modelParaModuleInfo.getClassification();
                 if (StringUtils.isNotBlank(classification)) {
@@ -2277,8 +2267,19 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
             // 模型ID
             Long moduleId = paraModule.getId();
 
-            // 进行paraModuleJson处理
             if (model instanceof PlatformInfo) {
+                // 创建默认挂载方案
+                if (oldModuleJson == null) {
+                    Long schemeId = loadoutSchemeService.createDefault(
+                            moduleId,
+                            model.getParaModule().getSourceFile(),
+                            moduleLibraryLocalPath,
+                            libraryId
+                    );
+                    paraModule.setLoadoutSchemeId(schemeId);
+                }
+
+                // 进行paraModuleJson处理
                 Map<String, List<ComponentInfo>> components = ((PlatformInfo) model).getComponent();
                 if (CollectionUtil.isNotEmpty(components)) {
                     for (Map.Entry<String, List<ComponentInfo>> entry : components.entrySet()) {
