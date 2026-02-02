@@ -6,6 +6,7 @@ import ${superServiceImplClassPackage};
 import ${FormPkg}.${entity}SearchRequest;
 import ${FormPkg}.${entity}SaveRequest;
 import ${FormPkg}.${entity}EditRequest;
+import ${FormPkg}.${entity}DeleteRequest;
 import ${package.Entity}.${entity};
 import ${VoPkg}.${entity}VO;
 import ${VoPkg}.${entity}InfoVO;
@@ -84,6 +85,12 @@ public class ${table.serviceImplName} extends ${superServiceImplClass}<${table.m
     @Override
     public void delete(Long id) {
         removeById(id);
+    }
+
+    @Override
+    public void deleteBatch(${entity}DeleteRequest request) {
+        List<Long> idList = request.getIdList();
+        removeByIds(idList);
     }
 
 }

@@ -5,6 +5,7 @@ import ${package.Entity}.${entity};
 import ${FormPkg}.${entity}SearchRequest;
 import ${FormPkg}.${entity}SaveRequest;
 import ${FormPkg}.${entity}EditRequest;
+import ${FormPkg}.${entity}DeleteRequest;
 import ${VoPkg}.${entity}VO;
 import ${VoPkg}.${entity}InfoVO;
 import ${package.Service}.I${entity}Service;
@@ -74,6 +75,13 @@ public class ${table.controllerName} {
     @ApiOperation(value = "删除${table.comment!}")
     public Result<?> delete(@RequestParam(value = "id") Long id) {
         ${entity?uncap_first}Service.delete(id);
+        return Result.success();
+    }
+
+    @DeleteMapping("/delete-batch")
+    @ApiOperation(value = "批量删除${table.comment!}")
+    public Result<?> deleteBatch(@Valid @RequestBody ${entity}DeleteRequest deleteRequest) {
+        ${entity?uncap_first}Service.deleteBatch(deleteRequest);
         return Result.success();
     }
 

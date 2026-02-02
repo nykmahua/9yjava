@@ -50,6 +50,11 @@ public class ConfigV3 extends Config {
     private String searchRequestTemplate = "/templates/v3/request.search.java.ftl";
 
     /**
+     * 设置编辑表单模板路径
+     */
+    private String deleteRequestTemplate = "/templates/v3/request.delete.java.ftl";
+
+    /**
      * 设置Convert模板路径
      */
     private String convertTemplate = "/templates/v3/convert.java.ftl";
@@ -68,6 +73,15 @@ public class ConfigV3 extends Config {
      * XML生成路径
      */
     private String mapperXmlPath = "/src/main/resources/mappers";
+
+
+    public String getDeleteRequestTemplate() {
+        return deleteRequestTemplate;
+    }
+
+    public void setDeleteRequestTemplate(String deleteRequestTemplate) {
+        this.deleteRequestTemplate = deleteRequestTemplate;
+    }
 
     public String getSearchRequestTemplate() {
         return searchRequestTemplate;
