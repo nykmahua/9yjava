@@ -28,7 +28,7 @@ public interface ${table.serviceName} extends ${superServiceClass}<${entity}> {
 
     ${entity}InfoVO getInfo(Long id);
 
-    void create(${entity}SaveRequest request);
+    Long create(${entity}SaveRequest request);
 
     void update(${entity}EditRequest request);
 

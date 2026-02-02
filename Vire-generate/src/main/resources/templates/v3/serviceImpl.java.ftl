@@ -55,9 +55,10 @@ public class ${table.serviceImplName} extends ${superServiceImplClass}<${table.m
     }
 
     @Override
-    public void create(${entity}SaveRequest request) {
+    public Long create(${entity}SaveRequest request) {
         ${entity} ${entity?uncap_first} = BeanUtil.toBean(request,${entity}.class);
         save(${entity?uncap_first});
+        return ${entity?uncap_first}.getId();
     }
 
     @Override

@@ -59,9 +59,8 @@ public class ${table.controllerName} {
 
     @PostMapping
     @ApiOperation(value = "创建${table.comment!}")
-    public Result<?> create(@Valid @RequestBody ${entity}SaveRequest saveRequest) {
-        ${entity?uncap_first}Service.create(saveRequest);
-        return Result.success();
+    public Result<Long> create(@Valid @RequestBody ${entity}SaveRequest saveRequest) {
+        return Result.success( ${entity?uncap_first}Service.create(saveRequest));
     }
 
     @PutMapping
