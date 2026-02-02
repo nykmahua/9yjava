@@ -147,6 +147,12 @@ public class PortLibraryServiceImpl extends ServiceImpl<PortLibraryMapper, PortL
             // 7. zone
             value = CsvUtils.getValue(split, size, 7);
             if (StringUtils.isNotBlank(value)) {
+                portLibrary.setRegionCodeEn(value);
+            }
+
+            // 7. zone
+            value = CsvUtils.getValue(split, size, 8);
+            if (StringUtils.isNotBlank(value)) {
                 portLibrary.setRegionCode(value);
             }
 

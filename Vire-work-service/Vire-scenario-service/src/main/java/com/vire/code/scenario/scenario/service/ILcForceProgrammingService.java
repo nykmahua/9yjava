@@ -3,9 +3,11 @@ package com.vire.code.scenario.scenario.service;
 import com.vire.code.scenario.module.entity.form.ModelTreeForm;
 import com.vire.code.scenario.scenario.entity.dto.*;
 import com.vire.code.scenario.scenario.entity.form.EditPlatformLocationPara;
+import com.vire.code.scenario.scenario.entity.form.force.ForceProgrammingExportForm;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import java.util.List;
 import java.util.Set;
 
@@ -150,7 +152,7 @@ public interface ILcForceProgrammingService {
      *
      * @param response
      */
-    void exportExcel(HttpServletResponse response, boolean flag, Long forceId);
+    void exportExcel(ForceProgrammingExportForm programmingExportForm, HttpServletResponse response) throws IOException;
 
     void importExcel2(MultipartFile file);
 
@@ -173,8 +175,8 @@ public interface ILcForceProgrammingService {
      * 兵力编成生成json文件
      *
      * @param response
-     * @param flag
-     * @param forceId
+     * @param forceProgrammingExportForm
+     * @param response
      */
-    void generateForceJson(HttpServletResponse response, Boolean flag, Long forceId);
+    void generateForceJson(ForceProgrammingExportForm forceProgrammingExportForm,HttpServletResponse response);
 }

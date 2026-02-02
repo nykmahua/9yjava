@@ -31,4 +31,6 @@ public class TaskAssignForm {
 
     @ApiModelProperty(value = "任务名称")
     private String processorName;
+
+    private String schemeType;
 }

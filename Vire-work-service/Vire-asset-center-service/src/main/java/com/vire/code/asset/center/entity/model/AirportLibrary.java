@@ -98,6 +98,13 @@ public class AirportLibrary extends BaseEntity {
      * 区域
      */
     @ApiModelProperty("区域")
+    @TableField("REGION_EN")
+    private String regionEn;
+
+    /**
+     * 区域（中文）
+     */
+    @ApiModelProperty(value = "区域")
     @TableField("REGION")
     private String region;
 
@@ -170,4 +177,14 @@ public class AirportLibrary extends BaseEntity {
     @ApiModelProperty("关键字")
     @TableField("KEYWORDS")
     private String keywords;
+
+    /**
+     * 类型
+     * 1: 大型机场
+     * 2: 重型机场
+     * 3: 小型机场
+     */
+    @ApiModelProperty(value = "类型")
+    @TableField("TYPE")
+    private String type;
 }

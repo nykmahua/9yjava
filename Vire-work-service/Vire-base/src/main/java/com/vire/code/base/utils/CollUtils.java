@@ -119,4 +119,29 @@ public class CollUtils extends CollUtil {
                 ));
         return new ArrayList<>(collectMap.values());
     }
+
+    /**
+     * 根据集合中某个属性去重后返回原集合
+     * @param collection 集合
+     * @param keyExtractor 属性提取器
+     */
+    public static <T,R> Collection<T> deduplicateByProperty(Collection<T> collection,Function<T,R> keyExtractor) {
+        if (isEmpty(collection) || collection.size() <= 1) {
+            return collection;
+        }
+        LinkedHashSet<R> keySet = new LinkedHashSet<>();
+        LinkedHashSet<T> dedupElements = new LinkedHashSet<>();
+        for (T t : collection) {
+            if (Objects.isNull(t)) {
+                continue;
+            }
+            R key = keyExtractor.apply(t);
+            if (keySet.add(key)) {
+                dedupElements.add(t);
+            }
+        }
+        collection.clear();
+        collection.addAll(dedupElements);
+        return collection;
+    }
 }

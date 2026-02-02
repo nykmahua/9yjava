@@ -164,46 +164,49 @@ public class AirportLibraryServiceImpl extends ServiceImpl<AirportLibraryMapper,
 
             // 12. region
             value = CsvUtils.getValue(split,size,12);
+            airportLibrary.setRegionEn(value);
+
+            value = CsvUtils.getValue(split,size,13);
             airportLibrary.setRegion(value);
 
             // 13. municipality_en
-            value = CsvUtils.getValue(split,size,13);
+            value = CsvUtils.getValue(split,size,14);
             airportLibrary.setMunicipalityEn(value);
 
             // 14. municipality
-            value = CsvUtils.getValue(split,size,14);
+            value = CsvUtils.getValue(split,size,15);
             airportLibrary.setMunicipality(value);
 
             // 15. scheduled_service
-            value = CsvUtils.getValue(split,size,15);
+            value = CsvUtils.getValue(split,size,16);
             airportLibrary.setScheduledService(value);
 
             // 16. icao_code
-            value = CsvUtils.getValue(split,size,16);
+            value = CsvUtils.getValue(split,size,17);
             airportLibrary.setICAOCode(value);
 
             // 17. iata_code
-            value = CsvUtils.getValue(split,size,17);
+            value = CsvUtils.getValue(split,size,18);
             airportLibrary.setIATACode(value);
 
             // 18. gps_code
-            value = CsvUtils.getValue(split,size,18);
+            value = CsvUtils.getValue(split,size,19);
             airportLibrary.setGpsCode(value);
 
             // 19. local_code
-            value = CsvUtils.getValue(split,size,19);
+            value = CsvUtils.getValue(split,size,20);
             airportLibrary.setLocalCode(value);
 
             // 20. home_link
-            value = CsvUtils.getValue(split,size,20);
+            value = CsvUtils.getValue(split,size,21);
             airportLibrary.setHomeLink(value);
 
             // 21. wikipedia_link
-            value = CsvUtils.getValue(split,size,21);
+            value = CsvUtils.getValue(split,size,22);
             airportLibrary.setWikipediaLink(value);
 
             // 22. keywords
-            value = CsvUtils.getValue(split,size,22);
+            value = CsvUtils.getValue(split,size,23);
             airportLibrary.setKeywords(value);
         }
 

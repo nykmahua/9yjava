@@ -64,7 +64,7 @@ public class LcForceProgrammingListDTO {
 
     private List<LcForceAttributeDTO> attributeList;
 
-    private List<LcForceProgrammingListDTO> children;
+    private List<LcForceProgrammingListDTO> children = new ArrayList<>();
 
     public void addChild(LcForceProgrammingListDTO child) {
         if (CollectionUtils.isEmpty(children)) {

@@ -3,6 +3,7 @@ package com.vire.code.scenario.module.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.base.utils.CollUtils;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.common.utils.TreeBuilder;
 import com.vire.code.scenario.module.entity.convert.IPlatCategoryConvert;
@@ -12,10 +13,8 @@ import com.vire.code.scenario.module.entity.model.PlatCategory;
 import com.vire.code.scenario.module.entity.vo.PlatCategoryTreeVo;
 import com.vire.code.scenario.module.mapper.PlatCategoryMapper;
 import com.vire.code.scenario.module.service.IPlatCategoryService;
-import com.vire.code.scenario.scenario.utils.CollUtils;
 import org.springframework.stereotype.Service;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 

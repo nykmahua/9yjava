@@ -181,9 +181,11 @@ public class TaskAssignService {
             String behaviorRawContent = URLUtils.getFileContent(behaviorInfo.getFileUrl());
             data.put("procText", behaviorRawContent);
             data.put("processorName", behaviorInfo.getName());
+            data.put("behaviorType",behaviorInfo.getSchemeType());
             result = ScenarioNativeUtil.getInstance().AddProcessorLC(ScenarioCacheUtil.getNativeId(scenarioEditId), JSON.toJSONString(data));
         } else {
             data.put("processorName", taskAssignForm.getProcessorName());
+            data.put("behaviorType",taskAssignForm.getSchemeType());
             result = ScenarioNativeUtil.getInstance().EditBehaviorTreeLC(ScenarioCacheUtil.getNativeId(scenarioEditId), JSON.toJSONString(data));
         }
         LibResultUtil.validate(result);

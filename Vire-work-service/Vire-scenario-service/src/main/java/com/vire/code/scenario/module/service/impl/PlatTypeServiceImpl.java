@@ -7,9 +7,9 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.constants.CommonConstants;
-import com.vire.code.base.entity.vo.ModelVO;
 import com.vire.code.base.entity.vo.ParameterVO;
 import com.vire.code.base.enums.PlatformTypeCategoryEnum;
+import com.vire.code.base.utils.CollUtils;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.common.utils.TreeBuilder;
 import com.vire.code.scenario.module.entity.form.PlatTypeCreateFromTplRequest;
@@ -23,14 +23,12 @@ import com.vire.code.scenario.module.entity.vo.core.PlatformTypeVO;
 import com.vire.code.scenario.module.mapper.*;
 import com.vire.code.scenario.module.service.*;
 import com.vire.code.scenario.module.utils.script.ScriptUtil;
-import com.vire.code.scenario.scenario.utils.CollUtils;
 import com.vire.code.scenario.scenario.utils.StrUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.validation.constraints.NotBlank;
 import java.util.*;
 import java.util.stream.Collectors;
 
