@@ -1,6 +1,7 @@
 package com.vire.code.asset.center.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.vire.code.asset.center.entity.form.environment.EnvironmentLibraryDeleteRequest;
 import com.vire.code.asset.center.entity.form.environment.EnvironmentLibraryEditRequest;
 import com.vire.code.asset.center.entity.form.environment.EnvironmentLibrarySaveRequest;
 import com.vire.code.asset.center.entity.form.environment.EnvironmentLibrarySearchRequest;
@@ -73,6 +74,13 @@ public class EnvironmentLibraryController {
     @ApiOperation(value = "删除环境库")
     public Result<?> delete(@RequestParam(value = "id") Long id) {
         environmentLibraryService.delete(id);
+        return Result.success();
+    }
+
+    @DeleteMapping("/delete-batch")
+    @ApiOperation(value = "批量删除环境库")
+    public Result<?> deleteBatch(@Valid @RequestBody EnvironmentLibraryDeleteRequest environmentLibraryDeleteRequest) {
+        environmentLibraryService.deleteBatch(environmentLibraryDeleteRequest);
         return Result.success();
     }
 

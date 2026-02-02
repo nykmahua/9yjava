@@ -72,4 +72,11 @@ public class AreaLibraryController {
         return Result.success();
     }
 
+    @DeleteMapping("/delete-batch")
+    @ApiOperation(value = "批量删除区域库")
+    public Result<?> deleteBatch(@RequestBody AreaLibraryDeleteForm areaLibraryDeleteForm) {
+        areaLibraryService.deleteBatch(areaLibraryDeleteForm);
+        return Result.success();
+    }
+
 }

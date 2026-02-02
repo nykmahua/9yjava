@@ -8,6 +8,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.asset.center.entity.form.airport.AirportLibraryAddForm;
+import com.vire.code.asset.center.entity.form.airport.AirportLibraryDeleteForm;
 import com.vire.code.asset.center.entity.form.airport.AirportLibraryEditForm;
 import com.vire.code.asset.center.entity.form.airport.AirportLibrarySearchForm;
 import com.vire.code.asset.center.entity.model.AirportLibrary;
@@ -88,6 +89,15 @@ public class AirportLibraryServiceImpl extends ServiceImpl<AirportLibraryMapper,
             throw new ServiceException("存在重复数据,请检测后再次导入");
         }
         saveBatch(airportLibraryList);
+    }
+
+    @Override
+    public void deleteBatch(AirportLibraryDeleteForm airportLibraryDeleteForm) {
+        List<Long> idList = airportLibraryDeleteForm.getIdList();
+        if (CollUtils.isEmpty(idList)) {
+            throw new ServiceException("请选择要删除的数据");
+        }
+        removeByIds(idList);
     }
 
     private void validateNameExist(List<String> airportName) {

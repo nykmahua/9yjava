@@ -4,6 +4,7 @@ import ${superServiceClassPackage};
 import ${FormPkg}.${entity}SearchRequest;
 import ${FormPkg}.${entity}SaveRequest;
 import ${FormPkg}.${entity}EditRequest;
+import ${FormPkg}.${entity}DeleteRequest;
 import ${package.Entity}.${entity};
 import ${VoPkg}.${entity}VO;
 import ${VoPkg}.${entity}InfoVO;
@@ -27,10 +28,12 @@ public interface ${table.serviceName} extends ${superServiceClass}<${entity}> {
 
     ${entity}InfoVO getInfo(Long id);
 
-    void create(${entity}SaveRequest request);
+    Long create(${entity}SaveRequest request);
 
     void update(${entity}EditRequest request);
 
     void delete(Long id);
+
+    void deleteBatch(${entity}DeleteRequest request);
 
 }

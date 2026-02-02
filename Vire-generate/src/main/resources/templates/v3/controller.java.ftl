@@ -5,6 +5,7 @@ import ${package.Entity}.${entity};
 import ${FormPkg}.${entity}SearchRequest;
 import ${FormPkg}.${entity}SaveRequest;
 import ${FormPkg}.${entity}EditRequest;
+import ${FormPkg}.${entity}DeleteRequest;
 import ${VoPkg}.${entity}VO;
 import ${VoPkg}.${entity}InfoVO;
 import ${package.Service}.I${entity}Service;
@@ -58,9 +59,8 @@ public class ${table.controllerName} {
 
     @PostMapping
     @ApiOperation(value = "创建${table.comment!}")
-    public Result<?> create(@Valid @RequestBody ${entity}SaveRequest saveRequest) {
-        ${entity?uncap_first}Service.create(saveRequest);
-        return Result.success();
+    public Result<Long> create(@Valid @RequestBody ${entity}SaveRequest saveRequest) {
+        return Result.success( ${entity?uncap_first}Service.create(saveRequest));
     }
 
     @PutMapping
@@ -74,6 +74,13 @@ public class ${table.controllerName} {
     @ApiOperation(value = "删除${table.comment!}")
     public Result<?> delete(@RequestParam(value = "id") Long id) {
         ${entity?uncap_first}Service.delete(id);
+        return Result.success();
+    }
+
+    @DeleteMapping("/delete-batch")
+    @ApiOperation(value = "批量删除${table.comment!}")
+    public Result<?> deleteBatch(@Valid @RequestBody ${entity}DeleteRequest deleteRequest) {
+        ${entity?uncap_first}Service.deleteBatch(deleteRequest);
         return Result.success();
     }
 

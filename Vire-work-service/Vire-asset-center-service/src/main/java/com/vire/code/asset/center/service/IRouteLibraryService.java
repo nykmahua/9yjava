@@ -55,4 +55,9 @@ public interface IRouteLibraryService extends IService<RouteLibrary> {
      */
     void delete(RouteLibraryDeleteForm routeLibraryDeleteForm);
 
+    /**
+     * 批量删除路径库
+     * @param routeLibraryDeleteForm 删除条件
+     */
+    void deleteBatch(RouteLibraryDeleteForm routeLibraryDeleteForm);
 }

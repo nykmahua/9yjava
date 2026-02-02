@@ -3,6 +3,7 @@ package com.vire.code.asset.center.service;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.vire.code.asset.center.entity.form.airport.AirportLibraryAddForm;
+import com.vire.code.asset.center.entity.form.airport.AirportLibraryDeleteForm;
 import com.vire.code.asset.center.entity.form.airport.AirportLibraryEditForm;
 import com.vire.code.asset.center.entity.form.airport.AirportLibrarySearchForm;
 import com.vire.code.asset.center.entity.form.area.AreaLibrarySearchForm;
@@ -61,4 +62,10 @@ public interface IAirportLibraryService extends IService<AirportLibrary> {
      * @param file 文件
      */
     void importExcel(MultipartFile file);
+
+    /**
+     * 批量删除机场库
+     * @param airportLibraryDeleteForm 删除数据
+     */
+    void deleteBatch(AirportLibraryDeleteForm airportLibraryDeleteForm);
 }

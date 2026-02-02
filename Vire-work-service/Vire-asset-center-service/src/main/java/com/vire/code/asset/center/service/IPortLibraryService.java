@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.vire.code.asset.center.entity.form.area.AreaLibrarySearchForm;
 import com.vire.code.asset.center.entity.form.port.PortLibraryAddForm;
+import com.vire.code.asset.center.entity.form.port.PortLibraryDeleteForm;
 import com.vire.code.asset.center.entity.form.port.PortLibraryEditForm;
 import com.vire.code.asset.center.entity.form.port.PortLibrarySearchForm;
 import com.vire.code.asset.center.entity.model.PortLibrary;
@@ -62,4 +63,10 @@ public interface IPortLibraryService extends IService<PortLibrary> {
      * @param file 文件
      */
     void importExcel(MultipartFile file);
+
+    /**
+     * 批量删除港口库
+     * @param portLibraryDeleteForm 删除数据
+     */
+    void deleteBatch(PortLibraryDeleteForm portLibraryDeleteForm);
 }

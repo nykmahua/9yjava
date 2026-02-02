@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.asset.center.entity.form.port.PortLibraryAddForm;
+import com.vire.code.asset.center.entity.form.port.PortLibraryDeleteForm;
 import com.vire.code.asset.center.entity.form.port.PortLibraryEditForm;
 import com.vire.code.asset.center.entity.form.port.PortLibrarySearchForm;
 import com.vire.code.asset.center.entity.model.PortLibrary;
@@ -85,6 +86,16 @@ public class PortLibraryServiceImpl extends ServiceImpl<PortLibraryMapper, PortL
         List<String> portNameList = CollUtils.mapToList(deduplicate, PortLibrary::getPortName);
         validateNameExist(portNameList);
         saveBatch(deduplicate);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteBatch(PortLibraryDeleteForm portLibraryDeleteForm) {
+        List<Long> idList = portLibraryDeleteForm.getIdList();
+        if (CollUtils.isEmpty(idList)) {
+            throw new ServiceException("请选择要删除的数据");
+        }
+        removeByIds(idList);
     }
 
     private void validateNameExist(List<String> portNameList) {
