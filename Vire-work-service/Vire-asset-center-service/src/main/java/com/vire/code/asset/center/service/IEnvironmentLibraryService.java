@@ -2,6 +2,7 @@ package com.vire.code.asset.center.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.vire.code.asset.center.entity.form.environment.EnvironmentLibraryDeleteRequest;
 import com.vire.code.asset.center.entity.form.environment.EnvironmentLibraryEditRequest;
 import com.vire.code.asset.center.entity.form.environment.EnvironmentLibrarySaveRequest;
 import com.vire.code.asset.center.entity.form.environment.EnvironmentLibrarySearchRequest;
@@ -9,6 +10,7 @@ import com.vire.code.asset.center.entity.model.EnvironmentLibrary;
 import com.vire.code.asset.center.entity.vo.environment.EnvironmentLibraryInfoVO;
 import com.vire.code.asset.center.entity.vo.environment.EnvironmentLibraryVO;
 
+import javax.validation.Valid;
 import java.util.List;
 
 /**
@@ -61,4 +63,9 @@ public interface IEnvironmentLibraryService extends IService<EnvironmentLibrary>
      */
     void delete(Long id);
 
+    /**
+     * 批量删除数据
+     * @param environmentLibraryDeleteRequest 删除条件
+     */
+    void deleteBatch(EnvironmentLibraryDeleteRequest environmentLibraryDeleteRequest);
 }

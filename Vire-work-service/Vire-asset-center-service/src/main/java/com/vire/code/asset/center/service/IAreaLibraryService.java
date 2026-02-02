@@ -7,6 +7,7 @@ import com.vire.code.asset.center.entity.model.AreaLibrary;
 import com.vire.code.asset.center.entity.vo.area.AreaLibraryVO;
 
 
+import javax.validation.Valid;
 import java.util.List;
 
 /**
@@ -58,4 +59,6 @@ public interface IAreaLibraryService extends IService<AreaLibrary> {
      * @return 分页数据
      */
     Page<AreaLibraryVO> selectPage(Page<AreaLibrary> page, AreaLibrarySearchForm areaLibrarySearchForm);
+
+    void deleteBatch(AreaLibraryDeleteForm areaLibraryDeleteForm);
 }

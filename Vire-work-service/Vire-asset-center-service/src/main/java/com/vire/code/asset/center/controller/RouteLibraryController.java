@@ -68,4 +68,11 @@ public class RouteLibraryController {
         routeLibraryService.delete(routeLibraryDeleteForm);
         return Result.success();
     }
+
+    @DeleteMapping("/delete-batch")
+    @ApiOperation(value = "批量删除路径库")
+    public Result<?> deleteBatch(@RequestBody RouteLibraryDeleteForm routeLibraryDeleteForm) {
+        routeLibraryService.deleteBatch(routeLibraryDeleteForm);
+        return Result.success();
+    }
 }

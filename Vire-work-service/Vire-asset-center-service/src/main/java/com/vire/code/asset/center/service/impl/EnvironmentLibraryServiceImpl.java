@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.asset.center.entity.form.environment.EnvironmentLibraryDeleteRequest;
 import com.vire.code.asset.center.entity.form.environment.EnvironmentLibraryEditRequest;
 import com.vire.code.asset.center.entity.form.environment.EnvironmentLibrarySaveRequest;
 import com.vire.code.asset.center.entity.form.environment.EnvironmentLibrarySearchRequest;
@@ -14,10 +15,12 @@ import com.vire.code.asset.center.entity.vo.environment.EnvironmentLibraryInfoVO
 import com.vire.code.asset.center.entity.vo.environment.EnvironmentLibraryVO;
 import com.vire.code.asset.center.mapper.EnvironmentLibraryMapper;
 import com.vire.code.asset.center.service.IEnvironmentLibraryService;
+import com.vire.code.base.utils.CollUtils;
 import com.vire.code.base.utils.PageConvertUtil;
 import com.vire.code.base.utils.StrUtils;
 import com.vire.code.exception.ServiceException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -92,6 +95,16 @@ public class EnvironmentLibraryServiceImpl extends ServiceImpl<EnvironmentLibrar
     @Override
     public void delete(Long id) {
         removeById(id);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteBatch(EnvironmentLibraryDeleteRequest environmentLibraryDeleteRequest) {
+        List<Long> idList = environmentLibraryDeleteRequest.getIdList();
+        if (CollUtils.isEmpty(idList)) {
+            throw new ServiceException("请选择要删除的数据");
+        }
+        removeByIds(idList);
     }
 
 }

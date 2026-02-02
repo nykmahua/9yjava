@@ -103,6 +103,16 @@ public class RouteLibraryServiceImpl extends ServiceImpl<RouteLibraryMapper, Rou
         routeLibraryWayPointService.delete(id);
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteBatch(RouteLibraryDeleteForm routeLibraryDeleteForm) {
+        List<Long> idList = routeLibraryDeleteForm.getIdList();
+        if (CollUtils.isEmpty(idList)) {
+            throw new ServiceException("请选择要删除的数据");
+        }
+        removeByIds(idList);
+    }
+
     public List<RouteLibraryWayPoint> convertWayPointList(List<TrackAddForm> trackList, Long routePlanId) {
         if (CollUtil.isEmpty(trackList)) {
             return null;

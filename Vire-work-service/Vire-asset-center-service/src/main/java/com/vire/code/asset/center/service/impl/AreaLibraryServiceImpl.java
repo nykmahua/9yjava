@@ -63,6 +63,16 @@ public class AreaLibraryServiceImpl extends ServiceImpl<AreaLibraryMapper, AreaL
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteBatch(AreaLibraryDeleteForm areaLibraryDeleteForm) {
+        List<Long> idList = areaLibraryDeleteForm.getIdList();
+        if (CollUtils.isEmpty(idList)) {
+            throw new ServiceException("请选择要删除的数据");
+        }
+        removeByIds(idList);
+    }
+
+    @Override
     public List<AreaLibraryVO> list(AreaLibrarySearchForm areaLibrarySearchForm) {
         LambdaQueryWrapper<AreaLibrary> queryWrapper = buildLambdaQueryWrapper(areaLibrarySearchForm.getAreaName());
         List<AreaLibrary> scenarioGlobalAreaPlans = list(queryWrapper);

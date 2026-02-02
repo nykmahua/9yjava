@@ -2,6 +2,7 @@ package com.vire.code.asset.center.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.vire.code.asset.center.entity.form.airport.AirportLibraryAddForm;
+import com.vire.code.asset.center.entity.form.airport.AirportLibraryDeleteForm;
 import com.vire.code.asset.center.entity.form.airport.AirportLibraryEditForm;
 import com.vire.code.asset.center.entity.form.airport.AirportLibrarySearchForm;
 import com.vire.code.asset.center.entity.form.area.AreaLibrarySearchForm;
@@ -64,6 +65,13 @@ public class AirportLibraryController {
     @ApiOperation(value = "删除机场库")
     public Result<?> delete(@RequestParam(value = "id")Long id) {
         airportLibraryService.delete(id);
+        return Result.success();
+    }
+
+    @DeleteMapping("delete-batch")
+    @ApiOperation(value = "批量删除机场库")
+    public Result<?> deleteBatch(@Valid @RequestBody AirportLibraryDeleteForm airportLibraryDeleteForm) {
+        airportLibraryService.deleteBatch(airportLibraryDeleteForm);
         return Result.success();
     }
 

@@ -6,6 +6,7 @@ import com.vire.code.asset.center.entity.form.area.AreaLibraryAddGridForm;
 import com.vire.code.asset.center.entity.form.area.AreaLibraryEditForm;
 import com.vire.code.asset.center.entity.form.area.AreaLibrarySearchForm;
 import com.vire.code.asset.center.entity.form.port.PortLibraryAddForm;
+import com.vire.code.asset.center.entity.form.port.PortLibraryDeleteForm;
 import com.vire.code.asset.center.entity.form.port.PortLibraryEditForm;
 import com.vire.code.asset.center.entity.form.port.PortLibrarySearchForm;
 import com.vire.code.asset.center.entity.model.AirportLibrary;
@@ -72,6 +73,13 @@ public class PortLibraryController {
     @ApiOperation(value = "删除港口库")
     public Result<?> delete(@RequestParam(value = "id")Long id) {
         portLibraryService.delete(id);
+        return Result.success();
+    }
+
+    @DeleteMapping("/delete-batch")
+    @ApiOperation(value = "批量删除港口库")
+    public Result<?> deleteBatch(@Valid @RequestBody PortLibraryDeleteForm portLibraryDeleteForm) {
+        portLibraryService.deleteBatch(portLibraryDeleteForm);
         return Result.success();
     }
 
