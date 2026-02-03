@@ -772,7 +772,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                         libraryId
                 );
                 paraModule.setLoadoutSchemeId(schemeId);
-                save(paraModule);
+                updateById(paraModule);
             }
 
             paraModuleJSON.put("sourceFile", relativePath);
@@ -2072,7 +2072,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                         libraryId
                 );
                 paraModule.setLoadoutSchemeId(schemeId);
-                save(paraModule);
+                updateById(paraModule);
 
                 // 进行paraModuleJson处理
                 Map<String, List<ComponentInfo>> components = ((PlatformInfo) model).getComponent();
@@ -2277,6 +2277,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                             libraryId
                     );
                     paraModule.setLoadoutSchemeId(schemeId);
+                    updateById(paraModule);
                 }
 
                 // 进行paraModuleJson处理
