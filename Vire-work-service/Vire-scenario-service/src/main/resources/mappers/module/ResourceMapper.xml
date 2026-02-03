@@ -12,7 +12,7 @@
         where IS_DELETE = 0
           and TYPE = #{form.type}
         <if test="form.keyword != null and form.keyword != ''">
-            and NAME like concat('%', #{form.keyword}, '%')
+            and LOWER(NAME) like concat('%', #{form.keyword}, '%')
         </if>
         <if test="form.category != null and form.category != ''">
             and CATEGORY like concat(#{form.category}, '%')

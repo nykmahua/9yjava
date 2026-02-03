@@ -341,6 +341,9 @@ public class ResourceServiceImpl extends ServiceImpl<ResourceMapper, Resource>
         if (ResourceTypeEnum.LITERATURE.getCode().equals(searchForm.getType())) {
             searchForm.setCategory(null);
         }
+        if (StrUtils.isNotBlank(searchForm.getKeyword())) {
+            searchForm.setKeyword(searchForm.getKeyword().toLowerCase());
+        }
         Page<Resource> resourcePage = this.baseMapper.searchByPage(searchForm.page(Resource.class), searchForm);
         ResultPage<ResourceVo> resourceVoResultPage = ResultPage.fromPage(resourcePage, ResourceVo.class);
         List<Resource> resourceList = resourcePage.getRecords();
