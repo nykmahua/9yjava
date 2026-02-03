@@ -1180,6 +1180,11 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                 .in(ParaModuleJson::getModuleId, modelIds)
         );
         if (CollectionUtil.isEmpty(jsonList)) {
+            // 清除模型
+            ParaModule moduleUpdate = new ParaModule();
+            moduleUpdate.setIsDeleted(ParaModuleIsDeletedEnum.YES.getCode());
+            moduleUpdate.setEndCommitId(lastCommitId);
+            update(moduleUpdate, new LambdaQueryWrapper<ParaModule>().in(ParaModule::getId, modelIds));
             return;
         }
         String modelLibraryDir = modelLibraryService.getModuleLibraryLocalPath(libraryId);
@@ -1203,7 +1208,11 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                     if (isOnlyOne) {
                         FileUtil.del(file);
                     } else {
-                        PlatformComponentOperUtil.delModelType(modelLibraryDir, setupFilePath, tmp.getModule());
+                        try {
+                            PlatformComponentOperUtil.delModelType(modelLibraryDir, setupFilePath, tmp.getModule());
+                        } catch (Exception e) {
+                            log.info("删除模型脚本失败", e);
+                        }
                     }
                     sourceFiles.add(filePath);
                 } else {
