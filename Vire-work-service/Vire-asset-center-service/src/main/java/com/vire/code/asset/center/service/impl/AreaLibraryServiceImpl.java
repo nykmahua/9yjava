@@ -11,10 +11,7 @@ import com.vire.code.asset.center.entity.form.area.*;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.entity.Point;
 import com.vire.code.base.enums.AreaPlanTypeEnum;
-import com.vire.code.base.utils.CollUtils;
-import com.vire.code.base.utils.EarthPositionCalculateUtil;
-import com.vire.code.base.utils.NumberUtils;
-import com.vire.code.base.utils.StrUtils;
+import com.vire.code.base.utils.*;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.asset.center.entity.model.AreaLibrary;
 import com.vire.code.asset.center.entity.model.AreaLibraryBoundaryPoint;
@@ -384,8 +381,8 @@ public class AreaLibraryServiceImpl extends ServiceImpl<AreaLibraryMapper, AreaL
     }
 
     private LambdaQueryWrapper<AreaLibrary> buildLambdaQueryWrapper(String areaName) {
-        return Wrappers.lambdaQuery(AreaLibrary.class)
-                .like(StrUtils.isNotBlank(areaName),AreaLibrary::getAreaName, areaName);
+        LambdaQueryWrapper<AreaLibrary> queryWrapper = Wrappers.lambdaQuery(AreaLibrary.class);
+        return LambdaQueryWrapperUtil.likeIgnoreCase(queryWrapper,"area_name",areaName);
     }
 
     private AreaLibraryVO.Color buildColor(String colorStr) {

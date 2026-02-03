@@ -17,10 +17,7 @@ import com.vire.code.base.feign.InnerUserFeign;
 import com.vire.code.base.feign.ScenarioFeignClient;
 import com.vire.code.base.feign.entity.para.ScenarioListByIdsPara;
 import com.vire.code.base.feign.entity.vo.ScenarioVo;
-import com.vire.code.base.utils.LockUtils;
-import com.vire.code.base.utils.LoginUtil;
-import com.vire.code.base.utils.ResultHandleUtil;
-import com.vire.code.base.utils.XResult;
+import com.vire.code.base.utils.*;
 import com.vire.code.enums.SystemErrorType;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.task.entity.form.TaskQueryForm;
@@ -94,7 +91,7 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements IT
         String keyword = queryForm.getKeyword();
         if (StringUtils.isNotBlank(keyword)) {
             keyword = keyword.trim();
-            taskLambdaQueryWrapper.like(Task::getShowName, keyword);
+            LambdaQueryWrapperUtil.likeIgnoreCase(taskLambdaQueryWrapper,"show_name",keyword);
         }
 
         boolean filterByIds = queryForm.isFilterByIds();

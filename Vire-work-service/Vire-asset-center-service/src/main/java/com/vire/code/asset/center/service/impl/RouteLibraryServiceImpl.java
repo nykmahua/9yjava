@@ -14,10 +14,7 @@ import com.vire.code.asset.center.entity.model.AreaLibraryBoundaryPoint;
 import com.vire.code.asset.center.entity.vo.area.AreaLibraryVO;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.entity.Point;
-import com.vire.code.base.utils.CollUtils;
-import com.vire.code.base.utils.GeoDistanceUtils;
-import com.vire.code.base.utils.NumberUtils;
-import com.vire.code.base.utils.StrUtils;
+import com.vire.code.base.utils.*;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.asset.center.entity.model.RouteLibrary;
 import com.vire.code.asset.center.entity.model.RouteLibraryWayPoint;
@@ -241,8 +238,8 @@ public class RouteLibraryServiceImpl extends ServiceImpl<RouteLibraryMapper, Rou
     }
 
     private LambdaQueryWrapper<RouteLibrary> buildLambdaQueryWrapper(String routeName) {
-        return Wrappers.lambdaQuery(RouteLibrary.class)
-                .like(StrUtils.isNotBlank(routeName),RouteLibrary::getRouteName, routeName);
+        LambdaQueryWrapper<RouteLibrary> queryWrapper = Wrappers.lambdaQuery(RouteLibrary.class);
+        return LambdaQueryWrapperUtil.likeIgnoreCase(queryWrapper,"route_name",routeName);
     }
 
 

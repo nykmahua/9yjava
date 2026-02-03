@@ -62,6 +62,7 @@ public class IRecycleServiceImpl extends ServiceImpl<RecycleMapper, Recycle> imp
         String keyword = form.getKeyword();
         if (StringUtils.isNotBlank(keyword)) {
             // 当搜索内容不为空时, 需要进行查询
+            keyword = keyword.toLowerCase();
             Map<Long, String> tmpMap = recycleTypeService.searchSourceName(keyword);
             sourceNameMap.putAll(tmpMap);
             querySourceIds.addAll(tmpMap.keySet());

@@ -16,7 +16,7 @@
         from SXD_REPLAY_FILE
         where IS_DELETE = 0
         <if test="form.keyword != null and form.keyword != ''">
-            and NAME like concat('%', #{form.keyword}, '%')
+            and LOWER(NAME) like concat('%', #{form.keyword}, '%')
         </if>
         <if test="form.clientId != null">
             and UNIQUE_ID = #{form.clientId}

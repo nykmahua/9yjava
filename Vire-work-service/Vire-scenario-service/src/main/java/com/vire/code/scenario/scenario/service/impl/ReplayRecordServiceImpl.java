@@ -27,10 +27,7 @@ import com.vire.code.base.feign.TaskFeignClient;
 import com.vire.code.base.feign.entity.form.MultiOriginDataSetImportRequest;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
 import com.vire.code.base.timelog.TimeLog;
-import com.vire.code.base.utils.JacksonUtil;
-import com.vire.code.base.utils.PicUtil;
-import com.vire.code.base.utils.ResultHandleUtil;
-import com.vire.code.base.utils.ZipUtil;
+import com.vire.code.base.utils.*;
 import com.vire.code.enums.SystemErrorType;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.common.service.IRecycleService;
@@ -660,6 +657,9 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
     @Override
     public ResultPage<ReplayRecordVo> search(ReplayRecordSearchForm form, Long userId) {
         form.setUserId(userId);
+        if (StrUtils.isNotBlank(form.getKeyword())) {
+            form.setKeyword(form.getKeyword().toLowerCase());
+        }
         Page<ReplayRecord> page = this.baseMapper.searchByPage(form.page(ReplayRecord.class), form);
 
         ResultPage<ReplayRecordVo> data = ResultPage.fromPage(page, ReplayRecordVo.class);

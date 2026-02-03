@@ -16,6 +16,7 @@ import com.vire.code.asset.center.entity.vo.environment.EnvironmentLibraryVO;
 import com.vire.code.asset.center.mapper.EnvironmentLibraryMapper;
 import com.vire.code.asset.center.service.IEnvironmentLibraryService;
 import com.vire.code.base.utils.CollUtils;
+import com.vire.code.base.utils.LambdaQueryWrapperUtil;
 import com.vire.code.base.utils.PageConvertUtil;
 import com.vire.code.base.utils.StrUtils;
 import com.vire.code.exception.ServiceException;
@@ -88,8 +89,8 @@ public class EnvironmentLibraryServiceImpl extends ServiceImpl<EnvironmentLibrar
     }
 
     private LambdaQueryWrapper<EnvironmentLibrary> buildLambdaQueryWrapper(EnvironmentLibrarySearchRequest request) {
-        return Wrappers.lambdaQuery(EnvironmentLibrary.class)
-                .eq(StrUtils.isNotBlank(request.getEnvironmentName()),EnvironmentLibrary::getEnvironmentName,request.getEnvironmentName());
+        LambdaQueryWrapper<EnvironmentLibrary> queryWrapper = Wrappers.lambdaQuery(EnvironmentLibrary.class);
+        return LambdaQueryWrapperUtil.likeIgnoreCase(queryWrapper,"environment_name",request.getEnvironmentName());
     }
 
     @Override
