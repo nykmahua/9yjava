@@ -15,10 +15,7 @@ import com.vire.code.asset.center.entity.model.AirportLibrary;
 import com.vire.code.asset.center.entity.vo.airport.AirportLibraryVO;
 import com.vire.code.asset.center.mapper.AirportLibraryMapper;
 import com.vire.code.asset.center.service.IAirportLibraryService;
-import com.vire.code.base.utils.CollUtils;
-import com.vire.code.base.utils.CsvUtils;
-import com.vire.code.base.utils.PageConvertUtil;
-import com.vire.code.base.utils.StrUtils;
+import com.vire.code.base.utils.*;
 import com.vire.code.exception.ServiceException;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -224,8 +221,8 @@ public class AirportLibraryServiceImpl extends ServiceImpl<AirportLibraryMapper,
     }
 
     private LambdaQueryWrapper<AirportLibrary> buildLambdaQueryWrapper(String airportName) {
-        return Wrappers.lambdaQuery(AirportLibrary.class)
-                .like(StrUtils.isNotBlank(airportName), AirportLibrary::getAirportName, airportName);
+        LambdaQueryWrapper<AirportLibrary> queryWrapper = Wrappers.lambdaQuery(AirportLibrary.class);
+        return LambdaQueryWrapperUtil.likeIgnoreCase(queryWrapper,"airport_name",airportName);
     }
 
     private void validateNameExist(String airportName, Long id) {

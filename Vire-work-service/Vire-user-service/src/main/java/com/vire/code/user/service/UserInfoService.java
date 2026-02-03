@@ -187,7 +187,7 @@ public class UserInfoService extends ServiceImpl<UserMapper, User> {
     public List<UserInfoResp> userList(UserListSearchReq req) {
         String keyword = req.getKeyword();
         if (Objects.nonNull(keyword)) {
-            keyword = keyword.trim();
+            keyword = keyword.trim().toLowerCase();
         }
         List<UserInfoResp> list = this.baseMapper.userList(keyword);
         list.forEach(info -> {

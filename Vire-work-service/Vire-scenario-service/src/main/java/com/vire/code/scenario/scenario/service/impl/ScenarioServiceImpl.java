@@ -962,7 +962,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         Long groupId = req.getGroupId();
         String keyword = null;
         if (StringUtils.isNoneBlank(req.getKeyword())) {
-            keyword = "%" + req.getKeyword().trim() + "%";
+            keyword = "%" + req.getKeyword().trim().toLowerCase() + "%";
         }
         //按标签过滤
         String tagJson = null;

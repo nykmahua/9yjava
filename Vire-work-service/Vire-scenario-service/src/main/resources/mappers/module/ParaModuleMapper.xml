@@ -79,7 +79,7 @@
             and m.TYPE like concat('%', #{form.type}, '%')
         </if>
         <if test="form.select != null and form.select != ''">
-            and (m.module like concat('%', #{form.select}, '%') or category.show_path like concat('%', #{form.select}, '%'))
+            and (LOWER(m.module) like concat('%', #{form.select}, '%') or LOWER(category.show_path) like concat('%', #{form.select}, '%'))
         </if>
         <if test="form.state != null and form.state != ''">
             and m.state = #{form.state}

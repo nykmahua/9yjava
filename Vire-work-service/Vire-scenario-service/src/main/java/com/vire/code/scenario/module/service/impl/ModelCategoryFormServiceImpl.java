@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.constants.CommonConstants;
+import com.vire.code.base.utils.StrUtils;
 import com.vire.code.enums.SystemErrorType;
 import com.vire.code.exception.BaseException;
 import com.vire.code.exception.ServiceException;
@@ -167,7 +168,7 @@ public class ModelCategoryFormServiceImpl extends ServiceImpl<ModelCategoryFormM
     }
 
     private ModelCategoryFormTreeVo findMatchingNodes(ModelCategoryFormTreeVo categoryFormTreeVo, String platformSelect) {
-        if (categoryFormTreeVo.getName().contains(platformSelect)) {
+        if (categoryFormTreeVo.getName().toLowerCase().contains(StrUtils.isNotBlank(platformSelect) ? platformSelect.toLowerCase() : platformSelect)) {
             return cloneTree(categoryFormTreeVo);
         }
         ModelCategoryFormTreeVo newCategoryFormTreeVo = BeanUtil.copyProperties(categoryFormTreeVo, ModelCategoryFormTreeVo.class);

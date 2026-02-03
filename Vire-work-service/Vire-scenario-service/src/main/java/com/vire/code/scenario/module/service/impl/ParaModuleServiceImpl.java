@@ -26,10 +26,7 @@ import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.entity.vo.ResultPage;
 import com.vire.code.base.feign.InnerUserFeign;
 import com.vire.code.base.feign.MinioFeignClient;
-import com.vire.code.base.utils.CommonUtil;
-import com.vire.code.base.utils.JacksonUtil;
-import com.vire.code.base.utils.LoginUtil;
-import com.vire.code.base.utils.ResultHandleUtil;
+import com.vire.code.base.utils.*;
 import com.vire.code.enums.SystemErrorType;
 import com.vire.code.exception.BaseException;
 import com.vire.code.exception.ServiceException;
@@ -265,7 +262,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                     .eq(BehaviorProcessorMap::getIsDeleted, CommonConstants.FALSE)
                     .orderByAsc(BehaviorProcessorMap::getBehaviorName);
             if (StringUtils.isNotBlank(modelQuery.getSelect())) {
-                behaviorProcessorMapLambdaQueryWrapper.like(BehaviorProcessorMap::getBehaviorName, modelQuery.getSelect().trim());
+                behaviorProcessorMapLambdaQueryWrapper.like(true,BehaviorProcessorMap::getBehaviorName, modelQuery.getSelect().trim());
             }
             Page<BehaviorProcessorMap> page = this.baseMapper.searchBehaviorMapByPage(modelQuery.page(BehaviorProcessorMap.class).setOptimizeCountSql(false), modelQuery);
 //            Page<BehaviorProcessorMap> page = behaviorProcessorMapService.page(modelQuery.page(BehaviorProcessorMap.class), behaviorProcessorMapLambdaQueryWrapper);
@@ -293,6 +290,9 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
             }
         } else {
             // 从模型库中查询模型
+            if (StrUtils.isNotBlank(modelQuery.getSelect())) {
+                modelQuery.setSelect(modelQuery.getSelect().toLowerCase());
+            }
             Page<ParaModule> page = this.baseMapper.searchByPage(modelQuery.page(ParaModule.class).setOptimizeCountSql(false), modelQuery);
             resultPage = ResultPage.fromPage(page, ParaModuleVo.class);
             list = page.getRecords();

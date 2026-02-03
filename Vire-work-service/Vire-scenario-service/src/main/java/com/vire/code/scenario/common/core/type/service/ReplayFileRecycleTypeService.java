@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollectionUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.constants.RecycleEnum;
+import com.vire.code.base.utils.LambdaQueryWrapperUtil;
 import com.vire.code.scenario.scenario.entity.model.ReplayRecord;
 import com.vire.code.scenario.scenario.service.IReplayRecordService;
 import com.vire.code.base.feign.InnerUserFeign;
@@ -39,8 +40,8 @@ public class ReplayFileRecycleTypeService extends AbstractRecycleTypeService {
     public Map<Long, String> searchSourceName(String keyword) {
         LambdaQueryWrapper<ReplayRecord> queryWrapper = new LambdaQueryWrapper<ReplayRecord>()
                 .select(ReplayRecord::getId, ReplayRecord::getName)
-                .eq(ReplayRecord::getIsDelete, CommonConstants.TRUE)
-                .like(ReplayRecord::getName, keyword);
+                .eq(ReplayRecord::getIsDelete, CommonConstants.TRUE);
+        LambdaQueryWrapperUtil.likeIgnoreCase(queryWrapper,"name",keyword);
         return replayRecordService.list(queryWrapper).stream()
                 .collect(Collectors.toMap(ReplayRecord::getId, ReplayRecord::getName, (a1, a2) -> a2));
     }

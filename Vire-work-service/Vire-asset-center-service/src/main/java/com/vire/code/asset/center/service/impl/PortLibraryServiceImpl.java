@@ -172,8 +172,8 @@ public class PortLibraryServiceImpl extends ServiceImpl<PortLibraryMapper, PortL
     }
 
     private LambdaQueryWrapper<PortLibrary> buildLambdaQueryWrapper(String portName) {
-        return Wrappers.lambdaQuery(PortLibrary.class)
-                .like(StrUtils.isNotBlank(portName),PortLibrary::getPortName,portName);
+        LambdaQueryWrapper<PortLibrary> queryWrapper = Wrappers.lambdaQuery(PortLibrary.class);
+        return LambdaQueryWrapperUtil.likeIgnoreCase(queryWrapper,"port_name",portName);
     }
 
     private void validateNameExist(String portName, Long id) {

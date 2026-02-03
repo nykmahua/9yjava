@@ -9,6 +9,7 @@ import com.vire.code.base.common.InputStreamMultipartFile;
 import com.vire.code.base.feign.MinioFeignClient;
 import com.vire.code.base.feign.TaskFeignClient;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
+import com.vire.code.base.utils.LambdaQueryWrapperUtil;
 import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.base.utils.ResultHandleUtil;
 import com.vire.code.exception.ServiceException;
@@ -120,7 +121,7 @@ public class PluginArtifactServiceImpl extends ServiceImpl<PluginArtifactMapper,
     public PluginArtifactWithGroupGetResponse getArtifactsWithGroup(String keyword) {
         LambdaQueryWrapper<PluginArtifact> query = Wrappers.lambdaQuery();
         if (StringUtils.isNotBlank(keyword)) {
-            query.eq(PluginArtifact::getName, keyword);
+            LambdaQueryWrapperUtil.likeIgnoreCase(query,"name",keyword);
         }
 
         List<PluginArtifact> eArtifacts = baseMapper.selectList(query);
