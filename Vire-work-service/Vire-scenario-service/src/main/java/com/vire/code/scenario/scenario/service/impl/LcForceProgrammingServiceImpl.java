@@ -20,6 +20,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.utils.*;
+import com.vire.code.base.utils.StrUtils;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.module.entity.form.ModelTreeForm;
 import com.vire.code.scenario.module.entity.model.ModelCategoryForm;
@@ -1997,6 +1998,9 @@ public class LcForceProgrammingServiceImpl extends ServiceImpl<LcForceProgrammin
 
         List<LcModelCategoryFormTreeVo> paraNodeVos = new ArrayList<>();
         for (ParaModule paraModule : paraModuleList) {
+            if (StrUtils.isBlank(paraModule.getState())) {
+                continue;
+            }
             if (paraModule.getState().equals(state)) {
                 List<LcForceProgramming> forceList = lcForceProgrammingMapper.selectList(new LambdaQueryWrapper<LcForceProgramming>()
                         .eq(LcForceProgramming::getType, "TROOP")
