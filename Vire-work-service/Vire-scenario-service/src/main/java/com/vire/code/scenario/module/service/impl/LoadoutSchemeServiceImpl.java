@@ -23,7 +23,6 @@ import com.vire.code.scenario.module.entity.model.LoadoutScheme;
 import com.vire.code.scenario.module.entity.model.ParaModule;
 import com.vire.code.scenario.module.entity.model.ParaModuleJson;
 import com.vire.code.scenario.module.entity.vo.LoadoutSchemeVo;
-import com.vire.code.scenario.module.enums.ParaModuleIsDeletedEnum;
 import com.vire.code.scenario.module.mapper.LoadoutSchemeMapper;
 import com.vire.code.scenario.module.mapper.ParaModuleJsonMapper;
 import com.vire.code.scenario.module.mapper.ParaModuleMapper;
@@ -93,10 +92,10 @@ public class LoadoutSchemeServiceImpl extends ServiceImpl<LoadoutSchemeMapper, L
     private MinioFeignClient minioClient;
 
     @Override
-    public List<LoadoutSchemeVo> getList(long libraryId, String platformType) {
+    public List<LoadoutSchemeVo> getList(long libraryId, Long platformTypeId) {
         LambdaQueryWrapper<LoadoutScheme> query = Wrappers.<LoadoutScheme>lambdaQuery();
         query.eq(LoadoutScheme::getLibraryId, libraryId)
-                .eq(LoadoutScheme::getPlatformType, platformType);
+                .eq(LoadoutScheme::getPlatformTypeId, platformTypeId);
 
         List<LoadoutScheme> loadoutSchemeList = baseMapper.selectList(query);
         List<LoadoutSchemeVo> loadoutSchemeVoList = loadoutSchemeList.stream()
@@ -121,13 +120,13 @@ public class LoadoutSchemeServiceImpl extends ServiceImpl<LoadoutSchemeMapper, L
     @Override
     public Long create(LoadoutSchemeCreateRequest request) {
         Long libraryId = request.getLibraryId();
-        String platformType = request.getPlatformType();
+        Long platformTypeId = request.getPlatformTypeId();
 
-        requireUniqueName(null, request.getLibraryId(), request.getPlatformType(), request.getName());
+        requireUniqueName(null, request.getLibraryId(), request.getPlatformTypeId(), request.getName());
 
         LoadoutScheme loadoutScheme = loadoutSchemeConvert.toEntity(request);
 
-        String scriptPath = getScriptPath(libraryId, platformType);
+        String scriptPath = getScriptPath(platformTypeId);
         String modelLibraryDir = modelLibraryService.getModuleLibraryLocalPath(libraryId);
 
         Long scriptArchiveId = uploadScriptArchive(scriptPath, modelLibraryDir);
@@ -139,10 +138,10 @@ public class LoadoutSchemeServiceImpl extends ServiceImpl<LoadoutSchemeMapper, L
 
     @Transactional(rollbackFor = Exception.class)
     @Override
-    public Long createDefault(String platformType, String scriptPath, String modelLibraryDir, Long libraryId) {
+    public Long createDefault(Long platformTypeId, String scriptPath, String modelLibraryDir, Long libraryId) {
         LoadoutScheme loadoutScheme = new LoadoutScheme();
         loadoutScheme.setName("基础方案");
-        loadoutScheme.setPlatformType(platformType);
+        loadoutScheme.setPlatformTypeId(platformTypeId);
         loadoutScheme.setLibraryId(libraryId);
 
         Long scriptArchiveId = uploadScriptArchive(scriptPath, modelLibraryDir);
@@ -166,8 +165,8 @@ public class LoadoutSchemeServiceImpl extends ServiceImpl<LoadoutSchemeMapper, L
         return uploadedFile.getId();
     }
 
-    private String getScriptPath(long libraryId, String platformType) {
-        ParaModule paraModule = getParaModule(libraryId, platformType);
+    private String getScriptPath(Long platformTypeId) {
+        ParaModule paraModule = getParaModule(platformTypeId);
         ParaModuleJson paraModuleJson = getParaModuleJson(paraModule.getId());
 
         String detail = paraModuleJson.getDetail();
@@ -244,11 +243,9 @@ public class LoadoutSchemeServiceImpl extends ServiceImpl<LoadoutSchemeMapper, L
         }
     }
 
-    private ParaModule getParaModule(long libraryId, String platformType) {
+    private ParaModule getParaModule(Long platformTypeId) {
         ParaModule paraModule = paraModuleMapper.selectOne(new LambdaQueryWrapper<ParaModule>()
-                .eq(ParaModule::getIsDeleted, ParaModuleIsDeletedEnum.NO.getCode())
-                .eq(ParaModule::getModule, platformType)
-                .eq(ParaModule::getLibraryId, libraryId));
+                .eq(ParaModule::getId, platformTypeId));
         if (paraModule == null) {
             throw new ServiceException("模型不存在");
         }
@@ -271,18 +268,18 @@ public class LoadoutSchemeServiceImpl extends ServiceImpl<LoadoutSchemeMapper, L
         if (originLoadoutScheme == null) {
             throw new ServiceException("方案不存在");
         }
-        requireUniqueName(id, originLoadoutScheme.getLibraryId(), originLoadoutScheme.getPlatformType(), request.getName());
+        requireUniqueName(id, originLoadoutScheme.getLibraryId(), originLoadoutScheme.getPlatformTypeId(), request.getName());
 
         LoadoutScheme loadoutScheme = loadoutSchemeConvert.toEntity(request);
         loadoutScheme.setId(id);
 
-        updateScriptArchive(originLoadoutScheme, originLoadoutScheme.getLibraryId(), originLoadoutScheme.getPlatformType());
+        updateScriptArchive(originLoadoutScheme, originLoadoutScheme.getLibraryId(), originLoadoutScheme.getPlatformTypeId());
 
         baseMapper.updateById(loadoutScheme);
     }
 
-    public void updateScriptArchive(LoadoutScheme originLoadoutScheme, long libraryId, String platformType) {
-        String scriptPath = getScriptPath(libraryId, platformType);
+    public void updateScriptArchive(LoadoutScheme originLoadoutScheme, long libraryId, Long platformTypeId) {
+        String scriptPath = getScriptPath(platformTypeId);
         String modelLibraryDir = modelLibraryService.getModuleLibraryLocalPath(libraryId);
 
         Long scriptArchiveId = uploadScriptArchive(scriptPath, modelLibraryDir);
@@ -298,10 +295,10 @@ public class LoadoutSchemeServiceImpl extends ServiceImpl<LoadoutSchemeMapper, L
         }
     }
 
-    private void requireUniqueName(Long id, Long libraryId, String platformType, String name) {
+    private void requireUniqueName(Long id, Long libraryId, Long platformTypeId, String name) {
         LambdaQueryWrapper<LoadoutScheme> query = Wrappers.<LoadoutScheme>lambdaQuery()
                 .eq(LoadoutScheme::getName, name)
-                .eq(LoadoutScheme::getPlatformType, platformType)
+                .eq(LoadoutScheme::getPlatformTypeId, platformTypeId)
                 .eq(LoadoutScheme::getLibraryId, libraryId);
         if (id != null) {
             query = query.ne(LoadoutScheme::getId, id);
@@ -312,6 +309,7 @@ public class LoadoutSchemeServiceImpl extends ServiceImpl<LoadoutSchemeMapper, L
         }
     }
 
+    // TODO: 如果平台修改名称后，切换方案后会生成一个新的平台，待解决。
     @Transactional(rollbackFor = Exception.class)
     @Override
     public void switchScheme(LoadoutSchemeSwitchRequest request) {
@@ -321,10 +319,10 @@ public class LoadoutSchemeServiceImpl extends ServiceImpl<LoadoutSchemeMapper, L
             throw new ServiceException("挂载方案不存在");
         }
         Long libraryId = loadoutScheme.getLibraryId();
-        String platformType = loadoutScheme.getPlatformType();
+        Long platformTypeId = loadoutScheme.getPlatformTypeId();
 
         Long scriptArchiveId = loadoutScheme.getScriptArchiveId();
-        String scriptPath = getScriptPath(libraryId, platformType);
+        String scriptPath = getScriptPath(platformTypeId);
 
         InputStream scriptArchiveInput = minioClient.downloadFile(scriptArchiveId);
         Map<String, String> scriptMap = unarchiveScript(scriptArchiveInput);
@@ -342,9 +340,7 @@ public class LoadoutSchemeServiceImpl extends ServiceImpl<LoadoutSchemeMapper, L
             );
 
             ParaModule paraModule = paraModuleMapper.selectOne(new LambdaQueryWrapper<ParaModule>()
-                    .eq(ParaModule::getIsDeleted, ParaModuleIsDeletedEnum.NO.getCode())
-                    .eq(ParaModule::getModule, platformType)
-                    .eq(ParaModule::getLibraryId, libraryId));
+                    .eq(ParaModule::getId, platformTypeId));
             if (paraModule == null) {
                 throw new ServiceException("模型不存在");
             }

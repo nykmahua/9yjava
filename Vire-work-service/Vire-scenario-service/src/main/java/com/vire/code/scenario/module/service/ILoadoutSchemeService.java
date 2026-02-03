@@ -20,13 +20,13 @@ import java.util.List;
  */
 public interface ILoadoutSchemeService extends IService<LoadoutScheme> {
 
-    List<LoadoutSchemeVo> getList(long libraryId, String platformType);
+    List<LoadoutSchemeVo> getList(long libraryId, Long platformTypeId);
 
     LoadoutSchemeVo getById(Long id);
 
     Long create(LoadoutSchemeCreateRequest request);
 
-    Long createDefault(String platformType, String scriptPath, String modelLibraryDir, Long libraryId);
+    Long createDefault(Long platformTypeId, String scriptPath, String modelLibraryDir, Long libraryId);
 
     void modify(Long id, LoadoutSchemeModifyRequest request);
 

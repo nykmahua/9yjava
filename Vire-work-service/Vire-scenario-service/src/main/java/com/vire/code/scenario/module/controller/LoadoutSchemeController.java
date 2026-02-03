@@ -35,8 +35,8 @@ public class LoadoutSchemeController {
     @ApiOperation(value = "获取挂载方案列表", notes = "获取挂载方案列表")
     public Result<List<LoadoutSchemeVo>> getList(
             @ApiParam(value = "模型库ID") @RequestParam() long libraryId,
-            @ApiParam(value = "平台类型") @RequestParam() String platformType) {
-        List<LoadoutSchemeVo> loadoutSchemeList = loadoutSchemeService.getList(libraryId, platformType);
+            @ApiParam(value = "平台类型") @RequestParam() long platformTypeId) {
+        List<LoadoutSchemeVo> loadoutSchemeList = loadoutSchemeService.getList(libraryId, platformTypeId);
         return Result.success(loadoutSchemeList);
     }
 

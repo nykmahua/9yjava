@@ -9,7 +9,7 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 
-import java.io.File;
+import java.io.InputStream;
 import java.util.List;
 import java.util.Map;
 
@@ -41,6 +41,16 @@ public class JacksonUtil {
     @SneakyThrows
     public static <T> List<T> readListValue(String json, Class<T> clazz) {
         return MAPPER.readValue(json, MAPPER.getTypeFactory().constructCollectionType(List.class, clazz));
+    }
+
+    @SneakyThrows
+    public static <T> List<T> readListValue(InputStream stream, Class<T> clazz) {
+        return MAPPER.readValue(stream, MAPPER.getTypeFactory().constructCollectionType(List.class, clazz));
+    }
+
+    @SneakyThrows
+    public static <T> List<T> readListValue(byte[] data, Class<T> clazz) {
+        return MAPPER.readValue(data, MAPPER.getTypeFactory().constructCollectionType(List.class, clazz));
     }
 
     @SneakyThrows
