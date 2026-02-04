@@ -27,7 +27,6 @@ import com.vire.code.scenario.scenario.entity.model.ScenarioLibraryLink;
 import com.vire.code.scenario.scenario.mapper.ScenarioEditCacheMapper;
 import com.vire.code.scenario.scenario.mapper.ScenarioLibraryLinkMapper;
 import com.vire.code.scenario.scenario.service.IScenarioService;
-import com.vire.code.scenario.scenario.service.NavigationJammerParameterService;
 import com.vire.code.scenario.scenario.service.ScenarioEditCacheDbManager;
 import lombok.Data;
 import lombok.SneakyThrows;
@@ -43,6 +42,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -118,7 +118,7 @@ public class ScenarioCacheUtil {
 
     public static List<Long> getUserId(String scenarioEditId) {
         OpenScenarioInfo openScenarioInfo = getCacheInfoAndValidate(scenarioEditId);
-        return openScenarioInfo.getUserIds();
+        return new ArrayList<>(openScenarioInfo.getUserIds().keySet());
     }
 
     public static int getNativeId(String scenarioEditId) {
@@ -138,6 +138,7 @@ public class ScenarioCacheUtil {
     public static OpenScenarioInfo getCacheInfoAndValidate(String scenarioEditId) {
         OpenScenarioInfo openScenarioInfo = scenarioInfoCache.get(scenarioEditId);
         if (Objects.isNull(openScenarioInfo)) {
+            log.error("想定缓存不存在,想定编辑ID:{}", scenarioEditId);
             throw new ServiceException("缓存不存在，请刷新页面");
         }
         return openScenarioInfo;
@@ -175,10 +176,9 @@ public class ScenarioCacheUtil {
         OpenScenarioInfo openScenarioInfo = getCacheInfo(scenarioEditId);
         if (openScenarioInfo == null) {
             openScenarioInfo = new OpenScenarioInfo();
-            openScenarioInfo.addUser(userId);
         }
 
-        openScenarioInfo = new OpenScenarioInfo();
+        openScenarioInfo.addUser(userId);
         openScenarioInfo.setScenarioId(scenarioId);
         openScenarioInfo.setLocalPath(localPath);
         openScenarioInfo.setStartUpFile(startUpFile);
@@ -256,7 +256,6 @@ public class ScenarioCacheUtil {
         OpenScenarioInfo info = scenarioInfoCache.remove(scenarioEditId);
         if (info != null) {
             safeCleanCache(info.getLocalPath());
-
             try {
                 // 清除数据库的记录
                 ScenarioEditCacheDbManager bean = SpringUtil.getBean(ScenarioEditCacheDbManager.class);
@@ -264,14 +263,8 @@ public class ScenarioCacheUtil {
             } catch (Exception e) {
                 log.error("删除数据库想定编辑缓存数据失败", e);
             }
-
-            try {
-                NavigationJammerParameterService bean = SpringUtil.getBean(NavigationJammerParameterService.class);
-                bean.cancelCache(scenarioEditId);
-            } catch (Exception e) {
-                log.error("清除想定缓存数据失败", e);
-            }
         }
+        log.info("缓存清除成功,想定编辑ID:{}", scenarioEditId);
     }
 
 
@@ -517,18 +510,29 @@ public class ScenarioCacheUtil {
         private String scenarioName;
         private String localPath;
         private String startUpFile;
-        // 同一个想定会被[一个用户打开多次/多个用户打开]，会直接记录对应的用户（用户重复代表打开多次）
-        private List<Long> userIds = new ArrayList<>();
+        // 用户以及引用次数
+        private Map<Long, Integer> userIds = new ConcurrentHashMap<>();
         private int nativeId;
         private String savedFileMd5;
         private List<String> libraryPaths;
 
         public void addUser(Long userId) {
-            userIds.add(userId);
+            int openCount = userIds.getOrDefault(userId, 0);
+            userIds.put(userId, openCount + 1);
+            log.info("增加会话,想定:{},用户id:{},打开次数:{}", scenarioId, userId, userIds.get(userId));
         }
 
         public void removeUser(Long userId) {
-            userIds.remove(userId);
+            Integer openCount = userIds.get(userId);
+            if (openCount == null) {
+                return;
+            }
+            if (openCount < 2) {
+                userIds.remove(userId);
+            } else {
+                userIds.put(userId, openCount - 1);
+            }
+            log.info("删除会话,想定:{},用户id:{},打开次数:{}", scenarioId, userId, userIds.get(userId));
         }
 
         public boolean isNothing() {

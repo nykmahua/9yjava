@@ -2,11 +2,9 @@ package com.vire.code.scenario.scenario.ws;
 
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.extra.spring.SpringUtil;
-import com.alibaba.fastjson.JSON;
 import com.vire.code.base.config.GlobalConst;
 import com.vire.code.base.feign.InnerUserFeign;
 import com.vire.code.base.utils.ResultHandleUtil;
-import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.module.utils.JsonObjectUtil;
 import com.vire.code.scenario.scenario.service.IScenarioService;
 import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
@@ -137,6 +135,9 @@ public class ScenarioEditWs {
         synchronized (clients) {
             List<Session> sessions = clients.get(scenarioEditId);
             sessions.remove(session);
+            if (sessions.isEmpty()) {
+                clients.remove(scenarioEditId);
+            }
         }
     }
 
@@ -157,6 +158,7 @@ public class ScenarioEditWs {
 
     /**
      * 是否存在活跃的客户端
+     *
      * @param scenarioEditId
      * @return
      */
