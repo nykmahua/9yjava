@@ -108,15 +108,6 @@ public class ScenarioEditWs {
             scenarioService.close(scenarioEditId, userId);
 
             broadcastUserUpdate(session);
-
-            try {
-                if (!hasActiveClient(scenarioEditId)) {
-                    //所有客户端都已经关闭，移除想定缓存
-                    log.info("所有客户端都已关闭, scenarioEditId:{},", scenarioEditId);
-                    scenarioService.close(scenarioEditId);
-                }
-            } catch (Exception ignore) {
-            }
         }
     }
 

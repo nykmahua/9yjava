@@ -296,6 +296,10 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             LOGGER.info("释放加载的想定资源:{}", info);
             ScenarioNativeUtil.getInstance().RemoveScenario(info.getNativeId());
             ScenarioCacheUtil.clear(scenarioEditId);
+
+            if (scenarioTtlListener != null) {
+                scenarioTtlListener.remove(scenarioEditId);
+            }
         }
     }
 
@@ -1642,7 +1646,6 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     @Override
     public void close(String scenarioEditId) {
         removeScenarioFromCacheForTtl(scenarioEditId);
-        scenarioTtlListener.remove(scenarioEditId);
     }
 
     private void platformTypesTreeFilter(List<PlatformTypeVo> roots, String spatialDomain, String searchKey) {
