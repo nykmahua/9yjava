@@ -263,47 +263,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
      * @param userId
      */
     private void removeScenarioFromCache(String scenarioEditId, Long userId) {
-        if (!cleanCache) {
-            return;
-        }
-
-        String scenarioName = ScenarioCacheUtil.getScenarioName(scenarioEditId);
-        String startUpCache = ScenarioCacheUtil.getStartUpCache(scenarioEditId);
-        ScenarioCacheUtil.OpenScenarioInfo info = ScenarioCacheUtil.getCacheInfo(scenarioEditId);
-        if (info != null) {
-            info.removeUser(userId);
-            if (info.isNothing()) {
-                LOGGER.info("释放加载的想定资源:{}", info);
-                ScenarioNativeUtil.getInstance().RemoveScenario(info.getNativeId());
-                //清理本地缓存记录和文件
-                ScenarioCacheUtil.clear(scenarioEditId);
-
-                scenarioTtlListener.remove(scenarioEditId);
-            }
-        } else {
-            LOGGER.info("想定资源已经释放，scenarioEditId：{}", scenarioEditId);
-        }
-
-        // 任务结束
-        // 判断是否还存在当前用户的连接
-        try {
-            if (info != null) {
-                boolean present = info.getUserIds().stream().anyMatch(userId::equals);
-                if (!present) {
-                    TaskResultNotifyForm taskResultNotifyForm = new TaskResultNotifyForm();
-                    taskResultNotifyForm.setTaskId(scenarioEditId + "-" + userId);
-                    taskResultNotifyForm.setType(TaskTypeEnum.SCENARIO_EDIT.getCode());
-                    taskResultNotifyForm.setStatus(TaskStatusEnum.SUCCESS.getCode());
-                    taskResultNotifyForm.setUserId(userId);
-                    taskResultNotifyForm.setScenarioName(scenarioName);
-                    taskResultNotifyForm.setStartupFileName(startUpCache);
-                    taskFeignClient.notify(taskResultNotifyForm);
-                }
-            }
-        } catch (Exception e) {
-            LOGGER.error("关闭任务异常", e);
-        }
-
+        removeUserFromScenarioEditSession(scenarioEditId, Collections.singletonList(userId));
     }
 
     /**
@@ -312,37 +272,50 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
      * @param scenarioEditId
      */
     private void removeScenarioFromCacheForTtl(String scenarioEditId) {
+        List<Long> userIds = ScenarioCacheUtil.getUserId(scenarioEditId);
+        removeUserFromScenarioEditSession(scenarioEditId, userIds);
+    }
+
+    private void removeUserFromScenarioEditSession(String scenarioEditId, List<Long> userIds) {
         if (!cleanCache) {
             return;
         }
 
-        // 任务结束
-        List<Long> userIds = ScenarioCacheUtil.getUserId(scenarioEditId);
-        if (CollectionUtil.isNotEmpty(userIds)) {
-            for (Long userId : userIds) {
-                try {
-                    TaskResultNotifyForm taskResultNotifyForm = new TaskResultNotifyForm();
-                    taskResultNotifyForm.setTaskId(scenarioEditId + "-" + userId);
-                    taskResultNotifyForm.setType(TaskTypeEnum.SCENARIO_EDIT.getCode());
-                    taskResultNotifyForm.setStatus(TaskStatusEnum.SUCCESS.getCode());
-                    taskResultNotifyForm.setUserId(userId);
-                    taskResultNotifyForm.setScenarioName(ScenarioCacheUtil.getScenarioName(scenarioEditId));
-                    taskResultNotifyForm.setStartupFileName(ScenarioCacheUtil.getStartUpCache(scenarioEditId));
-                    taskFeignClient.notify(taskResultNotifyForm);
-                } catch (Exception e) {
-                    LOGGER.error("关闭任务异常", e);
-                }
-            }
+        ScenarioCacheUtil.OpenScenarioInfo info = ScenarioCacheUtil.getCacheInfo(scenarioEditId);
+        if (info == null) {
+            LOGGER.info("想定资源已经释放，scenarioEditId：{}", scenarioEditId);
+            return;
         }
 
-        ScenarioCacheUtil.OpenScenarioInfo info = ScenarioCacheUtil.getCacheInfo(scenarioEditId);
-        if (info != null) {
+        for (Long userId : userIds) {
+            info.removeUser(userId);
+        }
+        notifyScenarioClosed(scenarioEditId, userIds);
+
+        if (info.isNothing()) {
             LOGGER.info("释放加载的想定资源:{}", info);
             ScenarioNativeUtil.getInstance().RemoveScenario(info.getNativeId());
-            //清理本地缓存记录和文件
             ScenarioCacheUtil.clear(scenarioEditId);
-        } else {
-            LOGGER.info("想定资源已经释放，scenarioEditId：{}", scenarioEditId);
+        }
+    }
+
+    private void notifyScenarioClosed(String scenarioEditId, List<Long> userIds) {
+        if (CollectionUtils.isEmpty(userIds)) {
+            return;
+        }
+        for (Long userId : userIds) {
+            try {
+                TaskResultNotifyForm notifyForm = new TaskResultNotifyForm();
+                notifyForm.setTaskId(scenarioEditId + "-" + userId);
+                notifyForm.setType(TaskTypeEnum.SCENARIO_EDIT.getCode());
+                notifyForm.setStatus(TaskStatusEnum.SUCCESS.getCode());
+                notifyForm.setUserId(userId);
+                notifyForm.setScenarioName(ScenarioCacheUtil.getScenarioName(scenarioEditId));
+                notifyForm.setStartupFileName(ScenarioCacheUtil.getStartUpCache(scenarioEditId));
+                taskFeignClient.notify(notifyForm);
+            } catch (Exception e) {
+                LOGGER.error("想定编辑{}会话关闭通知发送失败", scenarioEditId, e);
+            }
         }
     }
 

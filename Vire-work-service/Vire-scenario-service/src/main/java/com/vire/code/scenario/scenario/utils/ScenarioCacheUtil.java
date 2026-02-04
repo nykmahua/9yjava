@@ -43,7 +43,6 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -99,10 +98,7 @@ public class ScenarioCacheUtil {
     }
 
     public static String getStartUpCache(String scenarioEditId) {
-        OpenScenarioInfo openScenarioInfo = scenarioInfoCache.get(scenarioEditId);
-        if (Objects.isNull(openScenarioInfo)) {
-            throw new ServiceException("缓存不存在，请刷新页面");
-        }
+        OpenScenarioInfo openScenarioInfo = getCacheInfoAndValidate(scenarioEditId);
         return openScenarioInfo.getStartUpFile();
     }
 
@@ -116,34 +112,22 @@ public class ScenarioCacheUtil {
     }
 
     public static Long getScenarioId(String scenarioEditId) {
-        OpenScenarioInfo openScenarioInfo = scenarioInfoCache.get(scenarioEditId);
-        if (Objects.isNull(openScenarioInfo)) {
-            throw new ServiceException("缓存不存在，请刷新页面");
-        }
+        OpenScenarioInfo openScenarioInfo = getCacheInfoAndValidate(scenarioEditId);
         return openScenarioInfo.getScenarioId();
     }
 
     public static List<Long> getUserId(String scenarioEditId) {
-        OpenScenarioInfo openScenarioInfo = scenarioInfoCache.get(scenarioEditId);
-        if (Objects.isNull(openScenarioInfo)) {
-            throw new ServiceException("缓存不存在，请刷新页面");
-        }
+        OpenScenarioInfo openScenarioInfo = getCacheInfoAndValidate(scenarioEditId);
         return openScenarioInfo.getUserIds();
     }
 
     public static int getNativeId(String scenarioEditId) {
-        OpenScenarioInfo openScenarioInfo = scenarioInfoCache.get(scenarioEditId);
-        if (Objects.isNull(openScenarioInfo)) {
-            throw new ServiceException("缓存不存在，请刷新页面");
-        }
+        OpenScenarioInfo openScenarioInfo = getCacheInfoAndValidate(scenarioEditId);
         return openScenarioInfo.getNativeId();
     }
 
     public static String getScenarioName(String scenarioEditId) {
-        OpenScenarioInfo openScenarioInfo = scenarioInfoCache.get(scenarioEditId);
-        if (Objects.isNull(openScenarioInfo)) {
-            throw new ServiceException("缓存不存在，请刷新页面");
-        }
+        OpenScenarioInfo openScenarioInfo = getCacheInfoAndValidate(scenarioEditId);
         return openScenarioInfo.getScenarioName();
     }
 
@@ -157,10 +141,6 @@ public class ScenarioCacheUtil {
             throw new ServiceException("缓存不存在，请刷新页面");
         }
         return openScenarioInfo;
-    }
-
-    public static List<String> getRelatedScenarioEditIdList(Long scenarioId) {
-        return scenarioInfoCache.entrySet().stream().filter(a -> a.getValue().getScenarioId().equals(scenarioId)).map(Map.Entry::getKey).collect(Collectors.toList());
     }
 
     public static String genScenarioRemoteBranchName(Long scenarioId, Long versionId) {
