@@ -1911,6 +1911,16 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         List<String> linkLibraryList = linkList.stream().map(ScenarioLibraryLink::getLibraryPath).distinct().collect(Collectors.toList());
         if (!isEdit) {
             if (linkList.isEmpty()) {
+                if (type == null || type.equals("txt")) {
+                    try (InputStream input = minioFeignClient.downloadFile(scenario.getFileId())) {
+                        byte[] buffer = new byte[1024];
+                        int len;
+                        while ((len = input.read(buffer)) != -1) {
+                            outputStream.write(buffer, 0, len);
+                        }
+                    }
+                    return;
+                }
                 //无模型库,转发到minio服务
                 File file = MinioUtil.downloadAndUnzipFile(scenario.getFileId(), ScenarioCacheUtil.getScenarioCacheUuidPath());
                 String[] list = file.list();
