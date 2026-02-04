@@ -207,6 +207,7 @@ public class TaskAssignService {
             data.put("procText", behaviorRawContent);
             data.put("processorName", behaviorInfo.getName());
             data.put("actionJson",taskAssignForm.getActionJson());
+            data.put("behaviorType",behaviorInfo.getSchemeType());
 
             String result = ScenarioNativeUtil.getInstance().AddProcessorLC(ScenarioCacheUtil.getNativeId(scenarioEditId), JSON.toJSONString(data));
             LibResultUtil.validate(result);
