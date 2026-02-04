@@ -3728,10 +3728,19 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
 
         File startupFile = Paths.get(scenarioPath, startUpFilePath).toFile();
+        StringBuilder startupFileContent = new StringBuilder(FileUtils.readFileToString(startupFile, StandardCharsets.UTF_8));
+        if (!startupFileContent.toString().endsWith("\n") && !startupFileContent.toString().endsWith("\r\n")) {
+            startupFileContent.append("\n");
+        }
 
-        for (com.vire.code.scenario.scenario.entity.dto.ScenarioConfig.DataCollectScheme scheme : startupSchemes) {
+        for (int i = 0; i < startupSchemes.size(); i++) {
+            com.vire.code.scenario.scenario.entity.dto.ScenarioConfig.DataCollectScheme scheme = startupSchemes.get(i);
             String fileName = scheme.getFileName();
-            FileUtils.writeStringToFile(startupFile, "include_once " + fileName + "\n", StandardCharsets.UTF_8, true);
+
+            startupFileContent.append("include_once ").append(fileName);
+            if (i != startupSchemes.size() - 1) {
+                startupFileContent.append('\n');
+            }
 
             File scriptFile = Paths.get(scenarioPath, fileName).toFile();
             File parentFile = scriptFile.getParentFile();
@@ -3744,6 +3753,8 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
             FileUtils.writeStringToFile(scriptFile, script, StandardCharsets.UTF_8);
         }
+
+        FileUtils.writeStringToFile(startupFile, startupFileContent.toString(), StandardCharsets.UTF_8);
     }
 
 }
