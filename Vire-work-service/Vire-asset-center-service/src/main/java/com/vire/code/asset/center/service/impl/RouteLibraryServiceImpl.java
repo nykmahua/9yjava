@@ -121,11 +121,7 @@ public class RouteLibraryServiceImpl extends ServiceImpl<RouteLibraryMapper, Rou
             wayPoint = new RouteLibraryWayPoint();
             result.add(wayPoint);
             wayPoint.setRoutePlanId(routePlanId);
-            wayPoint.setRouteEnd(trackAddForm.getEndOfPath());
             wayPoint.setSort(sort++);
-
-            // TODO 缺少入航点与出航点
-
             wayPoint.setWaypointName(trackAddForm.getWayPointName());
             wayPoint.setLongitude(trackAddForm.getLongitude());
             wayPoint.setLatitude(trackAddForm.getLatitude());
@@ -137,42 +133,6 @@ public class RouteLibraryServiceImpl extends ServiceImpl<RouteLibraryMapper, Rou
                 wayPoint.setAltitudeUnit(split[1]);
             }
             wayPoint.setAltitudeReference(trackAddForm.getAltitudeReference());
-            wayPoint.setSkip(trackAddForm.getSkip());
-
-            // 速度
-            String speed = trackAddForm.getSpeed();
-            if (StrUtil.isNotBlank(speed)) {
-                String[] split = StrUtils.splitValidate(speed, CommonConstants.SPACE, 2);
-                wayPoint.setSpeed(new BigDecimal(split[0]));
-                wayPoint.setSpeedUnit(split[1]);
-            }
-
-            // 爬升率
-            String climbRate = trackAddForm.getClimbRate();
-            if (StrUtil.isNotBlank(climbRate)) {
-                String[] split = StrUtils.splitValidate(climbRate, CommonConstants.SPACE, 2);
-                wayPoint.setClimbRate(new BigDecimal(split[0]));
-                wayPoint.setClimbRateUnit(split[1]);
-            }
-
-            // 线性加速度
-            String linearAcceleration = trackAddForm.getLinearAcceleration();
-            if (StrUtil.isNotBlank(linearAcceleration)) {
-                String[] split = StrUtils.splitValidate(linearAcceleration, CommonConstants.SPACE, 2);
-                wayPoint.setLinearAcceleration(new BigDecimal(split[0]));
-                wayPoint.setLinearAccelerationUnit(split[1]);
-            }
-
-            // 径向加速度
-            String radialAcceleration = trackAddForm.getRadialAcceleration();
-            if (StrUtil.isNotBlank(radialAcceleration)) {
-                String[] split = StrUtils.splitValidate(linearAcceleration, CommonConstants.SPACE, 2);
-                wayPoint.setRadialAcceleration(new BigDecimal(split[0]));
-                wayPoint.setRadialAccelerationUnit(split[1]);
-            }
-
-            wayPoint.setTurnDirection(trackAddForm.getTurnMode());
-            wayPoint.setWaypointMode(trackAddForm.getSwitchOnMode());
         }
         return result;
     }
@@ -198,37 +158,14 @@ public class RouteLibraryServiceImpl extends ServiceImpl<RouteLibraryMapper, Rou
                     wayPointVO.setId(wayPoint.getId());
                     wayPointVO.setAltitudeReference(wayPoint.getAltitudeReference());
 
-                    if (ObjectUtil.isNotNull(wayPoint.getClimbRate())) {
-                        wayPointVO.setClimbRate(NumberUtils.processDecimalScaleFive(wayPoint.getClimbRate()) + CommonConstants.SPACE + wayPoint.getClimbRateUnit());
-                    }
 
-                    wayPointVO.setDiveRate("0 m/s");
-                    wayPointVO.setEndOfPath(wayPoint.getRouteEnd());
 
                     if (ObjectUtil.isNotNull(wayPoint.getAltitude())) {
                         wayPointVO.setHeight(NumberUtils.processDecimalScaleFive(wayPoint.getAltitude()) + CommonConstants.SPACE + wayPoint.getAltitudeUnit());
                     }
 
                     wayPointVO.setLatitude(wayPoint.getLatitude());
-
-                    if (ObjectUtil.isNotNull(wayPoint.getLinearAcceleration())) {
-                        wayPointVO.setLinearAcceleration(NumberUtils.processDecimalScaleFive(wayPoint.getLinearAcceleration()) + CommonConstants.SPACE + wayPoint.getLinearAccelerationUnit());
-                    }
-
                     wayPointVO.setLongitude(wayPoint.getLongitude());
-
-                    if (ObjectUtil.isNotNull(wayPoint.getRadialAcceleration())) {
-                        wayPointVO.setRadialAcceleration(NumberUtils.processDecimalScaleFive(wayPoint.getRadialAcceleration()) + CommonConstants.SPACE + wayPoint.getRadialAccelerationUnit());
-                    }
-
-                    wayPointVO.setSkip(wayPoint.getSkip());
-
-                    if (ObjectUtil.isNotNull(wayPoint.getSpeed())) {
-                        wayPointVO.setSpeed(NumberUtils.processDecimalScaleFive(wayPoint.getSpeed()) + CommonConstants.SPACE + wayPoint.getSpeedUnit());
-                    }
-                    wayPointVO.setSwitchOnMode(wayPoint.getWaypointMode());
-                    wayPointVO.setWayPointName(wayPoint.getWaypointName());
-                    wayPointVO.setTurnMode(wayPoint.getTurnDirection());
                     wayPointList.add(wayPointVO);
                 }
                 routeLibraryVO.setTrackList(wayPointList);

@@ -70,6 +70,15 @@ public class AreaLibraryServiceImpl extends ServiceImpl<AreaLibraryMapper, AreaL
     }
 
     @Override
+    public void editAreaPlanGrid(AreaLibraryAddGridForm areaLibraryAddGridForm) {
+        if (ObjectUtil.isNull(areaLibraryAddGridForm.getId())) {
+            throw new ServiceException("ID不能为空");
+        }
+        AreaLibrary scenarioAreaPlan = buildAreaPlanGrid(areaLibraryAddGridForm);
+        updateById(scenarioAreaPlan);
+    }
+
+    @Override
     public List<AreaLibraryVO> list(AreaLibrarySearchForm areaLibrarySearchForm) {
         LambdaQueryWrapper<AreaLibrary> queryWrapper = buildLambdaQueryWrapper(areaLibrarySearchForm.getAreaName());
         List<AreaLibrary> scenarioGlobalAreaPlans = list(queryWrapper);

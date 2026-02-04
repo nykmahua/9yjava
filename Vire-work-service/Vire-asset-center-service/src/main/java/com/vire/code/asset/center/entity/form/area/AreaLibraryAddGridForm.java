@@ -10,6 +10,9 @@ import javax.validation.constraints.NotNull;
 @ApiModel(value = "按网格添加区域的请求参数")
 @Data
 public class AreaLibraryAddGridForm {
+
+    private Long id;
+
     @ApiModelProperty(value = "区域名称前缀", required = true)
     @NotBlank(message = "区域名称前缀不能为空")
     private String zoneNamePrefix = "";
