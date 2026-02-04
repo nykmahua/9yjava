@@ -24,26 +24,9 @@ import java.time.LocalDateTime;
 @ApiModel(value = "ROUTE_LIBRARY", description = "路径库实体类")
 public class RouteLibrary extends BaseEntity {
 
-    /**
-     * 路径名称
-     */
     @ApiModelProperty("路径名称")
     @TableField("ROUTE_NAME")
     private String routeName;
-
-    /**
-     * 入航点
-     */
-    @ApiModelProperty("入航点")
-    @TableField("ENTRY_POINT")
-    private String entryPoint;
-
-    /**
-     * 出航点
-     */
-    @ApiModelProperty("出航点")
-    @TableField("DEPARTURE_POINT")
-    private String departurePoint;
 
     @ApiModelProperty(value = "起始点")
     @TableField("START_POINT")
