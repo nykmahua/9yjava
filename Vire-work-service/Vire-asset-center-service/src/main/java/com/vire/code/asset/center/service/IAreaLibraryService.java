@@ -61,4 +61,10 @@ public interface IAreaLibraryService extends IService<AreaLibrary> {
     Page<AreaLibraryVO> selectPage(Page<AreaLibrary> page, AreaLibrarySearchForm areaLibrarySearchForm);
 
     void deleteBatch(AreaLibraryDeleteForm areaLibraryDeleteForm);
+
+    /**
+     * 编辑区域-网格
+     * @param areaLibraryAddGridForm 网格编辑数据
+     */
+    void editAreaPlanGrid(AreaLibraryAddGridForm areaLibraryAddGridForm);
 }

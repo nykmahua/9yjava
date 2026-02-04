@@ -58,6 +58,13 @@ public class AreaLibraryController {
         return Result.success();
     }
 
+    @PutMapping("/edit-area-plan-grid")
+    @ApiOperation(value = "编辑区域库-网格")
+    public Result<?> editAreaPlanGrid(@Valid @RequestBody AreaLibraryAddGridForm areaLibraryAddGridForm) {
+        areaLibraryService.editAreaPlanGrid(areaLibraryAddGridForm);
+        return Result.success();
+    }
+
     @PutMapping
     @ApiOperation(value = "修改区域库")
     public Result<?> update(@Valid @RequestBody AreaLibraryEditForm areaPlanEditForm) {
