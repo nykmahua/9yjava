@@ -145,8 +145,15 @@ public class VersionServiceImpl extends ServiceImpl<VersionMapper, Version> impl
         version.setType(VersionConstant.TYPE_SCENARIO);
         version.setBusinessId(scenarioId);
 
+        long versionId = createVersion(version);
+        scenario.setVersionId(versionId);
 
-        return createVersion(version);
+        Scenario scenarioUpdate = new Scenario();
+        scenarioUpdate.setId(scenarioId);
+        scenarioUpdate.setVersionId(versionId);
+        scenarioMapper.updateById(scenarioUpdate);
+
+        return versionId;
     }
 
     @Override
