@@ -2,7 +2,6 @@ package com.vire.code.asset.center.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.ObjectUtil;
-import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -222,6 +221,7 @@ public class AirportLibraryServiceImpl extends ServiceImpl<AirportLibraryMapper,
 
     private LambdaQueryWrapper<AirportLibrary> buildLambdaQueryWrapper(String airportName) {
         LambdaQueryWrapper<AirportLibrary> queryWrapper = Wrappers.lambdaQuery(AirportLibrary.class);
+        queryWrapper.orderByAsc(AirportLibrary::getId);
         return LambdaQueryWrapperUtil.likeIgnoreCase(queryWrapper,"airport_name",airportName);
     }
 
