@@ -481,12 +481,6 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         if (needCheckDuplicate) {
             checkDuplicate(scenarioAddForm);
         }
-        if (StringUtils.isEmpty(scenarioAddForm.getTags()) || scenarioAddForm.getTags().equals("[]")) {
-            // 新增没有默认txt格式
-            List<String> tagList = new ArrayList<>();
-            tagList.add("txt");
-            scenarioAddForm.setTags(JacksonUtil.toJsonStr(tagList));
-        }
         Scenario scenario = scenarioConvert.addFormToEntity(scenarioAddForm);
         if (Objects.isNull(scenario.getUserId())) {
             scenario.setUserId(userId);
