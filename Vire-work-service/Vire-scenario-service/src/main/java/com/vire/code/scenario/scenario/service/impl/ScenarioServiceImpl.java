@@ -2198,6 +2198,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             newScenario.setFileId(fileId);
             newScenario.setIsCase(Constants.IS_CASE_NO);
             newScenario.setUserId(userId);
+            newScenario.setCreatedBy(userId.toString());
 
             newScenario.setScenarioName(req.getNewScenarioName());
             newScenario.setDescribed(req.getNewDescribed());
