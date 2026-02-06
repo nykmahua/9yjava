@@ -1906,6 +1906,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         if (!isEdit) {
             if (linkList.isEmpty()) {
                 if (type == null || type.equals("txt")) {
+                    CommonUtil.setHeaderFileName(response, scenario.getScenarioName() + ".zip");
                     try (InputStream input = minioFeignClient.downloadFile(scenario.getFileId())) {
                         byte[] buffer = new byte[1024];
                         int len;
