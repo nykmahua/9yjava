@@ -5,7 +5,7 @@ import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.io.FileUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
-import com.vire.code.behavior.config.MinioConfig;
+import com.vire.code.base.minio.MinioConfig;
 import com.vire.code.behavior.entity.form.BehaviorAtomicUpdateForm;
 import com.vire.code.behavior.entity.form.BehaviorCategoryAddForm;
 import com.vire.code.behavior.entity.form.BehaviorCategoryEditForm;

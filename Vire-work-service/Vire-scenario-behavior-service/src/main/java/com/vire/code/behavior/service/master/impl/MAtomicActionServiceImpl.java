@@ -10,7 +10,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.vire.code.behavior.config.MinioConfig;
+import com.vire.code.base.minio.MinioConfig;
 import com.vire.code.behavior.constant.VireConstant;
 import com.vire.code.behavior.entity.dto.ActionJsonDTO;
 import com.vire.code.behavior.entity.model.model.MAtomicActionDo;

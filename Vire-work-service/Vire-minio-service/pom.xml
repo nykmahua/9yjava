@@ -22,6 +22,7 @@
         <maven.compiler.target>1.8</maven.compiler.target>
         <maven.compiler.target>1.8</maven.compiler.target>
         <spring-boot>2.3.9.RELEASE</spring-boot>
+        <minio.version>8.1.0</minio.version>
 
         <!-- docker私服地址,Harbor配置完默认地址就是80,默认不带端口号。但是我这里是81 -->
         <docker.repository>reg.harbor.com</docker.repository>
@@ -107,6 +108,20 @@
             <artifactId>kingbase8</artifactId>
             <version>${kingbase8.version}</version>
         </dependency>
+
+        <!--添加minio的依赖-->
+        <dependency>
+            <groupId>io.minio</groupId>
+            <artifactId>minio</artifactId>
+            <version>${minio.version}</version>
+            <exclusions>
+                <exclusion>
+                    <artifactId>guava</artifactId>
+                    <groupId>com.google.guava</groupId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
     </dependencies>
 
     <build>
