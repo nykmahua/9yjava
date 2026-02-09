@@ -116,7 +116,7 @@ public class PluginMarketServiceImpl extends ServiceImpl<PluginMarketMapper, Plu
         // 计算差集(需新增数据)
         Collection<String> saveSubtract = CollUtils.subtract(nameList, existNameList);
         // 计算差集(需删除数据)
-        Collection<String> deleteSubtract = CollUtils.subtract(nameList, existNameList);
+        Collection<String> deleteSubtract = CollUtils.subtract(existNameList, nameList);
         // 过滤出需插入数据
         List<PluginMarketAddForm.PluginMarketAddInfoForm> pluginMarketAddInfoForms = CollUtils.filterToList(pluginMarketAddInfoFormList, item -> saveSubtract.contains(item.getName()));
         convertAndSave(pluginMarketAddInfoForms);
