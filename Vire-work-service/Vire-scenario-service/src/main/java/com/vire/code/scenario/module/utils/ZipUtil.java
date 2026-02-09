@@ -9,13 +9,11 @@ import org.apache.commons.compress.archivers.zip.ZipArchiveInputStream;
 import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
 import org.apache.commons.compress.archivers.zip.ZipFile;
 import org.apache.commons.compress.utils.IOUtils;
+import org.apache.commons.io.FileUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.File;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
+import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -91,22 +89,22 @@ public class ZipUtil {
                 throw new ServiceException("创建解压目录失败");
             }
         }
-        try (ZipArchiveInputStream zis = new ZipArchiveInputStream(source)) {
+        try (ZipArchiveInputStream zis = new ZipArchiveInputStream(new BufferedInputStream(source, 63 * 1024))) {
             ArchiveEntry entry;
             while ((entry = zis.getNextEntry()) != null) {
                 File file = new File(target.getPath() + "/" + entry.getName());
+                if (file.exists()) {
+                    continue;
+                }
                 if (entry.isDirectory() && !file.exists()) {
-                    file.mkdirs();
+                    FileUtils.forceMkdir(file);
                 } else {
                     File parent = new File(file.getParent());
                     if (!parent.exists()) {
-                        parent.mkdirs();
+                        FileUtils.forceMkdir(parent);
                     }
-                    if (file.exists()) {
-                        continue;
-                    }
-                    try (OutputStream fos = Files.newOutputStream(file.toPath())) {
-                        IOUtils.copy(zis, fos);
+                    try (OutputStream fos = new BufferedOutputStream(Files.newOutputStream(file.toPath()), 64 * 1024)) {
+                        IOUtils.copy(zis, fos, 64 * 1024);
                     }
                 }
             }

@@ -21,8 +21,14 @@ package com.vire.code.base.minio;
 
 import io.minio.GetObjectResponse;
 
+import java.io.File;
+
 public interface XMinioClient {
 
+    GetObjectResponse get(Long fileId);
+
     GetObjectResponse get(String bucket, String object);
+
+    void download(Long fileId, File dest);
 
 }

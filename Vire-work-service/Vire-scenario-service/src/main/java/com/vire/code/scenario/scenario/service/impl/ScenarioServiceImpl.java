@@ -38,6 +38,7 @@ import com.vire.code.base.feign.InnerUserFeign;
 import com.vire.code.base.feign.MinioFeignClient;
 import com.vire.code.base.feign.TaskFeignClient;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
+import com.vire.code.base.minio.XMinioClient;
 import com.vire.code.base.utils.*;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
@@ -199,6 +200,9 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
     @Autowired
     private TaskFeignClient taskFeignClient;
+
+    @Autowired
+    private XMinioClient xMinioClient;
 
     @Autowired
     private LockTemplate lockTemplate;
@@ -1072,40 +1076,6 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         if (groupService.count(groupQuery) <= 0) {
             throw new ServiceException("项目不存在");
         }
-//        String originalFilename = file.getOriginalFilename();
-//        // 1: 将file解压成文件夹
-//        String compressTmpDir = LocalCacheUtil.obtainModelLibraryCacheRandomPath();
-//        FileUtil.mkdir(compressTmpDir);
-//        try{
-//        // 压缩包存储位置
-//        File diskFile = new File(compressTmpDir, file.getOriginalFilename());
-//        diskFile.createNewFile();
-//        file.transferTo(diskFile);
-//        // 2: 将文件夹转成txt格式
-//        String absolutePath = ZipUtil.unzip(diskFile).getAbsolutePath();
-////            if(type.equals("xml")){
-////                ScenarioNativeUtil.getInstance().ImportXmlFile2(absolutePath,absolutePath);
-////            }else if(type.equals("doc")){
-////                ScenarioNativeUtil.getInstance().ImportXmlFile2(absolutePath,absolutePath);
-////            }else if(type.equals("csv")){
-////                ScenarioNativeUtil.getInstance().ImportXmlFile2(absolutePath,absolutePath);
-////            }else if(type.equals("txt")){
-////
-////            }
-//
-//        ScenarioNativeUtil.getInstance().ImportXmlFile2(absolutePath,absolutePath);
-//        // 3: 将文件夹压缩成zip文件
-//        String outputZip = ZipUtil.zip(absolutePath).getAbsolutePath();
-//
-//        // 从转换后,并压缩后的zip文件中读到的数据
-//        byte[] bytesTmp = FileUtil.readBytes(outputZip);
-//        file = new InputStreamMultipartFile("file", new ByteArrayInputStream(bytesTmp), file.getOriginalFilename(), bytesTmp.length);
-//            } finally {
-//            try {
-//                FileUtil.del(compressTmpDir);
-//            } catch (Exception ignore) {
-//            }
-//        }
 
         org.springframework.util.StopWatch stopWatch = new org.springframework.util.StopWatch();
         stopWatch.start();
@@ -1116,8 +1086,6 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
         stopWatch.stop();
         log.info("保存想定临时文件耗时: {} ms", stopWatch.getTotalTimeMillis());
-
-        ScenarioFormatTransferUtil.normalizeZipFile(tmpPath);
 
         // 转换后再说
         Path targetPath = ScenarioFormatTransferUtil.importTo(tmpPath, type);
@@ -1490,7 +1458,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         scenarioTtlListener.add(scenarioEditId);
 
         stopWatch.stop();
-        LOGGER.info("加载想定耗时：{} s", stopWatch.getTotalTimeSeconds());
+        LOGGER.info("加载想定耗时: {} ms", stopWatch.getTotalTimeMillis());
     }
 
 
@@ -1896,8 +1864,12 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             if (linkList.isEmpty()) {
                 if (type == null || type.equals("txt")) {
                     CommonUtil.setHeaderFileName(response, scenario.getScenarioName() + ".zip");
-                    try (InputStream input = minioFeignClient.downloadFile(scenario.getFileId())) {
-                        byte[] buffer = new byte[1024];
+                    Long fileId = scenario.getFileId();
+                    if (fileId == null) {
+                        throw new ServiceException("想定文件id不存在");
+                    }
+                    try (InputStream input = new BufferedInputStream(xMinioClient.get(fileId), 1 << 20)) {
+                        byte[] buffer = new byte[1 << 20];
                         int len;
                         while ((len = input.read(buffer)) != -1) {
                             outputStream.write(buffer, 0, len);

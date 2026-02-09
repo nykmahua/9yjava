@@ -12,15 +12,15 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.vire.code.base.components.ApplicationContext;
 import com.vire.code.base.config.GlobalConst;
-import com.vire.code.base.utils.MinioUtil;
+import com.vire.code.base.minio.XMinioClient;
 import com.vire.code.base.utils.ParallelUtil;
+import com.vire.code.base.utils.XZipUtil;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.module.entity.model.ModelLibrary;
 import com.vire.code.scenario.module.entity.model.ModelLibraryVersion;
 import com.vire.code.scenario.module.mapper.ModelLibraryVersionMapper;
 import com.vire.code.scenario.module.service.IModelLibraryService;
 import com.vire.code.scenario.module.service.VcsService;
-import com.vire.code.scenario.scenario.config.ScenarioModeConfig;
 import com.vire.code.scenario.scenario.entity.model.Scenario;
 import com.vire.code.scenario.scenario.entity.model.ScenarioEditCache;
 import com.vire.code.scenario.scenario.entity.model.ScenarioLibraryLink;
@@ -31,11 +31,13 @@ import com.vire.code.scenario.scenario.service.ScenarioEditCacheDbManager;
 import lombok.Data;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -80,7 +82,14 @@ public class ScenarioCacheUtil {
      * 获取一个想定缓存目录
      */
     public static File getScenarioCacheUuidPath() {
-        return SCENARIO_CACHE_PATH_PARENT.resolve(UUID.fastUUID().toString(true)).toFile();
+        File dir = SCENARIO_CACHE_PATH_PARENT.resolve(UUID.fastUUID().toString(true)).toFile();
+        try {
+            FileUtils.forceMkdir(dir);
+        } catch (IOException e) {
+            log.error("临时目录创建失败", e);
+            throw new ServiceException("临时目录创建失败");
+        }
+        return dir;
     }
 
     static {
@@ -327,32 +336,52 @@ public class ScenarioCacheUtil {
             throw new ServiceException("想定无对应的压缩文件");
         }
 
-        targetPath = unzipScenario(scenario.getFileId());
-        linkModelLibrary(scenarioId, targetPath, libraryPaths);
-        return targetPath;
-    }
+        targetPath = copyScenario(scenario.getFileId());
 
-    public static String copyScenarioToWorkingDirTemp(Long fileId) {
-        String targetPath;
-        if (Objects.isNull(fileId)) {
-            throw new ServiceException("想定无对应的压缩文件");
-        }
-        targetPath = unzipScenario(fileId);
+        org.springframework.util.StopWatch stopWatch = new org.springframework.util.StopWatch();
+        stopWatch.start();
+        linkModelLibrary(scenarioId, targetPath, libraryPaths);
+        stopWatch.stop();
+        log.info("关联模型库耗时: {} ms", stopWatch.getTotalTimeMillis());
         return targetPath;
     }
 
     /**
      * 解压想定
      */
-    private static String unzipScenario(long fileId) {
-        boolean parallel = ApplicationContext.getBean(ScenarioModeConfig.class).isParallel();
-        File file = MinioUtil.downloadAndUnzipFile(fileId, getScenarioCacheUuidPath(), parallel);
-        String[] list = file.list();
+    private static String copyScenario(long fileId) {
+        XMinioClient xMinioClient = ApplicationContext.getBean(XMinioClient.class);
+
+        Path tmpFile;
+        try {
+            tmpFile = Files.createTempFile("scenario", "zip");
+        } catch (IOException e) {
+            log.error("临时文件创建失败", e);
+            throw new ServiceException("临时文件创建失败");
+        }
+
+        // 下载想定
+        org.springframework.util.StopWatch stopWatch = new org.springframework.util.StopWatch();
+        stopWatch.start();
+        xMinioClient.download(fileId, tmpFile.toFile());
+        stopWatch.stop();
+        log.info("想定下载耗时: {} ms", stopWatch.getTotalTimeMillis());
+
+        File destDir = getScenarioCacheUuidPath();
+
+        // 解压想定
+        stopWatch.start();
+        XZipUtil.unzip(tmpFile.toFile(), destDir);
+        stopWatch.stop();
+        log.info("想定解压耗时: {} ms", stopWatch.getTotalTimeMillis());
+
+        String[] list = destDir.list();
         assert list != null;
         if (list.length != 1) {
             throw new ServiceException("想定文件结构错误");
         }
-        return file.getAbsolutePath() + "/" + list[0];
+
+        return destDir.getAbsolutePath() + "/" + list[0];
     }
 
     /**

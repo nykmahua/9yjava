@@ -28,6 +28,11 @@ public class MinioFeignClientCallback implements MinioFeignClient {
         System.out.println("---------------------MinioFeignClientCallback初始化-----------------------------------");
     }
 
+    @Override
+    public Result<MinioFileCommonVo> get(Long id) {
+        throw new ServiceException("远程调用失败");
+    }
+
     /**
      * 查询模型文件表url
      */
