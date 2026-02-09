@@ -257,12 +257,8 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
         List<ParaModule> list;
         String category = modelQuery.getCategory();
         if ("行为模型".equals(category)) {
-            LambdaQueryWrapper<BehaviorProcessorMap> behaviorProcessorMapLambdaQueryWrapper = new LambdaQueryWrapper<BehaviorProcessorMap>()
-                    .eq(BehaviorProcessorMap::getLibraryId, modelQuery.getLibraryId())
-                    .eq(BehaviorProcessorMap::getIsDeleted, CommonConstants.FALSE)
-                    .orderByAsc(BehaviorProcessorMap::getBehaviorName);
             if (StringUtils.isNotBlank(modelQuery.getSelect())) {
-                behaviorProcessorMapLambdaQueryWrapper.like(true,BehaviorProcessorMap::getBehaviorName, modelQuery.getSelect().trim());
+                modelQuery.setSelect(modelQuery.getSelect().toLowerCase());
             }
             Page<BehaviorProcessorMap> page = this.baseMapper.searchBehaviorMapByPage(modelQuery.page(BehaviorProcessorMap.class).setOptimizeCountSql(false), modelQuery);
 //            Page<BehaviorProcessorMap> page = behaviorProcessorMapService.page(modelQuery.page(BehaviorProcessorMap.class), behaviorProcessorMapLambdaQueryWrapper);

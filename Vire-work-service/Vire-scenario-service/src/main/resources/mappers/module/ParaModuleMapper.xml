@@ -135,6 +135,9 @@
         select * from EP_BEHAVIOR_PROCESSOR_MAP
         where IS_DELETED = 0
         and LIBRARY_ID = #{form.libraryId}
+        <if test="form.select != null and form.select != ''">
+            AND LOWER(BEHAVIOR_NAME) LIKE concat('%', #{form.select}, '%')
+        </if>
         <if test="form.orderBy != null and form.orderBy == 'MODULE'">
             order by NLSSORT(BEHAVIOR_NAME, 'NLS_SORT=SCHINESE_PINYIN_M') <if test="form.asc">asc</if><if test="!form.asc">desc</if>
         </if>
