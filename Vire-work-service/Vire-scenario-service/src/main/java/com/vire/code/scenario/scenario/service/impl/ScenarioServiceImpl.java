@@ -250,7 +250,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     @PostConstruct
     private void init() {
         int cacheTtl = scenarioConfig.getLocalCacheTtl();
-        scenarioTtlListener = new TtlListener<>(cacheTtl, LISTENER_PERIOD, this::removeScenarioFromCacheForTtl);
+        scenarioTtlListener = new TtlListener<>(cacheTtl, LISTENER_PERIOD, this::removeScenarioFromCacheForAllUser);
     }
 
     /**
@@ -268,16 +268,12 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
      *
      * @param scenarioEditId
      */
-    private void removeScenarioFromCacheForTtl(String scenarioEditId) {
+    private void removeScenarioFromCacheForAllUser(String scenarioEditId) {
         List<Long> userIds = ScenarioCacheUtil.getUserId(scenarioEditId);
         removeUserFromScenarioEditSession(scenarioEditId, userIds);
     }
 
     private void removeUserFromScenarioEditSession(String scenarioEditId, List<Long> userIds) {
-        if (!cleanCache) {
-            return;
-        }
-
         ScenarioCacheUtil.OpenScenarioInfo info = ScenarioCacheUtil.getCacheInfo(scenarioEditId);
         if (info == null) {
             LOGGER.info("想定资源已经释放，scenarioEditId：{}", scenarioEditId);
@@ -872,8 +868,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         //检查是否在占用
         for (Long id : ids) {
             //检查想定是否正在编辑
-            boolean open = isOpen(id);
-            if (open) {
+            if (isOpen(id)) {
                 Scenario scenario = getById(id);
                 if (scenario == null) {
                     throw new ServiceException("需要删除的想定不存在");
@@ -1633,7 +1628,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
     @Override
     public void close(String scenarioEditId) {
-        removeScenarioFromCacheForTtl(scenarioEditId);
+        removeScenarioFromCacheForAllUser(scenarioEditId);
     }
 
     private void platformTypesTreeFilter(List<PlatformTypeVo> roots, String spatialDomain, String searchKey) {
