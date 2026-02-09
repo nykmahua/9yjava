@@ -65,6 +65,7 @@ public class ExperimentDesignServiceImpl implements IExperimentDesignService {
             throw new ServiceException("实验方案名称重复");
         }
         ExperimentDesign design = BeanUtil.copyProperties(para, ExperimentDesign.class);
+        design.setUserId(LoginUtil.currentUserId());
         design.setIsDelete(CommonConstants.FALSE);
         designProvider.save(design);
         return design;

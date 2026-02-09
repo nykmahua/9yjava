@@ -76,7 +76,7 @@ public class BehaviorCategoryServiceImpl extends ServiceImpl<BehaviorCategoryMap
 
         String setupTxt = "include_once " + dir;
         fileContentMap.put("setup.txt",setupTxt.getBytes());
-        ZipUtil.exportZip(response,mAtomicActionSchemeDo.getName() + ".zip",fileContentMap);
+        ZipUtil.exportZip(response,mAtomicActionSchemeDo.getName(),fileContentMap);
     }
 
 
