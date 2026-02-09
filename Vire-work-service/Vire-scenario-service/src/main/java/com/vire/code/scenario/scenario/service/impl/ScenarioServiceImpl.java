@@ -239,9 +239,6 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     @Value("${scenario.terrain}")
     private String terrain;
 
-    @Value("${scenario.clean-cache:true}")
-    private boolean cleanCache;
-
     /**
      * 监听器刷新间隔
      */
@@ -287,9 +284,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             return;
         }
 
-        for (Long userId : userIds) {
-            info.removeUser(userId);
-        }
+        info.reset();
         notifyScenarioClosed(scenarioEditId, userIds);
 
         if (info.isNothing()) {
@@ -1497,9 +1492,8 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
 
         //添加想定到生命周期管理，管理打开的想定
-        if (cleanCache) {
-            scenarioTtlListener.add(scenarioEditId);
-        }
+        scenarioTtlListener.add(scenarioEditId);
+
         stopWatch.stop();
         LOGGER.info("加载想定耗时：{} s", stopWatch.getTotalTimeSeconds());
     }

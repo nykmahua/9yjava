@@ -535,6 +535,11 @@ public class ScenarioCacheUtil {
             log.info("删除会话,想定:{},用户id:{},打开次数:{}", scenarioId, userId, userIds.get(userId));
         }
 
+        public void reset() {
+            userIds.clear();
+            log.info("清空所有想定会话,想定:{}", scenarioId);
+        }
+
         public boolean isNothing() {
             return userIds.isEmpty();
         }
