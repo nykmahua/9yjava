@@ -49,6 +49,13 @@ public class LoadoutScheme {
     private Long scriptArchiveId;
 
     /**
+     * 模型初始脚本压缩包ID
+     */
+    @ApiModelProperty("模型初始脚本压缩包ID")
+    @TableField("INITIAL_ARCHIVE_ID")
+    private Long initialArchiveId;
+
+    /**
      * 创建时间
      */
     @ApiModelProperty("创建时间")

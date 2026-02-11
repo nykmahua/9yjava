@@ -124,6 +124,9 @@ public class LoadoutSchemeServiceImpl extends ServiceImpl<LoadoutSchemeMapper, L
 
         requireUniqueName(null, request.getLibraryId(), request.getPlatformTypeId(), request.getName());
 
+        // 更新当前方案的脚本(可能没有点击保存模型就直接创建方案了)
+        updateOriginalScheme(platformTypeId, libraryId);
+
         LoadoutScheme loadoutScheme = loadoutSchemeConvert.toEntity(request);
 
         String scriptPath = getScriptPath(platformTypeId);
@@ -133,7 +136,34 @@ public class LoadoutSchemeServiceImpl extends ServiceImpl<LoadoutSchemeMapper, L
         loadoutScheme.setScriptArchiveId(scriptArchiveId);
 
         baseMapper.insert(loadoutScheme);
-        return loadoutScheme.getId();
+        Long id = loadoutScheme.getId();
+
+        // 初始化为该模型最原始的挂载方案
+        LoadoutScheme baseScheme = baseMapper.selectOne(Wrappers.<LoadoutScheme>lambdaQuery()
+                .eq(LoadoutScheme::getPlatformTypeId, platformTypeId)
+                .orderByAsc(LoadoutScheme::getId).last("limit 1"));
+        if (baseScheme == null) {
+            throw new ServiceException("初始化方案不存在");
+        }
+        importModel(id, libraryId, platformTypeId, baseScheme.getInitialArchiveId());
+
+        // 切换到最新的方案
+        ParaModule updateParaModule = new ParaModule();
+        updateParaModule.setId(platformTypeId);
+        updateParaModule.setLoadoutSchemeId(id);
+        paraModuleMapper.updateById(updateParaModule);
+
+        return id;
+    }
+
+    private void updateOriginalScheme(Long platformTypeId, Long libraryId) {
+        ParaModule paraModule = getParaModule(platformTypeId);
+        Long originalSchemeId = paraModule.getLoadoutSchemeId();
+
+        LoadoutScheme originalScheme = baseMapper.selectById(originalSchemeId);
+        Long scriptArchiveId = updateScriptArchive(originalScheme, libraryId, platformTypeId);
+        originalScheme.setScriptArchiveId(scriptArchiveId);
+        baseMapper.updateById(originalScheme);
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -145,6 +175,7 @@ public class LoadoutSchemeServiceImpl extends ServiceImpl<LoadoutSchemeMapper, L
         loadoutScheme.setLibraryId(libraryId);
 
         Long scriptArchiveId = uploadScriptArchive(scriptPath, modelLibraryDir);
+        loadoutScheme.setInitialArchiveId(scriptArchiveId);
         loadoutScheme.setScriptArchiveId(scriptArchiveId);
 
         baseMapper.insert(loadoutScheme);
@@ -273,26 +304,28 @@ public class LoadoutSchemeServiceImpl extends ServiceImpl<LoadoutSchemeMapper, L
         LoadoutScheme loadoutScheme = loadoutSchemeConvert.toEntity(request);
         loadoutScheme.setId(id);
 
-        updateScriptArchive(originLoadoutScheme, originLoadoutScheme.getLibraryId(), originLoadoutScheme.getPlatformTypeId());
+        Long scriptArchiveId = updateScriptArchive(
+                originLoadoutScheme,
+                originLoadoutScheme.getLibraryId(),
+                originLoadoutScheme.getPlatformTypeId()
+        );
+        loadoutScheme.setScriptArchiveId(scriptArchiveId);
 
         baseMapper.updateById(loadoutScheme);
     }
 
-    public void updateScriptArchive(LoadoutScheme originLoadoutScheme, long libraryId, Long platformTypeId) {
+    public Long updateScriptArchive(LoadoutScheme originLoadoutScheme, long libraryId, Long platformTypeId) {
         String scriptPath = getScriptPath(platformTypeId);
         String modelLibraryDir = modelLibraryService.getModuleLibraryLocalPath(libraryId);
 
         Long scriptArchiveId = uploadScriptArchive(scriptPath, modelLibraryDir);
-
-        LoadoutScheme loadoutScheme = new LoadoutScheme();
-        loadoutScheme.setId(originLoadoutScheme.getId());
-        loadoutScheme.setScriptArchiveId(scriptArchiveId);
-        baseMapper.updateById(loadoutScheme);
-
         Long originScriptArchiveId = originLoadoutScheme.getScriptArchiveId();
-        if (originScriptArchiveId != null) {
+        Long initialScriptArchiveId = originLoadoutScheme.getInitialArchiveId();
+        if (originScriptArchiveId != null && !originScriptArchiveId.equals(initialScriptArchiveId)) {
             minioClient.delete(originScriptArchiveId);
         }
+
+        return scriptArchiveId;
     }
 
     private void requireUniqueName(Long id, Long libraryId, Long platformTypeId, String name) {
@@ -321,9 +354,12 @@ public class LoadoutSchemeServiceImpl extends ServiceImpl<LoadoutSchemeMapper, L
         Long libraryId = loadoutScheme.getLibraryId();
         Long platformTypeId = loadoutScheme.getPlatformTypeId();
 
-        Long scriptArchiveId = loadoutScheme.getScriptArchiveId();
-        String scriptPath = getScriptPath(platformTypeId);
+        // 导入脚本
+        importModel(schemeId, libraryId, platformTypeId, loadoutScheme.getScriptArchiveId());
+    }
 
+    private void importModel(Long schemeId, Long libraryId, Long platformTypeId, Long scriptArchiveId) {
+        String scriptPath = getScriptPath(platformTypeId);
         InputStream scriptArchiveInput = minioClient.downloadFile(scriptArchiveId);
         Map<String, String> scriptMap = unarchiveScript(scriptArchiveInput);
         String platformTypeScript = scriptMap.get(scriptPath);
@@ -339,14 +375,8 @@ public class LoadoutSchemeServiceImpl extends ServiceImpl<LoadoutSchemeMapper, L
                             .build()
             );
 
-            ParaModule paraModule = paraModuleMapper.selectOne(new LambdaQueryWrapper<ParaModule>()
-                    .eq(ParaModule::getId, platformTypeId));
-            if (paraModule == null) {
-                throw new ServiceException("模型不存在");
-            }
-
             ParaModule updatedParaModule = new ParaModule();
-            updatedParaModule.setId(paraModule.getId());
+            updatedParaModule.setId(platformTypeId);
             updatedParaModule.setLoadoutSchemeId(schemeId);
             paraModuleMapper.updateById(updatedParaModule);
         } catch (IOException e) {
