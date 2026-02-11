@@ -264,7 +264,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
      * @param userId
      */
     private void removeScenarioFromCache(String scenarioEditId, Long userId) {
-        removeUserFromScenarioEditSession(scenarioEditId, Collections.singletonList(userId));
+        removeUserFromScenarioEditSession(scenarioEditId, Collections.singletonList(userId), false);
     }
 
     /**
@@ -274,17 +274,23 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
      */
     private void removeScenarioFromCacheForAllUser(String scenarioEditId) {
         List<Long> userIds = ScenarioCacheUtil.getUserId(scenarioEditId);
-        removeUserFromScenarioEditSession(scenarioEditId, userIds);
+        removeUserFromScenarioEditSession(scenarioEditId, userIds, true);
     }
 
-    private void removeUserFromScenarioEditSession(String scenarioEditId, List<Long> userIds) {
+    private void removeUserFromScenarioEditSession(String scenarioEditId, List<Long> userIds, boolean removeAll) {
         ScenarioCacheUtil.OpenScenarioInfo info = ScenarioCacheUtil.getCacheInfo(scenarioEditId);
         if (info == null) {
             LOGGER.info("想定资源已经释放，scenarioEditId：{}", scenarioEditId);
             return;
         }
 
-        info.reset();
+        if (removeAll) {
+            info.reset();
+        } else {
+            for (Long userId : userIds) {
+                info.removeUser(userId);
+            }
+        }
         notifyScenarioClosed(scenarioEditId, userIds);
 
         if (info.isNothing()) {

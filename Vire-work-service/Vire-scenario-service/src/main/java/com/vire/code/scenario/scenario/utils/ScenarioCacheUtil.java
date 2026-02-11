@@ -187,7 +187,6 @@ public class ScenarioCacheUtil {
             openScenarioInfo = new OpenScenarioInfo();
         }
 
-        openScenarioInfo.addUser(userId);
         openScenarioInfo.setScenarioId(scenarioId);
         openScenarioInfo.setLocalPath(localPath);
         openScenarioInfo.setStartUpFile(startUpFile);
@@ -195,6 +194,7 @@ public class ScenarioCacheUtil {
         openScenarioInfo.setNativeId(counter.getAndAdd(1));
         openScenarioInfo.setLibraryPaths(libraryPaths);
         openScenarioInfo.setSavedFileMd5(genFilesMds(localPath));
+        openScenarioInfo.addUser(userId);
         scenarioInfoCache.put(scenarioEditId, openScenarioInfo);
 
         // 将缓存记录至数据库, 存在即更新
@@ -548,7 +548,7 @@ public class ScenarioCacheUtil {
         public void addUser(Long userId) {
             int openCount = userIds.getOrDefault(userId, 0);
             userIds.put(userId, openCount + 1);
-            log.info("增加会话,想定:{},用户id:{},打开次数:{}", scenarioId, userId, userIds.get(userId));
+            log.info("增加会话,想定:{},用户id:{},现有会话数:{}", scenarioId, userId, userIds.get(userId));
         }
 
         public void removeUser(Long userId) {
@@ -556,12 +556,13 @@ public class ScenarioCacheUtil {
             if (openCount == null) {
                 return;
             }
-            if (openCount < 2) {
+            openCount--;
+            if (openCount < 1) {
                 userIds.remove(userId);
             } else {
-                userIds.put(userId, openCount - 1);
+                userIds.put(userId, openCount);
             }
-            log.info("删除会话,想定:{},用户id:{},打开次数:{}", scenarioId, userId, userIds.get(userId));
+            log.info("删除会话,想定:{},用户id:{},现有会话数:{}", scenarioId, userId, openCount);
         }
 
         public void reset() {
