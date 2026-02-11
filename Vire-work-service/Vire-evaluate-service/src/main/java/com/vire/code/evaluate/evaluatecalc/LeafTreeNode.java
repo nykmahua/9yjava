@@ -84,10 +84,10 @@ public class LeafTreeNode extends CalcTreeNode {
         savaCustomOperatorResult(resList);
 
 
+        // TODO: 逻辑不符合原先设计，有人发现不合理记得看Git提交记录
         //基础算子数据
-        Map<String, Object> operatorDataMap = nodeFullDto.getOperatorInfoDto().getData();
-        String operatorFormula = operatorDataMap.get("formula").toString();
-        String name = operatorDataMap.get("valuesName").toString();
+        String operatorFormula = "list.avg(A)";
+        String name = "A";
         List<Double> doubleList = resList.stream().map(CallResult::getValue).collect(Collectors.toList());
         HashMap<String, Object> map = new HashMap<>();
         map.put(name, doubleList);
