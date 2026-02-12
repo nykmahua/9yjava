@@ -279,7 +279,7 @@ public class VcsService {
 
                 // 拉取远程主分支
                 if (existGitInEnv) {
-                    ExecUtil.execNormalExit(new String[]{"git", "pull"}, null, new File(localDir), 60, "git拉取模型库", null);
+                    ExecUtil.execNormalExit(new String[]{"git", "pull"}, null, new File(localDir), 60, "git pull", null);
                 } else {
                     git.pull().call();
                 }
@@ -288,7 +288,7 @@ public class VcsService {
                             .setUpstreamMode(CreateBranchCommand.SetupUpstreamMode.SET_UPSTREAM)
                             .setName(branchName).call();
                     if (existGitInEnv) {
-                        ExecUtil.execNormalExit(new String[]{"git", "checkout", branchName}, null, new File(localDir), 60, "git拉取模型库", null);
+                        ExecUtil.execNormalExit(new String[]{"git", "checkout", branchName}, null, new File(localDir), 60, "git checkout", null);
                     } else {
                         git.checkout().setName(branchName).call();
                     }
@@ -298,7 +298,7 @@ public class VcsService {
                     config.setString("branch", branchName, "merge", "refs/heads/" + branchName);
                     config.save();
                     if (existGitInEnv) {
-                        ExecUtil.execNormalExit(new String[]{"git", "push", "-f"}, null, new File(localDir), 60, "git拉取模型库", null);
+                        ExecUtil.execNormalExit(new String[]{"git", "push", "-f"}, null, new File(localDir), 60, "git push", null);
                     } else {
                         git.push().setForce(true).call();
                     }
