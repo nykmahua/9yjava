@@ -298,7 +298,7 @@ public class VcsService {
                     config.setString("branch", branchName, "merge", "refs/heads/" + branchName);
                     config.save();
                     if (existGitInEnv) {
-                        ExecUtil.execNormalExit(new String[]{"git", "push", "-f"}, null, new File(localDir), 60, "git push", null);
+                        ExecUtil.execNormalExit(new String[]{"git", "push", "-f", "origin", branchName}, null, new File(localDir), 60, "git push", null);
                     } else {
                         git.push().setForce(true).call();
                     }
