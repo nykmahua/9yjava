@@ -30,6 +30,7 @@ public class AirportLibrary extends BaseEntity {
     @TableField("IDENT")
     private String ident;
 
+
     /**
      * 机场类型
      */
@@ -37,16 +38,14 @@ public class AirportLibrary extends BaseEntity {
     @TableField("AIRPORT_TYPE")
     private String airportType;
 
+
     /**
-     * 机场名称
+     * 机场名称(中文)
      */
-    @ApiModelProperty("机场名称")
+    @ApiModelProperty("机场名称(中文)")
     @TableField("AIRPORT_NAME")
     private String airportName;
 
-    @ApiModelProperty(value = "机场名称(英文)")
-    @TableField("AIRPORT_NAME_EN")
-    private String airportNameEn;
 
     /**
      * 纬度
@@ -55,12 +54,14 @@ public class AirportLibrary extends BaseEntity {
     @TableField("LATITUDE")
     private BigDecimal latitude;
 
+
     /**
      * 经度
      */
     @ApiModelProperty("经度")
     @TableField("LONGITUDE")
     private BigDecimal longitude;
+
 
     /**
      * 高度
@@ -69,6 +70,7 @@ public class AirportLibrary extends BaseEntity {
     @TableField("ALTITUDE")
     private BigDecimal altitude;
 
+
     /**
      * 州
      */
@@ -76,16 +78,6 @@ public class AirportLibrary extends BaseEntity {
     @TableField("CONTINENT")
     private String continent;
 
-    @ApiModelProperty("州(英文)")
-    @TableField("CONTINENT_EN")
-    private String continentEn;
-
-    /**
-     * 国家(英文)
-     */
-    @ApiModelProperty("国家(英文)")
-    @TableField("COUNTRY_EN")
-    private String countryEn;
 
     /**
      * 国家(中文)
@@ -94,54 +86,22 @@ public class AirportLibrary extends BaseEntity {
     @TableField("COUNTRY")
     private String country;
 
+
     /**
      * 区域
      */
     @ApiModelProperty("区域")
-    @TableField("REGION_EN")
-    private String regionEn;
-
-    /**
-     * 区域（中文）
-     */
-    @ApiModelProperty(value = "区域")
     @TableField("REGION")
     private String region;
 
-    /**
-     * 城市(英文)
-     */
-    @ApiModelProperty("城市(英文)")
-    @TableField("MUNICIPALITY_EN")
-    private String municipalityEn;
 
     /**
-     * 城市(中文)
+     * 城市
      */
-    @ApiModelProperty("城市(中文)")
+    @ApiModelProperty("城市")
     @TableField("MUNICIPALITY")
     private String municipality;
 
-    /**
-     * 定期航班
-     */
-    @ApiModelProperty(value = "定期航班")
-    @TableField("SCHEDULED_SERVICE")
-    private String scheduledService;
-
-    /**
-     * 国际民航组织代码
-     */
-    @ApiModelProperty(value = "国际民航组织代码")
-    @TableField("ICAO_CODE")
-    private String ICAOCode;
-
-    /**
-     * 国际航空运输协会代码
-     */
-    @ApiModelProperty(value = "国际航空运输协会代码")
-    @TableField("IATA_CODE")
-    private String IATACode;
 
     /**
      * GPS编码
@@ -150,12 +110,14 @@ public class AirportLibrary extends BaseEntity {
     @TableField("GPS_CODE")
     private String gpsCode;
 
+
     /**
      * LOCAL编码
      */
     @ApiModelProperty("LOCAL编码")
     @TableField("LOCAL_CODE")
     private String localCode;
+
 
     /**
      * 主页链接
@@ -164,12 +126,14 @@ public class AirportLibrary extends BaseEntity {
     @TableField("HOME_LINK")
     private String homeLink;
 
+
     /**
      * 维基百科链接
      */
     @ApiModelProperty("维基百科链接")
     @TableField("WIKIPEDIA_LINK")
     private String wikipediaLink;
+
 
     /**
      * 关键字
@@ -178,13 +142,75 @@ public class AirportLibrary extends BaseEntity {
     @TableField("KEYWORDS")
     private String keywords;
 
+
     /**
-     * 类型
-     * 1: 大型机场
-     * 2: 重型机场
-     * 3: 小型机场
+     * 国家(英文)
      */
-    @ApiModelProperty(value = "类型")
+    @ApiModelProperty("国家(英文)")
+    @TableField("COUNTRY_EN")
+    private String countryEn;
+
+
+    /**
+     * 机场名称(英文)
+     */
+    @ApiModelProperty("机场名称(英文)")
+    @TableField("AIRPORT_NAME_EN")
+    private String airportNameEn;
+
+
+    /**
+     * 州(英文)
+     */
+    @ApiModelProperty("州(英文)")
+    @TableField("CONTINENT_EN")
+    private String continentEn;
+
+
+    /**
+     * 城市(英文)
+     */
+    @ApiModelProperty("城市(英文)")
+    @TableField("MUNICIPALITY_EN")
+    private String municipalityEn;
+
+
+    /**
+     * 定期航班
+     */
+    @ApiModelProperty("定期航班")
+    @TableField("SCHEDULED_SERVICE")
+    private String scheduledService;
+
+
+    /**
+     * 国际民航组织代码
+     */
+    @ApiModelProperty("国际民航组织代码")
+    @TableField("ICAO_CODE")
+    private String icaoCode;
+
+
+    /**
+     * 国际航空运输协会代码
+     */
+    @ApiModelProperty("国际航空运输协会代码")
+    @TableField("IATA_CODE")
+    private String iataCode;
+
+
+    /**
+     * 区域
+     */
+    @ApiModelProperty("区域")
+    @TableField("REGION_EN")
+    private String regionEn;
+
+
+    /**
+     * 类型(用于区分大型机场，中型机场等)
+     */
+    @ApiModelProperty("类型(用于区分大型机场，中型机场等)")
     @TableField("TYPE")
     private String type;
 }

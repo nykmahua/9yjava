@@ -76,6 +76,9 @@ public class PlatParamServiceImpl extends ServiceImpl<PlatParamMapper, PlatParam
 
     @Override
     public Map<Long, List<PlatParam>> selectMapByPlatTypeId(List<Long> platformTypeIdList) {
+        if (CollUtils.isEmpty(platformTypeIdList)) {
+            return Collections.emptyMap();
+        }
         List<PlatParam> platParamList = selectListByPlatTypeId(platformTypeIdList);
         return CollUtils.groupBy(platParamList,PlatParam::getPlatTypeId);
     }

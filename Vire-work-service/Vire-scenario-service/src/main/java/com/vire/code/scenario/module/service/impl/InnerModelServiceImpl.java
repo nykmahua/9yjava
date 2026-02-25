@@ -9,10 +9,7 @@ import com.vire.code.scenario.scenario.utils.StrUtils;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @Service
 public class InnerModelServiceImpl implements IInnerModelService {
@@ -54,7 +51,10 @@ public class InnerModelServiceImpl implements IInnerModelService {
         // 获取模型参数
         Map<Long,List<ModelParam>> modelParamMap = modelParamService.selectMapByModelId(modelIdList);
         // 获取模型类型
-        List<ModelType> modelTypes = modelTypeService.listByIds(typeIdList);
+        List<ModelType> modelTypes = Collections.emptyList();
+        if (CollUtils.isNotEmpty(typeIdList)) {
+            modelTypes = modelTypeService.listByIds(typeIdList);
+        }
         Map<Long, ModelType> modelTypeMap = CollUtils.listToMap(modelTypes, ModelType::getId);
 
         List<Long> platformTypeIdList = CollUtils.mapToList(platTypeList, PlatType::getId);
