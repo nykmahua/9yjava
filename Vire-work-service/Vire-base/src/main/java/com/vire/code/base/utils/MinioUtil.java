@@ -1,11 +1,11 @@
 package com.vire.code.base.utils;
 
 import cn.hutool.core.io.FileUtil;
-import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.lang.UUID;
 import com.vire.code.base.components.ApplicationContext;
 import com.vire.code.base.feign.MinioFeignClient;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
+import com.vire.code.base.minio.XMinioClient;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
 import lombok.SneakyThrows;
@@ -13,7 +13,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.util.StopWatch;
 
 import java.io.File;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Arrays;
@@ -54,11 +53,10 @@ public class MinioUtil {
     }
 
     public static File downloadFile(Long fileId, String tmpDir) {
-        MinioFeignClient feignClient = ApplicationContext.getBean(MinioFeignClient.class);
-        InputStream inputStream = feignClient.downloadFile(fileId);
+        XMinioClient xMinioClient = ApplicationContext.getBean(XMinioClient.class);
         String uuid = UUID.fastUUID().toString(true);
         File tmpDirFile = new File(tmpDir + "/" + uuid + ".tmp");
-        tmpDirFile = FileUtil.writeFromStream(inputStream, tmpDirFile, true);
+        xMinioClient.download(fileId, tmpDirFile);
         if (FileUtil.isEmpty(tmpDirFile)) {
             log.info("下载文件为空，fileId:{}", fileId);
             throw new ServiceException("文件为空");
@@ -77,35 +75,12 @@ public class MinioUtil {
         return downloadAndUnzipFile(fileId, destDir, true);
     }
 
+    // TODO: 并行解压速度有提升吗？待测试
     @SneakyThrows
     public static File downloadAndUnzipFile(Long fileId, File destDir, boolean parallel) {
         File file = downloadFile(fileId);
-        File unzip;
-        log.info("解压想定压缩文件, 当前模式:{}", parallel ? "并行" : "串行");
-        if (parallel) {
-            try {
-                try {
-                    unzip = ParallelUtil.unzip(file, destDir, StandardCharsets.UTF_8);
-                } finally {
-                    FileUtil.del(file.getParentFile());
-                }
-            } catch (Exception e) {
-                Result<?> result = JacksonUtil.readValue(IoUtil.readUtf8(Files.newInputStream(file.toPath())), Result.class);
-                throw new ServiceException(result.getMsg());
-            }
-        } else {
-            try {
-                try {
-                    unzip = ZipUtil.unzip(file, destDir);
-                } finally {
-                    FileUtil.del(file.getParentFile());
-                }
-            } catch (Exception e) {
-                log.error("文件解压失败", e);
-                throw new ServiceException("文件解压失败");
-            }
-        }
-        return unzip;
+        XZipUtil.unzip(file, destDir);
+        return destDir;
     }
 
     @SneakyThrows

@@ -91,7 +91,6 @@ import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.zip.ZipInputStream;
 
 /**
  * @author luohuanran@vire.cn
@@ -362,7 +361,11 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
     private Long saveReplayFile(ReplayRecordAddReq req, Map<String, ReplayFileInfoDto> fileMap,
                                 Long userId, Integer type, boolean isCommon) {
         String replayName = req.getName();
-        replayName = PicUtil.getNameWithoutSuffix(replayName);
+        String extension = FilenameUtils.getExtension(replayName);
+        // 想定名称可能有点，所以只去除部分后缀
+        if (StringUtils.equalsAnyIgnoreCase(extension, ".zip", ".aer")) {
+            replayName = FilenameUtils.getBaseName(replayName);
+        }
         ReplayRecordDto dto = new ReplayRecordDto();
         dto.setName(replayName);
         dto.setDescribed(req.getDescribed());

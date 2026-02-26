@@ -127,16 +127,10 @@ public class ZipUtil {
     }
 
     public static void exportZip(HttpServletResponse response, String zipFileName, Map<String,byte[]> fileContentMap) throws UnsupportedEncodingException {
-        response.setContentType(MediaType.APPLICATION_OCTET_STREAM_VALUE);
+        CommonUtil.setHeaderFileName(response, zipFileName + ".zip");
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
 
-        String encodeFileName = URLEncoder.encode(zipFileName,StandardCharsets.UTF_8.name()).replace("+","%20");
-        response.setHeader("Content-Disposition","attachment;filename*=UTF-8''" + encodeFileName);
-        response.setHeader("Pragma","no-cache");
-        response.setHeader("Cache-Control","no-cache");
-
-        try(ZipOutputStream zipOutputStream = new ZipOutputStream(response.getOutputStream());
-            BufferedOutputStream bufferedOutputStream = new BufferedOutputStream(zipOutputStream)) {
+        try(ZipOutputStream zipOutputStream = new ZipOutputStream(response.getOutputStream());) {
             for (Map.Entry<String, byte[]> entry : fileContentMap.entrySet()) {
                 String zipInnerPath = zipFileName + "/" + entry.getKey();
                 byte[] fileContent = entry.getValue();
@@ -144,11 +138,10 @@ public class ZipUtil {
                 ZipEntry zipEntry = new ZipEntry(zipInnerPath);
                 zipOutputStream.putNextEntry(zipEntry);
 
-                bufferedOutputStream.write(fileContent);
-                bufferedOutputStream.flush();
+                zipOutputStream.write(fileContent);
                 zipOutputStream.closeEntry();
             }
-            bufferedOutputStream.flush();
+            zipOutputStream.finish();
         } catch (IOException e) {
             throw new RuntimeException(e);
         }

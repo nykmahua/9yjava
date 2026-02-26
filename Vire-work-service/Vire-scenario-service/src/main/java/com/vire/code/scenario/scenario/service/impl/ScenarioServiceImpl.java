@@ -38,6 +38,7 @@ import com.vire.code.base.feign.InnerUserFeign;
 import com.vire.code.base.feign.MinioFeignClient;
 import com.vire.code.base.feign.TaskFeignClient;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
+import com.vire.code.base.minio.XMinioClient;
 import com.vire.code.base.utils.*;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
@@ -201,6 +202,9 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     private TaskFeignClient taskFeignClient;
 
     @Autowired
+    private XMinioClient xMinioClient;
+
+    @Autowired
     private LockTemplate lockTemplate;
 
     @Autowired
@@ -239,9 +243,6 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     @Value("${scenario.terrain}")
     private String terrain;
 
-    @Value("${scenario.clean-cache:true}")
-    private boolean cleanCache;
-
     /**
      * 监听器刷新间隔
      */
@@ -253,7 +254,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     @PostConstruct
     private void init() {
         int cacheTtl = scenarioConfig.getLocalCacheTtl();
-        scenarioTtlListener = new TtlListener<>(cacheTtl, LISTENER_PERIOD, this::removeScenarioFromCacheForTtl);
+        scenarioTtlListener = new TtlListener<>(cacheTtl, LISTENER_PERIOD, this::removeScenarioFromCacheForAllUser);
     }
 
     /**
@@ -263,47 +264,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
      * @param userId
      */
     private void removeScenarioFromCache(String scenarioEditId, Long userId) {
-        if (!cleanCache) {
-            return;
-        }
-
-        String scenarioName = ScenarioCacheUtil.getScenarioName(scenarioEditId);
-        String startUpCache = ScenarioCacheUtil.getStartUpCache(scenarioEditId);
-        ScenarioCacheUtil.OpenScenarioInfo info = ScenarioCacheUtil.getCacheInfo(scenarioEditId);
-        if (info != null) {
-            info.removeUser(userId);
-            if (info.isNothing()) {
-                LOGGER.info("释放加载的想定资源:{}", info);
-                ScenarioNativeUtil.getInstance().RemoveScenario(info.getNativeId());
-                //清理本地缓存记录和文件
-                ScenarioCacheUtil.clear(scenarioEditId);
-
-                scenarioTtlListener.remove(scenarioEditId);
-            }
-        } else {
-            LOGGER.info("想定资源已经释放，scenarioEditId：{}", scenarioEditId);
-        }
-
-        // 任务结束
-        // 判断是否还存在当前用户的连接
-        try {
-            if (info != null) {
-                boolean present = info.getUserIds().stream().anyMatch(userId::equals);
-                if (!present) {
-                    TaskResultNotifyForm taskResultNotifyForm = new TaskResultNotifyForm();
-                    taskResultNotifyForm.setTaskId(scenarioEditId + "-" + userId);
-                    taskResultNotifyForm.setType(TaskTypeEnum.SCENARIO_EDIT.getCode());
-                    taskResultNotifyForm.setStatus(TaskStatusEnum.SUCCESS.getCode());
-                    taskResultNotifyForm.setUserId(userId);
-                    taskResultNotifyForm.setScenarioName(scenarioName);
-                    taskResultNotifyForm.setStartupFileName(startUpCache);
-                    taskFeignClient.notify(taskResultNotifyForm);
-                }
-            }
-        } catch (Exception e) {
-            LOGGER.error("关闭任务异常", e);
-        }
-
+        removeUserFromScenarioEditSession(scenarioEditId, Collections.singletonList(userId), false);
     }
 
     /**
@@ -311,38 +272,55 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
      *
      * @param scenarioEditId
      */
-    private void removeScenarioFromCacheForTtl(String scenarioEditId) {
-        if (!cleanCache) {
+    private void removeScenarioFromCacheForAllUser(String scenarioEditId) {
+        List<Long> userIds = ScenarioCacheUtil.getUserId(scenarioEditId);
+        removeUserFromScenarioEditSession(scenarioEditId, userIds, true);
+    }
+
+    private void removeUserFromScenarioEditSession(String scenarioEditId, List<Long> userIds, boolean removeAll) {
+        ScenarioCacheUtil.OpenScenarioInfo info = ScenarioCacheUtil.getCacheInfo(scenarioEditId);
+        if (info == null) {
+            LOGGER.info("想定资源已经释放，scenarioEditId：{}", scenarioEditId);
             return;
         }
 
-        // 任务结束
-        List<Long> userIds = ScenarioCacheUtil.getUserId(scenarioEditId);
-        if (CollectionUtil.isNotEmpty(userIds)) {
+        if (removeAll) {
+            info.reset();
+        } else {
             for (Long userId : userIds) {
-                try {
-                    TaskResultNotifyForm taskResultNotifyForm = new TaskResultNotifyForm();
-                    taskResultNotifyForm.setTaskId(scenarioEditId + "-" + userId);
-                    taskResultNotifyForm.setType(TaskTypeEnum.SCENARIO_EDIT.getCode());
-                    taskResultNotifyForm.setStatus(TaskStatusEnum.SUCCESS.getCode());
-                    taskResultNotifyForm.setUserId(userId);
-                    taskResultNotifyForm.setScenarioName(ScenarioCacheUtil.getScenarioName(scenarioEditId));
-                    taskResultNotifyForm.setStartupFileName(ScenarioCacheUtil.getStartUpCache(scenarioEditId));
-                    taskFeignClient.notify(taskResultNotifyForm);
-                } catch (Exception e) {
-                    LOGGER.error("关闭任务异常", e);
-                }
+                info.removeUser(userId);
             }
         }
+        notifyScenarioClosed(scenarioEditId, userIds);
 
-        ScenarioCacheUtil.OpenScenarioInfo info = ScenarioCacheUtil.getCacheInfo(scenarioEditId);
-        if (info != null) {
+        if (info.isNothing()) {
             LOGGER.info("释放加载的想定资源:{}", info);
             ScenarioNativeUtil.getInstance().RemoveScenario(info.getNativeId());
-            //清理本地缓存记录和文件
             ScenarioCacheUtil.clear(scenarioEditId);
-        } else {
-            LOGGER.info("想定资源已经释放，scenarioEditId：{}", scenarioEditId);
+
+            if (scenarioTtlListener != null) {
+                scenarioTtlListener.remove(scenarioEditId);
+            }
+        }
+    }
+
+    private void notifyScenarioClosed(String scenarioEditId, List<Long> userIds) {
+        if (CollectionUtils.isEmpty(userIds)) {
+            return;
+        }
+        for (Long userId : userIds) {
+            try {
+                TaskResultNotifyForm notifyForm = new TaskResultNotifyForm();
+                notifyForm.setTaskId(scenarioEditId + "-" + userId);
+                notifyForm.setType(TaskTypeEnum.SCENARIO_EDIT.getCode());
+                notifyForm.setStatus(TaskStatusEnum.SUCCESS.getCode());
+                notifyForm.setUserId(userId);
+                notifyForm.setScenarioName(ScenarioCacheUtil.getScenarioName(scenarioEditId));
+                notifyForm.setStartupFileName(ScenarioCacheUtil.getStartUpCache(scenarioEditId));
+                taskFeignClient.notify(notifyForm);
+            } catch (Exception e) {
+                LOGGER.error("想定编辑{}会话关闭通知发送失败", scenarioEditId, e);
+            }
         }
     }
 
@@ -503,12 +481,6 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         scenarioAddForm.setScenarioName(scenarioName);
         if (needCheckDuplicate) {
             checkDuplicate(scenarioAddForm);
-        }
-        if (StringUtils.isEmpty(scenarioAddForm.getTags()) || scenarioAddForm.getTags().equals("[]")) {
-            // 新增没有默认txt格式
-            List<String> tagList = new ArrayList<>();
-            tagList.add("txt");
-            scenarioAddForm.setTags(JacksonUtil.toJsonStr(tagList));
         }
         Scenario scenario = scenarioConvert.addFormToEntity(scenarioAddForm);
         if (Objects.isNull(scenario.getUserId())) {
@@ -906,8 +878,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         //检查是否在占用
         for (Long id : ids) {
             //检查想定是否正在编辑
-            boolean open = isOpen(id);
-            if (open) {
+            if (isOpen(id)) {
                 Scenario scenario = getById(id);
                 if (scenario == null) {
                     throw new ServiceException("需要删除的想定不存在");
@@ -1111,40 +1082,6 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         if (groupService.count(groupQuery) <= 0) {
             throw new ServiceException("项目不存在");
         }
-//        String originalFilename = file.getOriginalFilename();
-//        // 1: 将file解压成文件夹
-//        String compressTmpDir = LocalCacheUtil.obtainModelLibraryCacheRandomPath();
-//        FileUtil.mkdir(compressTmpDir);
-//        try{
-//        // 压缩包存储位置
-//        File diskFile = new File(compressTmpDir, file.getOriginalFilename());
-//        diskFile.createNewFile();
-//        file.transferTo(diskFile);
-//        // 2: 将文件夹转成txt格式
-//        String absolutePath = ZipUtil.unzip(diskFile).getAbsolutePath();
-////            if(type.equals("xml")){
-////                ScenarioNativeUtil.getInstance().ImportXmlFile2(absolutePath,absolutePath);
-////            }else if(type.equals("doc")){
-////                ScenarioNativeUtil.getInstance().ImportXmlFile2(absolutePath,absolutePath);
-////            }else if(type.equals("csv")){
-////                ScenarioNativeUtil.getInstance().ImportXmlFile2(absolutePath,absolutePath);
-////            }else if(type.equals("txt")){
-////
-////            }
-//
-//        ScenarioNativeUtil.getInstance().ImportXmlFile2(absolutePath,absolutePath);
-//        // 3: 将文件夹压缩成zip文件
-//        String outputZip = ZipUtil.zip(absolutePath).getAbsolutePath();
-//
-//        // 从转换后,并压缩后的zip文件中读到的数据
-//        byte[] bytesTmp = FileUtil.readBytes(outputZip);
-//        file = new InputStreamMultipartFile("file", new ByteArrayInputStream(bytesTmp), file.getOriginalFilename(), bytesTmp.length);
-//            } finally {
-//            try {
-//                FileUtil.del(compressTmpDir);
-//            } catch (Exception ignore) {
-//            }
-//        }
 
         org.springframework.util.StopWatch stopWatch = new org.springframework.util.StopWatch();
         stopWatch.start();
@@ -1155,8 +1092,6 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
         stopWatch.stop();
         log.info("保存想定临时文件耗时: {} ms", stopWatch.getTotalTimeMillis());
-
-        ScenarioFormatTransferUtil.normalizeZipFile(tmpPath);
 
         // 转换后再说
         Path targetPath = ScenarioFormatTransferUtil.importTo(tmpPath, type);
@@ -1526,11 +1461,10 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
 
         //添加想定到生命周期管理，管理打开的想定
-        if (cleanCache) {
-            scenarioTtlListener.add(scenarioEditId);
-        }
+        scenarioTtlListener.add(scenarioEditId);
+
         stopWatch.stop();
-        LOGGER.info("加载想定耗时：{} s", stopWatch.getTotalTimeSeconds());
+        LOGGER.info("加载想定耗时: {} ms", stopWatch.getTotalTimeMillis());
     }
 
 
@@ -1668,8 +1602,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
     @Override
     public void close(String scenarioEditId) {
-        removeScenarioFromCacheForTtl(scenarioEditId);
-        scenarioTtlListener.remove(scenarioEditId);
+        removeScenarioFromCacheForAllUser(scenarioEditId);
     }
 
     private void platformTypesTreeFilter(List<PlatformTypeVo> roots, String spatialDomain, String searchKey) {
@@ -1935,6 +1868,21 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         List<String> linkLibraryList = linkList.stream().map(ScenarioLibraryLink::getLibraryPath).distinct().collect(Collectors.toList());
         if (!isEdit) {
             if (linkList.isEmpty()) {
+                if (type == null || type.equals("txt")) {
+                    CommonUtil.setHeaderFileName(response, scenario.getScenarioName() + ".zip");
+                    Long fileId = scenario.getFileId();
+                    if (fileId == null) {
+                        throw new ServiceException("想定文件id不存在");
+                    }
+                    try (InputStream input = new BufferedInputStream(xMinioClient.get(fileId), 1 << 20)) {
+                        byte[] buffer = new byte[1 << 20];
+                        int len;
+                        while ((len = input.read(buffer)) != -1) {
+                            outputStream.write(buffer, 0, len);
+                        }
+                    }
+                    return;
+                }
                 //无模型库,转发到minio服务
                 File file = MinioUtil.downloadAndUnzipFile(scenario.getFileId(), ScenarioCacheUtil.getScenarioCacheUuidPath());
                 String[] list = file.list();

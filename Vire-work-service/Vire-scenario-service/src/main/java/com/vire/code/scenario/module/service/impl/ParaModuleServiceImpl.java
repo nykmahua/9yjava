@@ -760,17 +760,6 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
             save(paraModule);
             moduleId = paraModule.getId();
 
-            if (isPlat) {
-                Long schemeId = loadoutSchemeService.createDefault(
-                        moduleId,
-                        relativePath,
-                        library.getLocalPath(),
-                        libraryId
-                );
-                paraModule.setLoadoutSchemeId(schemeId);
-                updateById(paraModule);
-            }
-
             paraModuleJSON.put("sourceFile", relativePath);
             // json里分类存引擎实际用的分类
             paraModuleJSON.put("classification", engineClassification);
@@ -796,6 +785,17 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
             // 模型库提交
             modelLibraryService.syncLocalToVcsServer(libraryId, commitId, commitMsg);
             log.debug("同步本地模型库至远程文件服务器完成");
+
+            if (isPlat) {
+                Long schemeId = loadoutSchemeService.createDefault(
+                        moduleId,
+                        relativePath,
+                        library.getLocalPath(),
+                        libraryId
+                );
+                paraModule.setLoadoutSchemeId(schemeId);
+                updateById(paraModule);
+            }
         } catch (ServiceException se) {
             throw se;
         } catch (Exception e) {

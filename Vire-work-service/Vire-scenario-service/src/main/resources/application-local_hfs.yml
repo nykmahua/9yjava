@@ -75,7 +75,6 @@ scenario:
   file:
     # 除txt文件之外的文件后缀
     extra-exts: ".json,.xml,.ini"
-  clean-cache: false
 
 ewx:
   bin-path:

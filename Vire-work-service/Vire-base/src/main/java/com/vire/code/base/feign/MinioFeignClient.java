@@ -53,6 +53,12 @@ public interface MinioFeignClient {
     /**
      * 查询模型文件表url
      */
+    @GetMapping("/minio-file-common/info/{id}")
+    Result<MinioFileCommonVo> get(@PathVariable Long id);
+
+    /**
+     * 查询模型文件表url
+     */
     @GetMapping("/minio-file-common/url/{fileId}")
     Result<String> getFileUrl(@PathVariable Long fileId);
 

@@ -199,6 +199,7 @@ public class ScenarioFormatTransferUtil {
         }
     }
 
+    // TODO: 优化后再使用，主要是为了支持没有嵌套一层目录的情况
     public static void normalizeZipFile(Path srcZipPath) throws IOException {
         boolean hasMultipleFiles = false;
         try (ZipArchiveInputStream zIn = new ZipArchiveInputStream(Files.newInputStream(srcZipPath))) {

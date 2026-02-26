@@ -74,11 +74,15 @@ public class InitPlugins implements ApplicationRunner {
         history.setScript("插件市场数据");
 
         historyManager.checkScriptThenRunAndSaveHistory(history, () -> {
+            Exception exception = null;
             try {
                 importPluginData();
             } catch (Exception e) {
                 log.error("插件数据导入失败", e);
-                throw new RuntimeException(e);
+                exception = e;
+            }
+            if (exception != null) {
+                throw new RuntimeException(exception);
             }
             log.info("插件市场数据导入成功!");
         });
@@ -115,9 +119,8 @@ public class InitPlugins implements ApplicationRunner {
 
         List<PluginMarket> addedPlugins = new ArrayList<>();
         for (PluginGroup group : groups) {
-            List<Plugin> plugins = group.getPlugins();
             int sort = 1;
-            for (Plugin plugin : plugins) {
+            for (Plugin plugin : group.getPlugins()) {
                 PluginMarket p = new PluginMarket();
                 p.setName(plugin.getLabel());
                 p.setSign(plugin.getValue());

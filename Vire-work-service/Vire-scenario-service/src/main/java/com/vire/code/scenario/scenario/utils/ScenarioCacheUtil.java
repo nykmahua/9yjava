@@ -12,31 +12,32 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.vire.code.base.components.ApplicationContext;
 import com.vire.code.base.config.GlobalConst;
-import com.vire.code.base.utils.MinioUtil;
+import com.vire.code.base.minio.XMinioClient;
 import com.vire.code.base.utils.ParallelUtil;
+import com.vire.code.base.utils.XZipUtil;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.module.entity.model.ModelLibrary;
 import com.vire.code.scenario.module.entity.model.ModelLibraryVersion;
 import com.vire.code.scenario.module.mapper.ModelLibraryVersionMapper;
 import com.vire.code.scenario.module.service.IModelLibraryService;
 import com.vire.code.scenario.module.service.VcsService;
-import com.vire.code.scenario.scenario.config.ScenarioModeConfig;
 import com.vire.code.scenario.scenario.entity.model.Scenario;
 import com.vire.code.scenario.scenario.entity.model.ScenarioEditCache;
 import com.vire.code.scenario.scenario.entity.model.ScenarioLibraryLink;
 import com.vire.code.scenario.scenario.mapper.ScenarioEditCacheMapper;
 import com.vire.code.scenario.scenario.mapper.ScenarioLibraryLinkMapper;
 import com.vire.code.scenario.scenario.service.IScenarioService;
-import com.vire.code.scenario.scenario.service.NavigationJammerParameterService;
 import com.vire.code.scenario.scenario.service.ScenarioEditCacheDbManager;
 import lombok.Data;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -81,7 +82,14 @@ public class ScenarioCacheUtil {
      * 获取一个想定缓存目录
      */
     public static File getScenarioCacheUuidPath() {
-        return SCENARIO_CACHE_PATH_PARENT.resolve(UUID.fastUUID().toString(true)).toFile();
+        File dir = SCENARIO_CACHE_PATH_PARENT.resolve(UUID.fastUUID().toString(true)).toFile();
+        try {
+            FileUtils.forceMkdir(dir);
+        } catch (IOException e) {
+            log.error("临时目录创建失败", e);
+            throw new ServiceException("临时目录创建失败");
+        }
+        return dir;
     }
 
     static {
@@ -99,10 +107,7 @@ public class ScenarioCacheUtil {
     }
 
     public static String getStartUpCache(String scenarioEditId) {
-        OpenScenarioInfo openScenarioInfo = scenarioInfoCache.get(scenarioEditId);
-        if (Objects.isNull(openScenarioInfo)) {
-            throw new ServiceException("缓存不存在，请刷新页面");
-        }
+        OpenScenarioInfo openScenarioInfo = getCacheInfoAndValidate(scenarioEditId);
         return openScenarioInfo.getStartUpFile();
     }
 
@@ -116,34 +121,22 @@ public class ScenarioCacheUtil {
     }
 
     public static Long getScenarioId(String scenarioEditId) {
-        OpenScenarioInfo openScenarioInfo = scenarioInfoCache.get(scenarioEditId);
-        if (Objects.isNull(openScenarioInfo)) {
-            throw new ServiceException("缓存不存在，请刷新页面");
-        }
+        OpenScenarioInfo openScenarioInfo = getCacheInfoAndValidate(scenarioEditId);
         return openScenarioInfo.getScenarioId();
     }
 
     public static List<Long> getUserId(String scenarioEditId) {
-        OpenScenarioInfo openScenarioInfo = scenarioInfoCache.get(scenarioEditId);
-        if (Objects.isNull(openScenarioInfo)) {
-            throw new ServiceException("缓存不存在，请刷新页面");
-        }
-        return openScenarioInfo.getUserIds();
+        OpenScenarioInfo openScenarioInfo = getCacheInfoAndValidate(scenarioEditId);
+        return new ArrayList<>(openScenarioInfo.getUserIds().keySet());
     }
 
     public static int getNativeId(String scenarioEditId) {
-        OpenScenarioInfo openScenarioInfo = scenarioInfoCache.get(scenarioEditId);
-        if (Objects.isNull(openScenarioInfo)) {
-            throw new ServiceException("缓存不存在，请刷新页面");
-        }
+        OpenScenarioInfo openScenarioInfo = getCacheInfoAndValidate(scenarioEditId);
         return openScenarioInfo.getNativeId();
     }
 
     public static String getScenarioName(String scenarioEditId) {
-        OpenScenarioInfo openScenarioInfo = scenarioInfoCache.get(scenarioEditId);
-        if (Objects.isNull(openScenarioInfo)) {
-            throw new ServiceException("缓存不存在，请刷新页面");
-        }
+        OpenScenarioInfo openScenarioInfo = getCacheInfoAndValidate(scenarioEditId);
         return openScenarioInfo.getScenarioName();
     }
 
@@ -154,13 +147,10 @@ public class ScenarioCacheUtil {
     public static OpenScenarioInfo getCacheInfoAndValidate(String scenarioEditId) {
         OpenScenarioInfo openScenarioInfo = scenarioInfoCache.get(scenarioEditId);
         if (Objects.isNull(openScenarioInfo)) {
+            log.error("想定缓存不存在,想定编辑ID:{}", scenarioEditId);
             throw new ServiceException("缓存不存在，请刷新页面");
         }
         return openScenarioInfo;
-    }
-
-    public static List<String> getRelatedScenarioEditIdList(Long scenarioId) {
-        return scenarioInfoCache.entrySet().stream().filter(a -> a.getValue().getScenarioId().equals(scenarioId)).map(Map.Entry::getKey).collect(Collectors.toList());
     }
 
     public static String genScenarioRemoteBranchName(Long scenarioId, Long versionId) {
@@ -195,10 +185,8 @@ public class ScenarioCacheUtil {
         OpenScenarioInfo openScenarioInfo = getCacheInfo(scenarioEditId);
         if (openScenarioInfo == null) {
             openScenarioInfo = new OpenScenarioInfo();
-            openScenarioInfo.addUser(userId);
         }
 
-        openScenarioInfo = new OpenScenarioInfo();
         openScenarioInfo.setScenarioId(scenarioId);
         openScenarioInfo.setLocalPath(localPath);
         openScenarioInfo.setStartUpFile(startUpFile);
@@ -206,6 +194,7 @@ public class ScenarioCacheUtil {
         openScenarioInfo.setNativeId(counter.getAndAdd(1));
         openScenarioInfo.setLibraryPaths(libraryPaths);
         openScenarioInfo.setSavedFileMd5(genFilesMds(localPath));
+        openScenarioInfo.addUser(userId);
         scenarioInfoCache.put(scenarioEditId, openScenarioInfo);
 
         // 将缓存记录至数据库, 存在即更新
@@ -276,7 +265,6 @@ public class ScenarioCacheUtil {
         OpenScenarioInfo info = scenarioInfoCache.remove(scenarioEditId);
         if (info != null) {
             safeCleanCache(info.getLocalPath());
-
             try {
                 // 清除数据库的记录
                 ScenarioEditCacheDbManager bean = SpringUtil.getBean(ScenarioEditCacheDbManager.class);
@@ -284,14 +272,8 @@ public class ScenarioCacheUtil {
             } catch (Exception e) {
                 log.error("删除数据库想定编辑缓存数据失败", e);
             }
-
-            try {
-                NavigationJammerParameterService bean = SpringUtil.getBean(NavigationJammerParameterService.class);
-                bean.cancelCache(scenarioEditId);
-            } catch (Exception e) {
-                log.error("清除想定缓存数据失败", e);
-            }
         }
+        log.info("缓存清除成功,想定编辑ID:{}", scenarioEditId);
     }
 
 
@@ -354,32 +336,52 @@ public class ScenarioCacheUtil {
             throw new ServiceException("想定无对应的压缩文件");
         }
 
-        targetPath = unzipScenario(scenario.getFileId());
-        linkModelLibrary(scenarioId, targetPath, libraryPaths);
-        return targetPath;
-    }
+        targetPath = copyScenario(scenario.getFileId());
 
-    public static String copyScenarioToWorkingDirTemp(Long fileId) {
-        String targetPath;
-        if (Objects.isNull(fileId)) {
-            throw new ServiceException("想定无对应的压缩文件");
-        }
-        targetPath = unzipScenario(fileId);
+        org.springframework.util.StopWatch stopWatch = new org.springframework.util.StopWatch();
+        stopWatch.start();
+        linkModelLibrary(scenarioId, targetPath, libraryPaths);
+        stopWatch.stop();
+        log.info("关联模型库耗时: {} ms", stopWatch.getTotalTimeMillis());
         return targetPath;
     }
 
     /**
      * 解压想定
      */
-    private static String unzipScenario(long fileId) {
-        boolean parallel = ApplicationContext.getBean(ScenarioModeConfig.class).isParallel();
-        File file = MinioUtil.downloadAndUnzipFile(fileId, getScenarioCacheUuidPath(), parallel);
-        String[] list = file.list();
+    private static String copyScenario(long fileId) {
+        XMinioClient xMinioClient = ApplicationContext.getBean(XMinioClient.class);
+
+        Path tmpFile;
+        try {
+            tmpFile = Files.createTempFile("scenario", "zip");
+        } catch (IOException e) {
+            log.error("临时文件创建失败", e);
+            throw new ServiceException("临时文件创建失败");
+        }
+
+        // 下载想定
+        org.springframework.util.StopWatch stopWatch = new org.springframework.util.StopWatch();
+        stopWatch.start();
+        xMinioClient.download(fileId, tmpFile.toFile());
+        stopWatch.stop();
+        log.info("想定下载耗时: {} ms", stopWatch.getTotalTimeMillis());
+
+        File destDir = getScenarioCacheUuidPath();
+
+        // 解压想定
+        stopWatch.start();
+        XZipUtil.unzip(tmpFile.toFile(), destDir);
+        stopWatch.stop();
+        log.info("想定解压耗时: {} ms", stopWatch.getTotalTimeMillis());
+
+        String[] list = destDir.list();
         assert list != null;
         if (list.length != 1) {
             throw new ServiceException("想定文件结构错误");
         }
-        return file.getAbsolutePath() + "/" + list[0];
+
+        return destDir.getAbsolutePath() + "/" + list[0];
     }
 
     /**
@@ -537,18 +539,35 @@ public class ScenarioCacheUtil {
         private String scenarioName;
         private String localPath;
         private String startUpFile;
-        // 同一个想定会被[一个用户打开多次/多个用户打开]，会直接记录对应的用户（用户重复代表打开多次）
-        private List<Long> userIds = new ArrayList<>();
+        // 用户以及引用次数
+        private Map<Long, Integer> userIds = new ConcurrentHashMap<>();
         private int nativeId;
         private String savedFileMd5;
         private List<String> libraryPaths;
 
         public void addUser(Long userId) {
-            userIds.add(userId);
+            int openCount = userIds.getOrDefault(userId, 0);
+            userIds.put(userId, openCount + 1);
+            log.info("增加会话,想定:{},用户id:{},现有会话数:{}", scenarioId, userId, userIds.get(userId));
         }
 
         public void removeUser(Long userId) {
-            userIds.remove(userId);
+            Integer openCount = userIds.get(userId);
+            if (openCount == null) {
+                return;
+            }
+            openCount--;
+            if (openCount < 1) {
+                userIds.remove(userId);
+            } else {
+                userIds.put(userId, openCount);
+            }
+            log.info("删除会话,想定:{},用户id:{},现有会话数:{}", scenarioId, userId, openCount);
+        }
+
+        public void reset() {
+            userIds.clear();
+            log.info("清空所有想定会话,想定:{}", scenarioId);
         }
 
         public boolean isNothing() {

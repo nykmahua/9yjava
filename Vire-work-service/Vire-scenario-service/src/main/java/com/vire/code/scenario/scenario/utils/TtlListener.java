@@ -4,6 +4,7 @@ import cn.hutool.core.date.DateUtil;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.Date;
+import java.util.Map;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
@@ -29,7 +30,9 @@ public class TtlListener<T> {
         ScheduledExecutorService service = Executors.newSingleThreadScheduledExecutor(factory);
         service.scheduleAtFixedRate(() -> {
             long currentTimeSec = getCurrentTimeSec();
-            ttlMap.forEach((k, v) -> {
+            for (Map.Entry<T, Long> entry : ttlMap.entrySet()) {
+                T k = entry.getKey();
+                Long v = entry.getValue();
                 log.debug("当前监听值, k:{}, time:{}, 当前时间:{}", k, DateUtil.format(new Date(v * 1000), "yyyy-MM-dd HH:mm:ss"),
                         DateUtil.format(new Date(currentTimeSec * 1000), "yyyy-MM-dd HH:mm:ss"));
                 if (v <= currentTimeSec) {
@@ -39,9 +42,9 @@ public class TtlListener<T> {
                     } catch (Exception e) {
                         e.printStackTrace();
                     }
-                    ttlMap.remove(k);
+                    remove(k);
                 }
-            });
+            }
         }, period, period, TimeUnit.SECONDS);
         //添加关闭清理钩子
         addShutDownHook();
@@ -68,14 +71,15 @@ public class TtlListener<T> {
     private void addShutDownHook() {
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             log.info("程序即将关闭，所有值均进行过期清理：{}", ttlMap);
-            ttlMap.forEach((k, v) -> {
+            for (Map.Entry<T, Long> entry : ttlMap.entrySet()) {
+                T k = entry.getKey();
                 try {
                     handleFunction.accept(k);
-                    ttlMap.remove(k);
+                    remove(k);
                 } catch (Exception e) {
                     e.printStackTrace();
                 }
-            });
+            }
         }));
     }
 
