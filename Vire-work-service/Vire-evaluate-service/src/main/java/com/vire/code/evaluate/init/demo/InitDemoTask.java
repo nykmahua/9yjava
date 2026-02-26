@@ -1,0 +1,379 @@
+/*
+ * *************************************************************************
+ * *************************************************************************
+ * *******************   Copyright (c) 2003 - 2026         *****************
+ * *******************      by VIRE Technologies.          *****************
+ * *******************       All Rights Reserved           *****************
+ * *************************************************************************
+ * *************************************************************************
+ *
+ *  If any question, please write to VIRE Technologies for
+ *  more information:
+ * 			Techart Plaza, A16, No.30 XueYuan Road,
+ * 			Haidian District Beijing 100083,
+ * 			P.R. China
+ *
+ *  For more, please visit company website: www.vire.cn
+ * *************************************************************************
+ */
+
+package com.vire.code.evaluate.init.demo;
+
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.vire.code.base.automigration.SchemaHistoryManager;
+import com.vire.code.base.automigration.entity.SchemaHistory;
+import com.vire.code.base.constants.CommonConstants;
+import com.vire.code.base.utils.LoginUtil;
+import com.vire.code.base.utils.XZipUtil;
+import com.vire.code.evaluate.consts.IndicatorLevel;
+import com.vire.code.evaluate.consts.enums.DataItemTypeEnum;
+import com.vire.code.evaluate.entity.form.*;
+import com.vire.code.evaluate.entity.model.DataItemInfo;
+import com.vire.code.evaluate.entity.model.IndicatorInfo;
+import com.vire.code.evaluate.entity.model.IndicatorSystemClassification;
+import com.vire.code.evaluate.entity.model.IndicatorSystemNode;
+import com.vire.code.evaluate.entity.vo.OperatorInfoVo;
+import com.vire.code.evaluate.service.*;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.io.IOUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
+
+@Component
+@Slf4j
+public class InitDemoTask implements ApplicationRunner {
+
+    @Autowired
+    private SchemaHistoryManager historyManager;
+
+    @Autowired
+    private IDataItemInfoService dataItemInfoService;
+
+    @Autowired
+    private IIndicatorInfoService indicatorInfoService;
+
+    @Autowired
+    private IConverterService converterService;
+
+    @Autowired
+    private IOperatorInfoService operatorInfoService;
+
+    @Autowired
+    private IIndicatorSystemClassificationService indicatorSystemClassificationService;
+
+    @Autowired
+    private IIndicatorSystemService indicatorSystemService;
+
+    @Autowired
+    private IIndicatorSystemNodeService indicatorSystemNodeService;
+
+    @Autowired
+    private IOriginDataSetService originDataSetService;
+
+    @Autowired
+    private IIndicatorSystemDataSetConfigService configService;
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void run(ApplicationArguments args) {
+        log.info("导入效能评估案例数据...");
+
+        LoginUtil.cacheUser(CommonConstants.ADMIN_USER_ID);
+        SchemaHistory history = new SchemaHistory();
+        history.setVersion("");
+
+        history.setDescription("导入效能评估案例数据");
+        history.setInstalledBy("system");
+        history.setScript("效能评估案例数据");
+
+        historyManager.checkScriptThenRunAndSaveHistory(history, () -> {
+            Exception exception = null;
+            try {
+                importData();
+            } catch (Exception e) {
+                log.error("效能评估案例数据导入失败", e);
+                exception = e;
+            }
+            if (exception != null) {
+                throw new RuntimeException(exception);
+            }
+            log.info("效能评估案例数据导入成功!");
+        });
+
+    }
+
+    public void importData() throws Exception {
+        ClassPathResource resource = new ClassPathResource("init/demo.zip");
+
+        AtomicReference<DemoData> demoDataAtomic = new AtomicReference<>();
+        Map<String, String> scriptMap = new HashMap<>();
+
+        XZipUtil.read(resource, (stream, entry) -> {
+            try {
+                if (entry.isDirectory()) {
+                    return;
+                }
+
+                String name = entry.getName();
+                byte[] data = IOUtils.toByteArray(stream);
+                if (name.equals("data.json")) {
+                    ObjectMapper mapper = new ObjectMapper();
+                    mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+                    demoDataAtomic.set(mapper.readValue(data, DemoData.class));
+                } else if (name.startsWith("scripts")) {
+                    String script = new String(data, StandardCharsets.UTF_8);
+                    scriptMap.put(name, script);
+                }
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        });
+
+        DemoData demoData = demoDataAtomic.get();
+        if (demoData == null) {
+            return;
+        }
+
+        Map<String, OperatorInfoVo> operatorMap = getOperators();
+
+        importConverters(demoData.getConverters(), scriptMap);
+
+        Map<String, Long> metricItemsIdMap = importMetricItems(demoData.getMetricItems());
+        Map<String, Integer> metricsIdMap = importMetrics(demoData.getMetrics(), metricItemsIdMap, operatorMap);
+        importMetricSystems(demoData.getMetricSystems(), metricsIdMap);
+
+        createDataSet();
+        createEvaluateTask();
+    }
+
+    private Map<String, Long> importMetricItems(List<MetricItem> items) {
+        Map<String, Long> itemsIdMap = new HashMap<>();
+        if (CollectionUtils.isEmpty(items)) {
+            return itemsIdMap;
+        }
+
+        for (MetricItem item : items) {
+            DataItemInfo dataItemInfo = new DataItemInfo();
+            dataItemInfo.setName(item.getName());
+            dataItemInfo.setType(item.getType());
+            dataItemInfo.setEnglishName(item.getEnglishName());
+            dataItemInfo.setItemType(DataItemTypeEnum.valueOf(item.getItemType()));
+            dataItemInfo.setDescription(item.getDescription());
+
+            long id = dataItemInfoService.addDataItemInfo(dataItemInfo);
+
+            itemsIdMap.put(item.getName(), id);
+        }
+
+        return itemsIdMap;
+    }
+
+    private Map<String, Integer> importMetrics(List<Metric> metrics, Map<String, Long> metricItemsIdMap, Map<String, OperatorInfoVo> operatorMap) {
+        Map<String, Integer> metricsIdMap = new HashMap<>();
+        if (CollectionUtils.isEmpty(metrics)) {
+            return metricsIdMap;
+        }
+
+        for (Metric metric : metrics) {
+            IndicatorInfoAddForm form = new IndicatorInfoAddForm();
+
+            Integer level = metric.getLevel();
+
+            form.setName(metric.getName());
+            form.setIndicatorType(metric.getIndicatorType());
+            form.setLevel(level);
+
+            if (level == IndicatorLevel.LEVEL3) {
+                handleLevel3Metric(metric, form, metricItemsIdMap, operatorMap);
+            }
+
+            IndicatorInfo addedIndicator = indicatorInfoService.addIndicator(form);
+            metricsIdMap.put(addedIndicator.getName(), addedIndicator.getId());
+        }
+
+        return metricsIdMap;
+    }
+
+    private void handleLevel3Metric(Metric metric, IndicatorInfoAddForm form,
+                                    Map<String, Long> metricItemsIdMap, Map<String, OperatorInfoVo> operatorMap) {
+        String operatorName = metric.getOperator();
+        OperatorInfoVo operator = operatorMap.get(operatorName);
+        if (operator == null) {
+            return;
+        }
+        form.setIndicatorOperatorId(operator.getId());
+
+        // 设置数据绑定
+        Metric.DataBinding dataBinding = metric.getDataBinding();
+        if (dataBinding == null) {
+            return;
+        }
+
+        IndicatorInfo.DataBinding iDataBinding = new IndicatorInfo.DataBinding();
+        List<IndicatorInfo.DataBinding.Binding> iBindings = new ArrayList<>();
+
+        List<Metric.Binding> bindings = dataBinding.getBindings();
+        if (CollectionUtils.isNotEmpty(bindings)) {
+            for (Metric.Binding binding : bindings) {
+                String argName = binding.getArgName();
+                String metricItemName = binding.getMetricItem();
+
+                IndicatorInfo.DataBinding.Binding iBinding = new IndicatorInfo.DataBinding.Binding();
+                iBinding.setArgName(argName);
+                iBinding.setDataItemId(Math.toIntExact(metricItemsIdMap.get(metricItemName)));
+                iBindings.add(iBinding);
+            }
+        }
+        iDataBinding.setBindings(iBindings);
+
+        // 更新graph
+        JsonNode graph = dataBinding.getGraph();
+        Iterator<JsonNode> elements = graph.elements();
+        while (elements.hasNext()) {
+            JsonNode element = elements.next();
+            String shape = element.get("shape").asText();
+            ObjectNode dataNode = (ObjectNode) element.get("data");
+            if (shape.equals("operator")) { // 操作符
+                String opName = dataNode.get("name").asText();
+                operator = operatorMap.get(opName);
+                dataNode.put("id", operator.getId());
+            } else if (shape.equals("metadata")) { // 元数据
+                String metricItemName = dataNode.get("name").asText();
+                Long metricItemId = metricItemsIdMap.get(metricItemName);
+                dataNode.put("id", metricItemId);
+            }
+        }
+        iDataBinding.setGraph(graph.toString());
+
+        form.setDataBinding(iDataBinding);
+    }
+
+    private void importMetricSystems(List<MetricSystem> metricSystems, Map<String, Integer> metricsIdMap) {
+        if (CollectionUtils.isEmpty(metricSystems)) {
+            return;
+        }
+
+        for (MetricSystem metricSystem : metricSystems) {
+            String name = metricSystem.getName();
+            String group = metricSystem.getGroup();
+
+            IndicatorSystemClassification classification = indicatorSystemClassificationService.getOne(
+                    Wrappers.<IndicatorSystemClassification>lambdaQuery()
+                            .eq(IndicatorSystemClassification::getName, group)
+                            .last("limit 1")
+            );
+            Integer groupId;
+            if (classification == null) {
+                IndicatorSystemClassificationAddForm classificationAddForm = new IndicatorSystemClassificationAddForm();
+                classificationAddForm.setName(name);
+                groupId = indicatorSystemClassificationService.add(classificationAddForm);
+            } else {
+                groupId = classification.getId();
+            }
+
+            IndicatorSystemAddForm indicatorSystemAddForm = new IndicatorSystemAddForm();
+            indicatorSystemAddForm.setName(name);
+            indicatorSystemAddForm.setClassificationId(groupId);
+            Integer systemId = indicatorSystemService.add(indicatorSystemAddForm);
+
+            List<MetricSystem.Node> nodes = metricSystem.getNodes();
+            for (MetricSystem.Node node : nodes) {
+                recursivelyCreateSystemNode(systemId, metricsIdMap, node, null);
+            }
+        }
+    }
+
+    private void recursivelyCreateSystemNode(Integer systemId, Map<String, Integer> metricsIdMap,
+                                             MetricSystem.Node node, Integer parentId) {
+        IndicatorSystemNodeSaveForm nodeSaveForm = new IndicatorSystemNodeSaveForm();
+        nodeSaveForm.setIndicatorSystemId(systemId);
+        nodeSaveForm.setIndicatorId(metricsIdMap.get(node.getName()));
+        nodeSaveForm.setParentId(parentId);
+        IndicatorSystemNode addedNode = indicatorSystemNodeService.saveTreeNode(nodeSaveForm);
+
+        List<MetricSystem.Node> children = node.getChildren();
+        if (CollectionUtils.isEmpty(children)) {
+            return;
+        }
+
+        for (MetricSystem.Node child : children) {
+            recursivelyCreateSystemNode(systemId, metricsIdMap, child, addedNode.getId());
+        }
+    }
+
+    private void importConverters(List<Converter> converters, Map<String, String> scriptMap) {
+        if (CollectionUtils.isEmpty(converters)) {
+            return;
+        }
+
+        for (Converter converter : converters) {
+            String name = converter.getName();
+            String scriptPath = converter.getScriptPath();
+
+            String script = scriptMap.get(scriptPath);
+
+            ConverterCreateRequest request = new ConverterCreateRequest();
+            request.setName(name);
+            request.setScript(script);
+            converterService.create(request);
+        }
+    }
+
+    private Map<String, OperatorInfoVo> getOperators() {
+        List<OperatorInfoVo> operators = operatorInfoService.getAll(null);
+
+        Map<String, OperatorInfoVo> operatorMap = new HashMap<>();
+        for (OperatorInfoVo operator : operators) {
+            operatorMap.put(operator.getName(), operator);
+        }
+
+        return operatorMap;
+    }
+
+    private void createDataSet() {
+        com.vire.code.evaluate.entity.model.Converter converter = converterService.getOne(
+                Wrappers.<com.vire.code.evaluate.entity.model.Converter>lambdaQuery()
+                        .eq(com.vire.code.evaluate.entity.model.Converter::getName, "发现率转换器")
+                        .last("limit 1")
+        );
+        if (converter == null) {
+            return;
+        }
+
+        OriginDataSetConvertRequest request = new OriginDataSetConvertRequest();
+        request.setConverterId(converter.getId());
+        request.setNewDataSetName("发现率评估数据集");
+        request.setOriginDataSetIds(Arrays.asList(1L, 2L));
+
+        originDataSetService.convert(request);
+    }
+
+    private void createEvaluateTask() {
+        // 目测写死数据应该是没问题的，有问题再改
+        IndicatorSystemDataSetConfigSaveForm form = new IndicatorSystemDataSetConfigSaveForm();
+        form.setItemMap("{\"FoundPlatformCount\":11,\"AllPlatformCount\":12}");
+        form.setIndicatorSystemId(1);
+        form.setDataSetId(1);
+        form.setDataSource(0);
+        form.setConfigType(0);
+        form.setTaskName("目标侦察能力评估任务");
+
+        configService.saveConfig(form);
+    }
+
+}

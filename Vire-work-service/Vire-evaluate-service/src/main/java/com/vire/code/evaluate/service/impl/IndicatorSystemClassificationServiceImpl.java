@@ -3,13 +3,13 @@ package com.vire.code.evaluate.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.vire.code.evaluate.entity.vo.IndicatorSystemClassificationVo;
-import com.vire.code.evaluate.entity.vo.IndicatorSystemVo;
-import com.vire.code.evaluate.exceptionhandler.EeServiceException;
 import com.vire.code.evaluate.entity.form.IndicatorSystemClassificationAddForm;
 import com.vire.code.evaluate.entity.form.IndicatorSystemClassificationMoveForm;
 import com.vire.code.evaluate.entity.model.IndicatorSystem;
 import com.vire.code.evaluate.entity.model.IndicatorSystemClassification;
+import com.vire.code.evaluate.entity.vo.IndicatorSystemClassificationVo;
+import com.vire.code.evaluate.entity.vo.IndicatorSystemVo;
+import com.vire.code.evaluate.exceptionhandler.EeServiceException;
 import com.vire.code.evaluate.mapper.IndicatorSystemClassificationMapper;
 import com.vire.code.evaluate.service.IIndicatorSystemClassificationService;
 import com.vire.code.evaluate.service.IIndicatorSystemService;
@@ -45,7 +45,7 @@ public class IndicatorSystemClassificationServiceImpl extends ServiceImpl<Indica
     }
 
     @Override
-    public boolean add(IndicatorSystemClassificationAddForm para) {
+    public Integer add(IndicatorSystemClassificationAddForm para) {
 
         Integer count = lambdaQuery().eq(IndicatorSystemClassification::getName, para.getName()).count();
         if (count > 0) {
@@ -53,7 +53,9 @@ public class IndicatorSystemClassificationServiceImpl extends ServiceImpl<Indica
         }
         IndicatorSystemClassification classification = new IndicatorSystemClassification();
         BeanUtil.copyProperties(para, classification);
-        return save(classification);
+        save(classification);
+
+        return classification.getId();
     }
 
     @Override

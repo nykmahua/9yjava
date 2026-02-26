@@ -2,8 +2,8 @@ package com.vire.code.evaluate.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.vire.code.evaluate.entity.model.DataItemInfo;
 import com.vire.code.entity.vo.Result;
+import com.vire.code.evaluate.entity.model.DataItemInfo;
 import com.vire.code.evaluate.entity.model.IndicatorInfo;
 import com.vire.code.evaluate.entity.model.OperatorInfo;
 import com.vire.code.evaluate.service.IDataItemInfoService;
@@ -54,8 +54,9 @@ public class DataItemInfoController {
 
     @PostMapping("/addDataItemInfo")
     @ApiOperation("添加数据项列表")
-    public Result<String> addDataItemInfo(@RequestBody DataItemInfo info) {
-        return itemInfoService.addDataItemInfo(info);
+    public Result<?> addDataItemInfo(@RequestBody DataItemInfo info) {
+        itemInfoService.addDataItemInfo(info);
+        return Result.success();
     }
 
     @PostMapping("/updataItemInfo")

@@ -62,7 +62,7 @@ public class IndicatorSystemServiceImpl extends ServiceImpl<IndicatorSystemMappe
     private IOperatorInfoService operatorInfoService;
 
     @Override
-    public boolean add(IndicatorSystemAddForm para) {
+    public Integer add(IndicatorSystemAddForm para) {
         //校验指标体系分类ID是否存在
         boolean exists = classificationService.existsById(para.getClassificationId());
         if (!exists) {
@@ -84,7 +84,9 @@ public class IndicatorSystemServiceImpl extends ServiceImpl<IndicatorSystemMappe
         //保存数据
         IndicatorSystem entity = new IndicatorSystem();
         BeanUtil.copyProperties(para, entity);
-        return save(entity);
+        save(entity);
+
+        return entity.getId();
     }
 
     @Override

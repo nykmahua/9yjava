@@ -16,7 +16,7 @@ import java.util.List;
  */
 public interface IDataItemInfoService extends IService<DataItemInfo> {
 
-    Result<String> addDataItemInfo(DataItemInfo info);
+    long addDataItemInfo(DataItemInfo info);
 
     Result<String> updataItemInfo(DataItemInfo info);
 

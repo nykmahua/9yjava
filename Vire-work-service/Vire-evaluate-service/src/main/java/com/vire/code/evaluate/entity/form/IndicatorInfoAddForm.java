@@ -64,4 +64,16 @@ public class IndicatorInfoAddForm {
     @ApiModelProperty(value = "数据变量,[{\"name\":\"A\",\"dataItemId\":1}]", required = true)
     private List<Map<String, Object>> dataVariables;
 
+    /**
+     * 指标自定义算子ID
+     */
+    @ApiModelProperty("算子ID")
+    private Integer indicatorOperatorId;
+
+    /**
+     * 数据绑定
+     */
+    @ApiModelProperty(value = "数据绑定")
+    private IndicatorInfo.DataBinding dataBinding;
+
 }
