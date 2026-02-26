@@ -381,5 +381,12 @@ public class ParaModuleController {
         return Result.success();
     }
 
+    @ApiOperation(value = "恢复默认模型参数配置")
+    @PostMapping("/restore-param-config")
+    public Result<?> restoreParamConfig(@RequestBody @Validated ModelConfigRestoreRequest request) {
+        paraModuleService.restoreParamConfig(request);
+        return Result.success();
+    }
+
 }
 

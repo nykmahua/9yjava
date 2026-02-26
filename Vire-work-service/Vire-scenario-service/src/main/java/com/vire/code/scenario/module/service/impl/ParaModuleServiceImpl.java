@@ -64,6 +64,7 @@ import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.io.IOUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -2677,6 +2678,53 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
             );
             typeParams.removeIf(p -> StringUtils.equals(p.getLevel(), param.getLevel()));
             typeParams.add(param);
+        }
+
+        paramConfig.setParamMap(paramMap);
+        config.setParamConfig(paramConfig);
+
+        modelLibraryService.setConfig(libraryId, config);
+    }
+
+    @Override
+    public void restoreParamConfig(ModelConfigRestoreRequest request) {
+        Long libraryId = request.getLibraryId();
+
+        ModelLibraryConfig config = modelLibraryService.getConfig(libraryId);
+        if (config == null) {
+            config = new ModelLibraryConfig();
+        }
+
+        ModelLibraryConfig.ParamConfig paramConfig = config.getParamConfig();
+        if (paramConfig == null) {
+            paramConfig = new ModelLibraryConfig.ParamConfig();
+        }
+
+        Map<String, List<ModelLibraryConfig.ParamConfig.Param>> paramMap = paramConfig.getParamMap();
+        if (paramMap == null) {
+            paramMap = new HashMap<>();
+        }
+
+        ClassPathResource resource = new ClassPathResource("module/library/default_model.vconfig");
+        ModelLibraryConfig defaultConfig = JsonObjectUtil.readValue(resource, ModelLibraryConfig.class);
+
+        ModelLibraryConfig.ParamConfig defaultParamConfig = defaultConfig.getParamConfig();
+        if (defaultParamConfig == null) {
+            return;
+        }
+        Map<String, List<ModelLibraryConfig.ParamConfig.Param>> defaultParamMap = defaultParamConfig.getParamMap();
+        if (defaultParamMap == null) {
+            return;
+        }
+
+        Set<String> types = request.getTypes();
+        if (org.apache.commons.collections4.CollectionUtils.isEmpty(types)) {
+            return;
+        }
+
+        for (String type : types) {
+            List<ModelLibraryConfig.ParamConfig.Param> defaultParams = defaultParamMap.get(type);
+            paramMap.put(type, defaultParams);
         }
 
         paramConfig.setParamMap(paramMap);
