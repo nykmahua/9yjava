@@ -1,8 +1,8 @@
 name,onlyDataItem,type,unit,englishName,itemType,formulaName,formula
-仿真时长(s),true,double,s,,STATIC,仿真时长,
-最早发现时间(s),false,double,s,,STATIC,最早发现时间,(仿真时长-最早发现时间)/仿真时长
-最早跟踪时间(s),false,double,s,,STATIC,最早跟踪时间,(仿真时长-最早跟踪时间)/仿真时长
-发现时长(s),false,double,s,,STATIC,发现时长,发现时长/仿真时长
-跟踪时长(s),false,double,s,,STATIC,跟踪时长,跟踪时长/仿真时长
-平均定位精度(m),false,double,m,,STATIC,平均定位精度,e^(-平均定位精度)
-覆盖率(%),false,double,,,STATIC,覆盖率,覆盖率/100
+仿真时长(s),true,double,s,SD,STATIC,仿真时长,
+最早发现时间(s),false,double,s,FDT,STATIC,最早发现时间,(仿真时长-最早发现时间)/仿真时长
+最早跟踪时间(s),false,double,s,FTT,STATIC,最早跟踪时间,(仿真时长-最早跟踪时间)/仿真时长
+发现时长(s),false,double,s,DT,STATIC,发现时长,发现时长/仿真时长
+跟踪时长(s),false,double,s,TD,STATIC,跟踪时长,跟踪时长/仿真时长
+平均定位精度(m),false,double,m,APA,STATIC,平均定位精度,e^(-平均定位精度)
+覆盖率(%),false,double,,COV,STATIC,覆盖率,覆盖率/100
