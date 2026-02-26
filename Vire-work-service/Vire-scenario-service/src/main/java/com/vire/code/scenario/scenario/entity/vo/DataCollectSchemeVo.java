@@ -11,6 +11,9 @@ public class DataCollectSchemeVo {
     @ApiModelProperty(value = "主键")
     private Long id;
 
+    @ApiModelProperty(value = "名称")
+    private String name;
+
     @ApiModelProperty(value = "显示名称")
     private String displayName;
 
