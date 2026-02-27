@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.exception.ServiceException;
+import com.vire.code.scenario.common.utils.IdUtil;
 import com.vire.code.scenario.scenario.entity.convert.IDataCollectSchemeConvert;
 import com.vire.code.scenario.scenario.entity.form.DataCollectSchemeCreateRequest;
 import com.vire.code.scenario.scenario.entity.form.DataCollectSchemeModifyRequest;
@@ -125,7 +126,7 @@ public class DataCollectSchemeServiceImpl extends ServiceImpl<DataCollectSchemeM
     @Override
     public Long create(DataCollectSchemeCreateRequest request) {
         DataCollectScheme scheme = dataCollectSchemeConvert.toEntity(request);
-        requireUniqueName(null, request.getName());
+        scheme.setName(IdUtil.uuid());
         baseMapper.insert(scheme);
         return scheme.getId();
     }
@@ -135,20 +136,7 @@ public class DataCollectSchemeServiceImpl extends ServiceImpl<DataCollectSchemeM
         requireExists(id);
         DataCollectScheme scheme = dataCollectSchemeConvert.toEntity(request);
         scheme.setId(id);
-        requireUniqueName(id, scheme.getName());
         baseMapper.updateById(scheme);
-    }
-
-    private void requireUniqueName(Long id, String name) {
-        LambdaQueryWrapper<DataCollectScheme> query = Wrappers.<DataCollectScheme>lambdaQuery()
-                .eq(DataCollectScheme::getName, name);
-        if (id != null) {
-            query = query.ne(DataCollectScheme::getId, id);
-        }
-        Integer count = baseMapper.selectCount(query);
-        if (count > 0) {
-            throw new ServiceException("方案名称[" + name + "]重复");
-        }
     }
 
     private void requireExists(Long id) {

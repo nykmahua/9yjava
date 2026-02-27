@@ -31,7 +31,7 @@ public interface IIndicatorSystemClassificationService extends IService<Indicato
      * @param para 指标体系分类参数
      * @return 是否成功
      */
-    boolean add(IndicatorSystemClassificationAddForm para);
+    Integer add(IndicatorSystemClassificationAddForm para);
 
     /**
      * 查询指标体系分类列表树结构

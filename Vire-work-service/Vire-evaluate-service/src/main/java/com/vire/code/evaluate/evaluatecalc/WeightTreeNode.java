@@ -3,15 +3,17 @@ package com.vire.code.evaluate.evaluatecalc;
 import cn.hutool.core.lang.Assert;
 import com.vire.code.evaluate.consts.IndicatorLevel;
 import com.vire.code.evaluate.entity.dto.IndicatorSystemNodeFullDto;
+import com.vire.code.evaluate.entity.model.IndicatorEvaluationRecord;
+import com.vire.code.evaluate.entity.model.IndicatorSystemDataSetConfig;
 import com.vire.code.evaluate.entity.vo.WeightAllocationVo;
 import com.vire.code.evaluate.entity.vo.WeightItemVo;
 import com.vire.code.evaluate.exceptionhandler.EeServiceException;
-import com.vire.code.evaluate.entity.model.IndicatorEvaluationRecord;
-import com.vire.code.evaluate.entity.model.IndicatorSystemDataSetConfig;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.math3.linear.Array2DRowRealMatrix;
 import org.apache.commons.math3.linear.RealMatrix;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -62,6 +64,12 @@ public class WeightTreeNode extends CalcTreeNode {
 
         //生成指标评估结果
         IndicatorEvaluationRecord record = generateRecord(recordId, v, weight);
+        Double evaluateValue = record.getEvaluateValue();
+        BigDecimal bd = new BigDecimal(evaluateValue);
+        bd = bd.setScale(6, RoundingMode.HALF_UP);
+        evaluateValue = bd.doubleValue();
+        record.setEvaluateValue(evaluateValue);
+
         indicatorEvaluationRecords.add(record);
         log.info("节点`{}`计算结果：{}", nodeFullDto.getName(), v);
         return v;

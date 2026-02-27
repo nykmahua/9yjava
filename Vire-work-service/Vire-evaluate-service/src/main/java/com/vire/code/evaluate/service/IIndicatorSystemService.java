@@ -24,7 +24,7 @@ public interface IIndicatorSystemService extends IService<IndicatorSystem> {
      * @param para 指标体系表
      * @return 是否成功
      */
-    boolean add(IndicatorSystemAddForm para);
+    Integer add(IndicatorSystemAddForm para);
 
     /**
      * 根据id删除指标体系

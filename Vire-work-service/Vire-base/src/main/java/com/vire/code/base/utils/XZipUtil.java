@@ -22,10 +22,13 @@ package com.vire.code.base.utils;
 import com.vire.code.exception.ServiceException;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.compress.archivers.ArchiveEntry;
+import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipArchiveInputStream;
+import org.springframework.core.io.Resource;
 
 import java.io.*;
 import java.nio.file.Files;
+import java.util.function.BiConsumer;
 
 @Slf4j
 public class XZipUtil {
@@ -72,6 +75,21 @@ public class XZipUtil {
         } catch (IOException e) {
             log.error("解压失败", e);
             throw new ServiceException("解压失败");
+        }
+    }
+
+    public static void read(Resource source, BiConsumer<InputStream, ZipArchiveEntry> consumer) throws IOException {
+        try (InputStream stream = source.getInputStream()) {
+            read(stream, consumer);
+        }
+    }
+
+    public static void read(InputStream source, BiConsumer<InputStream, ZipArchiveEntry> consumer) throws IOException {
+        try (ZipArchiveInputStream zis = new ZipArchiveInputStream(new BufferedInputStream(source, 1 << 20))) {
+            ZipArchiveEntry entry;
+            while ((entry = zis.getNextZipEntry()) != null) {
+                consumer.accept(zis, entry);
+            }
         }
     }
 

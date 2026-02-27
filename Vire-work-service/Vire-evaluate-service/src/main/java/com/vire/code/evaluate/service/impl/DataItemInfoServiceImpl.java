@@ -1,13 +1,12 @@
 package com.vire.code.evaluate.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.evaluate.entity.model.DataItemInfo;
 import com.vire.code.evaluate.mapper.DataItemInfoMapper;
 import com.vire.code.evaluate.service.IDataItemInfoService;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.apache.commons.lang3.ObjectUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,24 +27,10 @@ public class DataItemInfoServiceImpl extends ServiceImpl<DataItemInfoMapper, Dat
     @Resource
     private DataItemInfoMapper infoMapper;
 
-    @Autowired
-    private IDataItemInfoService dataItemInfoService;
-
-
     @Override
-    public Result<String> addDataItemInfo(DataItemInfo info) {
-        if (ObjectUtils.isEmpty(info)) {
-            return Result.fail("请检查参数");
-        }
-
-
-        try {
-            infoMapper.insert(info);
-            return Result.success();
-        } catch (Exception e) {
-            return Result.fail(e.getMessage());
-        }
-
+    public long addDataItemInfo(DataItemInfo info) {
+        infoMapper.insert(info);
+        return info.getId();
     }
 
     @Override

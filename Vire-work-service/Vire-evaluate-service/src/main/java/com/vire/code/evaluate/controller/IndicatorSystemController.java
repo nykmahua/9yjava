@@ -1,7 +1,7 @@
 package com.vire.code.evaluate.controller;
 
-import com.vire.code.evaluate.entity.form.IndicatorSystemAddForm;
 import com.vire.code.entity.vo.Result;
+import com.vire.code.evaluate.entity.form.IndicatorSystemAddForm;
 import com.vire.code.evaluate.service.IIndicatorSystemService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiImplicitParam;
@@ -37,11 +37,8 @@ public class IndicatorSystemController {
     @PostMapping("/add")
     @ApiOperation(value = "新增指标体系")
     public Result<?> add(@Valid @RequestBody IndicatorSystemAddForm para) {
-        boolean ok = systemService.add(para);
-        if (ok) {
-            return Result.success("ok");
-        }
-        return Result.fail("保存失败");
+        systemService.add(para);
+        return Result.success();
     }
 
     @PostMapping("/copy/{id}")

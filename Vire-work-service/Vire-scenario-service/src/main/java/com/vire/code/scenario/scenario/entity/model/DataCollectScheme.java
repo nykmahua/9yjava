@@ -23,9 +23,15 @@ public class DataCollectScheme {
 
     /**
      * 显示名称
-     * */
+     */
     @TableField(value = "DISPLAY_NAME")
     private String displayName;
+
+    /**
+     * 描述
+     */
+    @TableField(value = "DESCRIPTION")
+    private String description;
 
     /**
      * 模板

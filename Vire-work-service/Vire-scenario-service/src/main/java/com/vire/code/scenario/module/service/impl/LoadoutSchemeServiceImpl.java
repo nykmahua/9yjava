@@ -359,6 +359,9 @@ public class LoadoutSchemeServiceImpl extends ServiceImpl<LoadoutSchemeMapper, L
     }
 
     private void importModel(Long schemeId, Long libraryId, Long platformTypeId, Long scriptArchiveId) {
+        if (scriptArchiveId == null) {
+            throw new ServiceException("脚本文件不存在");
+        }
         String scriptPath = getScriptPath(platformTypeId);
         InputStream scriptArchiveInput = minioClient.downloadFile(scriptArchiveId);
         Map<String, String> scriptMap = unarchiveScript(scriptArchiveInput);
@@ -406,6 +409,11 @@ public class LoadoutSchemeServiceImpl extends ServiceImpl<LoadoutSchemeMapper, L
 
     @Override
     public void remove(Long id) {
+        Integer count = paraModuleMapper.
+                selectCount(Wrappers.<ParaModule>lambdaQuery().eq(ParaModule::getLoadoutSchemeId, id));
+        if (count > 0) {
+            throw new ServiceException("当前挂载方案正在被使用");
+        }
         baseMapper.deleteById(id);
     }
 
