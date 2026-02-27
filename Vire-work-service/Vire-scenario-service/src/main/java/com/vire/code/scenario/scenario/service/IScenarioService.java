@@ -40,7 +40,7 @@ public interface IScenarioService extends IService<Scenario> {
     /**
      * 删除想定
      */
-    Boolean deleteByIds(List<Long> ids, Long userId);
+    Boolean deleteByIds(List<Long> ids, Long userId, boolean force);
 
 
     /**

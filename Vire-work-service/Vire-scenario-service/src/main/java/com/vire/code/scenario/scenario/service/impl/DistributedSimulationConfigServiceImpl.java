@@ -195,7 +195,7 @@ public class DistributedSimulationConfigServiceImpl extends ServiceImpl<Distribu
             Long oldScenarioId = node.getScenarioId();
             if (oldScenarioId != null && oldScenarioId != 0L) {
                 Long currentUserId = LoginUtil.currentUserId();
-                scenarioService.deleteByIds(Collections.singletonList(oldScenarioId), currentUserId);
+                scenarioService.deleteByIds(Collections.singletonList(oldScenarioId), currentUserId, true);
             }
 
             // 生成启动文件
