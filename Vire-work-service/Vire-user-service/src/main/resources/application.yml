@@ -49,7 +49,7 @@ user:
     inner-user: admin
     inner-role:
       - '超级管理员'
-    default-role: '模型开发人员'
+    default-role: '普通开发人员'
   token:
     # 10分钟不操作就过期min 10
     expire-time: 60
