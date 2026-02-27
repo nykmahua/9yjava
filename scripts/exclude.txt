@@ -29,3 +29,5 @@ services/server/engine/EWX/bin/GetPlatforms.json
 services/server/engine/EWX/bin/local_zone_1204.json
 services/server/engine/EWX/bin/GeneratedAgFile.txt
 sync.ffs_db
+build-backend.bat
+workspace
