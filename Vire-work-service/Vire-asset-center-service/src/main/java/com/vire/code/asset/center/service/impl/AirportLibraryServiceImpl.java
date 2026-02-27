@@ -189,11 +189,11 @@ public class AirportLibraryServiceImpl extends ServiceImpl<AirportLibraryMapper,
 
             // 16. icao_code
             value = CsvUtils.getValue(split,size,17);
-            airportLibrary.setICAOCode(value);
+            airportLibrary.setIcaoCode(value);
 
             // 17. iata_code
             value = CsvUtils.getValue(split,size,18);
-            airportLibrary.setIATACode(value);
+            airportLibrary.setIataCode(value);
 
             // 18. gps_code
             value = CsvUtils.getValue(split,size,19);

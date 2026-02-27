@@ -31,4 +31,13 @@ public class PortLibraryEditForm {
 
     @ApiModelProperty("区域代码")
     private String regionCode;
+
+    @ApiModelProperty(value = "国家(英文)")
+    private String countryEn;
+
+    @ApiModelProperty(value = "国家(中文)")
+    private String country;
+
+    @ApiModelProperty(value = "区域代码")
+    private String regionCodeEn;
 }

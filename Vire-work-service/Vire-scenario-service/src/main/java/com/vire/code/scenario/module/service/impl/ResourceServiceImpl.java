@@ -671,6 +671,9 @@ public class ResourceServiceImpl extends ServiceImpl<ResourceMapper, Resource>
 
     @Override
     public Map<Long, String> selectMapByIdList(List<Long> resourceIdList) {
+        if (CollUtils.isEmpty(resourceIdList)) {
+            return Collections.emptyMap();
+        }
         List<Resource> resources = listByIds(resourceIdList);
         return CollUtils.listToMap(resources, Resource::getId, Resource::getName);
     }

@@ -19,7 +19,7 @@ public class ScenarioInfoVO {
     private String scenarioName;
 
     @ApiModelProperty(value = "组ID")
-    private String groupId;
+    private Long groupId;
 
     @ApiModelProperty(value = "文件ID")
     private Long fileId;
