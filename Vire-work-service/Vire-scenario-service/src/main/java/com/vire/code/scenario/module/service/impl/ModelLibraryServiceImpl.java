@@ -1090,6 +1090,15 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
         String libraryUniqueId = library.getUniqueId();
         Long previewId = lastCommitId(libraryUniqueId);
 
+        Integer count = modelLibraryVersionMapper.selectCount(Wrappers.<ModelLibraryVersion>lambdaQuery()
+                .eq(ModelLibraryVersion::getLibraryUniqueId, libraryUniqueId)
+                .eq(ModelLibraryVersion::getName, addForm.getName())
+        );
+        if (count > 0) {
+            throw new ServiceException("版本号不可重复");
+        }
+
+
         ModelLibraryCommit hashCommit = lastCommitWithCommitHash(libraryUniqueId);
         String commitHash = null;
         if (Objects.nonNull(hashCommit)) {
