@@ -89,7 +89,7 @@ public interface IScenarioService extends IService<Scenario> {
     /**
      * 平台类型列表
      */
-    List<PlatformTypeVo> platformTypes(String scenarioEditId, String spatialDomain, String searchKey);
+    List<PlatformTypeVo> platformTypes(String scenarioEditId, String spatialDomain, Boolean ignoreWpn, String searchKey);
 
     List<PlatformTypeVo> platformTypesForLc(String scenarioEditId, String spatialDomain, String searchKey);
 
@@ -209,6 +209,7 @@ public interface IScenarioService extends IService<Scenario> {
 
     /**
      * 新增文件或文件夹
+     *
      * @param scenarioCreateFileForm 新增数据
      */
     void createFile(ScenarioCreateFileForm scenarioCreateFileForm) throws IOException;

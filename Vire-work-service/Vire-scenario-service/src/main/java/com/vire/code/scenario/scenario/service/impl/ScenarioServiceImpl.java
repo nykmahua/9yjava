@@ -1615,7 +1615,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     }
 
     @Override
-    public List<PlatformTypeVo> platformTypes(String scenarioEditId, String spatialDomain, String searchKey) {
+    public List<PlatformTypeVo> platformTypes(String scenarioEditId, String spatialDomain, Boolean ignoreWpn, String searchKey) {
         String types = ScenarioNativeUtil.getInstance().GetPlatformTypes(ScenarioCacheUtil.getNativeId(scenarioEditId));
         List<PlatformTypeVo> roots = LibResultUtil.handleList(types, PlatformTypeVo.class);
 
@@ -1646,6 +1646,10 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             ParaModule module = moduleMap.get(dto.getName());
 
             if (module != null) {
+                if (StringUtils.contains(module.getClassification(), "武器平台")) {
+                    dto.setWeapon(true);
+                }
+
                 dto.setSide(module.getSide());
                 dto.setState(module.getState());
                 dto.setSymbol(module.getSymbol());
@@ -1658,6 +1662,10 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
                 } catch (Exception ignored) {
                 }
             }
+        }
+
+        if (ignoreWpn != null && ignoreWpn) {
+            TreeUtil.remove(roots, PlatformTypeVo::getChildren, PlatformTypeVo::isWeapon);
         }
 
         return roots;

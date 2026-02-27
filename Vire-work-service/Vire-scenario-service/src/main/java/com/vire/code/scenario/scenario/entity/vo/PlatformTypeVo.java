@@ -1,6 +1,7 @@
 package com.vire.code.scenario.scenario.entity.vo;
 
 import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
@@ -38,6 +39,9 @@ public class PlatformTypeVo {
 
     @ApiModelProperty("阵营")
     private String side;
+
+    @JsonIgnore
+    private boolean weapon;
 
     @ApiModelProperty("封面文件id")
     private Long imageResourceId;

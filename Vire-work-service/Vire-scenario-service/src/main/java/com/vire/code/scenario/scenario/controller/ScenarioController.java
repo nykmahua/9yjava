@@ -282,8 +282,9 @@ public class ScenarioController {
     @GetMapping("/platformTypes")
     public Result<List<PlatformTypeVo>> platformTypes(@RequestParam String scenarioEditId,
                                                       @RequestParam(required = false) String spatialDomain,
+                                                      @RequestParam(required = false, defaultValue = "true") Boolean ignoreWpn,
                                                       @RequestParam(required = false) String searchKey) {
-        List<PlatformTypeVo> typeDtoList = scenarioService.platformTypes(scenarioEditId, spatialDomain, searchKey);
+        List<PlatformTypeVo> typeDtoList = scenarioService.platformTypes(scenarioEditId, spatialDomain, ignoreWpn, searchKey);
         return Result.success(typeDtoList);
     }
 
