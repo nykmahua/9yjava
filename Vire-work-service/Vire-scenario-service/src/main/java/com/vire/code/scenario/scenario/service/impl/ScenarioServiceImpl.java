@@ -872,21 +872,23 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Boolean deleteByIds(List<Long> ids, Long userId) {
+    public Boolean deleteByIds(List<Long> ids, Long userId, boolean force) {
         // 改造为逻辑删除
         if (CollectionUtil.isEmpty(ids)) {
             return false;
         }
 
         //检查是否在占用
-        for (Long id : ids) {
-            //检查想定是否正在编辑
-            if (isOpen(id)) {
-                Scenario scenario = getById(id);
-                if (scenario == null) {
-                    throw new ServiceException("需要删除的想定不存在");
+        if (!force) {
+            for (Long id : ids) {
+                //检查想定是否正在编辑
+                if (isOpen(id)) {
+                    Scenario scenario = getById(id);
+                    if (scenario == null) {
+                        throw new ServiceException("需要删除的想定不存在");
+                    }
+                    throw new ServiceException("想定(" + scenario.getScenarioName() + ")正在编辑，不能删除");
                 }
-                throw new ServiceException("想定(" + scenario.getScenarioName() + ")正在编辑，不能删除");
             }
         }
 
@@ -3585,7 +3587,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
         vo.setPlatforms(platformVos);
         vo.setPlatformTypes(platformTypeVos);
-        close(scenarioEditId);
+        close(scenarioEditId, LoginUtil.currentUserId());
 
         return vo;
     }

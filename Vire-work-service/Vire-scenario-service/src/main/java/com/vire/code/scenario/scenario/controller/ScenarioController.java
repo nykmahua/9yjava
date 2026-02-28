@@ -349,7 +349,7 @@ public class ScenarioController {
     @ApiOperation(value = "根据ID删除想定", notes = "根据ID删除想定")
     @PostMapping("/delete")
     public Result<Boolean> deleteByIds(@RequestBody List<Long> ids) {
-        return Result.success(scenarioService.deleteByIds(ids, LoginUtil.currentUserId()));
+        return Result.success(scenarioService.deleteByIds(ids, LoginUtil.currentUserId(), false));
     }
 
 

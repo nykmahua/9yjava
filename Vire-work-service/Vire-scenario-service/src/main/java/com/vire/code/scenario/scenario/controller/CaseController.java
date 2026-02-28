@@ -55,7 +55,7 @@ public class CaseController {
     @ApiImplicitParam(required = true, name = "ids", value = "主键数组", dataType = "Long")
     @PostMapping("/delete")
     public Result<Boolean> deleteByIds(@RequestBody List<Long> ids) {
-        Boolean result = scenarioService.deleteByIds(ids, LoginUtil.currentUserId());
+        Boolean result = scenarioService.deleteByIds(ids, LoginUtil.currentUserId(), false);
         return Result.success(result);
     }
 }
