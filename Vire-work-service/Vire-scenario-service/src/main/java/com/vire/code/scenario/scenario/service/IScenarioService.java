@@ -213,4 +213,11 @@ public interface IScenarioService extends IService<Scenario> {
      * @param scenarioCreateFileForm 新增数据
      */
     void createFile(ScenarioCreateFileForm scenarioCreateFileForm) throws IOException;
+
+    /**
+     * 查询想定 TAG 统计数据
+     * @param scenarioTagStatisticsForm 查询条件
+     * @return 统计数据
+     */
+    ScenarioTagStatisticsVO scenarioTagStatistics(ScenarioTagStatisticsForm scenarioTagStatisticsForm);
 }

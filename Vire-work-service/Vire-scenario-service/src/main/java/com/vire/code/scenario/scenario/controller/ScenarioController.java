@@ -645,4 +645,10 @@ public class ScenarioController {
         return Result.success();
     }
 
+    @GetMapping("/scenario-tag-statistics")
+    @ApiOperation(value = "想定TAG统计接口")
+    public Result<ScenarioTagStatisticsVO> scenarioTagStatistics(ScenarioTagStatisticsForm scenarioTagStatisticsForm) {
+        return Result.success(scenarioService.scenarioTagStatistics(scenarioTagStatisticsForm));
+    }
+
 }
