@@ -174,9 +174,14 @@ public class LoadoutSchemeServiceImpl extends ServiceImpl<LoadoutSchemeMapper, L
         loadoutScheme.setPlatformTypeId(platformTypeId);
         loadoutScheme.setLibraryId(libraryId);
 
-        Long scriptArchiveId = uploadScriptArchive(scriptPath, modelLibraryDir);
-        loadoutScheme.setInitialArchiveId(scriptArchiveId);
-        loadoutScheme.setScriptArchiveId(scriptArchiveId);
+        try {
+            Long scriptArchiveId = uploadScriptArchive(scriptPath, modelLibraryDir);
+            loadoutScheme.setInitialArchiveId(scriptArchiveId);
+            loadoutScheme.setScriptArchiveId(scriptArchiveId);
+        } catch (Exception e) {
+            ParaModule paraModule = getParaModule(platformTypeId);
+            log.info("平台类型【{}】创建基础方案失败", paraModule.getModule(), e);
+        }
 
         baseMapper.insert(loadoutScheme);
         return loadoutScheme.getId();
