@@ -3652,6 +3652,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
                     return new ScenarioTagStatisticsVO.ScenarioTagStatisticsInfoVO(tag, count);
                 }).collect(Collectors.toList());
         ScenarioTagStatisticsVO scenarioTagStatisticsVO = new ScenarioTagStatisticsVO();
+        scenarioTagStatisticsVO.setScenarioTotal((long) scenarioList.size());
         scenarioTagStatisticsVO.setScenarioTagStatistics(statisticsInfoList);
         scenarioTagStatisticsVO.setTotal(finalTotalTagCount);
         return scenarioTagStatisticsVO;

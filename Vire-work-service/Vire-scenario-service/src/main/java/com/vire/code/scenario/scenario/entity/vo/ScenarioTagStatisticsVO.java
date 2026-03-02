@@ -23,6 +23,9 @@ public class ScenarioTagStatisticsVO {
     @ApiModelProperty(value = "总数")
     private Long total;
 
+    @ApiModelProperty(value = "想定总数")
+    private Long scenarioTotal;
+
     @Data
     @Builder
     @AllArgsConstructor
