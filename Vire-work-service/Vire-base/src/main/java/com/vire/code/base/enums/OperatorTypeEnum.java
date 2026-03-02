@@ -9,7 +9,7 @@ public enum OperatorTypeEnum {
 
     CREATE("create"),
     UPDATE("update"),
-
+    DELETE("delete"),
     ;
 
     private final String operator;
