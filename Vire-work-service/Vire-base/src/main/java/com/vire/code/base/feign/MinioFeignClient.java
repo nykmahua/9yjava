@@ -1,7 +1,5 @@
 package com.vire.code.base.feign;
 
-import cn.hutool.core.codec.Base64Encoder;
-import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.io.resource.InputStreamResource;
 import cn.hutool.http.HttpRequest;
@@ -14,6 +12,7 @@ import com.vire.code.base.components.MinioFeignClientCallback;
 import com.vire.code.base.config.FeignInterceptor;
 import com.vire.code.base.feign.entity.form.MinioFileCopyRequest;
 import com.vire.code.base.feign.entity.form.UrlQueryRequest;
+import com.vire.code.base.feign.entity.para.MinioFileCreateRequest;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
 import com.vire.code.base.utils.JacksonUtil;
 import com.vire.code.entity.vo.Result;
@@ -21,10 +20,6 @@ import com.vire.code.exception.ServiceException;
 import feign.Response;
 import io.swagger.annotations.ApiOperation;
 import lombok.SneakyThrows;
-import okhttp3.OkHttpClient;
-import okhttp3.Request;
-import okhttp3.RequestBody;
-import okio.BufferedSink;
 import org.springframework.cloud.client.ServiceInstance;
 import org.springframework.cloud.client.loadbalancer.LoadBalancerClient;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -32,14 +27,11 @@ import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.File;
-import java.io.IOException;
 import java.io.InputStream;
 import java.rmi.ServerException;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 
 /**
  * @author limeijin@vire.cn
@@ -82,6 +74,12 @@ public interface MinioFeignClient {
     Result<MinioFileCommonVo> copy(MinioFileCopyRequest request);
 
     /**
+     * 创建文件信息
+     */
+    @PostMapping(value = "/minio-file-common/create", produces = MediaType.APPLICATION_JSON_VALUE)
+    Result<MinioFileCommonVo> create(MinioFileCreateRequest request);
+
+    /**
      * 上传文件
      */
     @SneakyThrows
@@ -119,66 +117,6 @@ public interface MinioFeignClient {
             String body = response.body();
             return JacksonUtil.readValue(body, new TypeReference<Result<MinioFileCommonVo>>() {
             });
-        }
-    }
-
-    default Result<MinioFileCommonVo> addFileWithInputStream(String bucket, File file) {
-        return addFileWithInputStream(bucket, file.getName(), file.length(),
-                MediaType.APPLICATION_OCTET_STREAM_VALUE, FileUtil.getInputStream(file));
-    }
-
-    default Result<MinioFileCommonVo> addFileWithInputStream(String bucket,
-                                                             String customerFileName, Long fileSize, String contentType,
-                                                             InputStream is) {
-        try (InputStream inputStream = is) {
-            LoadBalancerClient client = ApplicationContext.getBean(LoadBalancerClient.class);
-            ServiceInstance instance = client.choose("minio-service");
-            if (instance == null) {
-                throw new ServiceException("minio服务不可用");
-            }
-            OkHttpClient okHttpClient = new OkHttpClient.Builder()
-                    .connectTimeout(10, TimeUnit.MINUTES)
-                    .readTimeout(10, TimeUnit.MINUTES)
-                    .writeTimeout(30, TimeUnit.MINUTES)
-                    .build();
-            RequestBody requestBody = new RequestBody() {
-                @Override
-                public okhttp3.MediaType contentType() {
-                    return okhttp3.MediaType.parse(MediaType.APPLICATION_OCTET_STREAM_VALUE);
-                }
-
-                @Override
-                public void writeTo(BufferedSink bufferedSink) throws IOException {
-                    byte[] buffer = new byte[8192];
-                    int readBytes;
-                    while ((readBytes = inputStream.read(buffer)) != -1) {
-                        bufferedSink.write(buffer, 0, readBytes);
-                    }
-                }
-            };
-            Request build = new Request.Builder().url(instance.getUri().toString() + "/minio-file-common/addWithInputStream")
-                    .post(requestBody)
-                    .header("bucket", Base64Encoder.encode(bucket.getBytes()))
-                    .header("customerFileName", Base64Encoder.encode(customerFileName.getBytes()))
-                    .header("fileSize", Base64Encoder.encode((fileSize + "").getBytes()))
-                    .header("contentType", Base64Encoder.encode(contentType.getBytes()))
-                    .build();
-
-            try (okhttp3.Response response = okHttpClient.newCall(build).execute()) {
-                if (!response.isSuccessful()) {
-                    throw new ServiceException("文件上传异常");
-                }
-                assert response.body() != null;
-                String body = response.body().string();
-                return JacksonUtil.readValue(body, new TypeReference<Result<MinioFileCommonVo>>() {
-                });
-            } catch (ServiceException se) {
-                throw se;
-            } catch (Exception e) {
-                throw new RuntimeException(e);
-            }
-        } catch (IOException e) {
-            throw new RuntimeException(e);
         }
     }
 

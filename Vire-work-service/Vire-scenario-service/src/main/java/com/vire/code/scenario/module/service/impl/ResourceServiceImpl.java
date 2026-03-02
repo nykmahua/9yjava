@@ -16,6 +16,7 @@ import com.vire.code.base.feign.InnerUserFeign;
 import com.vire.code.base.feign.MinioFeignClient;
 import com.vire.code.base.feign.entity.form.UrlQueryRequest;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
+import com.vire.code.base.minio.XMinioClient;
 import com.vire.code.base.utils.*;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.common.service.IRecycleService;
@@ -81,6 +82,9 @@ public class ResourceServiceImpl extends ServiceImpl<ResourceMapper, Resource>
     @Autowired
     @Lazy
     private IModelLiteratureMapService modelLiteratureMapService;
+
+    @Autowired
+    private XMinioClient xMinioClient;
 
     /**
      * @param addForm

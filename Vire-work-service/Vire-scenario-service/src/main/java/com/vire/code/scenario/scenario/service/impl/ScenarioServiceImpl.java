@@ -105,7 +105,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -657,13 +656,9 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         long coverFileId = 0;
         //想定封面
         if (editForm.getCoverFile() != null) {
-            Result<MinioFileCommonVo> result = minioFeignClient.addFile(Constants.SCENARIO_COVER_BUCKET, editForm.getCoverFile());
-            if (result.isFail()) {
-                throw new ServiceException("封面上传失败");
-            }
-            String fullPath = result.getData().getFullPath();
-            scenario.setCoverUrl(fullPath);
-            coverFileId = result.getData().getId();
+            MinioFileCommonVo uploadedCoverFile = xMinioClient.upload(Constants.SCENARIO_COVER_BUCKET, editForm.getCoverFile());
+            scenario.setCoverUrl(uploadedCoverFile.getFullPath());
+            coverFileId = uploadedCoverFile.getId();
         }
         //想定分组
         if (editForm.getGroupId() != null) {
@@ -737,7 +732,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
     private void modifyScenarioInZip(Scenario updatedScenario, Scenario oldScenario, long coverFileId) {
         Long scenarioFileId = oldScenario.getFileId();
-        InputStream originalZipFileIStream = minioFeignClient.downloadFile(scenarioFileId);
+        InputStream originalZipFileIStream = xMinioClient.get(scenarioFileId);
         if (originalZipFileIStream == null) {
             throw new ServiceException("想定文件不存在");
         }
@@ -802,7 +797,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
         byte[] coverData = null;
         if (coverUrl != null) {
-            try (InputStream coverInput = minioFeignClient.downloadFile(coverFileId)) {
+            try (InputStream coverInput = xMinioClient.get(coverFileId)) {
                 coverData = IOUtils.toByteArray(coverInput);
             } catch (IOException e) {
                 log.info("封面下载失败,文件id:{}", coverFileId);
@@ -1156,11 +1151,8 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
             stopWatch.start();
             //上传minio获得文件id
-            Result<MinioFileCommonVo> addFileResult = minioFeignClient.addFileWithInputStream(Constants.SCENARIO_FILE_BUCKET, tmpPath.toFile());
-            if (addFileResult.isFail()) {
-                throw new ServiceException("minio上传想定文件失败");
-            }
-            long fileId = addFileResult.getData().getId();
+            MinioFileCommonVo uploadedFile = xMinioClient.upload(Constants.SCENARIO_FILE_BUCKET, tmpPath.toFile());
+            long fileId = uploadedFile.getId();
             stopWatch.stop();
             log.info("持久化想定文件耗时: {} ms", stopWatch.getTotalTimeMillis());
 
@@ -1173,11 +1165,8 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
                 InputStreamMultipartFile coverFile = new InputStreamMultipartFile("file",
                         new ByteArrayInputStream(coverBytes), coverName, coverBytes.length);
                 //上传封面，获取封面地址
-                Result<MinioFileCommonVo> addCoverResult = minioFeignClient.addFile(Constants.SCENARIO_COVER_BUCKET, coverFile);
-                if (addCoverResult.isFail()) {
-                    throw new ServiceException("minio上传封面失败");
-                }
-                fullPath = addCoverResult.getData().getFullPath();
+                MinioFileCommonVo uploadedCoverFile = xMinioClient.upload(Constants.SCENARIO_COVER_BUCKET, coverFile);
+                fullPath = uploadedCoverFile.getFullPath();
             }
 
             addForm.setFileId(fileId);
@@ -2659,11 +2648,9 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             Scenario scenarioUpdate = new Scenario();
 
             //上传minio获得文件id
-            Result<MinioFileCommonVo> addFileResult = minioFeignClient.addFileWithInputStream(Constants.SCENARIO_FILE_BUCKET, scenario.getScenarioName(), zipFileLength, MediaType.APPLICATION_OCTET_STREAM_VALUE, Files.newInputStream(Paths.get(zipFileStr)));
-            if (addFileResult.isFail()) {
-                throw new ServiceException("minio上传想定文件失败");
-            }
-            long fileId = addFileResult.getData().getId();
+            MinioFileCommonVo uploadedScenarioFile = xMinioClient.upload(Constants.SCENARIO_FILE_BUCKET,
+                    scenario.getScenarioName(), zipFileLength, Files.newInputStream(Paths.get(zipFileStr))
+            );
 
             // 想定封面
             String coverName = (String) scenarioInfo.get(ScenarioUtil.COVER_NAME);
@@ -2673,14 +2660,11 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
                 InputStreamMultipartFile coverFile = new InputStreamMultipartFile("file",
                         new ByteArrayInputStream(coverBytes), coverName, coverBytes.length);
                 //上传封面，获取封面地址
-                Result<MinioFileCommonVo> addCoverResult = minioFeignClient.addFile(Constants.SCENARIO_COVER_BUCKET, coverFile);
-                if (addCoverResult.isFail()) {
-                    throw new ServiceException("minio上传封面失败");
-                }
-                fullPath = addCoverResult.getData().getFullPath();
+                MinioFileCommonVo uploadedCoverFile = xMinioClient.upload(Constants.SCENARIO_COVER_BUCKET, coverFile);
+                fullPath = uploadedCoverFile.getFullPath();
             }
 
-            scenarioUpdate.setFileId(fileId);
+            scenarioUpdate.setFileId(uploadedScenarioFile.getId());
             scenarioUpdate.setCoverUrl(fullPath);
 
             //按字母排序
@@ -2802,11 +2786,9 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             Scenario scenarioUpdate = new Scenario();
 
             //上传minio获得文件id
-            Result<MinioFileCommonVo> addFileResult = minioFeignClient.addFileWithInputStream(Constants.SCENARIO_FILE_BUCKET, scenario.getScenarioName(), zipFileLength, MediaType.APPLICATION_OCTET_STREAM_VALUE, Files.newInputStream(Paths.get(zipFileStr)));
-            if (addFileResult.isFail()) {
-                throw new ServiceException("minio上传想定文件失败");
-            }
-            long fileId = addFileResult.getData().getId();
+            MinioFileCommonVo uploadedScenarioFile = xMinioClient.upload(Constants.SCENARIO_FILE_BUCKET,
+                    scenario.getScenarioName(), zipFileLength, Files.newInputStream(Paths.get(zipFileStr))
+            );
 
             // 想定封面
             String coverName = (String) scenarioInfo.get(ScenarioUtil.COVER_NAME);
@@ -2816,14 +2798,11 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
                 InputStreamMultipartFile coverFile = new InputStreamMultipartFile("file",
                         new ByteArrayInputStream(coverBytes), coverName, coverBytes.length);
                 //上传封面，获取封面地址
-                Result<MinioFileCommonVo> addCoverResult = minioFeignClient.addFile(Constants.SCENARIO_COVER_BUCKET, coverFile);
-                if (addCoverResult.isFail()) {
-                    throw new ServiceException("minio上传封面失败");
-                }
-                fullPath = addCoverResult.getData().getFullPath();
+                MinioFileCommonVo uploadedCoverFile = xMinioClient.upload(Constants.SCENARIO_COVER_BUCKET, coverFile);
+                fullPath = uploadedCoverFile.getFullPath();
             }
 
-            scenarioUpdate.setFileId(fileId);
+            scenarioUpdate.setFileId(uploadedScenarioFile.getId());
             scenarioUpdate.setCoverUrl(fullPath);
 
             //按字母排序
@@ -3022,7 +3001,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
 
         Long scenarioFileId = scenario.getFileId();
-        InputStream originalZipFileIStream = minioFeignClient.downloadFile(scenarioFileId);
+        InputStream originalZipFileIStream = xMinioClient.get(scenarioFileId);
         if (originalZipFileIStream == null) {
             throw new ServiceException("想定文件不存在");
         }
@@ -3072,7 +3051,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
 
         Long scenarioFileId = scenario.getFileId();
-        InputStream is = minioFeignClient.downloadFile(scenarioFileId);
+        InputStream is = xMinioClient.get(scenarioFileId);
 
         return ScenarioArchiveHelper.readConfig(is);
     }
@@ -3085,7 +3064,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
 
         Long scenarioFileId = scenario.getFileId();
-        InputStream originalZipFileIStream = minioFeignClient.downloadFile(scenarioFileId);
+        InputStream originalZipFileIStream = xMinioClient.get(scenarioFileId);
         if (originalZipFileIStream == null) {
             throw new ServiceException("想定文件不存在");
         }
@@ -3139,7 +3118,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         filename = FilenameUtils.getName(filename);
 
         Long scenarioFileId = scenario.getFileId();
-        InputStream originalZipFileIStream = minioFeignClient.downloadFile(scenarioFileId);
+        InputStream originalZipFileIStream = xMinioClient.get(scenarioFileId);
         if (originalZipFileIStream == null) {
             throw new ServiceException("想定文件不存在");
         }
@@ -3190,7 +3169,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
         ScenarioReadmeGetResp resp = new ScenarioReadmeGetResp();
         Long scenarioFileId = scenario.getFileId();
-        InputStream is = minioFeignClient.downloadFile(scenarioFileId);
+        InputStream is = xMinioClient.get(scenarioFileId);
 
         try (ZipArchiveInputStream zis = new ZipArchiveInputStream(is)) {
             ZipArchiveEntry zipEntry;
@@ -3235,7 +3214,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
 
         Long scenarioFileId = scenario.getFileId();
-        InputStream is = minioFeignClient.downloadFile(scenarioFileId);
+        InputStream is = xMinioClient.get(scenarioFileId);
 
         try (ZipArchiveInputStream zis = new ZipArchiveInputStream(is)) {
             ZipArchiveEntry zipEntry;

@@ -24,10 +24,10 @@ import com.vire.code.base.entity.form.PageQuery;
 import com.vire.code.base.feign.MinioFeignClient;
 import com.vire.code.base.feign.ScenarioFeignClient;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
+import com.vire.code.base.minio.XMinioClient;
 import com.vire.code.base.utils.CommonUtil;
 import com.vire.code.base.utils.ExcelUtil;
 import com.vire.code.base.utils.ParallelUtil;
-import com.vire.code.base.utils.XResult;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.evaluate.consts.DataInfoSourceType;
 import com.vire.code.evaluate.consts.DataSetSourceType;
@@ -131,6 +131,9 @@ public class DataSetInfoServiceImpl extends ServiceImpl<DataSetInfoMapper, DataS
     private EvaluationDataInfoConvert evaluationDataInfoConvert;
     @Autowired
     private EvaluationDataConvert evaluationDataConvert;
+
+    @Autowired
+    private XMinioClient xMinioClient;
 
 
     @Override
@@ -642,8 +645,7 @@ public class DataSetInfoServiceImpl extends ServiceImpl<DataSetInfoMapper, DataS
     public ExcelDatasetUploadResponse uploadExcelDataset(InputStream is, String filename) throws IOException {
         Path filePath = saveToFile(is, filename);
         Set<String> items = getItems(filePath);
-        MinioFileCommonVo minioFile = XResult.unwrap(
-                () -> minioFeignClient.addFileWithInputStream("temp", filePath.toFile()), "获取文件失败");
+        MinioFileCommonVo minioFile = xMinioClient.upload("temp", filePath.toFile());
         ExcelDatasetUploadResponse response = new ExcelDatasetUploadResponse();
         response.setFileId(minioFile.getId());
         response.setItems(items);

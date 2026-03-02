@@ -116,12 +116,9 @@ public class MinioUtil {
     }
 
     private static Long uploadFile(String bucket, File file) {
-        MinioFeignClient feignClient = ApplicationContext.getBean(MinioFeignClient.class);
-        Result<MinioFileCommonVo> result = feignClient.addFileWithInputStream(bucket, file);
-        if (result.isFail()) {
-            throw new ServiceException("上传文件失败");
-        }
-        return result.getData().getId();
+        XMinioClient xMinioClient = ApplicationContext.getBean(XMinioClient.class);
+        MinioFileCommonVo uploadedFile = xMinioClient.upload(bucket, file);
+        return uploadedFile.getId();
     }
 
     @SneakyThrows
@@ -142,12 +139,8 @@ public class MinioUtil {
     }
 
     public static MinioFileCommonVo uploadPluginResource(File file) {
-        MinioFeignClient feignClient = ApplicationContext.getBean(MinioFeignClient.class);
-        Result<MinioFileCommonVo> result = feignClient.addFileWithInputStream(PLUGIN_RESOURCE_BUCKET, file);
-        if (result.isFail()) {
-            throw new ServiceException("上传文件失败");
-        }
-        return result.getData();
+        XMinioClient xMinioClient = ApplicationContext.getBean(XMinioClient.class);
+        return xMinioClient.upload(PLUGIN_RESOURCE_BUCKET, file);
 
     }
 

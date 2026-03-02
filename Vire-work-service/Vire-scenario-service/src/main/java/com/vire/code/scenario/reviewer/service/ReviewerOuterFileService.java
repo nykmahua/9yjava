@@ -8,7 +8,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.entity.vo.PageResult;
 import com.vire.code.base.feign.MinioFeignClient;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
-import com.vire.code.base.utils.ResultHandleUtil;
+import com.vire.code.base.minio.XMinioClient;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.module.utils.LocalCacheUtil;
 import com.vire.code.scenario.reviewer.entity.form.ReviewerOuterFileAddForm;
@@ -32,6 +32,9 @@ public class ReviewerOuterFileService extends ServiceImpl<ReviewerOuterFileMappe
 
     @Autowired
     private MinioFeignClient minioFeignClient;
+
+    @Autowired
+    private XMinioClient xMinioClient;
 
     public void addReviewerOuterFile(ReviewerOuterFileAddForm addForm) {
         String name = addForm.getName();
@@ -61,7 +64,7 @@ public class ReviewerOuterFileService extends ServiceImpl<ReviewerOuterFileMappe
             } else {
                 throw new ServiceException("暂不支持该文件解析");
             }
-            MinioFileCommonVo fileResult = ResultHandleUtil.handle(() -> minioFeignClient.addFileWithInputStream(Constants.REVIEWER_OUTER_FILE, fileTmp), "上传文件失败");
+            MinioFileCommonVo fileResult = xMinioClient.upload(Constants.REVIEWER_OUTER_FILE, fileTmp);
             Long fileId = fileResult.getId();
             reviewerOuterFile.setFileId(fileId);
         } catch (ServiceException se) {

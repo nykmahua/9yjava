@@ -19,9 +19,13 @@
 
 package com.vire.code.base.minio;
 
+import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
 import io.minio.GetObjectResponse;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
+import java.io.InputStream;
+import java.io.OutputStream;
 
 public interface XMinioClient {
 
@@ -29,6 +33,16 @@ public interface XMinioClient {
 
     GetObjectResponse get(String bucket, String object);
 
+    void getArchive(OutputStream output, Long... fileIds);
+
     void download(Long fileId, File dest);
+
+    MinioFileCommonVo upload(String bucket, MultipartFile file);
+
+    MinioFileCommonVo upload(String bucket, File file);
+
+    MinioFileCommonVo upload(String bucket, String name, Long size, InputStream input);
+
+    MinioFileCommonVo upload(String bucket, String name, Long size, String contentType, InputStream input);
 
 }
