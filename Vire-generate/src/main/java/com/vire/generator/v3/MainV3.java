@@ -9,14 +9,14 @@ import java.util.List;
 public class MainV3 {
 
     private static final String AUTHOR = "xuek@vire.cn";
-    private static final String SCHEMA = "EWX_CLOUD_ASSET_CENTER_XK";
-    private static final String USERNAME = "EWX_CLOUD_ASSET_CENTER_XK";
+    private static final String SCHEMA = "EWX_CLOUD_SCENARIO_XK";
+    private static final String USERNAME = "EWX_CLOUD_SCENARIO_XK";
     private static final String PASSWORD = "product_123456";
 
-    private static final String MODULE_NAME = "/Vire-work-service/Vire-asset-center-service";
-    private static final String PACKAGE_NAME = "scenario";
+    private static final String MODULE_NAME = "/Vire-work-service/Vire-scenario-service";
+    private static final String PACKAGE_NAME = "scenario/generate";
 
-    private static final List<String> TABLES = Arrays.asList("ENVIRONMENT_LIBRARY");
+    private static final List<String> TABLES = Arrays.asList("MAP_LABEL");
     private static final List<String> TABLE_PREFIXES = Arrays.asList("");
 
     public static void main(String[] args) {

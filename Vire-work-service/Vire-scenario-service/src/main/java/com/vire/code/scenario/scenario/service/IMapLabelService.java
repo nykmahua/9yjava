@@ -36,8 +36,9 @@ public interface IMapLabelService{
     /**
      * 新增地图标注数据
      * @param request 新增数据
+     * @return id
      */
-    void create(MapLabelSaveRequest request) throws IOException;
+    String create(MapLabelSaveRequest request) throws IOException;
 
     /**
      * 修改地图标注数据

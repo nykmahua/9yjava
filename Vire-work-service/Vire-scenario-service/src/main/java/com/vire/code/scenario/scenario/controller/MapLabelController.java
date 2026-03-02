@@ -52,9 +52,8 @@ public class MapLabelController {
 
     @PostMapping
     @ApiOperation(value = "创建地图标注表")
-    public Result<?> create(@Valid @RequestBody MapLabelSaveRequest saveRequest) throws IOException {
-        mapLabelService.create(saveRequest);
-        return Result.success();
+    public Result<String> create(@Valid @RequestBody MapLabelSaveRequest saveRequest) throws IOException {
+        return Result.success(mapLabelService.create(saveRequest));
     }
 
     @PutMapping

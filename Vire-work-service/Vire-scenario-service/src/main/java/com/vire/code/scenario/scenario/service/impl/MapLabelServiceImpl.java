@@ -77,9 +77,11 @@ public class MapLabelServiceImpl implements IMapLabelService {
     }
 
     @Override
-    public void create(MapLabelSaveRequest request) throws IOException {
+    public String create(MapLabelSaveRequest request) throws IOException {
         Path path = getMapLabelPath(request.getScenarioEditId());
-        writeMapLabelFile(path,null,request.getName(),request.getDescription(),request.getPointSet(), OperatorTypeEnum.CREATE.getOperator());
+        String id = IdUtil.fastSimpleUUID();
+        writeMapLabelFile(path,id,request.getName(),request.getDescription(),request.getPointSet(), OperatorTypeEnum.CREATE.getOperator());
+        return id;
     }
 
 
@@ -132,7 +134,7 @@ public class MapLabelServiceImpl implements IMapLabelService {
             // 2.构建 JSON 数据
             JSONObject jsonObject = new JSONObject();
             jsonArray.add(jsonObject);
-            jsonObject.put("id", IdUtil.fastSimpleUUID());
+            jsonObject.put("id", id);
             jsonObject.put("name",name);
             jsonObject.put("description",description);
             jsonObject.put("point_set",pointSet);
