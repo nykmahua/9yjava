@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.base.minio.XMinioClient;
 import com.vire.code.base.utils.CommonUtil;
 import com.vire.code.base.utils.MinioUtil;
 import com.vire.code.base.utils.ParallelUtil;
@@ -29,8 +30,10 @@ import org.springframework.stereotype.Service;
 import javax.annotation.Resource;
 import javax.servlet.ServletOutputStream;
 import javax.servlet.http.HttpServletResponse;
+import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 
@@ -53,6 +56,9 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
     @Resource
     private PlatformTypeFeign platformTypeFeign;
+
+    @Resource
+    private XMinioClient xMinioClient;
 
     @Override
     public List<ScenarioVO> selectScenarioVOList(ScenarioSearchForm scenarioSearchForm) {
@@ -175,21 +181,36 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         // 是否处于编辑状态
         ServletOutputStream outputStream = response.getOutputStream();
 
-        String srcDir = null;
-        //无模型库,转发到minio服务
-        File file = MinioUtil.downloadAndUnzipFile(scenario.getFileId(), ScenarioCache.getScenarioCacheUuidPath());
-        String[] list = file.list();
-        assert list != null;
-        if (list.length != 1) {
-            throw new ServiceException("想定文件结构错误");
+
+        CommonUtil.setHeaderFileName(response, scenario.getScenarioName() + ".zip");
+        Long fileId = scenario.getFileId();
+        if (fileId == null) {
+            throw new ServiceException("想定文件id不存在");
         }
-        srcDir = file.getAbsolutePath() + "/" + list[0];
-        try {
-            CommonUtil.setHeaderFileName(response, scenario.getScenarioName() + ".zip");
-            ParallelUtil.zip(outputStream, StandardCharsets.UTF_8, true, pathName -> true, new File(srcDir));
-        } finally {
-            ScenarioCache.safeCleanCache(srcDir);
+        try (InputStream input = new BufferedInputStream(xMinioClient.get(fileId), 1 << 20)) {
+            byte[] buffer = new byte[1 << 20];
+            int len;
+            while ((len = input.read(buffer)) != -1) {
+                outputStream.write(buffer, 0, len);
+            }
         }
+
+//
+//        String srcDir = null;
+//        //无模型库,转发到minio服务
+//        File file = MinioUtil.downloadAndUnzipFile(scenario.getFileId(), ScenarioCache.getScenarioCacheUuidPath());
+//        String[] list = file.list();
+//        assert list != null;
+//        if (list.length != 1) {
+//            throw new ServiceException("想定文件结构错误");
+//        }
+//        srcDir = file.getAbsolutePath() + "/" + list[0];
+//        try {
+//            CommonUtil.setHeaderFileName(response, scenario.getScenarioName() + ".zip");
+//            ParallelUtil.zip(outputStream, StandardCharsets.UTF_8, true, pathName -> true, new File(srcDir));
+//        } finally {
+//            ScenarioCache.safeCleanCache(srcDir);
+//        }
         outputStream.flush();
         outputStream.close();
     }

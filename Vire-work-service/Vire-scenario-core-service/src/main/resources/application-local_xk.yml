@@ -101,3 +101,8 @@ freexserver:
 model-library:
   export:
     key: 783e8c4f3a5902c92db5f11d60b9631599e8e62b09b1254094eb6667e8a8c974
+
+minio:
+  endpoint: http://127.0.0.1:39000
+  access-key: ewxminioadmin
+  secret-key: ewxminioadmin

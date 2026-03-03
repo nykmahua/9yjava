@@ -730,6 +730,34 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
         routeWayPointService.updateBatchById(routeWayPoints);
     }
 
+    @Override
+    public List<ScenarioPlatformVO> selectListOnlyCommByScenarioId(Long scenarioId) {
+        List<ScenarioPlatform> scenarioPlatformList = selectListByScenarioId(scenarioId);
+
+        List<Long> platformIdList = CollUtils.mapToList(scenarioPlatformList, ScenarioPlatform::getId);
+        Map<Long,List<ScenarioPlatformComponent>> platformComponentMap = platformComponentService.selectMapOnlyCommByScenarioIdAndPlatformId(scenarioId,platformIdList);
+
+        List<ScenarioPlatformVO> result = new ArrayList<>();
+        for (ScenarioPlatform scenarioPlatform : scenarioPlatformList) {
+            // 平台无设备,过滤掉
+            if (!platformComponentMap.containsKey(scenarioPlatform.getId())) {
+                continue;
+            }
+            ScenarioPlatformVO scenarioPlatformVO = BeanUtil.toBean(scenarioPlatform, ScenarioPlatformVO.class);
+            result.add(scenarioPlatformVO);
+            List<ScenarioPlatformComponent> platformComponentList = platformComponentMap.get(scenarioPlatform.getId());
+            List<ScenarioPlatformVO.ComponentListVO> componentListVOList = platformComponentList.stream().map(item -> {
+                ScenarioPlatformVO.ComponentListVO component = new ScenarioPlatformVO.ComponentListVO();
+                component.setId(item.getId());
+                component.setName(item.getComponentName());
+                component.setType(item.getComponentTypeName());
+                return component;
+            }).collect(Collectors.toList());
+            scenarioPlatformVO.setComponents(componentListVOList);
+        }
+        return result;
+    }
+
     private ScenarioPlatform validateExist(Long platformId) {
         ScenarioPlatform scenarioPlatform = getById(platformId);
         if (ObjectUtil.isNull(scenarioPlatform)) {

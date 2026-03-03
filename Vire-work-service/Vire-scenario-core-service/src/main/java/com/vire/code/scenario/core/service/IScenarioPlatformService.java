@@ -198,4 +198,11 @@ public interface IScenarioPlatformService extends IService<ScenarioPlatform> {
      * @param scenarioPlatformRoutePlanEditForm 编辑参数
      */
     void editPlatformRoutePlan(ScenarioPlatformRoutePlanEditForm scenarioPlatformRoutePlanEditForm);
+
+    /**
+     * 根据想定 ID 查询所有平台，平台组件只获取设备
+     * @param scenarioId 想定 ID
+     * @return 平台数据
+     */
+    List<ScenarioPlatformVO> selectListOnlyCommByScenarioId(Long scenarioId);
 }
