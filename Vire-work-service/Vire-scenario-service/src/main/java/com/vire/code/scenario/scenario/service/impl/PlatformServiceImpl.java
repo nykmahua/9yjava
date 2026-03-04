@@ -92,7 +92,7 @@ public class PlatformServiceImpl implements IPlatformService {
     }
 
     private void generatePlatformType(String platType, String scenarioEditId) throws IOException {
-        Map<String, PlatformTypeVo> typeVoMap =  getTypeVOMap(scenarioEditId);
+        Map<String, PlatformTypeVo> typeVoMap = getTypeVOMap(scenarioEditId);
         if (typeVoMap.containsKey(platType)) {
             return;
         }
@@ -344,6 +344,13 @@ public class PlatformServiceImpl implements IPlatformService {
     @Override
     public JsonNode getAllPlatSensorParam(GetAllPlatSensorParamReq para) {
         String res = ScenarioNativeUtil.getInstance().GetAllPlatSensorParam(ScenarioCacheUtil.getNativeId(para.getScenarioEditId()));
+        return LibResultUtil.handleObject(res, JsonNode.class);
+    }
+
+    @Override
+    public JsonNode getPlatSensorDetectParam(GetPlatSensorDetectParamReq para) {
+        String platformName = para.getPlatformName();
+        String res = ScenarioNativeUtil.getInstance().GetPlatSensorDetectScopeParam(ScenarioCacheUtil.getNativeId(para.getScenarioEditId()), platformName);
         return LibResultUtil.handleObject(res, JsonNode.class);
     }
 

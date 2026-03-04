@@ -3,12 +3,10 @@ package com.vire.code.scenario.scenario.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.vire.code.base.utils.TreeUtil;
 import com.vire.code.scenario.scenario.entity.form.*;
-import com.vire.code.scenario.scenario.entity.vo.ModelPlatformParameterVO;
 import com.vire.code.scenario.scenario.entity.vo.PlatformDetailVo;
 import com.vire.code.scenario.scenario.entity.vo.PlatformTypeVo;
 import com.vire.code.scenario.scenario.entity.vo.PlatformVo;
 
-import javax.validation.Valid;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -76,6 +74,8 @@ public interface IPlatformService {
     JsonNode getPlatSensorParam(GetPlatSensorParamReq para);
 
     JsonNode getAllPlatSensorParam(GetAllPlatSensorParamReq para);
+
+    JsonNode getPlatSensorDetectParam(GetPlatSensorDetectParamReq para);
 
     void editPlatformComponent(EditPlatformComponentPara para);
 

@@ -186,6 +186,11 @@ public interface IScenarioNative extends RemoteLibrary {
      */
     String GetAllPlatSensorParam(int scenarioId);
 
+    /**
+     * 获取平台传感器数据
+     */
+    String GetPlatSensorDetectScopeParam(int scenarioId, String platformName);
+
     /*--------------------------平台类型-----------------------------*/
 
     /**
@@ -568,7 +573,6 @@ public interface IScenarioNative extends RemoteLibrary {
      * 参数hasRcvr表示是否要采集接收器，interval表示间隔，比如2.0表示每隔两秒采集一次。
      */
     String GetScenarioXmtrPosWithTimelineList(int nativeId, boolean hasRcvr, double interval, String platformListJson);
-
 
 
 }

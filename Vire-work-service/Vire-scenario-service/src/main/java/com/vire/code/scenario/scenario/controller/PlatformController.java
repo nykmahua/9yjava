@@ -250,6 +250,16 @@ public class PlatformController {
     }
 
     /**
+     * 获取平台传感器探测参数
+     */
+    @ApiOperation(value = "获取平台传感器探测参数", notes = "获取平台传感器探测参数")
+    @PostMapping("/getPlatSensorDetectParam")
+    public Result<JsonNode> getSensorDetectParam(@Valid @RequestBody GetPlatSensorDetectParamReq para) {
+        JsonNode node = platformService.getPlatSensorDetectParam(para);
+        return Result.success(node);
+    }
+
+    /**
      * 为平台或平台类型添加组件
      */
     @ApiOperation(value = "为平台或平台类型添加组件", notes = "为平台或平台类型添加组件")
