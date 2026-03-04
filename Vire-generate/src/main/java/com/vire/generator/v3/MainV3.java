@@ -16,7 +16,7 @@ public class MainV3 {
     private static final String MODULE_NAME = "/Vire-work-service/Vire-scenario-core-service";
     private static final String PACKAGE_NAME = "scenario.core";
 
-    private static final List<String> TABLES = Arrays.asList("SCENARIO_PLATFORM_EXTERNAL_LINK");
+    private static final List<String> TABLES = Arrays.asList("SCENARIO_PLATFORM_INTERNAL_LINK");
     private static final List<String> TABLE_PREFIXES = Arrays.asList("");
 
     public static void main(String[] args) {

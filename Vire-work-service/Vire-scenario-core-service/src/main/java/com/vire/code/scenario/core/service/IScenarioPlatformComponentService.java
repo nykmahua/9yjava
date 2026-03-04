@@ -8,8 +8,10 @@ import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformC
 import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformComponentVO;
 import com.vire.code.scenario.core.feign.vo.PlatformTypeInfoVO;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * <p>
@@ -124,4 +126,12 @@ public interface IScenarioPlatformComponentService extends IService<ScenarioPlat
      * @return 平台通信设备信息
      */
     List<ScenarioPlatformComponentVO> getPlatformComm(ScenarioPlatformComponentSearchForm platformComponentSearchForm);
+
+    /**
+     * 查询组件信息 Map
+     * @param scenarioId 想定 ID
+     * @param componentIdCollection 组件 ID
+     * @return
+     */
+    Map<Long, ScenarioPlatformComponent> selectMapByScenarioAndComponentId(Long scenarioId, Collection<Long> componentIdCollection);
 }

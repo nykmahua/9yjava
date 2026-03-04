@@ -23,18 +23,11 @@ import java.util.List;
 public interface IScenarioPlatformExternalLinkService extends IService<ScenarioPlatformExternalLink> {
 
     /**
-     * 查询平台外部链接列表数据
-     * @param searchRequest 查询条件
-     * @return 外部链接列表数据
-     */
-    List<ScenarioPlatformExternalLinkVO> list(ScenarioPlatformExternalLinkSearchRequest searchRequest);
-
-    /**
      * 外部链接详情
      * @param platformId 平台 ID
      * @return 外部链接详情
      */
-    ScenarioPlatformExternalLinkInfoVO getInfo(Long platformId);
+    ScenarioPlatformExternalLinkInfoVO getInfo(Long scenarioId,Long platformId);
 
     /**
      * 创建外部链接数据
@@ -48,11 +41,4 @@ public interface IScenarioPlatformExternalLinkService extends IService<ScenarioP
      * @param platformId 平台 ID
      */
     void delete(Long scenarioId,Long platformId);
-
-    /**
-     * 批量删除外部链接数据
-     * @param request 删除条件
-     */
-    void deleteBatch(ScenarioPlatformExternalLinkDeleteRequest request);
-
 }

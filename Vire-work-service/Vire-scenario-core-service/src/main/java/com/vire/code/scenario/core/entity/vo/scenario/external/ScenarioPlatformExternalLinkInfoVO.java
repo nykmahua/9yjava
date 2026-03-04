@@ -21,69 +21,66 @@ import java.util.List;
 @ApiModel(value = "ScenarioPlatformExternalLinkInfoVO", description = "想定平台外部链接InfoVO")
 public class ScenarioPlatformExternalLinkInfoVO {
 
+    @ApiModelProperty(value = "发送到指挥链数据")
     private List<ScenarioPlatformExternalLinkInfo> commandChain;
+
+    @ApiModelProperty(value = "发送到平台数据")
+    private List<ScenarioPlatformExternalLinkInfo> platform;
+
+    @ApiModelProperty(value = "发送到指定IP数据")
+    private List<ScenarioPlatformExternalLinkInfo> assignIP;
+
+    @ApiModelProperty(value = "发送到组数据")
+    private List<ScenarioPlatformExternalLinkInfo> group;
 
 
     @Data
     public static class ScenarioPlatformExternalLinkInfo {
-        /**
-         * ID
-         */
+
         @ApiModelProperty("ID")
         private Long id;
 
-        /**
-         * 处理器
-         */
         @ApiModelProperty("处理器")
         private Long processorId;
 
-        /**
-         * 发送设备
-         */
+        @ApiModelProperty(value = "处理器名称")
+        private String processorName;
+
         @ApiModelProperty("发送设备")
         private Long transmittingEquipment;
 
-        /**
-         * 指挥链
-         */
+        @ApiModelProperty(value = "发送设备名称")
+        private String transmittingEquipmentName;
+
         @ApiModelProperty("指挥链")
         private Long commandChainId;
 
-        /**
-         * 指挥层级
-         */
+        @ApiModelProperty("指挥链名称")
+        private String commandChainName;
+
         @ApiModelProperty("指挥层级")
         private String commandLevel;
 
-        /**
-         * 接收设备
-         */
         @ApiModelProperty("接收设备")
         private Long receivingEquipment;
 
-        /**
-         * 目的平台
-         */
+        @ApiModelProperty("接收设备名称")
+        private String receivingEquipmentName;
+
         @ApiModelProperty("目的平台")
         private Long purposePlatform;
 
-        /**
-         * IP地址
-         */
+        @ApiModelProperty("目的平台名称")
+        private String purposePlatformName;
+
         @ApiModelProperty("IP地址")
         private String ipAddress;
 
-        /**
-         * 组
-         */
         @ApiModelProperty("组")
-        private String group;
+        private Long group;
 
-        /**
-         * 外部链接类型
-         */
-        @ApiModelProperty("外部链接类型")
-        private String externalLinkType;
+        @ApiModelProperty("组名称")
+        private String groupName;
+
     }
 }

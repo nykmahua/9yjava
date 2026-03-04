@@ -294,18 +294,18 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
     }
 
     @Override
-    public List<ScenarioPlatform> selectListByScenarioIdAndPlatformId(Long scenarioId,List<Long> platformIdList) {
+    public List<ScenarioPlatform> selectListByScenarioIdAndPlatformId(Long scenarioId,Collection<Long> platformIdList) {
         LambdaQueryWrapper<ScenarioPlatform> queryWrapper = buildLambdaQueryWrapper(scenarioId, platformIdList, null);
         return list(queryWrapper);
     }
 
     @Override
-    public List<String> selectListNameByScenarioIdAndPlatformId(Long scenarioId,List<Long> platformIdList) {
+    public List<String> selectListNameByScenarioIdAndPlatformId(Long scenarioId,Collection<Long> platformIdList) {
         return CollUtils.mapToList(selectListByScenarioIdAndPlatformId(scenarioId,platformIdList),ScenarioPlatform::getPlatformName);
     }
 
     @Override
-    public Map<Long, ScenarioPlatform> selectMapByScenarioIdAndPlatformId(Long scenarioId, List<Long> platformIdList) {
+    public Map<Long, ScenarioPlatform> selectMapByScenarioIdAndPlatformId(Long scenarioId, Collection<Long> platformIdList) {
         List<ScenarioPlatform> scenarioPlatformList = selectListByScenarioIdAndPlatformId(scenarioId, platformIdList);
         return CollUtils.listToMap(scenarioPlatformList,ScenarioPlatform::getId);
     }
@@ -773,7 +773,7 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
         }
     }
 
-    private LambdaQueryWrapper<ScenarioPlatform> buildLambdaQueryWrapper(Long scenarioId,List<Long> platformIdList,List<String> platformNameList) {
+    private LambdaQueryWrapper<ScenarioPlatform> buildLambdaQueryWrapper(Long scenarioId,Collection<Long> platformIdList,List<String> platformNameList) {
         Long versionId = scenarioCache.getCurrentVersionId(scenarioId);
         return Wrappers.lambdaQuery(ScenarioPlatform.class)
                 .eq(ScenarioPlatform::getScenarioId, scenarioId)

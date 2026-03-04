@@ -31,12 +31,17 @@ public class ScenarioPlatformExternalLinkSaveRequest {
     @NotNull(message = "平台ID不能为空")
     private Long platformId;
 
-    @ApiModelProperty(value = "外部链接数据")
-    @NotEmpty(message = "外部链接数据不能为空")
-    @Valid
-    private List<@NotNull(message = "外部链接数据不能为空") ScenarioPlatformExternalLinkSaveInfoRequest> externalLinkSaveInfoList;
+    @ApiModelProperty(value = "发送到指挥链数据")
+    private List<ScenarioPlatformExternalLinkSaveInfoRequest> commandChain;
 
+    @ApiModelProperty(value = "发送到平台数据")
+    private List<ScenarioPlatformExternalLinkSaveInfoRequest> platform;
 
+    @ApiModelProperty(value = "发送到指定IP数据")
+    private List<ScenarioPlatformExternalLinkSaveInfoRequest> assignIP;
+
+    @ApiModelProperty(value = "发送到组数据")
+    private List<ScenarioPlatformExternalLinkSaveInfoRequest> group;
 
     @Data
     public static class ScenarioPlatformExternalLinkSaveInfoRequest {
@@ -65,10 +70,6 @@ public class ScenarioPlatformExternalLinkSaveRequest {
 
         @ApiModelProperty(value = "组")
         private String group;
-
-        @ApiModelProperty(value = "外部链接类型", required = true)
-        @NotBlank(message = "外部链接类型;command_chain:指挥链;platform:平台;assign_ip:指定IP;group:组")
-        private String externalLinkType;
     }
 
 

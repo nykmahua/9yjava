@@ -223,6 +223,14 @@ public class ScenarioPlatformComponentServiceImpl extends ServiceImpl<ScenarioPl
         return BeanUtil.copyToList(platformComponents, ScenarioPlatformComponentVO.class);
     }
 
+    @Override
+    public Map<Long, ScenarioPlatformComponent> selectMapByScenarioAndComponentId(Long scenarioId, Collection<Long> componentIdCollection) {
+        LambdaQueryWrapper<ScenarioPlatformComponent> queryWrapper = buildLambdaQueryWrapper(scenarioId, null, null, null);
+        queryWrapper.in(ScenarioPlatformComponent::getId,componentIdCollection);
+        List<ScenarioPlatformComponent> platformComponents = list(queryWrapper);
+        return CollUtils.listToMap(platformComponents,ScenarioPlatformComponent::getId);
+    }
+
     private ScenarioPlatformComponent convertPlatformComponent(ScenarioPlatformComponentAddForm para) {
         ScenarioPlatformComponentAddForm.Component component = para.getComponent();
         ScenarioPlatformComponent scenarioPlatformComponent = new ScenarioPlatformComponent();

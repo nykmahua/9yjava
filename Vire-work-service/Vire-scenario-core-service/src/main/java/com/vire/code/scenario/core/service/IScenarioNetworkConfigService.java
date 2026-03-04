@@ -10,7 +10,10 @@ import com.vire.code.scenario.core.entity.model.scenario.ScenarioNetworkConfig;
 import com.vire.code.scenario.core.entity.vo.scenario.network.ScenarioNetworkConfigInfoVO;
 import com.vire.code.scenario.core.entity.vo.scenario.network.ScenarioNetworkConfigVO;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * <p>
@@ -61,4 +64,25 @@ public interface IScenarioNetworkConfigService extends IService<ScenarioNetworkC
      */
     void deleteBatch(ScenarioNetworkConfigDeleteRequest request);
 
+    /**
+     * 查询网络配置数据
+     * @param scenarioId 想定 ID
+     * @param networkConfigId 网络配置 ID
+     * @return 网络配置 ID
+     */
+    Map<Long, ScenarioNetworkConfig> selectMapByScenarioIdAndNetworkConfigId(Long scenarioId, Collection<Long> networkConfigId);
+
+    /**
+     * 查询网络配置集合
+     * @param scenarioId 想定 ID
+     * @return 网络配置集合
+     */
+    List<ScenarioNetworkConfig> selectListByScenarioId(Long scenarioId);
+
+    /**
+     * 根据想定 ID 查询网络配置
+     * @param scenarioId 想定 ID
+     * @return 网络配置
+     */
+    Map<Long, Map<Long, String>> selectMapByScenarioId(Long scenarioId);
 }

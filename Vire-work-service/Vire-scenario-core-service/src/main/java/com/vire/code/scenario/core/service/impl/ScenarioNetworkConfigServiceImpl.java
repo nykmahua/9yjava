@@ -8,6 +8,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.utils.CollUtils;
 import com.vire.code.base.utils.PageConvertUtil;
+import com.vire.code.base.utils.StrUtils;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.core.entity.form.scenario.network.ScenarioNetworkConfigDeleteRequest;
 import com.vire.code.scenario.core.entity.form.scenario.network.ScenarioNetworkConfigEditRequest;
@@ -26,8 +27,7 @@ import com.vire.code.scenario.core.utils.cache.ScenarioCache;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -118,10 +118,49 @@ public class ScenarioNetworkConfigServiceImpl extends ServiceImpl<ScenarioNetwor
         removeByIds(idList);
     }
 
+    @Override
+    public Map<Long, ScenarioNetworkConfig> selectMapByScenarioIdAndNetworkConfigId(Long scenarioId, Collection<Long> networkConfigId) {
+        LambdaQueryWrapper<ScenarioNetworkConfig> queryWrapper = buildLambdaQueryWrapper(scenarioId, null);
+        queryWrapper.in(ScenarioNetworkConfig::getId,networkConfigId);
+        List<ScenarioNetworkConfig> scenarioNetworkConfigs = list(queryWrapper);
+        return CollUtils.listToMap(scenarioNetworkConfigs,ScenarioNetworkConfig::getId);
+    }
+
+    @Override
+    public List<ScenarioNetworkConfig> selectListByScenarioId(Long scenarioId) {
+        LambdaQueryWrapper<ScenarioNetworkConfig> queryWrapper = buildLambdaQueryWrapper(scenarioId, null);
+        return list(queryWrapper);
+    }
+
+    @Override
+    public Map<Long, Map<Long, String>> selectMapByScenarioId(Long scenarioId) {
+        List<ScenarioNetworkConfig> scenarioNetworkConfigList = selectListByScenarioId(scenarioId);
+        Map<Long, ScenarioNetworkConfig> networkConfigMap = CollUtils.listToMap(scenarioNetworkConfigList, ScenarioNetworkConfig::getId);
+        List<ScenarioNetworkPlatform> networkPlatforms = networkPlatformService.selectListByScenarioId(scenarioId);
+        Map<Long, List<ScenarioNetworkPlatform>> networkPlatformMap = CollUtils.groupBy(networkPlatforms, ScenarioNetworkPlatform::getPlatformId);
+
+        Map<Long,Map<Long,String>> resultMap = new HashMap<>();
+        for (Map.Entry<Long, List<ScenarioNetworkPlatform>> entry : networkPlatformMap.entrySet()) {
+            Long key = entry.getKey();
+            List<ScenarioNetworkPlatform> value = entry.getValue();
+
+            Map<Long,String> commNetworkMap = new HashMap<>();
+            for (ScenarioNetworkPlatform scenarioNetworkPlatform : value) {
+                if (!networkConfigMap.containsKey(scenarioNetworkPlatform.getNetworkId())) {
+                    continue;
+                }
+                ScenarioNetworkConfig scenarioNetworkConfig = networkConfigMap.get(scenarioNetworkPlatform.getNetworkId());
+                commNetworkMap.put(scenarioNetworkPlatform.getComponentId(),scenarioNetworkConfig.getNetworkName());
+            }
+            resultMap.put(key,commNetworkMap);
+        }
+        return resultMap;
+    }
+
     private LambdaQueryWrapper<ScenarioNetworkConfig> buildLambdaQueryWrapper(Long scenarioId,String keyword) {
         Long versionId = scenarioCache.getCurrentVersionId(scenarioId);
         return Wrappers.lambdaQuery(ScenarioNetworkConfig.class)
-                .like(ScenarioNetworkConfig::getNetworkName,keyword)
+                .like(StrUtils.isNotBlank(keyword),ScenarioNetworkConfig::getNetworkName,keyword)
                 .eq(ScenarioNetworkConfig::getScenarioId,scenarioId)
                 .eq(ScenarioNetworkConfig::getVersionId,versionId);
     }

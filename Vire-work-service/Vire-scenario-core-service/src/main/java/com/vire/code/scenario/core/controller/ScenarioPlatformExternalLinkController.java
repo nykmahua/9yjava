@@ -37,17 +37,10 @@ public class ScenarioPlatformExternalLinkController {
     @Resource
     private IScenarioPlatformExternalLinkService scenarioPlatformExternalLinkService;
 
-    @GetMapping
-    @ApiOperation(value = "获取想定平台外部链接列表")
-    public Result<List<ScenarioPlatformExternalLinkVO>> list(ScenarioPlatformExternalLinkSearchRequest searchRequest) {
-        List<ScenarioPlatformExternalLinkVO> scenarioPlatformExternalLinkList = scenarioPlatformExternalLinkService.list(searchRequest);
-        return Result.success(scenarioPlatformExternalLinkList);
-    }
-
     @GetMapping("/get-info")
     @ApiOperation(value = "获取想定平台外部链接")
-    public Result<ScenarioPlatformExternalLinkInfoVO> getInfo(@ApiParam(value = "平台ID") @RequestParam(value = "platformId") Long platformId) {
-        ScenarioPlatformExternalLinkInfoVO scenarioPlatformExternalLink = scenarioPlatformExternalLinkService.getInfo(platformId);
+    public Result<ScenarioPlatformExternalLinkInfoVO> getInfo(@ApiParam(value = "想定ID")Long scenarioId,@ApiParam(value = "平台ID") @RequestParam(value = "platformId") Long platformId) {
+        ScenarioPlatformExternalLinkInfoVO scenarioPlatformExternalLink = scenarioPlatformExternalLinkService.getInfo(scenarioId,platformId);
         return Result.success(scenarioPlatformExternalLink);
     }
 
@@ -64,12 +57,4 @@ public class ScenarioPlatformExternalLinkController {
         scenarioPlatformExternalLinkService.delete(scenarioId,platformId);
         return Result.success();
     }
-
-    @DeleteMapping("/delete-batch")
-    @ApiOperation(value = "批量删除想定平台外部链接")
-    public Result<?> deleteBatch(@Valid @RequestBody ScenarioPlatformExternalLinkDeleteRequest deleteRequest) {
-        scenarioPlatformExternalLinkService.deleteBatch(deleteRequest);
-        return Result.success();
-    }
-
 }

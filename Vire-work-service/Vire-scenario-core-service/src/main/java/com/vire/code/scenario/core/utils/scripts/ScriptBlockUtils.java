@@ -53,6 +53,10 @@ public class ScriptBlockUtils {
     public static final String ZONE_PATH = "zones";
     public static final String ZONE_FILE_NAME = "zone.txt";
 
+    public static final String NETWORK = "network";
+
+    public static final String NETWORK_FILE_NAME = "network.txt";
+
     public static final String PROCESSOR_PATH = "processor";
     public static final String PROCESSOR_FILE_NAME = "processor.txt";
 
@@ -425,7 +429,8 @@ public class ScriptBlockUtils {
                                                      Map<Long, ScenarioCommandChain> chainMap,
                                                      Map<Long, ScenarioCommandChainPlatform> chainPlatformMap,
                                                      Map<Long, ScenarioTaskAllocation> platformAllocationMap,
-                                                     Map<Long, Behavior> behaviorMap) {
+                                                     Map<Long, Behavior> behaviorMap,
+                                                     Map<Long,Map<Long,String>> networkConfigMap) {
         StringBuilder sb = new StringBuilder();
         Map<Long, String> platformNameMap = CollUtils.listToMap(scenarioPlatformList, ScenarioPlatform::getId, ScenarioPlatform::getPlatformName);
         for (ScenarioPlatform scenarioPlatform : scenarioPlatformList) {
@@ -435,11 +440,14 @@ public class ScriptBlockUtils {
 
             Map<Long, List<ScenarioPlatformComponentParamVO>> componentParamMap = platformComponentParamMap.get(scenarioPlatform.getId());
 
+            Map<Long, String> componentMap = networkConfigMap.getOrDefault(scenarioPlatform.getId(), Collections.emptyMap());
+
             // 处理组件
             if (platformComponentMap.containsKey(scenarioPlatform.getId())) {
                 List<ScenarioPlatformComponent> platformComponentList = platformComponentMap.get(scenarioPlatform.getId());
                 for (ScenarioPlatformComponent platformComponent : platformComponentList) {
-                    DSLBlock componentBlock = buildScenarioPlatformComponentBlock(platformComponent,componentParamMap);
+                    String networkName = componentMap.getOrDefault(platformComponent.getId(), null);
+                    DSLBlock componentBlock = buildScenarioPlatformComponentBlock(platformComponent,componentParamMap,networkName);
                     if (ObjectUtil.isNotNull(componentBlock)) {
                         platformBlock.addSubBlock(componentBlock);
                     }
@@ -562,14 +570,14 @@ public class ScriptBlockUtils {
     }
 
     private static String buildScenarioPlatformComponentScript(ScenarioPlatformComponent platformComponent) {
-        DSLBlock componentBlock = buildScenarioPlatformComponentBlock(platformComponent,null);
+        DSLBlock componentBlock = buildScenarioPlatformComponentBlock(platformComponent,null,null);
         if (ObjectUtil.isNull(componentBlock)) {
             return "";
         }
         return componentBlock.format(0);
     }
 
-    private static DSLBlock buildScenarioPlatformComponentBlock(ScenarioPlatformComponent platformComponent,Map<Long, List<ScenarioPlatformComponentParamVO>> componentParamMap) {
+    private static DSLBlock buildScenarioPlatformComponentBlock(ScenarioPlatformComponent platformComponent,Map<Long, List<ScenarioPlatformComponentParamVO>> componentParamMap,String networkName) {
         // 属于平台类型的组件，并且参数未修改，则跳过
         if (CommConstants.YES.equals(platformComponent.getIsPlatformTypeComponent()) && (MapUtils.isEmpty(componentParamMap) || !componentParamMap.containsKey(platformComponent.getId()))) {
             return null;
@@ -595,6 +603,10 @@ public class ScriptBlockUtils {
                     (platformTypeComponent ? "" : platformComponent.getComponentName()) +
                     CommConstants.BLANK_SPACE +
                     (platformTypeComponent ? platformComponent.getComponentName() : platformComponent.getComponentOriginalName()));
+        }
+
+        if (StrUtil.isNotBlank(networkName)) {
+            componentBlock.addField("network_name",networkName);
         }
 
         if (StrUtils.isNotBlank(platformComponent.getExtraScript())) {

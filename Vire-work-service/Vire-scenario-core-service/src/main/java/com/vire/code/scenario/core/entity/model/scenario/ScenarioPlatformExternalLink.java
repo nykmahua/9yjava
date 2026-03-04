@@ -103,7 +103,7 @@ public class ScenarioPlatformExternalLink extends BaseEntity {
      */
     @ApiModelProperty("组")
     @TableField("GROUP")
-    private String group;
+    private Long group;
 
 
     /**

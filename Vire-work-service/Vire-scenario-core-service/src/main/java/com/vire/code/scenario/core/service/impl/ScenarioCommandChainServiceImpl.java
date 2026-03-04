@@ -206,6 +206,14 @@ public class ScenarioCommandChainServiceImpl extends ServiceImpl<ScenarioCommand
         }
     }
 
+    @Override
+    public Map<Long, ScenarioCommandChain> selectMapByScenarioAndCommandChainId(Long scenarioId, Collection<Long> commandChainId) {
+        LambdaQueryWrapper<ScenarioCommandChain> queryWrapper = buildLambdaQueryWrapper(scenarioId, null);
+        queryWrapper.in(ScenarioCommandChain::getId,commandChainId);
+        List<ScenarioCommandChain> scenarioCommandChains = list(queryWrapper);
+        return CollUtils.listToMap(scenarioCommandChains,ScenarioCommandChain::getId);
+    }
+
     private void validateNameExist(Long scenarioId,String commandChainName, Long id) {
         LambdaQueryWrapper<ScenarioCommandChain> queryWrapper = buildLambdaQueryWrapper(scenarioId, commandChainName);
         queryWrapper.ne(ObjectUtil.isNotNull(id),ScenarioCommandChain::getId,id);
