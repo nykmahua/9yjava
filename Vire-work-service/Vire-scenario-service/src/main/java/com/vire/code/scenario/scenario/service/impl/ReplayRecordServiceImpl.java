@@ -26,6 +26,7 @@ import com.vire.code.base.feign.MinioFeignClient;
 import com.vire.code.base.feign.TaskFeignClient;
 import com.vire.code.base.feign.entity.form.MultiOriginDataSetImportRequest;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
+import com.vire.code.base.minio.XMinioClient;
 import com.vire.code.base.timelog.TimeLog;
 import com.vire.code.base.utils.*;
 import com.vire.code.enums.SystemErrorType;
@@ -72,7 +73,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
-import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
@@ -133,6 +133,9 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
 
     @Autowired
     private EvaluateFeignClient evaluateFeignClient;
+
+    @Autowired
+    private XMinioClient xMinioClient;
 
     @Override
     public List<String> checkCanAdd(ReplayRecordCheckReq req) {
@@ -546,14 +549,7 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
     private void saveFileWithInputStream(Map<String, ReplayFileInfoDto> fileMap,
                                          InputStream inputStream, Long fileSize, String originalFilename) {
         String suffix = PicUtil.isValidReplayFileName(originalFilename);
-        String message = "调用文件服务上传文件失败";
-        MinioFileCommonVo resultData = ResultHandleUtil.handle(
-                () -> minioFeignClient.addFileWithInputStream(Constants.REPLAY_FILE_BUCKET, originalFilename, fileSize, MediaType.APPLICATION_OCTET_STREAM_VALUE, inputStream),
-                message);
-        if (Objects.isNull(resultData)) {
-            log.error(message + ", 返回数据为空");
-            throw new ServiceException(message + ", 返回数据为空");
-        }
+        MinioFileCommonVo resultData = xMinioClient.upload(Constants.REPLAY_FILE_BUCKET, originalFilename, fileSize, inputStream);
         long fileId = resultData.getId();
 
         ReplayFileInfoDto tmp = fileMap.computeIfAbsent(suffix, (key) -> {

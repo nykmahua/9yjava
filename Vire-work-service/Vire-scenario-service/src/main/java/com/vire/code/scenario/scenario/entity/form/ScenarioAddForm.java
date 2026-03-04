@@ -114,4 +114,8 @@ public class ScenarioAddForm implements Serializable {
 
     @ApiModelProperty(value = "想定文件格式")
     private String format;
+
+    @JsonIgnore
+    private String serialNumber;
+
 }

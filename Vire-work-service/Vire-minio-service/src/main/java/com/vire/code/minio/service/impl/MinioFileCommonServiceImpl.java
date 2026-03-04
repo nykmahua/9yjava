@@ -113,6 +113,41 @@ public class MinioFileCommonServiceImpl extends ServiceImpl<MinioFileCommonMappe
     }
 
     @Override
+    public MinioFileCommonVo create(String bucket, String path, String name, long size) {
+        if (StringUtils.isBlank(bucket)) {
+            throw new ServiceException("bucket 不可为空");
+        }
+        if (StringUtils.isBlank(path)) {
+            throw new ServiceException("path 不可为空");
+        }
+        if (StringUtils.isBlank(name)) {
+            throw new ServiceException("fileName 不可为空");
+        }
+
+        RegexUtils.checkMinioBucketName(bucket);
+        boolean exists = MinioUtils.bucketExists(bucket);
+        if (!exists) {
+            synchronized (this) {
+                MinioUtils.createBucket(bucket);
+            }
+        }
+
+        String suffix = FileUtil.getSuffix(name);
+        String fullPath = bucket + "/" + path;
+
+        MinioFileCommon fileCommon = new MinioFileCommon();
+        fileCommon.setExtension(suffix);
+        fileCommon.setSize(size);
+        fileCommon.setBucketName(bucket);
+        fileCommon.setMinioPath(path);
+        fileCommon.setOriginalName(name);
+        fileCommon.setFullPath(fullPath);
+        save(fileCommon);
+
+        return BeanUtil.copyProperties(fileCommon, MinioFileCommonVo.class);
+    }
+
+    @Override
     public MinioFileCommonVo copy(long id, String bucket, String fileName) {
         MinioFileCommon originalFile = baseMapper.selectById(id);
         if (Objects.isNull(originalFile)) {

@@ -145,4 +145,18 @@ public class Scenario implements Serializable {
 
     @TableField(value = "SCENARIO_FORMAT")
     private String scenarioFormat;
+
+    /**
+     * 加密想定序列号
+     */
+    @TableField(value = "SERIAL_NUMBER")
+    private String serialNumber;
+
+
+    /**
+     * 加密想定激活码
+     */
+    @TableField(value = "ACTIVATION_CODE")
+    private String activationCode;
+
 }

@@ -11,7 +11,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.feign.MinioFeignClient;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
-import com.vire.code.base.utils.XResult;
+import com.vire.code.base.minio.XMinioClient;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.common.utils.IdUtil;
 import com.vire.code.scenario.module.entity.convert.ILoadoutSchemeConvert;
@@ -90,6 +90,9 @@ public class LoadoutSchemeServiceImpl extends ServiceImpl<LoadoutSchemeMapper, L
 
     @Autowired
     private MinioFeignClient minioClient;
+
+    @Autowired
+    private XMinioClient xMinioClient;
 
     @Override
     public List<LoadoutSchemeVo> getList(long libraryId, Long platformTypeId) {
@@ -174,9 +177,14 @@ public class LoadoutSchemeServiceImpl extends ServiceImpl<LoadoutSchemeMapper, L
         loadoutScheme.setPlatformTypeId(platformTypeId);
         loadoutScheme.setLibraryId(libraryId);
 
-        Long scriptArchiveId = uploadScriptArchive(scriptPath, modelLibraryDir);
-        loadoutScheme.setInitialArchiveId(scriptArchiveId);
-        loadoutScheme.setScriptArchiveId(scriptArchiveId);
+        try {
+            Long scriptArchiveId = uploadScriptArchive(scriptPath, modelLibraryDir);
+            loadoutScheme.setInitialArchiveId(scriptArchiveId);
+            loadoutScheme.setScriptArchiveId(scriptArchiveId);
+        } catch (Exception e) {
+            ParaModule paraModule = getParaModule(platformTypeId);
+            log.info("平台类型【{}】创建基础方案失败", paraModule.getModule(), e);
+        }
 
         baseMapper.insert(loadoutScheme);
         return loadoutScheme.getId();
@@ -190,8 +198,7 @@ public class LoadoutSchemeServiceImpl extends ServiceImpl<LoadoutSchemeMapper, L
         InputStream tmpIn = new ByteArrayInputStream(tmpOut.toByteArray());
 
         String name = IdUtil.uuid() + ".zip";
-        MinioFileCommonVo uploadedFile = XResult.unwrap(
-                () -> minioClient.addFileWithInputStream(SCRIPT_ARCHIVE_BUCKET, name, (long) tmpOut.size(), "application/zip", tmpIn), "上传文件失败");
+        MinioFileCommonVo uploadedFile = xMinioClient.upload(SCRIPT_ARCHIVE_BUCKET, name, (long) tmpOut.size(), "application/zip", tmpIn);
 
         return uploadedFile.getId();
     }

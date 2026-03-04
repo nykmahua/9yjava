@@ -14,6 +14,7 @@ import org.apache.commons.compress.archivers.zip.ZipFile;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.io.file.SimplePathVisitor;
+import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.util.StopWatch;
@@ -31,6 +32,7 @@ import java.nio.file.attribute.BasicFileAttributes;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -84,12 +86,15 @@ public class ScenarioUtil {
         return map;
     }
 
-    public static void readScenarioZip(File file,
+    public static Long readScenarioZip(File file,
                                        List<Map<String, Object>> rstInfoMapList,
                                        Map<String, String> startUpTxtMap) {
+        AtomicReference<Long> scenarioId = new AtomicReference<>((long) 0);
         StopWatch stopWatch = new StopWatch();
         stopWatch.start();
         readZip(file, (element, zipFile) -> {
+            scenarioId.set(readScenarioId(element, zipFile));
+
             //尝试使用指定编码
             Charset charset = Charset.forName(zipFile.getEncoding());
             String name = CharsetUtil.decodeStringDefault(element.getRawName(), charset);
@@ -98,6 +103,7 @@ public class ScenarioUtil {
         });
         stopWatch.stop();
         LOGGER.info("想定解析完成,耗时:{} ms", stopWatch.getTotalTimeMillis());
+        return scenarioId.get();
     }
 
     public static void readScenarioZipFile(String zipFilePath,
@@ -160,6 +166,22 @@ public class ScenarioUtil {
                 throw new RuntimeException(e);
             }
         }
+    }
+
+    private static Long readScenarioId(ZipArchiveEntry element, ZipFile zipFile) {
+        String name = element.getName();
+        if (name.contains("vire_scenario_id")) {
+            try (InputStream input = zipFile.getInputStream(element)) {
+                String scenarioIdStr = IOUtils.toString(input, StandardCharsets.UTF_8);
+                if (StringUtils.isBlank(scenarioIdStr)) {
+                    return null;
+                }
+                return Long.parseLong(scenarioIdStr);
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+        }
+        return null;
     }
 
 

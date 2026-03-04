@@ -19,25 +19,39 @@
 
 package com.vire.code.base.minio;
 
+import cn.hutool.core.io.FileUtil;
 import com.vire.code.base.components.ApplicationContext;
 import com.vire.code.base.feign.MinioFeignClient;
+import com.vire.code.base.feign.entity.para.MinioFileCreateRequest;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
 import com.vire.code.base.utils.XResult;
 import com.vire.code.exception.ServiceException;
-import io.minio.GetObjectArgs;
-import io.minio.GetObjectResponse;
-import io.minio.MinioClient;
-import io.minio.StatObjectArgs;
+import com.vire.code.utils.StringUtils;
+import io.minio.*;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.catalina.connector.ClientAbortException;
+import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
+import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
+import org.springframework.http.MediaType;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.RandomAccessFile;
+import java.nio.ByteBuffer;
+import java.nio.channels.Channels;
+import java.nio.channels.ReadableByteChannel;
+import java.nio.channels.WritableByteChannel;
 import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.zip.Deflater;
 
 @Slf4j
 public class XMinioClientImpl implements XMinioClient {
@@ -56,6 +70,7 @@ public class XMinioClientImpl implements XMinioClient {
         return get(bucket, object);
     }
 
+    @Override
     public GetObjectResponse get(String bucket, String object) {
         GetObjectArgs.Builder builder = GetObjectArgs.builder()
                 .bucket(bucket)
@@ -64,6 +79,49 @@ public class XMinioClientImpl implements XMinioClient {
             return minioClient.getObject(builder.build());
         } catch (Exception e) {
             throw new RuntimeException(e);
+        }
+    }
+
+    @Override
+    public void getArchive(OutputStream output, Long... fileIds) {
+        if (fileIds == null || fileIds.length == 0) {
+            return;
+        }
+
+        List<MinioFileCommonVo> minioFiles = getMultiFileInfo(Arrays.asList(fileIds));
+
+        try (ZipArchiveOutputStream zos = new ZipArchiveOutputStream(output)) {
+            zos.setLevel(Deflater.NO_COMPRESSION);
+            for (MinioFileCommonVo minioFile : minioFiles) {
+                String originalName = minioFile.getOriginalName();
+                String bucketName = minioFile.getBucketName();
+                String minioPath = minioFile.getMinioPath();
+
+                GetObjectArgs arg = GetObjectArgs.builder().bucket(bucketName).object(minioPath).build();
+                GetObjectResponse obj = minioClient.getObject(arg);
+
+                ZipArchiveEntry entry = new ZipArchiveEntry(originalName);
+                entry.setMethod(ZipArchiveEntry.DEFLATED);
+                entry.setSize(obj.available());
+                zos.putArchiveEntry(entry);
+                try (ReadableByteChannel in = Channels.newChannel(obj)) {
+                    ByteBuffer buffer = ByteBuffer.allocate(1024 * 1024 * 8);
+                    while (in.read(buffer) != -1) {
+                        buffer.flip();
+                        WritableByteChannel out = Channels.newChannel(zos);
+                        out.write(buffer);
+                        buffer.clear();
+                    }
+                }
+                zos.closeArchiveEntry();
+            }
+        } catch (Exception e) {
+            if (e instanceof ClientAbortException) {
+                log.info("文件[{}]下载取消", StringUtils.join(fileIds));
+            } else {
+                log.error("文件[{}]下载失败", StringUtils.join(fileIds), e);
+                throw new ServiceException("文件下载失败");
+            }
         }
     }
 
@@ -146,9 +204,88 @@ public class XMinioClientImpl implements XMinioClient {
         }
     }
 
-    private MinioFileCommonVo getFileInfo(Long fileId) {
+    @Override
+    public MinioFileCommonVo getFileInfo(Long fileId) {
         MinioFeignClient feignClient = ApplicationContext.getBean(MinioFeignClient.class);
         return XResult.unwrap(() -> feignClient.get(fileId), "获取文件信息失败");
+    }
+
+    private List<MinioFileCommonVo> getMultiFileInfo(List<Long> fileIds) {
+        if (fileIds == null || fileIds.isEmpty()) {
+            return new ArrayList<>();
+        }
+        MinioFeignClient feignClient = ApplicationContext.getBean(MinioFeignClient.class);
+        return XResult.unwrap(() -> feignClient.infos2(StringUtils.join(fileIds, ",")), "获取文件信息失败");
+    }
+
+    @Override
+    public MinioFileCommonVo upload(String bucket, File file) {
+        try (InputStream input = Files.newInputStream(file.toPath())) {
+            return upload(bucket, file.getName(), file.length(), MediaType.APPLICATION_OCTET_STREAM_VALUE, input);
+        } catch (Exception e) {
+            log.error("上传文件失败", e);
+            throw new ServiceException("文件上传失败");
+        }
+    }
+
+    @Override
+    public MinioFileCommonVo upload(String bucket, MultipartFile file) {
+        try (InputStream input = file.getInputStream()) {
+            return upload(bucket, file.getOriginalFilename(), file.getSize(), input);
+        } catch (Exception e) {
+            log.error("上传文件失败", e);
+            throw new ServiceException("文件上传失败");
+        }
+    }
+
+    @Override
+    public MinioFileCommonVo upload(String bucket, String name, Long size, InputStream input) {
+        return upload(bucket, name, size, "application/octet-stream", input);
+    }
+
+    @Override
+    public MinioFileCommonVo upload(String bucket, String name, Long size, String contentType, InputStream input) {
+        if (StringUtils.isBlank(bucket)) {
+            throw new RuntimeException("bucket 不可为空");
+        }
+        if (StringUtils.isBlank(name)) {
+            throw new RuntimeException("name 不可为空");
+        }
+        if (StringUtils.isBlank(contentType)) {
+            contentType = "application/octet-stream";
+        }
+
+        String suffix = FileUtil.getSuffix(name);
+        String object = StringUtils.getUUID();
+        if (StringUtils.isNotEmpty(suffix)) {
+            object = object + "." + suffix;
+        }
+
+        try {
+            PutObjectArgs.Builder builder = PutObjectArgs.builder()
+                    .bucket(bucket)
+                    .object(object)
+                    .stream(input, size, 5242880L)
+                    .contentType(contentType);
+            minioClient.putObject(builder.build());
+        } catch (Exception e) {
+            log.error("上传文件失败", e);
+            throw new ServiceException("文件上传失败");
+        }
+
+        return createFileInfo(bucket, object, name, size);
+    }
+
+    private MinioFileCommonVo createFileInfo(String bucket, String path, String name, Long size) {
+        MinioFeignClient feignClient = ApplicationContext.getBean(MinioFeignClient.class);
+
+        MinioFileCreateRequest request = new MinioFileCreateRequest();
+        request.setBucket(bucket);
+        request.setPath(path);
+        request.setName(name);
+        request.setSize(size);
+
+        return XResult.unwrap(() -> feignClient.create(request), "创建文件信息失败");
     }
 
 }
