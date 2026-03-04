@@ -14,8 +14,10 @@ import cn.hutool.core.lang.UUID;
 import cn.hutool.core.text.csv.CsvUtil;
 import cn.hutool.core.text.csv.CsvWriter;
 import cn.hutool.core.util.NumberUtil;
+import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.lock.LockInfo;
 import com.baomidou.lock.LockTemplate;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -86,6 +88,7 @@ import com.vire.code.scenario.scenario.service.provider.ExperimentDesignProvider
 import com.vire.code.scenario.scenario.service.provider.ExperimentSimpleSetProvider;
 import com.vire.code.scenario.scenario.utils.*;
 import com.vire.code.scenario.scenario.utils.EarthPositionCalculateUtil;
+import com.vire.code.scenario.scenario.utils.NumberUtils;
 import com.vire.code.scenario.scenario.utils.StrUtils;
 import com.vire.code.scenario.version.constant.VersionConstant;
 import com.vire.code.scenario.version.entity.form.ScenarioVersionCreateRequest;
@@ -3642,6 +3645,56 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         } else {
             FileUtil.mkdir(file);
         }
+    }
+
+    @Override
+    public ScenarioTagStatisticsVO scenarioTagStatistics(ScenarioTagStatisticsForm scenarioTagStatisticsForm) {
+
+        LambdaQueryWrapper<Scenario> queryWrapper = Wrappers.lambdaQuery(Scenario.class)
+                .eq(Scenario::getIsCase, scenarioTagStatisticsForm.getIsCase())
+                .like(StringUtils.isNotBlank(scenarioTagStatisticsForm.getKeyword()),Scenario::getTags,scenarioTagStatisticsForm.getKeyword());
+        if (ObjectUtil.isNotNull(scenarioTagStatisticsForm.getGroupId())) {
+            queryWrapper.eq(Scenario::getGroupId,scenarioTagStatisticsForm.getGroupId());
+        } else if (Objects.equals(scenarioTagStatisticsForm.getIsCase(), Constants.IS_CASE_NO)){
+            queryWrapper.eq(Scenario::getCreatedBy,LoginUtil.currentUserId());
+        }
+        List<Scenario> scenarioList = list(queryWrapper);
+        return statisticsTagWithRatio(scenarioList,scenarioTagStatisticsForm.getKeyword());
+    }
+
+    private ScenarioTagStatisticsVO statisticsTagWithRatio(List<Scenario> scenarioList,String keyword) {
+        // 1.统计次数
+        Map<String,Long> countMap = new HashMap<>();
+        long totalTagCount = 0L;
+        for (Scenario scenario : scenarioList) {
+            String tagStr = scenario.getTags();
+            if (StringUtils.isBlank(tagStr)) {
+                continue;
+            }
+            List<String> tags = JacksonUtil.readValue(tagStr,new TypeReference<List<String>>(){});
+            for (String tag : tags) {
+                if (StringUtils.isNotBlank(keyword) && !tag.equals(keyword)) {
+                    continue;
+                }
+                countMap.put(tag,countMap.getOrDefault(tag,0L) + 1);
+                totalTagCount++;
+            }
+        }
+        // 2.计算占比
+        long finalTotalTagCount = totalTagCount;
+        List<ScenarioTagStatisticsVO.ScenarioTagStatisticsInfoVO> statisticsInfoList = countMap.entrySet().stream()
+                .sorted(Collections.reverseOrder(Map.Entry.comparingByValue()))
+                .limit(20)
+                .map(entry -> {
+                    String tag = entry.getKey();
+                    Long count = entry.getValue();
+                    return new ScenarioTagStatisticsVO.ScenarioTagStatisticsInfoVO(tag, count);
+                }).collect(Collectors.toList());
+        ScenarioTagStatisticsVO scenarioTagStatisticsVO = new ScenarioTagStatisticsVO();
+        scenarioTagStatisticsVO.setScenarioTotal((long) scenarioList.size());
+        scenarioTagStatisticsVO.setScenarioTagStatistics(statisticsInfoList);
+        scenarioTagStatisticsVO.setTotal(finalTotalTagCount);
+        return scenarioTagStatisticsVO;
     }
 
     private String validateAndGetFileName(String fileType, String fileName) {

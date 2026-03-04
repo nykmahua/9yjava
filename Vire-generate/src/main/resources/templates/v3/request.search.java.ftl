@@ -15,5 +15,6 @@ import lombok.Data;
 @ApiModel(value = "${entity}SearchRequest", description = "${table.comment!}查询请求")
 public class ${entity}SearchRequest {
 
-
+    @ApiModelProperty(value = "关键字")
+    private String keyword;
 }

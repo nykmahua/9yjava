@@ -1,0 +1,40 @@
+package com.vire.code.scenario.scenario.entity.vo;
+
+import io.swagger.annotations.ApiModel;
+import io.swagger.annotations.ApiModelProperty;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+@Data
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
+@ApiModel(value = "想定TAG统计VO")
+public class ScenarioTagStatisticsVO {
+
+    @ApiModelProperty(value = "统计数据")
+    private List<ScenarioTagStatisticsInfoVO> scenarioTagStatistics;
+
+    @ApiModelProperty(value = "总数")
+    private Long total;
+
+    @ApiModelProperty(value = "想定总数")
+    private Long scenarioTotal;
+
+    @Data
+    @Builder
+    @AllArgsConstructor
+    @NoArgsConstructor
+    public static class ScenarioTagStatisticsInfoVO {
+        @ApiModelProperty(value = "TAG名称")
+        private String tagName;
+
+        @ApiModelProperty(value = "数量")
+        private Long scenarioNum;
+    }
+}
