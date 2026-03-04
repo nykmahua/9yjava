@@ -40,7 +40,7 @@ public class ScenarioCrypt {
 
     private static final byte[] MASTER_KEY = "783e8c4f3a5902c92db5f11d60b9631599e8e62b09b1254094eb6667e8a8c974".getBytes();
 
-    public static void decryptArchive(String machineId, File file, OutputStream out) throws Exception {
+    public static void decryptArchive(File file, OutputStream out) throws Exception {
         try (ZipFile zip = new ZipFile(file);
              ZipArchiveOutputStream zOut = new ZipArchiveOutputStream(out)) {
             Enumeration<ZipArchiveEntry> entries = zip.getEntries();
@@ -61,7 +61,7 @@ public class ScenarioCrypt {
                 InputStream idInput = zip.getInputStream(idEntry);
                 String scenarioIdStr = IOUtils.toString(idInput, StandardCharsets.UTF_8);
                 long scenarioId = Long.parseLong(scenarioIdStr);
-                key = deriveKey(scenarioId, machineId);
+                key = deriveKey(scenarioId);
             }
 
             entries = zip.getEntries();
@@ -99,12 +99,12 @@ public class ScenarioCrypt {
         return cipher.doFinal(cipherText);
     }
 
-    private static byte[] deriveKey(long scenarioId, String machineId) throws Exception {
+    private static byte[] deriveKey(long scenarioId) throws Exception {
         Mac mac = Mac.getInstance("HmacSHA256");
         mac.init(new SecretKeySpec(MASTER_KEY, "HmacSHA256"));
 
         mac.update(ByteBuffer.allocate(8).putLong(scenarioId).array());
-        mac.update(machineId.getBytes(StandardCharsets.UTF_8));
+        mac.update("vire@com".getBytes(StandardCharsets.UTF_8));
 
         byte[] full = mac.doFinal();
 
