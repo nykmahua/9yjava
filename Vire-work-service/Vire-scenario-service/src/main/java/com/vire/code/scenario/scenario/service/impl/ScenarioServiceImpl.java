@@ -48,6 +48,9 @@ import com.vire.code.scenario.common.core.sync.SyncRemoteRepositoryStatusEnum;
 import com.vire.code.scenario.common.core.sync.SyncRemoteRepositoryTypeEnum;
 import com.vire.code.scenario.common.entity.form.RatingSaveRequest;
 import com.vire.code.scenario.common.entity.vo.AvgRatingsGetResp;
+import com.vire.code.scenario.common.license.ActivationCodeUtil;
+import com.vire.code.scenario.common.license.ScenarioCrypt;
+import com.vire.code.scenario.common.license.SerialNumberUtil;
 import com.vire.code.scenario.common.mapper.GlobalConfigMapper;
 import com.vire.code.scenario.common.service.IDownloadsCounterService;
 import com.vire.code.scenario.common.service.IRatingService;
@@ -1035,6 +1038,14 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             inner.setRatings(rating == null ? 0 : rating.getRating());
             inner.setRatingsUserCount(rating == null ? 0 : rating.getRatingsUserCount());
             inner.setVersion(inner.getVersionId() == null ? null : versionMap.get(inner.getVersionId()));
+
+            String serialNumber = inner.getSerialNumber();
+            String code = inner.getActivationCode();
+            if (StringUtils.isNotBlank(serialNumber)) {
+                inner.setActivated(StringUtils.isNotBlank(code));
+            } else {
+                inner.setActivated(true);
+            }
         });
 
         page.setRecords(data);
@@ -1107,7 +1118,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             //启动文件信息
             Map<String, String> startUpTxt = new HashMap<>();
             //读取压缩包信息
-            ScenarioUtil.readScenarioZip(tmpPath.toFile(), rstInfoMapList, startUpTxt);
+            Long scenarioUniqueId = ScenarioUtil.readScenarioZip(tmpPath.toFile(), rstInfoMapList, startUpTxt);
             Set<String> startUpTxtFileNameSet = startUpTxt.keySet();
             if (startUpTxtFileNameSet.isEmpty()) {
                 throw new ServiceException("解析不到启动文件");
@@ -1133,6 +1144,10 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             scenarioName = StringUtils.isNotEmpty(scenarioName) ? scenarioName : (String) scenarioInfo.get("title");
             LOGGER.info("导入想定，名称：{}", scenarioName);
             addForm.setScenarioName(scenarioName);
+            if (scenarioUniqueId != null) {
+                addForm.setSerialNumber(SerialNumberUtil.getSerialNumber(scenarioUniqueId));
+            }
+
             // 判断想定/案例名称是否重复
             LambdaQueryChainWrapper<Scenario> queryChainWrapper = lambdaQuery()
                     .eq(Scenario::getScenarioName, scenarioName)
@@ -3158,6 +3173,51 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         minioFeignClient.updateFile(scenarioFileId, multipartFile);
 
         return "/scenario-service/scenario/" + id + "/file-content?path=" + URLEncoder.encode("images/" + filename, "utf-8");
+    }
+
+    @Override
+    public void activate(long id, String activationCode) {
+        Scenario scenario = baseMapper.selectById(id);
+        if (scenario == null) {
+            throw new ServiceException("想定不存在");
+        }
+
+        String serialNumber = scenario.getSerialNumber();
+        if (serialNumber == null) {
+            return;
+        }
+
+        String code = scenario.getActivationCode();
+        if (StringUtils.isNotBlank(code)) {
+            return;
+        }
+
+        try {
+            String machineId = SerialNumberUtil.getMachineId();
+            ActivationCodeUtil.verify(activationCode, serialNumber);
+
+            File tmpFile = Files.createTempFile("scenario", "zip").toFile();
+            Long fileId = scenario.getFileId();
+            if (fileId == null) {
+                return;
+            }
+            MinioFileCommonVo fileInfo = xMinioClient.getFileInfo(fileId);
+            xMinioClient.download(fileId, tmpFile);
+
+            ByteArrayOutputStream bOut = new ByteArrayOutputStream();
+            ScenarioCrypt.decryptArchive(machineId, tmpFile, bOut);
+
+            byte[] data = bOut.toByteArray();
+            MultipartFile multipartFile = new MockMultipartFile("files",
+                    fileInfo.getOriginalName(), "application/zip", data);
+            minioFeignClient.updateFile(fileId, multipartFile);
+
+            scenario.setActivationCode(activationCode);
+            baseMapper.updateById(scenario);
+        } catch (Exception e) {
+            log.error("想定激活失败,", e);
+            throw new ServiceException("激活码错误");
+        }
     }
 
     @Override

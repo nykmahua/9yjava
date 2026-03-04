@@ -39,6 +39,8 @@ public interface XMinioClient {
 
     MinioFileCommonVo upload(String bucket, MultipartFile file);
 
+    MinioFileCommonVo getFileInfo(Long fileId);
+
     MinioFileCommonVo upload(String bucket, File file);
 
     MinioFileCommonVo upload(String bucket, String name, Long size, InputStream input);

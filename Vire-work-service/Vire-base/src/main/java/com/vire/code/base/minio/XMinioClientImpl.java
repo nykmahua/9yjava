@@ -204,7 +204,8 @@ public class XMinioClientImpl implements XMinioClient {
         }
     }
 
-    private MinioFileCommonVo getFileInfo(Long fileId) {
+    @Override
+    public MinioFileCommonVo getFileInfo(Long fileId) {
         MinioFeignClient feignClient = ApplicationContext.getBean(MinioFeignClient.class);
         return XResult.unwrap(() -> feignClient.get(fileId), "获取文件信息失败");
     }

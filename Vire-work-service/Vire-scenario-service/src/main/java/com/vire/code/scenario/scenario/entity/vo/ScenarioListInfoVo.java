@@ -98,4 +98,16 @@ public class ScenarioListInfoVo {
     @ApiModelProperty(value = "版本")
     private VersionVo version;
 
+    @ApiModelProperty(value = "序列号")
+    private String serialNumber;
+
+    @ApiModelProperty(value = "激活码")
+    private String activationCode;
+
+    @ApiModelProperty(value = "是否加密")
+    private Boolean encrypted;
+
+    @ApiModelProperty(value = "是否激活")
+    private Boolean activated;
+
 }

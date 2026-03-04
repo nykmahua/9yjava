@@ -582,6 +582,12 @@ public class ScenarioController {
         return Result.success(avgRating);
     }
 
+    @ApiOperation(value = "激活加密想定")
+    @PostMapping("/{id}/activate")
+    public Result<?> activate(@PathVariable Long id, @Validated @RequestBody ScenarioActivateRequest request) {
+        scenarioService.activate(id, request.getActivationCode());
+        return Result.success();
+    }
 
     @ApiOperation(value = "地形配置")
     @PostMapping("/terrainUnZip")
