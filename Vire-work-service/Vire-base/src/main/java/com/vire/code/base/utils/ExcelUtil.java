@@ -22,8 +22,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.servlet.http.HttpServletResponse;
 import java.io.*;
 import java.lang.reflect.Field;
+import java.net.URLEncoder;
 import java.nio.file.Files;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -322,6 +324,14 @@ public class ExcelUtil {
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    public static void setResponse(HttpServletResponse response,String fileName) throws Exception {
+        fileName = URLEncoder.encode(fileName,"UTF-8").replaceAll("\\+","%20");
+        response.setHeader("Content-Disposition","attachment;filename*=utf-8''" + fileName + ".xlsx");
+        response.setCharacterEncoding("utf-8");
+
+//        response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     }
 
 

@@ -44,4 +44,15 @@ public class StrUtils extends StrUtil {
         }
         return sb.toString();
     }
+
+    /**
+     * 字符串的数组转换为逗号分割
+     * @param str 字符串
+     * @return 逗号分割字符
+     */
+    public static String strArrayConvertCommaSymbol(String str) {
+        String content = str.replaceAll("^\\[|\\]$","");
+        String noQuotes = content.replace("\"","");
+        return noQuotes.replaceAll(",\\s+",",");
+    }
 }
