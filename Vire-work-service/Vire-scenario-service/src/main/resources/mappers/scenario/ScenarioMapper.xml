@@ -19,7 +19,12 @@
             </otherwise>
         </choose>
         <if test="searchKey != null and searchKey != ''">
-            and ( LOWER(scenario_name) like #{searchKey} or LOWER(tags) like #{searchKey} or scenario_format like #{searchKey})
+            and (
+                LOWER(scenario_name) like #{searchKey}
+                    or LOWER(tags) like #{searchKey}
+                    or scenario_format like #{searchKey}
+                    or LOWER(serial_number) like #{searchKey}
+                )
         </if>
         <if test="tagName != null and tagName != ''">
             and tags @> #{tagName}
