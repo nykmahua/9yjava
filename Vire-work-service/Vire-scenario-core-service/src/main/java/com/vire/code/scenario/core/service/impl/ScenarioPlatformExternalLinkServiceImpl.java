@@ -25,10 +25,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
 import javax.validation.constraints.NotNull;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * <p>
@@ -59,7 +57,8 @@ public class ScenarioPlatformExternalLinkServiceImpl extends ServiceImpl<Scenari
     @Override
     public ScenarioPlatformExternalLinkInfoVO getInfo(Long scenarioId,Long platformId) {
         List<ScenarioPlatformExternalLink> scenarioPlatformExternalLinkList = selectListByScenarioIdAndPlatformId(scenarioId,platformId);
-        return buildScenarioPlatformExternalLinkInfoVO(scenarioId,scenarioPlatformExternalLinkList);
+        List<ScenarioPlatformExternalLinkInfoVO> result = buildScenarioPlatformExternalLinkInfoVO(scenarioId, scenarioPlatformExternalLinkList);
+        return CollUtils.isEmpty(result) ? null : result.get(0);
     }
 
     @Override
@@ -83,12 +82,23 @@ public class ScenarioPlatformExternalLinkServiceImpl extends ServiceImpl<Scenari
         remove(queryWrapper);
     }
 
+    @Override
+    public Map<Long, ScenarioPlatformExternalLinkInfoVO> selectMapByScenarioId(Long scenarioId) {
+        List<ScenarioPlatformExternalLink> platformExternalLinks = selectListByScenarioId(scenarioId);
+        List<ScenarioPlatformExternalLinkInfoVO> externalLinkInfoVOS = buildScenarioPlatformExternalLinkInfoVO(scenarioId, platformExternalLinks);
+        return CollUtils.listToMap(externalLinkInfoVOS,ScenarioPlatformExternalLinkInfoVO::getPlatformId);
+    }
+
     private LambdaQueryWrapper<ScenarioPlatformExternalLink> buildLambdaQueryWrapper(Long scenarioId,Long platformId) {
         Long versionId = scenarioCache.getCurrentVersionId(scenarioId);
         return Wrappers.lambdaQuery(ScenarioPlatformExternalLink.class)
                 .eq(ScenarioPlatformExternalLink::getScenarioId,scenarioId)
-                .eq(ScenarioPlatformExternalLink::getPlatformId,platformId)
+                .eq(ObjectUtil.isNotNull(platformId),ScenarioPlatformExternalLink::getPlatformId,platformId)
                 .eq(ScenarioPlatformExternalLink::getVersionId,versionId);
+    }
+
+    private List<ScenarioPlatformExternalLink> selectListByScenarioId(Long scenarioId) {
+        return selectListByScenarioIdAndPlatformId(scenarioId,null);
     }
 
     private List<ScenarioPlatformExternalLink> selectListByScenarioIdAndPlatformId(Long scenarioId, Long platformId) {
@@ -96,8 +106,12 @@ public class ScenarioPlatformExternalLinkServiceImpl extends ServiceImpl<Scenari
         return list(queryWrapper);
     }
 
-    private ScenarioPlatformExternalLinkInfoVO buildScenarioPlatformExternalLinkInfoVO(Long scenarioId,List<ScenarioPlatformExternalLink> scenarioPlatformExternalLinkList) {
-        ScenarioPlatformExternalLinkInfoVO scenarioPlatformExternalLinkInfoVO = new ScenarioPlatformExternalLinkInfoVO();
+    private List<ScenarioPlatformExternalLinkInfoVO> buildScenarioPlatformExternalLinkInfoVO(Long scenarioId,List<ScenarioPlatformExternalLink> scenarioPlatformExternalLinkList) {
+        if (CollUtils.isEmpty(scenarioPlatformExternalLinkList)) {
+            return null;
+        }
+        List<ScenarioPlatformExternalLinkInfoVO> result = new ArrayList<>();
+        ScenarioPlatformExternalLinkInfoVO scenarioPlatformExternalLinkInfoVO;
 
         // 处理器
         Set<Long> processorId = CollUtils.mapToSet(scenarioPlatformExternalLinkList,ScenarioPlatformExternalLink::getProcessorId);
@@ -123,26 +137,41 @@ public class ScenarioPlatformExternalLinkServiceImpl extends ServiceImpl<Scenari
         // 查询网络配置数据
         Map<Long, ScenarioNetworkConfig> networkConfigMap = networkConfigService.selectMapByScenarioIdAndNetworkConfigId(scenarioId,groupId);
 
-        Map<String, List<ScenarioPlatformExternalLink>> externalLinkMap = CollUtils.groupBy(scenarioPlatformExternalLinkList, ScenarioPlatformExternalLink::getExternalLinkType);
+        Map<Long, Map<String, List<ScenarioPlatformExternalLink>>> externalLinkMap = scenarioPlatformExternalLinkList.stream().collect(Collectors.groupingBy(ScenarioPlatformExternalLink::getPlatformId, Collectors.groupingBy(ScenarioPlatformExternalLink::getExternalLinkType)));
 
-        for (Map.Entry<String, List<ScenarioPlatformExternalLink>> entry : externalLinkMap.entrySet()) {
-            String key = entry.getKey();
-            List<ScenarioPlatformExternalLink> platformExternalLinks = entry.getValue();
-            List<ScenarioPlatformExternalLinkInfoVO.ScenarioPlatformExternalLinkInfo> externalLinkInfos = BeanUtil.copyToList(platformExternalLinks, ScenarioPlatformExternalLinkInfoVO.ScenarioPlatformExternalLinkInfo.class);
-            // 填充名称
-            handlerExternalLinkInfoName(externalLinkInfos,platformComponentMap,commandChainMap,platformMap,networkConfigMap);
+        for (Map.Entry<Long, Map<String, List<ScenarioPlatformExternalLink>>> entry : externalLinkMap.entrySet()) {
+            // 平台 ID
+            Long platformId = entry.getKey();
+            scenarioPlatformExternalLinkInfoVO = new ScenarioPlatformExternalLinkInfoVO();
+            scenarioPlatformExternalLinkInfoVO.setPlatformId(platformId);
+            Set<Long> processorIdSet = new HashSet<>();
+            scenarioPlatformExternalLinkInfoVO.setProcessorIdSet(processorIdSet);
+            result.add(scenarioPlatformExternalLinkInfoVO);
 
-            if (ExternalLinkTypeEnum.COMMAND_CHAIN.getExternalLinkType().equals(key)) {
-                scenarioPlatformExternalLinkInfoVO.setCommandChain(externalLinkInfos);
-            } else if (ExternalLinkTypeEnum.PLATFORM.getExternalLinkType().equals(key)) {
-                scenarioPlatformExternalLinkInfoVO.setPlatform(externalLinkInfos);
-            }else if (ExternalLinkTypeEnum.ASSIGN_IP.getExternalLinkType().equals(key)) {
-                scenarioPlatformExternalLinkInfoVO.setAssignIP(externalLinkInfos);
-            }else if (ExternalLinkTypeEnum.GROUP.getExternalLinkType().equals(key)) {
-                scenarioPlatformExternalLinkInfoVO.setGroup(externalLinkInfos);
+            Map<String, List<ScenarioPlatformExternalLink>> platformExternalLinkMap = entry.getValue();
+
+            for (Map.Entry<String, List<ScenarioPlatformExternalLink>> externalLinkEntry : platformExternalLinkMap.entrySet()) {
+
+                String key = externalLinkEntry.getKey();
+                List<ScenarioPlatformExternalLink> platformExternalLinks = externalLinkEntry.getValue();
+                List<ScenarioPlatformExternalLinkInfoVO.ScenarioPlatformExternalLinkInfo> externalLinkInfos = BeanUtil.copyToList(platformExternalLinks, ScenarioPlatformExternalLinkInfoVO.ScenarioPlatformExternalLinkInfo.class);
+                // 填充名称
+                handlerExternalLinkInfoName(externalLinkInfos,platformComponentMap,commandChainMap,platformMap,networkConfigMap);
+
+                processorIdSet.addAll(CollUtils.mapToSet(externalLinkInfos, ScenarioPlatformExternalLinkInfoVO.ScenarioPlatformExternalLinkInfo::getProcessorId));
+
+                if (ExternalLinkTypeEnum.COMMAND_CHAIN.getExternalLinkType().equals(key)) {
+                    scenarioPlatformExternalLinkInfoVO.setCommandChain(externalLinkInfos);
+                } else if (ExternalLinkTypeEnum.PLATFORM.getExternalLinkType().equals(key)) {
+                    scenarioPlatformExternalLinkInfoVO.setPlatform(externalLinkInfos);
+                }else if (ExternalLinkTypeEnum.ASSIGN_IP.getExternalLinkType().equals(key)) {
+                    scenarioPlatformExternalLinkInfoVO.setAssignIP(externalLinkInfos);
+                }else if (ExternalLinkTypeEnum.GROUP.getExternalLinkType().equals(key)) {
+                    scenarioPlatformExternalLinkInfoVO.setGroup(externalLinkInfos);
+                }
             }
         }
-        return scenarioPlatformExternalLinkInfoVO;
+        return result;
     }
 
     private void handlerExternalLinkInfoName(List<ScenarioPlatformExternalLinkInfoVO.ScenarioPlatformExternalLinkInfo> externalLinkInfos, Map<Long, ScenarioPlatformComponent> platformComponentMap, Map<Long, ScenarioCommandChain> commandChainMap, Map<Long, ScenarioPlatform> platformMap, Map<Long, ScenarioNetworkConfig> networkConfigMap) {

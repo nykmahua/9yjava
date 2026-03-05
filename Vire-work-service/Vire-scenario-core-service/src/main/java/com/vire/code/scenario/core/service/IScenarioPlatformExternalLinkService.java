@@ -11,6 +11,7 @@ import com.vire.code.scenario.core.entity.vo.scenario.external.ScenarioPlatformE
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * <p>
@@ -41,4 +42,11 @@ public interface IScenarioPlatformExternalLinkService extends IService<ScenarioP
      * @param platformId 平台 ID
      */
     void delete(Long scenarioId,Long platformId);
+
+    /**
+     * 查询外部链接数据
+     * @param scenarioId 想定 ID
+     * @return 外部链接数据
+     */
+    Map<Long, ScenarioPlatformExternalLinkInfoVO> selectMapByScenarioId(Long scenarioId);
 }

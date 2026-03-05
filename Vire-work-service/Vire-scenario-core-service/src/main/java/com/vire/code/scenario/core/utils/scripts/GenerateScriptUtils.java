@@ -14,6 +14,7 @@ import com.vire.code.scenario.core.constans.CommConstants;
 import com.vire.code.base.constants.ErrorConstants;
 import com.vire.code.scenario.core.entity.model.scenario.*;
 import com.vire.code.scenario.core.entity.vo.scenario.component.ScenarioPlatformComponentParamVO;
+import com.vire.code.scenario.core.entity.vo.scenario.external.ScenarioPlatformExternalLinkInfoVO;
 import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformParamVO;
 import com.vire.code.scenario.core.enums.ComponentTypeEnum;
 import com.vire.code.scenario.core.enums.GeneralSettingFieldEnum;
@@ -84,6 +85,10 @@ public class GenerateScriptUtils {
 
     private final IScenarioNetworkConfigService scenarioNetworkConfigService;
 
+    private final IScenarioPlatformInternalLinkService scenarioPlatformInternalLinkService;
+
+    private final IScenarioPlatformExternalLinkService scenarioPlatformExternalLinkService;
+
     private final BehaviorFeign behaviorFeign;
 
     private final InnerModelFeign innerModelFeign;
@@ -99,7 +104,7 @@ public class GenerateScriptUtils {
                                IScenarioCommandChainService chainCommandService,
                                IScenarioCommandChainPlatformService chainCommandPlatformService,
                                IScenarioSimulationParameterConfigService scenarioSimulationParameterConfigService,
-                               IScenarioTaskAllocationService scenarioTaskAllocationService, IScenarioNetworkConfigService scenarioNetworkConfigService,
+                               IScenarioTaskAllocationService scenarioTaskAllocationService, IScenarioNetworkConfigService scenarioNetworkConfigService, IScenarioPlatformInternalLinkService scenarioPlatformInternalLinkService, IScenarioPlatformExternalLinkService scenarioPlatformExternalLinkService,
                                BehaviorFeign behaviorFeign,
                                IScenarioPlatformComponentParamService scenarioPlatformComponentParamService,
                                IScenarioPlatformParamService scenarioPlatformParamService,
@@ -117,6 +122,8 @@ public class GenerateScriptUtils {
         this.scenarioSimulationParameterConfigService = scenarioSimulationParameterConfigService;
         this.scenarioTaskAllocationService = scenarioTaskAllocationService;
         this.scenarioNetworkConfigService = scenarioNetworkConfigService;
+        this.scenarioPlatformInternalLinkService = scenarioPlatformInternalLinkService;
+        this.scenarioPlatformExternalLinkService = scenarioPlatformExternalLinkService;
         this.behaviorFeign = behaviorFeign;
         this.scenarioPlatformComponentParamService = scenarioPlatformComponentParamService;
         this.scenarioPlatformParamService = scenarioPlatformParamService;
@@ -500,6 +507,10 @@ public class GenerateScriptUtils {
         Map<Long, List<ScenarioRouteWayPoint>> routeWayPointMap = routeWayPointService.selectMapByScenarioId(scenarioId);
         // 获取网络配置
         Map<Long,Map<Long,String>> networkConfigMap = scenarioNetworkConfigService.selectMapByScenarioId(scenarioId);
+        // 获取内部总线
+        Map<Long,Map<Long,String>> internalLinkMap = scenarioPlatformInternalLinkService.selectMapByScenarioId(scenarioId);
+        // 获取外部链接
+        Map<Long, ScenarioPlatformExternalLinkInfoVO> externalLinkMap = scenarioPlatformExternalLinkService.selectMapByScenarioId(scenarioId);
         // 获取指挥链
         List<ScenarioCommandChain> chainCommandList = chainCommandService.selectListByScenarioId(scenarioId);
         Map<Long, ScenarioCommandChain> chainMap = CollUtils.listToMap(chainCommandList, ScenarioCommandChain::getId);
@@ -509,7 +520,7 @@ public class GenerateScriptUtils {
         List<ScenarioTaskAllocation> scenarioTaskAllocations = scenarioTaskAllocationService.selectListByScenarioId(scenarioId);
         Map<Long, ScenarioTaskAllocation> platformAllocationMap = CollUtils.listToMap(scenarioTaskAllocations, ScenarioTaskAllocation::getPlatformId);
         Map<Long, Behavior> behaviorMap = getBehaviorMap(scenarioTaskAllocations);
-        String platformScript = ScriptBlockUtils.buildScenarioPlatformScript(scenarioPlatformList, platformParamMap, platformComponentMap, platformComponentParamMap, routePlanMap, routeWayPointMap, chainMap, chainPlatformMap, platformAllocationMap, behaviorMap,networkConfigMap);
+        String platformScript = ScriptBlockUtils.buildScenarioPlatformScript(scenarioPlatformList, platformParamMap, platformComponentMap, platformComponentParamMap, routePlanMap, routeWayPointMap, chainMap, chainPlatformMap, platformAllocationMap, behaviorMap,networkConfigMap,internalLinkMap,externalLinkMap);
         buildWSFScript(scriptList,platformScript,PLATFORM_PATH,PLATFORM_FILE_NAME);
     }
 

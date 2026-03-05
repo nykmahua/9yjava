@@ -7,7 +7,9 @@ import io.swagger.annotations.ApiModelProperty;
 
 import lombok.Data;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * <p>
@@ -21,6 +23,9 @@ import java.util.List;
 @ApiModel(value = "ScenarioPlatformExternalLinkInfoVO", description = "想定平台外部链接InfoVO")
 public class ScenarioPlatformExternalLinkInfoVO {
 
+    @ApiModelProperty(value = "平台ID")
+    private Long platformId;
+
     @ApiModelProperty(value = "发送到指挥链数据")
     private List<ScenarioPlatformExternalLinkInfo> commandChain;
 
@@ -32,6 +37,9 @@ public class ScenarioPlatformExternalLinkInfoVO {
 
     @ApiModelProperty(value = "发送到组数据")
     private List<ScenarioPlatformExternalLinkInfo> group;
+
+    @ApiModelProperty(value = "处理器ID")
+    private Set<Long> processorIdSet;
 
 
     @Data

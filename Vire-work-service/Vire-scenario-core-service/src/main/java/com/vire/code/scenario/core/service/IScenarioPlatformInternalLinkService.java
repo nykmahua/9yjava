@@ -6,6 +6,7 @@ import com.vire.code.scenario.core.entity.model.ScenarioPlatformInternalLink;
 import com.vire.code.scenario.core.entity.vo.scenario.internal.ScenarioPlatformInternalLinkInfoVO;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * <p>
@@ -37,4 +38,11 @@ public interface IScenarioPlatformInternalLinkService extends IService<ScenarioP
      * @param scenarioId 想定 ID
      */
     void delete(Long platformId,Long scenarioId);
+
+    /**
+     * 获取内部总线数据
+     * @param scenarioId 想定 ID
+     * @return 内部总线数据
+     */
+    Map<Long, Map<Long, String>> selectMapByScenarioId(Long scenarioId);
 }
