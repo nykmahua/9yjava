@@ -9,6 +9,7 @@ import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformC
 import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformInfoVO;
 import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformVO;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
@@ -56,7 +57,7 @@ public interface IScenarioPlatformService extends IService<ScenarioPlatform> {
      * @param platformIdList 平台 ID
      * @return 平台列表
      */
-    List<ScenarioPlatform> selectListByScenarioIdAndPlatformId(Long scenarioId,List<Long> platformIdList);
+    List<ScenarioPlatform> selectListByScenarioIdAndPlatformId(Long scenarioId,Collection<Long> platformIdList);
 
     /**
      * 根据平台 ID 和想定 ID 查询平台列表
@@ -64,7 +65,7 @@ public interface IScenarioPlatformService extends IService<ScenarioPlatform> {
      * @param platformIdList 平台 ID
      * @return 平台名称列表
      */
-    List<String> selectListNameByScenarioIdAndPlatformId(Long scenarioId,List<Long> platformIdList);
+    List<String> selectListNameByScenarioIdAndPlatformId(Long scenarioId,Collection<Long> platformIdList);
 
     /**
      * 根据平台 ID 和想定 ID 查询平台 Map
@@ -72,7 +73,7 @@ public interface IScenarioPlatformService extends IService<ScenarioPlatform> {
      * @param platformIdList 平台 ID
      * @return 平台 Map
      */
-    Map<Long,ScenarioPlatform> selectMapByScenarioIdAndPlatformId(Long scenarioId, List<Long> platformIdList);
+    Map<Long,ScenarioPlatform> selectMapByScenarioIdAndPlatformId(Long scenarioId, Collection<Long> platformIdList);
 
     /**
      * 根据平台名称 和 想定 ID 查询平台 ID
@@ -198,4 +199,11 @@ public interface IScenarioPlatformService extends IService<ScenarioPlatform> {
      * @param scenarioPlatformRoutePlanEditForm 编辑参数
      */
     void editPlatformRoutePlan(ScenarioPlatformRoutePlanEditForm scenarioPlatformRoutePlanEditForm);
+
+    /**
+     * 根据想定 ID 查询所有平台，平台组件只获取设备
+     * @param scenarioId 想定 ID
+     * @return 平台数据
+     */
+    List<ScenarioPlatformVO> selectListOnlyCommByScenarioId(Long scenarioId);
 }

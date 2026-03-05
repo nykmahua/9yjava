@@ -1,17 +1,17 @@
 package com.vire.code.scenario.core.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentAddForm;
-import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentDeleteForm;
-import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentEditForm;
-import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentParamSearchForm;
+import com.vire.code.scenario.core.entity.form.scenario.platform.*;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformComponent;
 import com.vire.code.scenario.core.entity.vo.scenario.component.ScenarioPlatformComponentParamVO;
 import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformComponentInfoVO;
+import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformComponentVO;
 import com.vire.code.scenario.core.feign.vo.PlatformTypeInfoVO;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * <p>
@@ -111,4 +111,27 @@ public interface IScenarioPlatformComponentService extends IService<ScenarioPlat
      * @param versionId 版本 ID
      */
     void createDefaultMover(List<Long> scenarioPlatformIdList,Long scenarioId,Long versionId);
+
+    /**
+     * 查询平台组件，只查询设备
+     * @param scenarioId 想定 ID
+     * @param platformIdList 平台 ID
+     * @return 平台组件
+     */
+    Map<Long, List<ScenarioPlatformComponent>> selectMapOnlyCommByScenarioIdAndPlatformId(Long scenarioId, List<Long> platformIdList);
+
+    /**
+     * 查询平台通信设备信息
+     * @param platformComponentSearchForm 查询条件
+     * @return 平台通信设备信息
+     */
+    List<ScenarioPlatformComponentVO> getPlatformComm(ScenarioPlatformComponentSearchForm platformComponentSearchForm);
+
+    /**
+     * 查询组件信息 Map
+     * @param scenarioId 想定 ID
+     * @param componentIdCollection 组件 ID
+     * @return
+     */
+    Map<Long, ScenarioPlatformComponent> selectMapByScenarioAndComponentId(Long scenarioId, Collection<Long> componentIdCollection);
 }

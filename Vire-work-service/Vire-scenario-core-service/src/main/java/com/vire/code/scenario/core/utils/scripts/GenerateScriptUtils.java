@@ -82,6 +82,8 @@ public class GenerateScriptUtils {
 
     private final IScenarioPlatformParamService scenarioPlatformParamService;
 
+    private final IScenarioNetworkConfigService scenarioNetworkConfigService;
+
     private final BehaviorFeign behaviorFeign;
 
     private final InnerModelFeign innerModelFeign;
@@ -97,7 +99,7 @@ public class GenerateScriptUtils {
                                IScenarioCommandChainService chainCommandService,
                                IScenarioCommandChainPlatformService chainCommandPlatformService,
                                IScenarioSimulationParameterConfigService scenarioSimulationParameterConfigService,
-                               IScenarioTaskAllocationService scenarioTaskAllocationService,
+                               IScenarioTaskAllocationService scenarioTaskAllocationService, IScenarioNetworkConfigService scenarioNetworkConfigService,
                                BehaviorFeign behaviorFeign,
                                IScenarioPlatformComponentParamService scenarioPlatformComponentParamService,
                                IScenarioPlatformParamService scenarioPlatformParamService,
@@ -114,6 +116,7 @@ public class GenerateScriptUtils {
         this.chainCommandPlatformService = chainCommandPlatformService;
         this.scenarioSimulationParameterConfigService = scenarioSimulationParameterConfigService;
         this.scenarioTaskAllocationService = scenarioTaskAllocationService;
+        this.scenarioNetworkConfigService = scenarioNetworkConfigService;
         this.behaviorFeign = behaviorFeign;
         this.scenarioPlatformComponentParamService = scenarioPlatformComponentParamService;
         this.scenarioPlatformParamService = scenarioPlatformParamService;
@@ -495,6 +498,8 @@ public class GenerateScriptUtils {
         Map<Long, ScenarioRoutePlan> routePlanMap = routePlanService.selectMapPlatformRoutePlanByScenarioId(scenarioId);
         // 路径规划航点 Map
         Map<Long, List<ScenarioRouteWayPoint>> routeWayPointMap = routeWayPointService.selectMapByScenarioId(scenarioId);
+        // 获取网络配置
+        Map<Long,Map<Long,String>> networkConfigMap = scenarioNetworkConfigService.selectMapByScenarioId(scenarioId);
         // 获取指挥链
         List<ScenarioCommandChain> chainCommandList = chainCommandService.selectListByScenarioId(scenarioId);
         Map<Long, ScenarioCommandChain> chainMap = CollUtils.listToMap(chainCommandList, ScenarioCommandChain::getId);
@@ -504,7 +509,7 @@ public class GenerateScriptUtils {
         List<ScenarioTaskAllocation> scenarioTaskAllocations = scenarioTaskAllocationService.selectListByScenarioId(scenarioId);
         Map<Long, ScenarioTaskAllocation> platformAllocationMap = CollUtils.listToMap(scenarioTaskAllocations, ScenarioTaskAllocation::getPlatformId);
         Map<Long, Behavior> behaviorMap = getBehaviorMap(scenarioTaskAllocations);
-        String platformScript = ScriptBlockUtils.buildScenarioPlatformScript(scenarioPlatformList, platformParamMap, platformComponentMap, platformComponentParamMap, routePlanMap, routeWayPointMap, chainMap, chainPlatformMap, platformAllocationMap, behaviorMap);
+        String platformScript = ScriptBlockUtils.buildScenarioPlatformScript(scenarioPlatformList, platformParamMap, platformComponentMap, platformComponentParamMap, routePlanMap, routeWayPointMap, chainMap, chainPlatformMap, platformAllocationMap, behaviorMap,networkConfigMap);
         buildWSFScript(scriptList,platformScript,PLATFORM_PATH,PLATFORM_FILE_NAME);
     }
 
@@ -539,11 +544,31 @@ public class GenerateScriptUtils {
         generateAreaPlanScript(scenarioId,scriptList);
         // 4.生成行为脚本
         generateProcessorScript(scenarioId,scriptList);
+        // 7.生成网络配置脚本
+        generateNetworkConfigScript(scenarioId,scriptList);
         // 5.生成启动文件脚本
         generateSetUpScript(scenarioId,scriptList);
         // 6.生成模型库
         generateModelLibrary(scriptList);
         return scriptList;
+    }
+
+    private void generateNetworkConfigScript(Long scenarioId, List<WSFScript> scriptList) {
+        List<ScenarioNetworkConfig> scenarioNetworkConfigList = scenarioNetworkConfigService.selectListByScenarioId(scenarioId);
+
+        String networkConfigScript = buildNetworkConfigScript(scenarioNetworkConfigList);
+        buildWSFScript(scriptList,networkConfigScript,NETWORK,NETWORK_FILE_NAME);
+    }
+
+    private String buildNetworkConfigScript(List<ScenarioNetworkConfig> scenarioNetworkConfigList) {
+        StringBuilder sb = new StringBuilder();
+        DSLBlock block;
+        for (ScenarioNetworkConfig scenarioNetworkConfig : scenarioNetworkConfigList) {
+            block = new DSLBlock();
+            block.setName("network " + scenarioNetworkConfig.getNetworkName() + CommConstants.BLANK_SPACE + scenarioNetworkConfig.getNetworkType());
+            sb.append(block.format(0)).append(System.lineSeparator());
+        }
+        return sb.toString();
     }
 
     private void generateSetUpScript(Long scenarioId, List<WSFScript> scriptList) {

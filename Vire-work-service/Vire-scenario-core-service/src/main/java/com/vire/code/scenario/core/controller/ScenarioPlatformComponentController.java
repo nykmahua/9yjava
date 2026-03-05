@@ -1,11 +1,9 @@
 package com.vire.code.scenario.core.controller;
 
 import com.vire.code.entity.vo.Result;
-import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentAddForm;
-import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentDeleteForm;
-import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentEditForm;
-import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentParamSearchForm;
+import com.vire.code.scenario.core.entity.form.scenario.platform.*;
 import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformComponentInfoVO;
+import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformComponentVO;
 import com.vire.code.scenario.core.service.IScenarioPlatformComponentService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -14,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
 import javax.validation.Valid;
+import java.util.List;
 
 @RestController
 @RequestMapping("/scenario-platform-component")
@@ -49,5 +48,11 @@ public class ScenarioPlatformComponentController {
     public Result<Void> delete(@Valid @RequestBody ScenarioPlatformComponentDeleteForm scenarioPlatformComponentDeleteForm) {
         platformComponentService.deletePlatformComponent(scenarioPlatformComponentDeleteForm);
         return Result.success();
+    }
+
+    @GetMapping("get-platform-comm")
+    @ApiOperation(value = "查询平台通信设备组件")
+    public Result<List<ScenarioPlatformComponentVO>> getPlatformComm(ScenarioPlatformComponentSearchForm platformComponentSearchForm) {
+        return Result.success(platformComponentService.getPlatformComm(platformComponentSearchForm));
     }
 }
