@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.minio.entity.form.MinioFileCopyRequest;
+import com.vire.code.minio.entity.form.MinioFileCreateRequest;
 import com.vire.code.minio.entity.form.UrlQueryRequest;
 import com.vire.code.minio.entity.model.MinioFileCommon;
 import com.vire.code.minio.entity.vo.MinioFileCommonVo;
@@ -47,6 +48,22 @@ public class MinioFileCommonController {
     public Result<MinioFileCommonVo> add(@RequestParam String bucket,
                                          @RequestPart(name = "file") MultipartFile file) {
         MinioFileCommonVo fileCommonVo = fileCommonService.add(bucket, null, file);
+        return Result.success(fileCommonVo);
+    }
+
+    /**
+     * 创建文件记录(不上传文件，仅创建文件记录)
+     */
+    @ApiOperation(value = "创建文件记录")
+    @PostMapping(value = "/create", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public Result<MinioFileCommonVo> create(@RequestBody MinioFileCreateRequest request) {
+        String bucket = request.getBucket();
+        String path = request.getPath();
+        String name = request.getName();
+        long size = request.getSize();
+
+        MinioFileCommonVo fileCommonVo = fileCommonService.create(bucket, path, name, size);
+
         return Result.success(fileCommonVo);
     }
 

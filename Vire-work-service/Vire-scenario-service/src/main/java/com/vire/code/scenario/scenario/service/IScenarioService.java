@@ -191,6 +191,8 @@ public interface IScenarioService extends IService<Scenario> {
 
     String createMarkdownImage(long id, String filename, InputStream is) throws IOException;
 
+    void activate(long id, String activationCode);
+
     void getFileInScenario(Long id, String path, OutputStream os) throws IOException;
 
     int saveRating(Long id, ScenarioRatingSaveRequest request);

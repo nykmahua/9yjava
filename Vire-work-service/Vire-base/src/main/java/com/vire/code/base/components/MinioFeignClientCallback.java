@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.vire.code.base.feign.MinioFeignClient;
 import com.vire.code.base.feign.entity.form.MinioFileCopyRequest;
 import com.vire.code.base.feign.entity.form.UrlQueryRequest;
+import com.vire.code.base.feign.entity.para.MinioFileCreateRequest;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
@@ -59,6 +60,11 @@ public class MinioFeignClientCallback implements MinioFeignClient {
 
     @Override
     public Result<MinioFileCommonVo> copy(MinioFileCopyRequest request) {
+        throw new ServiceException("远程调用失败");
+    }
+
+    @Override
+    public Result<MinioFileCommonVo> create(MinioFileCreateRequest request) {
         throw new ServiceException("远程调用失败");
     }
 

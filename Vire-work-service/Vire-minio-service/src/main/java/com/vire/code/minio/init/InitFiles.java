@@ -15,8 +15,8 @@ import org.apache.commons.compress.archivers.zip.ZipFile;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -29,7 +29,7 @@ import java.util.concurrent.Future;
 
 @Component
 @Slf4j
-public class InitFiles implements ApplicationRunner {
+public class InitFiles {
 
     @Autowired
     private SchemaHistoryManager historyManager;
@@ -39,8 +39,8 @@ public class InitFiles implements ApplicationRunner {
 
     public static MinioClient minioClient = MinioConfig.minioClient();
 
-    @Override
-    public void run(ApplicationArguments args) {
+    @EventListener(ApplicationReadyEvent.class)
+    public void onReady() {
         if (StringUtils.isBlank(initFilesArchive)) {
             return;
         }

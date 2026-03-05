@@ -110,6 +110,10 @@ public class LibraryEncryptor {
     }
 
     public static byte[] decrypt(byte[] data, String key) {
+        if (data == null || data.length == 0 || data.length < ENCRYPTED_FLAG_FILE.length()) {
+            return data;
+        }
+
         if (StringUtils.isBlank(key)) {
             key = DEFAULT_KEY;
         }
