@@ -123,8 +123,8 @@ public class ScenarioPlatformExternalLinkServiceImpl extends ServiceImpl<Scenari
         Set<Long> receiveEquipmentId = CollUtils.mapToSet(scenarioPlatformExternalLinkList, ScenarioPlatformExternalLink::getReceivingEquipment);
         // 目的平台
         Set<Long> purposePlatformId = CollUtils.mapToSet(scenarioPlatformExternalLinkList, ScenarioPlatformExternalLink::getPurposePlatform);
-        // 组(网络配置)
-        Set<Long> groupId = CollUtils.mapToSet(scenarioPlatformExternalLinkList, ScenarioPlatformExternalLink::getGroup);
+        // 组
+        Set<Long> groupId = CollUtils.mapToSet(scenarioPlatformExternalLinkList, ScenarioPlatformExternalLink::getExternalLinkGroup);
 
         // 查询设备数据
         processorId.addAll(transmitEquipmentId);
@@ -213,11 +213,15 @@ public class ScenarioPlatformExternalLinkServiceImpl extends ServiceImpl<Scenari
     }
 
     private void handlerScenarioPlatformExternalLinkSaveInfoRequest(List<ScenarioPlatformExternalLinkSaveRequest.ScenarioPlatformExternalLinkSaveInfoRequest> requestList,Long scenarioId, Long versionId,Long platformId,String externalLinkType,List<ScenarioPlatformExternalLink> saveList) {
+        if (CollUtils.isEmpty(requestList)) {
+            return;
+        }
         List<ScenarioPlatformExternalLink> scenarioPlatformExternalLinks = BeanUtil.copyToList(requestList, ScenarioPlatformExternalLink.class);
         scenarioPlatformExternalLinks.forEach(item -> {
             item.setScenarioId(scenarioId);
             item.setVersionId(versionId);
             item.setPlatformId(platformId);
+            item.setExternalLinkType(externalLinkType);
         });
         saveList.addAll(scenarioPlatformExternalLinks);
     }

@@ -52,6 +52,7 @@ public class ScenarioPlatformInternalLinkServiceImpl extends ServiceImpl<Scenari
             internalLink.setScenarioId(request.getScenarioId());
             internalLink.setPlatformId(request.getPlatformId());
             internalLink.setComponentId(item.getComponentId());
+            internalLink.setComponentName(item.getComponentName());
             internalLink.setLinkComponentId(item.getLinkComponentId());
             internalLink.setLinkComponentName(item.getLinkComponentName());
             return internalLink;
@@ -76,7 +77,7 @@ public class ScenarioPlatformInternalLinkServiceImpl extends ServiceImpl<Scenari
 
             Map<Long,String> internalMap = new HashMap<>();
             for (ScenarioPlatformInternalLink internalLink : internalLinks) {
-                internalMap.put(internalLink.getComponentId(),internalLink.getComponentName());
+                internalMap.put(internalLink.getComponentId(),internalLink.getLinkComponentName());
             }
             result.put(key,internalMap);
         }

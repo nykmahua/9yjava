@@ -69,7 +69,7 @@ public class ScenarioPlatformExternalLinkSaveRequest {
         private String ipAddress;
 
         @ApiModelProperty(value = "组")
-        private String group;
+        private Long externalLinkGroup;
     }
 
 

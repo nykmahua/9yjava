@@ -11,13 +11,19 @@ import com.vire.code.scenario.core.entity.form.scenario.network.ScenarioNetworkP
 import com.vire.code.scenario.core.entity.form.scenario.network.ScenarioNetworkPlatformSaveRequest;
 import com.vire.code.scenario.core.entity.form.scenario.network.ScenarioNetworkPlatformSearchRequest;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioNetworkPlatform;
+import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatform;
+import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformComponent;
 import com.vire.code.scenario.core.entity.vo.scenario.network.ScenarioNetworkPlatformInfoVO;
 import com.vire.code.scenario.core.entity.vo.scenario.network.ScenarioNetworkPlatformVO;
 import com.vire.code.scenario.core.mapper.scenario.ScenarioNetworkPlatformMapper;
 import com.vire.code.scenario.core.service.IScenarioNetworkPlatformService;
+import com.vire.code.scenario.core.service.IScenarioPlatformComponentService;
+import com.vire.code.scenario.core.service.IScenarioPlatformService;
 import com.vire.code.scenario.core.utils.cache.ScenarioCache;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import javax.annotation.PostConstruct;
 import javax.annotation.Resource;
 import javax.validation.constraints.NotNull;
 import java.util.List;

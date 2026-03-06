@@ -47,6 +47,10 @@ public class ScenarioPlatformInternalLinkSaveRequest {
         @NotNull(message = "组件ID不能为空")
         private Long componentId;
 
+        @ApiModelProperty(value = "组件名称",required = true)
+        @NotBlank(message = "组件名称不能为空")
+        private String componentName;
+
         @ApiModelProperty(value = "链接组件ID", required = true)
         @NotNull(message = "链接组件ID")
         private Long linkComponentId;

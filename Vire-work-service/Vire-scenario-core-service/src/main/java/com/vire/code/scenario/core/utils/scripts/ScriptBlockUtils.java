@@ -319,15 +319,8 @@ public class ScriptBlockUtils {
 
         areaBlock.addField("lat_lon","");
         for (ScenarioAreaBoundaryPoint areaBoundaryPoint : areaBoundaryPointList) {
-            String latitudeUnit = "N ";
-            String longitude = "E ";
-            if (!NumberUtils.compareToZero(areaBoundaryPoint.getLatitude())) {
-                latitudeUnit = "S ";
-            }
-            if (!NumberUtils.compareToZero(areaBoundaryPoint.getLongitude())) {
-                longitude = "W ";
-            }
-            areaBlock.addField("point",NumberUtils.processDecimalScaleFive(areaBoundaryPoint.getLatitude()) + latitudeUnit + NumberUtils.processDecimalScaleFive(areaBoundaryPoint.getLongitude()) + longitude);
+            String[] coordinate = CoordinateUtils.getCoordinate(areaBoundaryPoint.getLatitude(), areaBoundaryPoint.getLongitude());
+            areaBlock.addField("point",coordinate[0] + coordinate[1]);
         }
         return areaBlock.format(0);
     }
@@ -588,13 +581,17 @@ public class ScriptBlockUtils {
 
     private static DSLBlock buildScenarioPlatformComponentBlock(ScenarioPlatformComponent platformComponent,Map<Long, List<ScenarioPlatformComponentParamVO>> componentParamMap,String networkName,String internalComponentName,ScenarioPlatformExternalLinkInfoVO externalLinkInfoVO) {
         // 属于平台类型的组件，并且参数未修改，则跳过
-        if (CommConstants.YES.equals(platformComponent.getIsPlatformTypeComponent()) && (MapUtils.isEmpty(componentParamMap) || !componentParamMap.containsKey(platformComponent.getId()))) {
+        if (CommConstants.YES.equals(platformComponent.getIsPlatformTypeComponent()) &&
+                (MapUtils.isEmpty(componentParamMap) || !componentParamMap.containsKey(platformComponent.getId())) &&
+                StrUtils.isBlank(networkName) &&
+                StrUtils.isBlank(internalComponentName) &&
+                ObjectUtil.isNull(externalLinkInfoVO)) {
             return null;
         }
         DSLBlock componentBlock = new DSLBlock();
         // 平台类型组件
         boolean platformTypeComponent = CommConstants.YES.equals(platformComponent.getIsPlatformTypeComponent());
-        if (platformTypeComponent) {
+        if (validateComponentIsEdit(platformTypeComponent,networkName,internalComponentName,externalLinkInfoVO)) {
             componentBlock.setEditPrefix(true);
         } else {
             componentBlock.setAddPrefix(true);
@@ -720,6 +717,10 @@ public class ScriptBlockUtils {
                     " via " +
                     externalLinkInfo.getTransmittingEquipmentName());
         }
+    }
+
+    private static boolean validateComponentIsEdit(boolean platformTypeComponent,String networkName,String internalComponentName,ScenarioPlatformExternalLinkInfoVO externalLinkInfoVO) {
+        return platformTypeComponent || StrUtils.isNotBlank(networkName) || StrUtils.isNotBlank(internalComponentName) || ObjectUtil.isNotNull(externalLinkInfoVO);
     }
 
 

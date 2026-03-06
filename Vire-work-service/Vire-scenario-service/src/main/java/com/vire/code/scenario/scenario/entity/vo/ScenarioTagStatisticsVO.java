@@ -22,17 +22,20 @@ public class ScenarioTagStatisticsVO {
     @ApiModelProperty(value = "统计数据")
     private List<ScenarioTagStatisticsInfoVO> scenarioTagStatistics;
 
-    @ApiModelProperty(value = "总想定数")
-    private Long total;
-
     @ApiModelProperty(value = "TAG想定Map")
-    private Map<String,List<Scenario>> tagScenarioMap;
+    private Map<String,List<ScenarioListInfoVo>> tagScenarioMap;
+
+    @ApiModelProperty(value = "总想定数")
+    private Long scenarioTotal;
 
     @ApiModelProperty(value = "占比最高TAG")
     private BigDecimal tagMaxRatio;
 
     @ApiModelProperty(value = "本月新增")
     private BigDecimal currentMonthCreatedRatio;
+
+    @ApiModelProperty(value = "标签总数")
+    private Long total;
 
     @Data
     @Builder

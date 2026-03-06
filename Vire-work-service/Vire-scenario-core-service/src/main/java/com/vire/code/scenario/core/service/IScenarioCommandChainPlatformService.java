@@ -66,4 +66,12 @@ public interface IScenarioCommandChainPlatformService extends IService<ScenarioC
      * @param newCommandChainId 新指挥链 ID
      */
     void copy(Long scenarioId, Long newScenarioId, Long versionId, Long commandChainId, Long newCommandChainId);
+
+    /**
+     * 删除平台在其他指挥链的信息
+     * @param platformIdList 平台 ID
+     * @param commandChainId 指挥链 ID
+     * @param scenarioId 想定 ID
+     */
+    void deleteOtherCommandChain(List<Long> platformIdList, Long commandChainId,Long scenarioId);
 }

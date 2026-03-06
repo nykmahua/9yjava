@@ -25,6 +25,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
+import javax.validation.constraints.NotNull;
 import java.util.*;
 
 /**
@@ -51,14 +52,19 @@ public class ScenarioCommandChainServiceImpl extends ServiceImpl<ScenarioCommand
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void editChainCommand(ScenarioCommandChainEditForm para) {
-        Long scenarioId = para.getScenarioId();
-        Long commandChainId = para.getCommandChainId();
-        Long versionId = scenarioCache.getCurrentVersionId(scenarioId);
-        commandChainPlatformService.deleteByCommandChainIdAndScenarioId(commandChainId,scenarioId);
+
         List<ScenarioCommandChainEditForm.CommanderChain> relationList = para.getRelationList();
         if (CollUtils.isEmpty(relationList)) {
             throw new ServiceException("指挥链平台数据为空");
         }
+        Long scenarioId = para.getScenarioId();
+        Long commandChainId = para.getCommandChainId();
+        Long versionId = scenarioCache.getCurrentVersionId(scenarioId);
+        List<Long> platformIdList = CollUtils.mapToList(relationList, ScenarioCommandChainEditForm.CommanderChain::getPlatformId);
+        // 删除本次保存平台在其他指挥链信息
+        commandChainPlatformService.deleteOtherCommandChain(platformIdList,commandChainId,scenarioId);
+        commandChainPlatformService.deleteByCommandChainIdAndScenarioId(commandChainId,scenarioId);
+
         for (ScenarioCommandChainEditForm.CommanderChain commanderChain : relationList) {
             commandChainPlatformService.saveChainPlatform(commanderChain.getCommander(),commanderChain.getPlatformId(),para.getCommandChainId(),scenarioId,versionId);
         }

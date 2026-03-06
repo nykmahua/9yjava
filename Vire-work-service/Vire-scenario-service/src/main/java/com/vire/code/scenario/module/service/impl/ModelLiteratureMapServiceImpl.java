@@ -4,9 +4,11 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.constants.CommonConstants;
+import com.vire.code.base.utils.CollUtils;
 import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.module.entity.form.ModelLiteratureAddForm;
@@ -20,12 +22,14 @@ import com.vire.code.scenario.module.entity.model.ParaModule;
 import com.vire.code.scenario.module.entity.model.Resource;
 import com.vire.code.scenario.module.entity.vo.ModelLiteratureMapVo;
 import com.vire.code.scenario.module.entity.vo.ResourceBatchAddResultDto;
+import com.vire.code.scenario.module.entity.vo.literature.LiteratureRelevanceVO;
 import com.vire.code.scenario.module.enums.ResourceTypeEnum;
 import com.vire.code.scenario.module.mapper.ModelLibraryMapper;
 import com.vire.code.scenario.module.mapper.ModelLiteratureMapMapper;
 import com.vire.code.scenario.module.service.IModelLibraryService;
 import com.vire.code.scenario.module.mapper.ParaModuleMapper;
 import com.vire.code.scenario.module.service.IModelLiteratureMapService;
+import com.vire.code.scenario.module.service.IParaModuleService;
 import com.vire.code.scenario.module.service.IResourceService;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,6 +55,9 @@ public class ModelLiteratureMapServiceImpl extends ServiceImpl<ModelLiteratureMa
     private IModelLibraryService modelLibraryService;
     @Autowired
     private ParaModuleMapper paraModuleMapper;
+
+    @Autowired
+    private IParaModuleService paraModuleService;
 
     @Autowired
     private ModelLibraryMapper modelLibraryMapper;
@@ -243,5 +250,27 @@ public class ModelLiteratureMapServiceImpl extends ServiceImpl<ModelLiteratureMa
                 }
             }
         }
+    }
+
+    private List<ModelLiteratureMap> selectListByLiteratureId(Long literatureId) {
+        LambdaQueryWrapper<ModelLiteratureMap> queryWrapper = Wrappers.lambdaQuery(ModelLiteratureMap.class)
+                .eq(ModelLiteratureMap::getLiteratureId, literatureId);
+        return list(queryWrapper);
+    }
+
+    @Override
+    public List<LiteratureRelevanceVO> getRelevanceModel(Long literatureId) {
+        List<ModelLiteratureMap> modelLiteratureMaps = selectListByLiteratureId(literatureId);
+        if (CollUtils.isEmpty(modelLiteratureMaps)) {
+            return null;
+        }
+        List<Long> modelIdList = CollUtils.mapToList(modelLiteratureMaps, ModelLiteratureMap::getModelId);
+        List<ParaModule> paraModules = paraModuleService.listByIds(modelIdList);
+        return paraModules.stream().map(item -> {
+            LiteratureRelevanceVO literatureRelevanceVO = new LiteratureRelevanceVO();
+            literatureRelevanceVO.setModelId(item.getId());
+            literatureRelevanceVO.setModelName(item.getModule());
+            return literatureRelevanceVO;
+        }).collect(Collectors.toList());
     }
 }

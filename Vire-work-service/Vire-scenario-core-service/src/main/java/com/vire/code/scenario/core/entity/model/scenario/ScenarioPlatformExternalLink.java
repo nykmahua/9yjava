@@ -3,6 +3,7 @@ package com.vire.code.scenario.core.entity.model.scenario;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.vire.code.base.entity.BaseEntity;
+import com.vire.code.scenario.core.entity.model.ScenarioBaseEntity;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
@@ -20,27 +21,11 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = true)
 @TableName("SCENARIO_PLATFORM_EXTERNAL_LINK")
 @ApiModel(value = "ScenarioPlatformExternalLink", description = "想定平台外部链接实体类")
-public class ScenarioPlatformExternalLink extends BaseEntity {
-
-
-    /**
-     * 想定ID
-     */
-    @ApiModelProperty("想定ID")
-    @TableField("SCENARIO_ID")
-    private Long scenarioId;
+public class ScenarioPlatformExternalLink extends ScenarioBaseEntity {
 
     @ApiModelProperty("平台ID")
     @TableField("PLATFORM_ID")
     private Long platformId;
-
-    /**
-     * 版本ID
-     */
-    @ApiModelProperty("版本ID")
-    @TableField("VERSION_ID")
-    private Long versionId;
-
 
     /**
      * 处理器
@@ -102,8 +87,8 @@ public class ScenarioPlatformExternalLink extends BaseEntity {
      * 组
      */
     @ApiModelProperty("组")
-    @TableField("GROUP")
-    private Long group;
+    @TableField("EXTERNAL_LINK_GROUP")
+    private Long externalLinkGroup;
 
 
     /**

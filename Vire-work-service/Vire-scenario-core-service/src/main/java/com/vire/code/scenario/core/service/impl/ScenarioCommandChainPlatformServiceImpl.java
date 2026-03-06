@@ -82,6 +82,14 @@ public class ScenarioCommandChainPlatformServiceImpl extends ServiceImpl<Scenari
         saveBatch(commandChainPlatforms);
     }
 
+    @Override
+    public void deleteOtherCommandChain(List<Long> platformIdList, Long commandChainId,Long scenarioId) {
+        LambdaQueryWrapper<ScenarioCommandChainPlatform> queryWrapper = buildLambdaQueryWrapper(scenarioId, null, null);
+        queryWrapper.ne(ScenarioCommandChainPlatform::getCommandChainId,commandChainId)
+                .in(ScenarioCommandChainPlatform::getPlatformId,platformIdList);
+        remove(queryWrapper);
+    }
+
     private List<ScenarioCommandChainPlatform> selectListByScenarioIdAndCommandChainId(Long scenarioId,Long commandChainId) {
         LambdaQueryWrapper<ScenarioCommandChainPlatform> queryWrapper = buildLambdaQueryWrapper(scenarioId, commandChainId, null);
         return list(queryWrapper);

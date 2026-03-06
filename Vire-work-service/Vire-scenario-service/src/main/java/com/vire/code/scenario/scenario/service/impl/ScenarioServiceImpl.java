@@ -3696,9 +3696,11 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         Map<String,Long> countMap = new HashMap<>();
 
         // 2.TAG想定
-        Map<String,List<Scenario>> tagScenarioMap = new HashMap<>();
+        Map<String,List<ScenarioListInfoVo>> tagScenarioMap = new HashMap<>();
         long totalTagCount = 0L;
-        for (Scenario scenario : scenarioList) {
+
+        List<ScenarioListInfoVo> scenarioListInfoVos = BeanUtil.copyToList(scenarioList, ScenarioListInfoVo.class);
+        for (ScenarioListInfoVo scenario : scenarioListInfoVos) {
             String tagStr = scenario.getTags();
             if (StringUtils.isBlank(tagStr)) {
                 continue;
@@ -3709,7 +3711,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
                     continue;
                 }
                 countMap.put(tag,countMap.getOrDefault(tag,0L) + 1);
-                List<Scenario> scenarios = tagScenarioMap.getOrDefault(tag, new ArrayList<>());
+                List<ScenarioListInfoVo> scenarios = tagScenarioMap.getOrDefault(tag, new ArrayList<>());
                 scenarios.add(scenario);
                 tagScenarioMap.put(tag,scenarios);
                 totalTagCount++;
