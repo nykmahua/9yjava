@@ -3779,7 +3779,10 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
                 }).collect(Collectors.toList());
 
         // 3.获取最大占比
-        BigDecimal maxRadio = statisticsInfoList.stream().max(Comparator.comparing(ScenarioTagStatisticsVO.ScenarioTagStatisticsInfoVO::getRatio)).map(ScenarioTagStatisticsVO.ScenarioTagStatisticsInfoVO::getRatio).get();
+        BigDecimal maxRadio = statisticsInfoList.stream()
+                .max(Comparator.comparing(ScenarioTagStatisticsVO.ScenarioTagStatisticsInfoVO::getRatio))
+                .map(ScenarioTagStatisticsVO.ScenarioTagStatisticsInfoVO::getRatio)
+                .orElse(BigDecimal.ZERO);
 
         // 4.获取本月新增
         BigDecimal currentMonthRadio = RatioCalculateUtil.calculateCurrentMonthRatio(scenarioList, Scenario::getCreatedTime);
