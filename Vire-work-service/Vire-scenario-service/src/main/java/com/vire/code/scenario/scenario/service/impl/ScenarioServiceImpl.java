@@ -2,10 +2,7 @@ package com.vire.code.scenario.scenario.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
-import cn.hutool.core.date.DateTime;
-import cn.hutool.core.date.DateUnit;
-import cn.hutool.core.date.DateUtil;
-import cn.hutool.core.date.StopWatch;
+import cn.hutool.core.date.*;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.IORuntimeException;
 import cn.hutool.core.io.IoUtil;
@@ -16,6 +13,7 @@ import cn.hutool.core.text.csv.CsvWriter;
 import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
+import com.alibaba.excel.EasyExcel;
 import com.alibaba.fastjson.JSON;
 import com.baomidou.lock.LockInfo;
 import com.baomidou.lock.LockTemplate;
@@ -120,6 +118,7 @@ import javax.servlet.ServletOutputStream;
 import javax.servlet.http.HttpServletResponse;
 import java.io.*;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.net.URLEncoder;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
@@ -128,6 +127,7 @@ import java.nio.file.FileSystem;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -959,9 +959,6 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
                             return false;
                         }
                         if (e.getScenarioName().toLowerCase().contains(req.getKeyword().toLowerCase())) {
-                            return true;
-                        }
-                        if(e.getSerialNumber().toLowerCase().contains(req.getKeyword().toLowerCase())){
                             return true;
                         }
                         return JacksonUtil.readListValue(e.getTags(), String.class)
@@ -3649,7 +3646,39 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
     @Override
     public ScenarioTagStatisticsVO scenarioTagStatistics(ScenarioTagStatisticsForm scenarioTagStatisticsForm) {
+        List<Scenario> scenarioList = selectListByScenarioTagStatisticsForm(scenarioTagStatisticsForm);
+        return statisticsTagWithRatio(scenarioList, scenarioTagStatisticsForm.getKeyword());
+    }
 
+    @Override
+    public void exportExcel(ScenarioTagStatisticsForm scenarioTagStatisticsForm, HttpServletResponse response) throws Exception {
+        List<Scenario> scenarioList = selectListByScenarioTagStatisticsForm(scenarioTagStatisticsForm);
+
+        AtomicReference<Long> serialNumber = new AtomicReference<>(1L);
+        List<ScenarioExcelExportVO> collect = scenarioList.stream().map(scenario -> {
+            ScenarioExcelExportVO exportVO = BeanUtil.toBean(scenario, ScenarioExcelExportVO.class);
+            exportVO.setSerialNumber(serialNumber.getAndSet(serialNumber.get() + 1));
+            exportVO.setCurrentUseStartUpTxt(scenario.getUsedStartTxt());
+            exportVO.setCreatedTime(DateUtil.format(scenario.getCreatedTime(), DatePattern.NORM_DATETIME_PATTERN));
+
+            String tags = com.vire.code.base.utils.StrUtils.strArrayConvertCommaSymbol(scenario.getTags());
+            exportVO.setTags(tags);
+
+            String startUpTxt = com.vire.code.base.utils.StrUtils.strArrayConvertCommaSymbol(scenario.getStartUpTxt());
+            exportVO.setStartUpTxt(startUpTxt);
+
+            return exportVO;
+        }).collect(Collectors.toList());
+
+        ExcelUtil.setResponse(response, "想定文件");
+
+
+        EasyExcel.write(response.getOutputStream(), ScenarioExcelExportVO.class)
+                .sheet("想定数据")
+                .doWrite(collect);
+    }
+
+    private List<Scenario> selectListByScenarioTagStatisticsForm(ScenarioTagStatisticsForm scenarioTagStatisticsForm) {
         LambdaQueryWrapper<Scenario> queryWrapper = Wrappers.lambdaQuery(Scenario.class)
                 .eq(Scenario::getIsCase, scenarioTagStatisticsForm.getIsCase())
                 .like(StringUtils.isNotBlank(scenarioTagStatisticsForm.getKeyword()), Scenario::getTags, scenarioTagStatisticsForm.getKeyword());
@@ -3658,15 +3687,19 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         } else if (Objects.equals(scenarioTagStatisticsForm.getIsCase(), Constants.IS_CASE_NO)) {
             queryWrapper.eq(Scenario::getCreatedBy, LoginUtil.currentUserId());
         }
-        List<Scenario> scenarioList = list(queryWrapper);
-        return statisticsTagWithRatio(scenarioList, scenarioTagStatisticsForm.getKeyword());
+        return list(queryWrapper);
     }
 
     private ScenarioTagStatisticsVO statisticsTagWithRatio(List<Scenario> scenarioList, String keyword) {
         // 1.统计次数
         Map<String, Long> countMap = new HashMap<>();
+
+        // 2.TAG想定
+        Map<String, List<ScenarioListInfoVo>> tagScenarioMap = new HashMap<>();
         long totalTagCount = 0L;
-        for (Scenario scenario : scenarioList) {
+
+        List<ScenarioListInfoVo> scenarioListInfoVos = BeanUtil.copyToList(scenarioList, ScenarioListInfoVo.class);
+        for (ScenarioListInfoVo scenario : scenarioListInfoVos) {
             String tagStr = scenario.getTags();
             if (StringUtils.isBlank(tagStr)) {
                 continue;
@@ -3678,6 +3711,9 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
                     continue;
                 }
                 countMap.put(tag, countMap.getOrDefault(tag, 0L) + 1);
+                List<ScenarioListInfoVo> scenarios = tagScenarioMap.getOrDefault(tag, new ArrayList<>());
+                scenarios.add(scenario);
+                tagScenarioMap.put(tag, scenarios);
                 totalTagCount++;
             }
         }
@@ -3689,12 +3725,23 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
                 .map(entry -> {
                     String tag = entry.getKey();
                     Long count = entry.getValue();
-                    return new ScenarioTagStatisticsVO.ScenarioTagStatisticsInfoVO(tag, count);
+                    BigDecimal divide = new BigDecimal(count).divide(new BigDecimal(finalTotalTagCount), 4, RoundingMode.HALF_UP);
+                    return new ScenarioTagStatisticsVO.ScenarioTagStatisticsInfoVO(tag, count, divide);
                 }).collect(Collectors.toList());
+
+        // 3.获取最大占比
+        BigDecimal maxRadio = statisticsInfoList.stream().max(Comparator.comparing(ScenarioTagStatisticsVO.ScenarioTagStatisticsInfoVO::getRatio)).map(ScenarioTagStatisticsVO.ScenarioTagStatisticsInfoVO::getRatio).get();
+
+        // 4.获取本月新增
+        BigDecimal currentMonthRadio = RatioCalculateUtil.calculateCurrentMonthRatio(scenarioList, Scenario::getCreatedTime);
+
         ScenarioTagStatisticsVO scenarioTagStatisticsVO = new ScenarioTagStatisticsVO();
         scenarioTagStatisticsVO.setScenarioTotal((long) scenarioList.size());
         scenarioTagStatisticsVO.setScenarioTagStatistics(statisticsInfoList);
         scenarioTagStatisticsVO.setTotal(finalTotalTagCount);
+        scenarioTagStatisticsVO.setTagMaxRatio(maxRadio);
+        scenarioTagStatisticsVO.setCurrentMonthCreatedRatio(currentMonthRadio);
+        scenarioTagStatisticsVO.setTagScenarioMap(tagScenarioMap);
         return scenarioTagStatisticsVO;
     }
 

@@ -5,7 +5,7 @@ import com.vire.code.exception.ServiceException;
 
 public class StrUtils extends StrUtil {
 
-    public static String[] splitValidate(String str,String splitStr,int size) {
+    public static String[] splitValidate(String str, String splitStr, int size) {
         String[] split = str.split(splitStr);
         if (split.length != size) {
             throw new ServiceException("字符串切分异常");
@@ -43,5 +43,17 @@ public class StrUtils extends StrUtil {
             sb.append(" ");
         }
         return sb.toString();
+    }
+
+    /**
+     * 字符串的数组转换为逗号分割
+     *
+     * @param str 字符串
+     * @return 逗号分割字符
+     */
+    public static String strArrayConvertCommaSymbol(String str) {
+        String content = str.replaceAll("^\\[|\\]$", "");
+        String noQuotes = content.replace("\"", "");
+        return noQuotes.replaceAll(",\\s+", ",");
     }
 }

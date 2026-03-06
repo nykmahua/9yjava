@@ -8,7 +8,10 @@ import com.vire.code.scenario.core.entity.model.scenario.ScenarioCommandChain;
 import com.vire.code.scenario.core.entity.vo.scenario.chain.ScenarioCommandChainListVO;
 
 import javax.validation.Valid;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 
 /**
@@ -61,4 +64,12 @@ public interface IScenarioCommandChainService extends IService<ScenarioCommandCh
      * @param versionId 版本 ID
      */
     void copy(Long scenarioId, Long newScenarioId, Long versionId);
+
+    /**
+     * 查询指挥链数据
+     * @param scenarioId 想定 ID
+     * @param commandChainId 指挥链 ID
+     * @return 指挥链 Map
+     */
+    Map<Long, ScenarioCommandChain> selectMapByScenarioAndCommandChainId(Long scenarioId, Collection<Long> commandChainId);
 }

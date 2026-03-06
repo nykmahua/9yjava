@@ -222,4 +222,11 @@ public interface IScenarioService extends IService<Scenario> {
      * @return 统计数据
      */
     ScenarioTagStatisticsVO scenarioTagStatistics(ScenarioTagStatisticsForm scenarioTagStatisticsForm);
+
+    /**
+     * 导出 Excel
+     * @param scenarioTagStatisticsForm 导出条件
+     * @param response 响应数据
+     */
+    void exportExcel(ScenarioTagStatisticsForm scenarioTagStatisticsForm, HttpServletResponse response) throws Exception;
 }

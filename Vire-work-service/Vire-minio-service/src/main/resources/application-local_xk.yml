@@ -60,15 +60,17 @@ mybatis-plus:
 
 #minio配置
 minio:
-  endpoint: http://192.168.20.46:39000
+  endpoint: http://127.0.0.1:39000
   accesskey: ewxminioadmin
   secretkey: ewxminioadmin
   url:
     realm: # 域名方位url地址
-      address: http://192.168.20.46:39000
+      address: http://127.0.0.1:39000
   proxy:
     #开启nginx代理
     enable: false
     #nginx代理地址
     address: /minioFile
   directReadBuckets: model-resource,scenario-image,vire-model,plugin-artifact
+
+init_files_archive: E:\xk_work\test_version\DasimCloud_2026R1\services\server\minio\init_files.zip

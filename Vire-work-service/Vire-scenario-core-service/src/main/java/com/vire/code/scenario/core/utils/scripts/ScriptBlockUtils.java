@@ -11,6 +11,7 @@ import com.vire.code.scenario.core.constans.CommConstants;
 import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioAreaPlanAddGridForm;
 import com.vire.code.scenario.core.entity.model.scenario.*;
 import com.vire.code.scenario.core.entity.vo.scenario.component.ScenarioPlatformComponentParamVO;
+import com.vire.code.scenario.core.entity.vo.scenario.external.ScenarioPlatformExternalLinkInfoVO;
 import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformParamVO;
 import com.vire.code.base.enums.AreaPlanTypeEnum;
 import com.vire.code.scenario.core.enums.PlatformComponentClassificationEnum;
@@ -52,6 +53,10 @@ public class ScriptBlockUtils {
     /** 区域文件 */
     public static final String ZONE_PATH = "zones";
     public static final String ZONE_FILE_NAME = "zone.txt";
+
+    public static final String NETWORK = "network";
+
+    public static final String NETWORK_FILE_NAME = "network.txt";
 
     public static final String PROCESSOR_PATH = "processor";
     public static final String PROCESSOR_FILE_NAME = "processor.txt";
@@ -314,15 +319,8 @@ public class ScriptBlockUtils {
 
         areaBlock.addField("lat_lon","");
         for (ScenarioAreaBoundaryPoint areaBoundaryPoint : areaBoundaryPointList) {
-            String latitudeUnit = "N ";
-            String longitude = "E ";
-            if (!NumberUtils.compareToZero(areaBoundaryPoint.getLatitude())) {
-                latitudeUnit = "S ";
-            }
-            if (!NumberUtils.compareToZero(areaBoundaryPoint.getLongitude())) {
-                longitude = "W ";
-            }
-            areaBlock.addField("point",NumberUtils.processDecimalScaleFive(areaBoundaryPoint.getLatitude()) + latitudeUnit + NumberUtils.processDecimalScaleFive(areaBoundaryPoint.getLongitude()) + longitude);
+            String[] coordinate = CoordinateUtils.getCoordinate(areaBoundaryPoint.getLatitude(), areaBoundaryPoint.getLongitude());
+            areaBlock.addField("point",coordinate[0] + coordinate[1]);
         }
         return areaBlock.format(0);
     }
@@ -425,7 +423,10 @@ public class ScriptBlockUtils {
                                                      Map<Long, ScenarioCommandChain> chainMap,
                                                      Map<Long, ScenarioCommandChainPlatform> chainPlatformMap,
                                                      Map<Long, ScenarioTaskAllocation> platformAllocationMap,
-                                                     Map<Long, Behavior> behaviorMap) {
+                                                     Map<Long, Behavior> behaviorMap,
+                                                     Map<Long,Map<Long,String>> networkConfigMap,
+                                                     Map<Long,Map<Long,String>> internalLinkMap,
+                                                     Map<Long, ScenarioPlatformExternalLinkInfoVO> externalLinkMap) {
         StringBuilder sb = new StringBuilder();
         Map<Long, String> platformNameMap = CollUtils.listToMap(scenarioPlatformList, ScenarioPlatform::getId, ScenarioPlatform::getPlatformName);
         for (ScenarioPlatform scenarioPlatform : scenarioPlatformList) {
@@ -435,11 +436,20 @@ public class ScriptBlockUtils {
 
             Map<Long, List<ScenarioPlatformComponentParamVO>> componentParamMap = platformComponentParamMap.get(scenarioPlatform.getId());
 
+            // 网络配置
+            Map<Long, String> networkComponentMap = networkConfigMap.getOrDefault(scenarioPlatform.getId(), Collections.emptyMap());
+            // 内部总线
+            Map<Long, String> internalMap = internalLinkMap.getOrDefault(scenarioPlatform.getId(), Collections.emptyMap());
+            // 外部链接
+            ScenarioPlatformExternalLinkInfoVO externalLinkInfoVO = externalLinkMap.getOrDefault(scenarioPlatform.getId(), null);
+
             // 处理组件
             if (platformComponentMap.containsKey(scenarioPlatform.getId())) {
                 List<ScenarioPlatformComponent> platformComponentList = platformComponentMap.get(scenarioPlatform.getId());
                 for (ScenarioPlatformComponent platformComponent : platformComponentList) {
-                    DSLBlock componentBlock = buildScenarioPlatformComponentBlock(platformComponent,componentParamMap);
+                    String networkName = networkComponentMap.getOrDefault(platformComponent.getId(), null);
+                    String internalComponentName = internalMap.getOrDefault(platformComponent.getId(), null);
+                    DSLBlock componentBlock = buildScenarioPlatformComponentBlock(platformComponent,componentParamMap,networkName,internalComponentName,externalLinkInfoVO);
                     if (ObjectUtil.isNotNull(componentBlock)) {
                         platformBlock.addSubBlock(componentBlock);
                     }
@@ -562,22 +572,26 @@ public class ScriptBlockUtils {
     }
 
     private static String buildScenarioPlatformComponentScript(ScenarioPlatformComponent platformComponent) {
-        DSLBlock componentBlock = buildScenarioPlatformComponentBlock(platformComponent,null);
+        DSLBlock componentBlock = buildScenarioPlatformComponentBlock(platformComponent,null,null,null,null);
         if (ObjectUtil.isNull(componentBlock)) {
             return "";
         }
         return componentBlock.format(0);
     }
 
-    private static DSLBlock buildScenarioPlatformComponentBlock(ScenarioPlatformComponent platformComponent,Map<Long, List<ScenarioPlatformComponentParamVO>> componentParamMap) {
+    private static DSLBlock buildScenarioPlatformComponentBlock(ScenarioPlatformComponent platformComponent,Map<Long, List<ScenarioPlatformComponentParamVO>> componentParamMap,String networkName,String internalComponentName,ScenarioPlatformExternalLinkInfoVO externalLinkInfoVO) {
         // 属于平台类型的组件，并且参数未修改，则跳过
-        if (CommConstants.YES.equals(platformComponent.getIsPlatformTypeComponent()) && (MapUtils.isEmpty(componentParamMap) || !componentParamMap.containsKey(platformComponent.getId()))) {
+        if (CommConstants.YES.equals(platformComponent.getIsPlatformTypeComponent()) &&
+                (MapUtils.isEmpty(componentParamMap) || !componentParamMap.containsKey(platformComponent.getId())) &&
+                StrUtils.isBlank(networkName) &&
+                StrUtils.isBlank(internalComponentName) &&
+                ObjectUtil.isNull(externalLinkInfoVO)) {
             return null;
         }
         DSLBlock componentBlock = new DSLBlock();
         // 平台类型组件
         boolean platformTypeComponent = CommConstants.YES.equals(platformComponent.getIsPlatformTypeComponent());
-        if (platformTypeComponent) {
+        if (validateComponentIsEdit(platformTypeComponent,networkName,internalComponentName,externalLinkInfoVO)) {
             componentBlock.setEditPrefix(true);
         } else {
             componentBlock.setAddPrefix(true);
@@ -597,6 +611,19 @@ public class ScriptBlockUtils {
                     (platformTypeComponent ? platformComponent.getComponentName() : platformComponent.getComponentOriginalName()));
         }
 
+        // 网络配置
+        if (StrUtil.isNotBlank(networkName)) {
+            componentBlock.addField("network_name",networkName);
+        }
+
+        // 内部总线
+        if (StrUtils.isNotBlank(internalComponentName)) {
+            componentBlock.addField("internal_link",internalComponentName);
+        }
+
+        // 外部链接
+        handlerExternalLink(platformComponent,componentBlock,externalLinkInfoVO);
+
         if (StrUtils.isNotBlank(platformComponent.getExtraScript())) {
             String extraScript = platformComponent.getExtraScript();
             componentBlock.addField(extraScript);
@@ -614,6 +641,86 @@ public class ScriptBlockUtils {
         }
 
         return componentBlock;
+    }
+
+    private static void handlerExternalLink(ScenarioPlatformComponent platformComponent, DSLBlock componentBlock, ScenarioPlatformExternalLinkInfoVO externalLinkInfoVO) {
+        // 组件非处理器 || 外部链接为空 || 外部链接中无该处理器组件 return
+        if (!PlatformComponentClassificationEnum.PROCESSOR.getComponentClassificationName().equals(platformComponent.getComponentType()) ||
+                ObjectUtil.isNull(externalLinkInfoVO) ||
+                CollUtils.isEmpty(externalLinkInfoVO.getProcessorIdSet()) ||
+                !externalLinkInfoVO.getProcessorIdSet().contains(platformComponent.getId())) {
+            return;
+        }
+        // 发送到指挥链
+        List<ScenarioPlatformExternalLinkInfoVO.ScenarioPlatformExternalLinkInfo> commandChain = externalLinkInfoVO.getCommandChain();
+        handlerExternalLinkCommandChain(commandChain,componentBlock);
+
+        // 发送到平台
+        List<ScenarioPlatformExternalLinkInfoVO.ScenarioPlatformExternalLinkInfo> platform = externalLinkInfoVO.getPlatform();
+        handlerExternalLinkToPlatform(platform,componentBlock);
+
+        // 发送到指定IP
+        List<ScenarioPlatformExternalLinkInfoVO.ScenarioPlatformExternalLinkInfo> assignIP = externalLinkInfoVO.getAssignIP();
+        handlerExternalLinkAssignIP(assignIP,componentBlock);
+
+        // 发送到组
+        List<ScenarioPlatformExternalLinkInfoVO.ScenarioPlatformExternalLinkInfo> group = externalLinkInfoVO.getGroup();
+        handlerExternalLinkGroup(group,componentBlock);
+    }
+
+    private static void handlerExternalLinkGroup(List<ScenarioPlatformExternalLinkInfoVO.ScenarioPlatformExternalLinkInfo> group, DSLBlock componentBlock) {
+        if (CollUtils.isEmpty(group)) {
+            return;
+        }
+        for (ScenarioPlatformExternalLinkInfoVO.ScenarioPlatformExternalLinkInfo externalLinkInfo : group) {
+            componentBlock.addField("report_to_group","WSF_GROUP" +
+                    " via " +
+                    externalLinkInfo.getTransmittingEquipmentName());
+        }
+    }
+
+    private static void handlerExternalLinkCommandChain(List<ScenarioPlatformExternalLinkInfoVO.ScenarioPlatformExternalLinkInfo> commandChain, DSLBlock componentBlock) {
+        if (CollUtils.isEmpty(commandChain)) {
+            return;
+        }
+        for (ScenarioPlatformExternalLinkInfoVO.ScenarioPlatformExternalLinkInfo externalLinkInfo : commandChain) {
+            componentBlock.addField("report_to"," command_chain " +
+                    externalLinkInfo.getCommandChainName() +
+                    CommConstants.BLANK_SPACE +
+                    externalLinkInfo.getCommandLevel() +
+                    " via " +
+                    externalLinkInfo.getTransmittingEquipmentName()); // TODO 待确认,让前端直接把值给到这个字段
+        }
+    }
+
+    private static void handlerExternalLinkAssignIP(List<ScenarioPlatformExternalLinkInfoVO.ScenarioPlatformExternalLinkInfo> assignIP, DSLBlock componentBlock) {
+        if (CollUtils.isEmpty(assignIP)) {
+            return;
+        }
+        for (ScenarioPlatformExternalLinkInfoVO.ScenarioPlatformExternalLinkInfo externalLinkInfo : assignIP) {
+            componentBlock.addField("report_to"," address " +
+                    externalLinkInfo.getIpAddress() +
+                    " via " +
+                    externalLinkInfo.getTransmittingEquipmentName());
+        }
+    }
+
+    private static void handlerExternalLinkToPlatform(List<ScenarioPlatformExternalLinkInfoVO.ScenarioPlatformExternalLinkInfo> platform,DSLBlock componentBlock) {
+        if (CollUtils.isEmpty(platform)) {
+            return;
+        }
+        for (ScenarioPlatformExternalLinkInfoVO.ScenarioPlatformExternalLinkInfo externalLinkInfo : platform) {
+            componentBlock.addField("report_to"," platform " +
+                    externalLinkInfo.getPurposePlatformName() +
+                    " comm " +
+                    externalLinkInfo.getReceivingEquipmentName() +
+                    " via " +
+                    externalLinkInfo.getTransmittingEquipmentName());
+        }
+    }
+
+    private static boolean validateComponentIsEdit(boolean platformTypeComponent,String networkName,String internalComponentName,ScenarioPlatformExternalLinkInfoVO externalLinkInfoVO) {
+        return platformTypeComponent || StrUtils.isNotBlank(networkName) || StrUtils.isNotBlank(internalComponentName) || ObjectUtil.isNotNull(externalLinkInfoVO);
     }
 
 

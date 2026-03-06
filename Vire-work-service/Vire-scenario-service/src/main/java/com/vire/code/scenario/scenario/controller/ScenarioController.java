@@ -657,4 +657,10 @@ public class ScenarioController {
         return Result.success(scenarioService.scenarioTagStatistics(scenarioTagStatisticsForm));
     }
 
+    @PostMapping("/export-excel")
+    @ApiOperation(value = "导出Excel")
+    public void exportExcel(ScenarioTagStatisticsForm scenarioTagStatisticsForm,HttpServletResponse response) throws Exception {
+        scenarioService.exportExcel(scenarioTagStatisticsForm,response);
+    }
+
 }

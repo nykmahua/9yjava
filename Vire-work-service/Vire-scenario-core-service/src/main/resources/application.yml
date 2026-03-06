@@ -88,3 +88,8 @@ ai:
 
 geo:
   endpoint: http://127.0.0.1:8088
+
+minio:
+  endpoint: http://127.0.0.1:39000
+  access-key: ewxminioadmin
+  secret-key: ewxminioadmin

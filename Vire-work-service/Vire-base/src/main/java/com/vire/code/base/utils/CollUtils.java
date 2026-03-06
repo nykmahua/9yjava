@@ -15,19 +15,19 @@ import java.util.stream.Collectors;
 @Slf4j
 public class CollUtils extends CollUtil {
 
-    public static <T,K> Map<K,T> listToMap(List<T> list, Function<T,K> keyMapper) {
+    public static <T, K> Map<K, T> listToMap(List<T> list, Function<T, K> keyMapper) {
         if (isEmpty(list)) {
             return Collections.emptyMap();
         }
         try {
-            return list.stream().collect(Collectors.toMap(keyMapper,Function.identity()));
-        }catch (IllegalStateException e) {
+            return list.stream().collect(Collectors.toMap(keyMapper, Function.identity()));
+        } catch (IllegalStateException e) {
             e.printStackTrace();
             throw new ServiceException("存在重复数据");
         }
     }
 
-    public static <T,K,V> Map<K,V> listToMap(List<T> list, Function<T,K> keyMapper,Function<T,V> valueMapper) {
+    public static <T, K, V> Map<K, V> listToMap(List<T> list, Function<T, K> keyMapper, Function<T, V> valueMapper) {
         if (isEmpty(list)) {
             return Collections.emptyMap();
         }
@@ -35,13 +35,13 @@ public class CollUtils extends CollUtil {
             return list.stream().collect(Collectors.toMap(
                     keyMapper,
                     valueMapper));
-        }catch (IllegalStateException e) {
+        } catch (IllegalStateException e) {
             e.printStackTrace();
             throw new ServiceException("存在重复数据");
         }
     }
 
-    public static <T,K> Map<K,List<T>> groupBy(List<T> list,Function<T,K> classifier) {
+    public static <T, K> Map<K, List<T>> groupBy(List<T> list, Function<T, K> classifier) {
         if (isEmpty(list)) {
             return Collections.emptyMap();
         }
@@ -55,14 +55,21 @@ public class CollUtils extends CollUtil {
         return collection.stream().filter(predicate).collect(Collectors.toList());
     }
 
-    public static <T,R> List<R> mapToList(Collection<T> collection,Function<T,R> mapper) {
+    public static <T, R> List<R> mapToList(Collection<T> collection, Function<T, R> mapper) {
         if (isEmpty(collection)) {
             return Collections.emptyList();
         }
         return collection.stream().map(mapper).collect(Collectors.toList());
     }
 
-    public static <T,R> List<R> mapToListAndDistinct(Collection<T> collection,Function<T,R> mapper) {
+    public static <T, R> Set<R> mapToSet(Collection<T> collection, Function<T, R> mapper) {
+        if (isEmpty(collection)) {
+            return Collections.emptySet();
+        }
+        return collection.stream().map(mapper).collect(Collectors.toSet());
+    }
+
+    public static <T, R> List<R> mapToListAndDistinct(Collection<T> collection, Function<T, R> mapper) {
         if (isEmpty(collection)) {
             return Collections.emptyList();
         }
@@ -76,7 +83,7 @@ public class CollUtils extends CollUtil {
         return Collections.singletonList(t);
     }
 
-    public static <T,K> List<T> diffByKey(Collection<T> source,Collection<T> target,Function<T,K> keyExtractor) {
+    public static <T, K> List<T> diffByKey(Collection<T> source, Collection<T> target, Function<T, K> keyExtractor) {
         Set<K> targetKeys = target.stream()
                 .map(keyExtractor)
                 .collect(Collectors.toSet());
@@ -88,18 +95,19 @@ public class CollUtils extends CollUtil {
 
     /**
      * 查询集合中某个字段重复数据
+     *
      * @param collection
      * @param getNameFunc
-     * @return
      * @param <T>
+     * @return
      */
-    public static <T> List<T> findAllDuplicated(Collection<T> collection,Function<T,String> getNameFunc) {
+    public static <T> List<T> findAllDuplicated(Collection<T> collection, Function<T, String> getNameFunc) {
         if (isEmpty(collection)) {
             return Collections.emptyList();
         }
-        Map<String,Long> nameCount = collection.stream()
+        Map<String, Long> nameCount = collection.stream()
                 .map(getNameFunc)
-                .collect(Collectors.groupingBy(s -> s,Collectors.counting()));
+                .collect(Collectors.groupingBy(s -> s, Collectors.counting()));
 
 
         return collection.stream()
@@ -107,7 +115,7 @@ public class CollUtils extends CollUtil {
                 .collect(Collectors.toList());
     }
 
-    public static <T,R> List<T> deduplicate(Collection<T> collection,Function<T,R> function) {
+    public static <T, R> List<T> deduplicate(Collection<T> collection, Function<T, R> function) {
         if (isEmpty(collection)) {
             return Collections.emptyList();
         }
@@ -122,10 +130,11 @@ public class CollUtils extends CollUtil {
 
     /**
      * 根据集合中某个属性去重后返回原集合
-     * @param collection 集合
+     *
+     * @param collection   集合
      * @param keyExtractor 属性提取器
      */
-    public static <T,R> Collection<T> deduplicateByProperty(Collection<T> collection,Function<T,R> keyExtractor) {
+    public static <T, R> Collection<T> deduplicateByProperty(Collection<T> collection, Function<T, R> keyExtractor) {
         if (isEmpty(collection) || collection.size() <= 1) {
             return collection;
         }

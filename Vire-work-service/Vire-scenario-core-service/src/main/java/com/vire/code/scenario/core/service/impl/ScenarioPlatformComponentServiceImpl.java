@@ -8,10 +8,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.entity.vo.ParameterVO;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.core.constans.CommConstants;
-import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentAddForm;
-import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentDeleteForm;
-import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentEditForm;
-import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformComponentParamSearchForm;
+import com.vire.code.scenario.core.entity.form.scenario.platform.*;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformComponent;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformComponentParam;
 import com.vire.code.scenario.core.entity.vo.scenario.component.ScenarioPlatformComponentParamVO;
@@ -212,6 +209,28 @@ public class ScenarioPlatformComponentServiceImpl extends ServiceImpl<ScenarioPl
         saveBatch(componentList);
     }
 
+    @Override
+    public Map<Long, List<ScenarioPlatformComponent>> selectMapOnlyCommByScenarioIdAndPlatformId(Long scenarioId, List<Long> platformIdList) {
+        LambdaQueryWrapper<ScenarioPlatformComponent> queryWrapper = buildLambdaQueryWrapper(scenarioId, platformIdList, null, ComponentTypeEnum.COMM.getSourceName());
+        List<ScenarioPlatformComponent> platformComponents = list(queryWrapper);
+        return CollUtils.groupBy(platformComponents,ScenarioPlatformComponent::getPlatformId);
+    }
+
+    @Override
+    public List<ScenarioPlatformComponentVO> getPlatformComm(ScenarioPlatformComponentSearchForm platformComponentSearchForm) {
+        LambdaQueryWrapper<ScenarioPlatformComponent> queryWrapper = buildLambdaQueryWrapper(platformComponentSearchForm.getScenarioId(), Collections.singletonList(platformComponentSearchForm.getPlatformId()), null, null);
+        List<ScenarioPlatformComponent> platformComponents = list(queryWrapper);
+        return BeanUtil.copyToList(platformComponents, ScenarioPlatformComponentVO.class);
+    }
+
+    @Override
+    public Map<Long, ScenarioPlatformComponent> selectMapByScenarioAndComponentId(Long scenarioId, Collection<Long> componentIdCollection) {
+        LambdaQueryWrapper<ScenarioPlatformComponent> queryWrapper = buildLambdaQueryWrapper(scenarioId, null, null, null);
+        queryWrapper.in(ScenarioPlatformComponent::getId,componentIdCollection);
+        List<ScenarioPlatformComponent> platformComponents = list(queryWrapper);
+        return CollUtils.listToMap(platformComponents,ScenarioPlatformComponent::getId);
+    }
+
     private ScenarioPlatformComponent convertPlatformComponent(ScenarioPlatformComponentAddForm para) {
         ScenarioPlatformComponentAddForm.Component component = para.getComponent();
         ScenarioPlatformComponent scenarioPlatformComponent = new ScenarioPlatformComponent();
@@ -255,6 +274,7 @@ public class ScenarioPlatformComponentServiceImpl extends ServiceImpl<ScenarioPl
                 .eq(ScenarioPlatformComponent::getScenarioId, scenarioId)
                 .eq(ScenarioPlatformComponent::getVersionId,versionId)
                 .in(ObjectUtil.isNotNull(platformIdList),ScenarioPlatformComponent::getPlatformId,platformIdList)
-                .eq(StrUtils.isNotBlank(componentName),ScenarioPlatformComponent::getComponentName,componentName);
+                .eq(StrUtils.isNotBlank(componentName),ScenarioPlatformComponent::getComponentName,componentName)
+                .eq(StrUtils.isNotBlank(componentType),ScenarioPlatformComponent::getComponentType,componentType);
     }
 }
