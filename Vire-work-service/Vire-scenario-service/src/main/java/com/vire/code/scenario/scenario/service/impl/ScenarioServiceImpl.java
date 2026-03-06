@@ -961,6 +961,11 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
                         if (e.getScenarioName().toLowerCase().contains(req.getKeyword().toLowerCase())) {
                             return true;
                         }
+
+                        if (e.getSerialNumber().toLowerCase().contains(req.getKeyword().toLowerCase())) {
+                            return true;
+                        }
+
                         return JacksonUtil.readListValue(e.getTags(), String.class)
                                 .stream()
                                 .anyMatch(s -> s.toLowerCase().contains(req.getKeyword().toLowerCase()));
