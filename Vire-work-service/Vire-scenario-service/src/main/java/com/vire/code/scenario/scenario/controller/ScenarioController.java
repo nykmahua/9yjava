@@ -24,9 +24,12 @@ import com.vire.code.user_auth_starter.annotation.NoLogin;
 import com.vire.code.user_auth_starter.constants.PermissionConstants;
 import io.swagger.annotations.*;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -38,6 +41,7 @@ import javax.validation.Valid;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -589,6 +593,28 @@ public class ScenarioController {
         return Result.success();
     }
 
+    @ApiOperation(value = "批量激活加密想定")
+    @PostMapping("/multi-activate")
+    public Result<?> activate(@RequestPart(value = "file") MultipartFile file) {
+        try (InputStream input = file.getInputStream()) {
+            String text = IOUtils.toString(input, StandardCharsets.UTF_8);
+            scenarioService.activateMulti(text);
+        } catch (IOException e) {
+            throw new ServiceException("加密想定激活失败");
+        }
+        return Result.success();
+    }
+
+    @ApiOperation(value = "获取加密想定序列号")
+    @PostMapping("/download-serial-numbers")
+    public ResponseEntity<byte[]> downloadSerialNumbers(@RequestBody ScenarioSerialNumbersDownloadRequest request) {
+        String serialNumbersText = scenarioService.getSerialNumbersText(request.getScenarioIds());
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=serials.txt")
+                .contentType(MediaType.TEXT_PLAIN)
+                .body(serialNumbersText.getBytes());
+    }
+
     @ApiOperation(value = "地形配置")
     @PostMapping("/terrainUnZip")
     public Result<?> terrainUnZip(MultipartFile file,
@@ -659,8 +685,8 @@ public class ScenarioController {
 
     @PostMapping("/export-excel")
     @ApiOperation(value = "导出Excel")
-    public void exportExcel(ScenarioTagStatisticsForm scenarioTagStatisticsForm,HttpServletResponse response) throws Exception {
-        scenarioService.exportExcel(scenarioTagStatisticsForm,response);
+    public void exportExcel(ScenarioTagStatisticsForm scenarioTagStatisticsForm, HttpServletResponse response) throws Exception {
+        scenarioService.exportExcel(scenarioTagStatisticsForm, response);
     }
 
 }

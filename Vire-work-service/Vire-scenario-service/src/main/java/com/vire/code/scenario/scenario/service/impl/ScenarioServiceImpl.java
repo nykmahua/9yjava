@@ -3226,6 +3226,50 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     }
 
     @Override
+    public String getSerialNumbersText(List<Long> scenarioIds) {
+        if (CollectionUtils.isEmpty(scenarioIds)) {
+            return "";
+        }
+
+        List<Scenario> scenarios = baseMapper.selectList(
+                Wrappers.<Scenario>lambdaQuery()
+                        .select(Scenario::getId, Scenario::getSerialNumber)
+                        .in(Scenario::getId, scenarioIds)
+                        .isNotNull(Scenario::getSerialNumber)
+                        .ne(Scenario::getSerialNumber, "")
+                        .and(x -> x.eq(Scenario::getActivationCode, "")
+                                .or()
+                                .isNull(Scenario::getActivationCode)
+                        )
+        );
+
+        StringBuilder sb = new StringBuilder();
+        for (Scenario scenario : scenarios) {
+            sb.append(scenario.getSerialNumber()).append("\n");
+        }
+
+        return sb.toString();
+    }
+
+    @Override
+    public void activateMulti(String activationCodeFileText) {
+        Pattern p = Pattern.compile("\\b([0-9A-Za-z]{3}-[0-9A-Za-z]{3})\\s+([0-9A-Za-z]{3}-[0-9A-Za-z]{3})\\b");
+        Matcher m = p.matcher(activationCodeFileText);
+        Map<String, String> serialActiviationCodeMap = new HashMap<>();
+        while (m.find()) {
+            serialActiviationCodeMap.put(m.group(1), m.group(2));
+        }
+
+        serialActiviationCodeMap.forEach((serial, activationCode) -> {
+            Scenario scenario = baseMapper.selectOne(Wrappers.<Scenario>lambdaQuery()
+                    .select(Scenario::getId, Scenario::getSerialNumber)
+                    .eq(Scenario::getSerialNumber, serial)
+                    .last("limit 1"));
+            activate(scenario.getId(), activationCode);
+        });
+    }
+
+    @Override
     public ScenarioReadmeGetResp getReadme(Long id) throws IOException {
         Scenario scenario = baseMapper.selectById(id);
         if (scenario == null) {
