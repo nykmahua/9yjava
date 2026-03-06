@@ -3765,6 +3765,16 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
                 tagScenarioMap.put(tag, scenarios);
                 totalTagCount++;
             }
+
+            String proxyUrl = minioFeignClient.getProxyUrl("/").getData();
+            scenario.setCoverUrl(proxyUrl + scenario.getCoverUrl());
+            String serialNumber = scenario.getSerialNumber();
+            String code = scenario.getActivationCode();
+            if (StringUtils.isNotBlank(serialNumber)) {
+                scenario.setActivated(StringUtils.isNotBlank(code));
+            } else {
+                scenario.setActivated(true);
+            }
         }
         // 2.计算占比
         long finalTotalTagCount = totalTagCount;
