@@ -32,6 +32,7 @@ import com.vire.code.scenario.module.entity.vo.Model3DCategoryNodeVo;
 import com.vire.code.scenario.module.entity.vo.Model3DVo;
 import com.vire.code.scenario.module.entity.vo.ResourceBatchAddResultDto;
 import com.vire.code.scenario.module.entity.vo.ResourceVo;
+import com.vire.code.scenario.module.entity.vo.literature.LiteratureRelevanceVO;
 import com.vire.code.scenario.module.enums.ResourceTypeEnum;
 import com.vire.code.scenario.module.mapper.ResourceMapper;
 import com.vire.code.scenario.module.service.IModelLiteratureMapService;
@@ -379,6 +380,9 @@ public class ResourceServiceImpl extends ServiceImpl<ResourceMapper, Resource>
             userInfoMap.putAll(ResultHandleUtil.handle(() -> userFeign.userNameMap(userIds), "获取用户信息失败"));
         }
 
+        List<Long> resourceIdList = CollUtils.mapToList(resourceList, Resource::getId);
+        Map<Long, List<LiteratureRelevanceVO>> literatureRelevanceMap = modelLiteratureMapService.selectMapByResourceId(resourceIdList);
+
         List<ResourceVo> resourceVos = resourceList.stream().map(resource -> {
             ResourceVo resourceVo = new ResourceVo();
             BeanUtils.copyProperties(resource, resourceVo);
@@ -426,6 +430,11 @@ public class ResourceServiceImpl extends ServiceImpl<ResourceMapper, Resource>
             if (StringUtils.isNotBlank(categoryTmp)) {
                 String[] strings = categoryTmp.split("\\.");
                 resourceVo.setCategory(strings[strings.length - 1]);
+            }
+
+            if (literatureRelevanceMap.containsKey(resource.getId())) {
+                List<LiteratureRelevanceVO> literatureRelevanceVOS = literatureRelevanceMap.get(resource.getId());
+                resourceVo.setLiteratureRelevanceList(literatureRelevanceVOS);
             }
 
             return resourceVo;

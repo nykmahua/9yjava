@@ -253,8 +253,12 @@ public class ModelLiteratureMapServiceImpl extends ServiceImpl<ModelLiteratureMa
     }
 
     private List<ModelLiteratureMap> selectListByLiteratureId(Long literatureId) {
+        return selectListByLiteratureId(Collections.singletonList(literatureId));
+    }
+
+    private List<ModelLiteratureMap> selectListByLiteratureId(List<Long> literatureIdList) {
         LambdaQueryWrapper<ModelLiteratureMap> queryWrapper = Wrappers.lambdaQuery(ModelLiteratureMap.class)
-                .eq(ModelLiteratureMap::getLiteratureId, literatureId);
+                .in(ModelLiteratureMap::getLiteratureId, literatureIdList);
         return list(queryWrapper);
     }
 
@@ -272,5 +276,34 @@ public class ModelLiteratureMapServiceImpl extends ServiceImpl<ModelLiteratureMa
             literatureRelevanceVO.setModelName(item.getModule());
             return literatureRelevanceVO;
         }).collect(Collectors.toList());
+    }
+
+    @Override
+    public Map<Long, List<LiteratureRelevanceVO>> selectMapByResourceId(List<Long> resourceIdList) {
+        List<ModelLiteratureMap> modelLiteratureMapList = selectListByLiteratureId(resourceIdList);
+        if (CollUtils.isEmpty(modelLiteratureMapList)) {
+            return Collections.emptyMap();
+        }
+        Set<Long> modelIdSet = CollUtils.mapToSet(modelLiteratureMapList, ModelLiteratureMap::getModelId);
+        List<ParaModule> paraModules = paraModuleService.listByIds(modelIdSet);
+        Map<Long, ParaModule> paraModuleMap = CollUtils.listToMap(paraModules, ParaModule::getId);
+
+        Map<Long, List<ModelLiteratureMap>> literatureMap = CollUtils.groupBy(modelLiteratureMapList, ModelLiteratureMap::getLiteratureId);
+        Map<Long,List<LiteratureRelevanceVO>> resultMap = new HashMap<>();
+        for (Map.Entry<Long, List<ModelLiteratureMap>> entry : literatureMap.entrySet()) {
+            Long key = entry.getKey();
+            List<ModelLiteratureMap> value = entry.getValue();
+            List<LiteratureRelevanceVO> collect = value.stream().map(item -> {
+                LiteratureRelevanceVO literatureRelevanceVO = new LiteratureRelevanceVO();
+                literatureRelevanceVO.setModelId(item.getModelId());
+                if (paraModuleMap.containsKey(item.getModelId())) {
+                    ParaModule paraModule = paraModuleMap.get(item.getModelId());
+                    literatureRelevanceVO.setModelName(paraModule.getModule());
+                }
+                return literatureRelevanceVO;
+            }).collect(Collectors.toList());
+            resultMap.put(key,collect);
+        }
+        return resultMap;
     }
 }

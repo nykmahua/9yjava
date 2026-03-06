@@ -5,12 +5,14 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.StringSerializer;
 import com.vire.code.scenario.config.BigDecimalSerializer;
+import com.vire.code.scenario.module.entity.vo.literature.LiteratureRelevanceVO;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
 import java.math.BigDecimal;
 import java.util.Date;
+import java.util.List;
 
 /**
  * @author luohuanran@vire.cn
@@ -92,5 +94,8 @@ public class ResourceVo {
 
     @ApiModelProperty(value = "分类")
     private Integer classify;
+
+    @ApiModelProperty(value = "文献引用")
+    private List<LiteratureRelevanceVO> literatureRelevanceList;
 
 }

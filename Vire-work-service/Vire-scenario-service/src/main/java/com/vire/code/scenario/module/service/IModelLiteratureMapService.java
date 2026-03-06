@@ -10,6 +10,7 @@ import com.vire.code.scenario.module.entity.vo.ModelLiteratureMapVo;
 import com.vire.code.scenario.module.entity.vo.literature.LiteratureRelevanceVO;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * @author luohuanran@vire.cn
@@ -37,4 +38,11 @@ public interface IModelLiteratureMapService extends IService<ModelLiteratureMap>
      * @return 关联模型信息
      */
     List<LiteratureRelevanceVO> getRelevanceModel(Long literatureId);
+
+    /**
+     * 根据资源ID 查询关联模型信息
+     * @param resourceIdList 资源 ID
+     * @return 关联模型信息
+     */
+    Map<Long, List<LiteratureRelevanceVO>> selectMapByResourceId(List<Long> resourceIdList);
 }
