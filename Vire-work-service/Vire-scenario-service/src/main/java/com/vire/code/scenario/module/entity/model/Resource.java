@@ -1,6 +1,7 @@
 package com.vire.code.scenario.module.entity.model;
 
 import com.baomidou.mybatisplus.annotation.*;
+import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 import java.math.BigDecimal;
 import java.util.Date;
@@ -92,4 +93,8 @@ public class Resource {
     private Integer level;
     @TableField(value = "CLASSIFY")
     private Integer classify;
+
+    @ApiModelProperty(value = "封面")
+    @TableField("COVER_URL")
+    private String coverUrl;
 }

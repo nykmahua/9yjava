@@ -23,6 +23,11 @@ public interface Constants {
      */
     String SCENARIO_COVER_BUCKET = "scenario-image";
 
+    /**
+     * 文献封面存储bucket
+     */
+    String LITERATURE_COVER_BUCKET = "literature-image";
+
 
     /**
      * 回放文件

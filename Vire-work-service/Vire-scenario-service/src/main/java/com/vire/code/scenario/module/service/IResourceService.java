@@ -5,6 +5,7 @@ import com.vire.code.base.entity.vo.ResultPage;
 import com.vire.code.scenario.module.entity.form.ResourceAddForm;
 import com.vire.code.scenario.module.entity.form.ResourceSearchForm;
 import com.vire.code.scenario.module.entity.form.ResourceUpdateForm;
+import com.vire.code.scenario.module.entity.form.literature.LiteratureUpdateRequest;
 import com.vire.code.scenario.module.entity.model.Resource;
 import com.vire.code.scenario.module.entity.vo.Model3DCategoryNodeVo;
 import com.vire.code.scenario.module.entity.vo.ResourceBatchAddResultDto;
@@ -12,6 +13,7 @@ import com.vire.code.scenario.module.entity.vo.ResourceVo;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
+import javax.validation.Valid;
 import java.util.List;
 import java.util.Map;
 
@@ -84,4 +86,10 @@ public interface IResourceService extends IService<Resource> {
      * @return 资源 Map
      */
     Map<Long, String> selectMapByIdList(List<Long> resourceIdList);
+
+    /**
+     * 编辑文献
+     * @param request 编辑数据
+     */
+    void updateLiterature(LiteratureUpdateRequest request);
 }

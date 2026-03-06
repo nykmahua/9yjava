@@ -7,6 +7,7 @@ import com.vire.code.scenario.module.entity.form.ModelLiteratureRemoveLinkForm;
 import com.vire.code.scenario.module.entity.model.ModelLiteratureMap;
 import com.vire.code.scenario.module.entity.model.ParaModule;
 import com.vire.code.scenario.module.entity.vo.ModelLiteratureMapVo;
+import com.vire.code.scenario.module.entity.vo.literature.LiteratureRelevanceVO;
 
 import java.util.List;
 
@@ -29,4 +30,11 @@ public interface IModelLiteratureMapService extends IService<ModelLiteratureMap>
     void removeModelLiteratureMap(ParaModule model, ModelLiteratureRemoveLinkForm removeForm);
 
     void literatureRemoveCheck(Long literatureId, String literatureName);
+
+    /**
+     * 获取关联模型信息
+     * @param literatureId 文献 ID
+     * @return 关联模型信息
+     */
+    List<LiteratureRelevanceVO> getRelevanceModel(Long literatureId);
 }

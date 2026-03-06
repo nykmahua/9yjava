@@ -26,6 +26,7 @@ import com.vire.code.scenario.module.entity.convert.IResourceConvert;
 import com.vire.code.scenario.module.entity.form.ResourceAddForm;
 import com.vire.code.scenario.module.entity.form.ResourceSearchForm;
 import com.vire.code.scenario.module.entity.form.ResourceUpdateForm;
+import com.vire.code.scenario.module.entity.form.literature.LiteratureUpdateRequest;
 import com.vire.code.scenario.module.entity.model.Resource;
 import com.vire.code.scenario.module.entity.vo.Model3DCategoryNodeVo;
 import com.vire.code.scenario.module.entity.vo.Model3DVo;
@@ -36,6 +37,7 @@ import com.vire.code.scenario.module.mapper.ResourceMapper;
 import com.vire.code.scenario.module.service.IModelLiteratureMapService;
 import com.vire.code.scenario.module.service.IResourceService;
 import com.vire.code.scenario.module.utils.EncryptUtil;
+import com.vire.code.scenario.scenario.consts.Constants;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.compress.utils.IOUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -380,6 +382,7 @@ public class ResourceServiceImpl extends ServiceImpl<ResourceMapper, Resource>
         List<ResourceVo> resourceVos = resourceList.stream().map(resource -> {
             ResourceVo resourceVo = new ResourceVo();
             BeanUtils.copyProperties(resource, resourceVo);
+            resourceVo.setAuthorId(resource.getCreatedBy());
 
             if (Objects.nonNull(resource.getAzi())) {
                 resourceVo.setAzi(resource.getAzi());
@@ -680,5 +683,17 @@ public class ResourceServiceImpl extends ServiceImpl<ResourceMapper, Resource>
         }
         List<Resource> resources = listByIds(resourceIdList);
         return CollUtils.listToMap(resources, Resource::getId, Resource::getName);
+    }
+
+    @Override
+    public void updateLiterature(LiteratureUpdateRequest request) {
+        Resource resource = BeanUtil.toBean(request, Resource.class);
+
+        if (request.getCoverFile() != null) {
+            MinioFileCommonVo uploadedCoverFile = xMinioClient.upload(Constants.LITERATURE_COVER_BUCKET, request.getCoverFile());
+            resource.setCoverUrl(uploadedCoverFile.getFullPath());
+        }
+
+        updateById(resource);
     }
 }

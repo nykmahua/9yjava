@@ -8,6 +8,7 @@ import com.vire.code.enums.SystemErrorType;
 import com.vire.code.scenario.module.entity.form.ResourceAddForm;
 import com.vire.code.scenario.module.entity.form.ResourceSearchForm;
 import com.vire.code.scenario.module.entity.form.ResourceUpdateForm;
+import com.vire.code.scenario.module.entity.form.literature.LiteratureUpdateRequest;
 import com.vire.code.scenario.module.entity.model.Resource;
 import com.vire.code.scenario.module.entity.vo.Model3DCategoryNodeVo;
 import com.vire.code.scenario.module.entity.vo.Model3DVo;
@@ -24,6 +25,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
+import javax.validation.Valid;
 import java.util.List;
 
 /**
@@ -132,4 +134,6 @@ public class ResourceController {
     public void getLiterature(@RequestParam("id") Long id, HttpServletResponse response) {
         resourceService.getLiterature(id, response);
     }
+
+
 }
