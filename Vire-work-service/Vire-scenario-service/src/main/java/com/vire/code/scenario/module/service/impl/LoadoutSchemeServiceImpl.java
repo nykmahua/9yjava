@@ -23,6 +23,7 @@ import com.vire.code.scenario.module.entity.model.LoadoutScheme;
 import com.vire.code.scenario.module.entity.model.ParaModule;
 import com.vire.code.scenario.module.entity.model.ParaModuleJson;
 import com.vire.code.scenario.module.entity.vo.LoadoutSchemeVo;
+import com.vire.code.scenario.module.enums.ParaModuleIsDeletedEnum;
 import com.vire.code.scenario.module.mapper.LoadoutSchemeMapper;
 import com.vire.code.scenario.module.mapper.ParaModuleJsonMapper;
 import com.vire.code.scenario.module.mapper.ParaModuleMapper;
@@ -417,7 +418,11 @@ public class LoadoutSchemeServiceImpl extends ServiceImpl<LoadoutSchemeMapper, L
     @Override
     public void remove(Long id) {
         Integer count = paraModuleMapper.
-                selectCount(Wrappers.<ParaModule>lambdaQuery().eq(ParaModule::getLoadoutSchemeId, id));
+                selectCount(
+                        Wrappers.<ParaModule>lambdaQuery()
+                                .eq(ParaModule::getLoadoutSchemeId, id)
+                                .eq(ParaModule::getIsDeleted, ParaModuleIsDeletedEnum.NO.getCode())
+                );
         if (count > 0) {
             throw new ServiceException("当前挂载方案正在被使用");
         }
