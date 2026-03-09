@@ -1166,7 +1166,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             }
             Integer count = queryChainWrapper.count();
             if (count > 0) {
-                throw new ServiceException("想定名称已经存在，不能重复上传");
+                throw new ServiceException("想定名称【" + scenarioName + "】不可重复");
             }
             boolean needCheckDuplicate = false;
 
