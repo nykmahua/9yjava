@@ -1309,6 +1309,14 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             scenarioVo.setRatingsUserCount(rating.getRatingsUserCount());
         }
 
+        String serialNumber = scenario.getSerialNumber();
+        String code = scenario.getActivationCode();
+        if (StringUtils.isNotBlank(serialNumber)) {
+            scenarioVo.setActivated(StringUtils.isNotBlank(code));
+        } else {
+            scenarioVo.setActivated(true);
+        }
+
         List<ScenarioLibraryLink> libraryLinks = scenarioLibraryLinkMapper.getByScenarioId(scenarioId);
         List<ScenarioLibraryLinkVo> linkVoList = BeanUtil.copyToList(libraryLinks, ScenarioLibraryLinkVo.class);
         scenarioVo.setLinkLibraryList(linkVoList);
