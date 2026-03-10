@@ -957,7 +957,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
 
         List<MAtomicActionDo> actionDos = mAtomicActionService.list(new LambdaQueryWrapper<MAtomicActionDo>()
                 .eq(MAtomicActionDo::getActionName, addForm.getName()));
-        if (Objects.nonNull(category) || !CollectionUtils.isEmpty(actionDos)) {
+        if (Objects.nonNull(category) && !CollectionUtils.isEmpty(actionDos)) {
             List<Long> ids = actionDos.stream().map(MAtomicActionDo::getId).collect(Collectors.toList());
             if (!category.getId().equals(id) || !ids.contains(id)) {
                 throw new ServiceException("节点名称已存在");
@@ -968,7 +968,15 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
         this.update(behaviorCategory, new LambdaQueryWrapper<BehaviorCategory>().eq(BehaviorCategory::getId, id));
 
         MAtomicActionDo mAtomicActionDo = new MAtomicActionDo();
-        BeanUtil.copyProperties(addForm, mAtomicActionDo);
+        mAtomicActionDo.setId(addForm.getId());
+        mAtomicActionDo.setActionName(addForm.getActionName());
+        mAtomicActionDo.setActionDesc(addForm.getActionDesc());
+        mAtomicActionDo.setFileName(addForm.getFileName());
+        mAtomicActionDo.setMinioPath(addForm.getMinioPath());
+        mAtomicActionDo.setUseCondition(addForm.getUseCondition());
+        mAtomicActionDo.setJson(addForm.getJson());
+        mAtomicActionDo.setNodeType(addForm.getAtomicActionNodeType());
+
         mAtomicActionService.update(mAtomicActionDo, new LambdaQueryWrapper<MAtomicActionDo>().eq(MAtomicActionDo::getId, id));
     }
 
