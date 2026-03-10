@@ -28,4 +28,4 @@ logging:
     name: logs/evaluate.log
 
 python:
-  bin: D:\WorkdirHDD\Products\dasim_cloud_product\dependencies\soft-env\python\python.exe
+  bin: E:\xk_work\test_version\DasimCloud_2026R1\dependencies\soft-env\python\python.exe
