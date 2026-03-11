@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.common.InputStreamMultipartFile;
+import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.feign.MinioFeignClient;
 import com.vire.code.base.feign.TaskFeignClient;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
@@ -20,13 +21,18 @@ import com.vire.code.scenario.common.service.IDownloadsCounterService;
 import com.vire.code.scenario.common.service.IFileTrackerService;
 import com.vire.code.scenario.common.service.IRatingService;
 import com.vire.code.scenario.config.CustomerLockExecutor;
+import com.vire.code.scenario.module.entity.model.ModelCategoryForm;
+import com.vire.code.scenario.module.entity.vo.ModelLibraryVo;
+import com.vire.code.scenario.module.service.IModelCategoryFormService;
+import com.vire.code.scenario.module.service.IModelLibraryService;
+import com.vire.code.scenario.module.utils.ModelImportUtil;
 import com.vire.code.scenario.plugin.entity.form.PluginArtifactInfoModifyRequest;
 import com.vire.code.scenario.plugin.entity.form.PluginArtifactUploadRequest;
 import com.vire.code.scenario.plugin.entity.model.PluginArtifact;
 import com.vire.code.scenario.plugin.entity.vo.*;
-import com.vire.code.scenario.plugin.service.IPluginArtifactService;
 import com.vire.code.scenario.plugin.mapper.PluginArtifactMapper;
 import com.vire.code.scenario.plugin.service.IPluginArtifactGroupService;
+import com.vire.code.scenario.plugin.service.IPluginArtifactService;
 import com.vire.code.scenario.plugin.util.plugin.DefaultEngineManager;
 import com.vire.code.scenario.plugin.util.plugin.PluginInfo;
 import com.vire.code.scenario.plugin.util.plugin.PluginInfoReader;
@@ -86,6 +92,12 @@ public class PluginArtifactServiceImpl extends ServiceImpl<PluginArtifactMapper,
     @Autowired
     private TaskFeignClient taskFeignClient;
 
+    @Autowired
+    private IModelCategoryFormService modelCategoryFormService;
+
+    @Autowired
+    private IModelLibraryService modelLibraryService;
+
     private final static String BUCKET_PLUGIN_ARTIFACT = "plugin-artifact";
 
     @Override
@@ -121,7 +133,7 @@ public class PluginArtifactServiceImpl extends ServiceImpl<PluginArtifactMapper,
     public PluginArtifactWithGroupGetResponse getArtifactsWithGroup(String keyword) {
         LambdaQueryWrapper<PluginArtifact> query = Wrappers.lambdaQuery();
         if (StringUtils.isNotBlank(keyword)) {
-            LambdaQueryWrapperUtil.likeIgnoreCase(query,"name",keyword);
+            LambdaQueryWrapperUtil.likeIgnoreCase(query, "name", keyword);
         }
 
         List<PluginArtifact> eArtifacts = baseMapper.selectList(query);
@@ -420,6 +432,7 @@ public class PluginArtifactServiceImpl extends ServiceImpl<PluginArtifactMapper,
         return ratingService.saveRating(request);
     }
 
+    @Transactional(rollbackFor = Exception.class)
     @Lock4j(name = CustomerLockExecutor.PLUGIN_LOCK, keys = {"#id"}, acquireTimeout = 60000L)
     @Override
     public void install(long id, Long versionId) {
@@ -446,16 +459,96 @@ public class PluginArtifactServiceImpl extends ServiceImpl<PluginArtifactMapper,
             throw new ServiceException("插件制品不存在");
         }
 
+        Map<String, String> types;
         try (InputStream artifactStream = minioFeignClient.downloadFile(artifactFileId)) {
             PluginManager manager = new PluginManager(new DefaultEngineManager(ewxDir, taskFeignClient));
-            List<String> savedFiles = manager.install(artifactStream, artifact.getPluginId());
-            fileTrackerService.addAll(savedFiles, FILE_TRACKER_TYPE_PLUGIN, id);
+            PluginManager.InstallResult result = manager.install(artifactStream, artifact.getPluginId());
+            fileTrackerService.addAll(result.getInstalledFiles(), FILE_TRACKER_TYPE_PLUGIN, id);
+
+            List<String> grammarFiles = result.getGrammarFiles();
+            List<String> modelConfigFiles = result.getModelConfigFiles();
+            String grammarFile = (grammarFiles != null && !grammarFiles.isEmpty()) ? grammarFiles.get(0) : null;
+            String modelConfigFile = (modelConfigFiles != null && !modelConfigFiles.isEmpty()) ? modelConfigFiles.get(0) : null;
+
+            ModelImportUtil.importNewModel("", grammarFile, modelConfigFile, null);
+
+            PluginInfo pluginInfo = result.getPluginInfo();
+            if (pluginInfo == null) return;
+
+            types = pluginInfo.getTypes();
         } catch (IOException e) {
-            throw new ServiceException("插件写入失败");
+            log.error("插件导入失败", e);
+            throw new ServiceException("插件导入失败");
+        }
+
+        List<ModelLibraryVo> libraries = modelLibraryService.listAll();
+        if (types == null || types.isEmpty()) return;
+        for (String type : types.keySet()) {
+            String enginePath = types.get(type);
+            createCategory(type, null, null, enginePath);
+            for (ModelLibraryVo library : libraries) {
+                createCategory(type, library.getId(), library.getUniqueId(), enginePath);
+            }
         }
 
         artifact.setInstalledVersionId(versionId);
         baseMapper.updateById(artifact);
+    }
+
+    private void createCategory(String type, Long libraryId, String libraryUniqueId, String enginePath) {
+        int lastDotIdx = StringUtils.lastIndexOf(enginePath, ".");
+        if (lastDotIdx == -1) {
+            return;
+        }
+
+        String categoryName = enginePath.substring(lastDotIdx + 1);
+        String parentPath = StringUtils.substring(enginePath, 0, lastDotIdx);
+
+        LambdaQueryWrapper<ModelCategoryForm> query = Wrappers.<ModelCategoryForm>lambdaQuery()
+                .eq(ModelCategoryForm::getCategoryName, categoryName)
+                .eq(ModelCategoryForm::getEnginePath, enginePath)
+                .eq(ModelCategoryForm::getIsDeleted, CommonConstants.FALSE);
+        if (libraryId != null) {
+            query.eq(ModelCategoryForm::getLibraryId, libraryId);
+        } else {
+            query.isNull(ModelCategoryForm::getLibraryId);
+        }
+        ModelCategoryForm one = modelCategoryFormService.getOne(query);
+        if (one != null) {
+            log.info("分类【{}】已存在", categoryName);
+            return;
+        }
+
+        LambdaQueryWrapper<ModelCategoryForm> parentQuery = Wrappers.<ModelCategoryForm>lambdaQuery()
+                .eq(ModelCategoryForm::getEnginePath, parentPath)
+                .eq(ModelCategoryForm::getIsDeleted, CommonConstants.FALSE);
+        if (libraryId != null) {
+            parentQuery.eq(ModelCategoryForm::getLibraryId, libraryId);
+        } else {
+            parentQuery.isNull(ModelCategoryForm::getLibraryId);
+        }
+        ModelCategoryForm parentCategory = modelCategoryFormService.getOne(parentQuery);
+        if (parentCategory == null) {
+            throw new ServiceException("父级分类【" + parentPath + "】不存在");
+        }
+
+        ModelCategoryForm categoryForm = new ModelCategoryForm();
+        categoryForm.setDescrip("");
+        categoryForm.setCategoryName(categoryName);
+        categoryForm.setParentId(parentCategory.getCategoryId());
+        categoryForm.setCurrentCategory(parentCategory.getCurrentCategory() + 1);
+        categoryForm.setCurrentLevel(parentCategory.getCurrentLevel() + 1);
+        categoryForm.setType(type);
+        categoryForm.setEnginePath(enginePath);
+        categoryForm.setShowPath(parentCategory.getShowPath() + "." + categoryName);
+        categoryForm.setVisibility(CommonConstants.TRUE);
+        if (libraryId != null) {
+            categoryForm.setLibraryId(libraryId);
+            categoryForm.setLibraryUniqueId(libraryUniqueId);
+            categoryForm.setStartCommitId(-1L);
+        }
+
+        modelCategoryFormService.save(categoryForm);
     }
 
     @Lock4j(name = CustomerLockExecutor.PLUGIN_LOCK, keys = {"#id"}, acquireTimeout = 60000L)

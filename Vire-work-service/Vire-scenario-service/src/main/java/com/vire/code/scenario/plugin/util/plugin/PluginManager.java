@@ -1,5 +1,9 @@
 package com.vire.code.scenario.plugin.util.plugin;
 
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.Data;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.compress.utils.IOUtils;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
@@ -13,30 +17,58 @@ import java.io.InputStream;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
+@Slf4j
 public class PluginManager {
 
     private final String engineDir;
 
     private final EngineManager engineManager;
 
+    private static final ObjectMapper objectMapper;
+
+    static {
+        objectMapper = new ObjectMapper();
+        objectMapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+    }
+
+    @Data
+    public static class InstallResult {
+        private PluginInfo pluginInfo;
+        private List<String> installedFiles;
+        private List<String> grammarFiles;
+        private List<String> modelConfigFiles;
+        private List<String> modelSystemConfigFiles;
+    }
+
     public PluginManager(@NotNull EngineManager engineManager) {
         this.engineDir = engineManager.getRoot();
         this.engineManager = engineManager;
     }
 
-    public List<String> install(InputStream input, String pluginId) throws IOException {
+    public InstallResult install(InputStream input, String pluginId) throws IOException {
         stopEngine();
-        List<String> installPaths = savePlugin(input, pluginId);
+        InstallResult result = savePlugin(input, pluginId);
         startEngine();
-        return installPaths;
+        return result;
     }
 
-    private List<String> savePlugin(InputStream input, String pluginId) throws IOException {
+    @Data
+    private static class EngineModelSystem {
+        private Map<String, String> types;
+    }
+
+    private InstallResult savePlugin(InputStream input, String pluginId) throws IOException {
         List<String> createdFiles = new ArrayList<>();
+
+        List<String> grammarFiles = new ArrayList<>();
+        List<String> modelConfigFiles = new ArrayList<>();
+        PluginInfo pluginInfo = null;
 
         ZipInputStream zis = new ZipInputStream(input);
         ZipEntry zipEntry;
@@ -68,10 +100,51 @@ public class PluginManager {
             fos.close();
             zis.closeEntry();
 
+            if (targetDir.equals("grammar")) {
+                grammarFiles.add(pluginFile.getAbsolutePath());
+            } else if (StringUtils.startsWith(name, "model_config")) {
+                modelConfigFiles.add(pluginFile.getAbsolutePath());
+            } else if (StringUtils.equals(name, "plugin.json")) {
+                pluginInfo = objectMapper.readValue(pluginFile, PluginInfo.class);
+            }
+
             createdFiles.add(pluginPath.toString());
         }
 
-        return createdFiles;
+        if (pluginInfo != null) {
+            EngineModelSystem engineModelSystem;
+            File modelSysMapFile = new File(engineDir, "DefaultModelSysMapConfig.json");
+            if (modelSysMapFile.exists()) {
+                try {
+                    engineModelSystem = objectMapper.readValue(modelSysMapFile, EngineModelSystem.class);
+                } catch (IOException e) {
+                    log.error("DefaultModelSysMapConfig.json反序列化失败", e);
+                    engineModelSystem = new EngineModelSystem();
+                    engineModelSystem.types = new HashMap<>();
+                }
+            } else {
+                engineModelSystem = new EngineModelSystem();
+                engineModelSystem.types = new HashMap<>();
+            }
+
+            Map<String, String> types = pluginInfo.getTypes();
+            if (types != null && !types.isEmpty()) {
+                for (String type : types.keySet()) {
+                    String modelSystem = types.get(type);
+                    engineModelSystem.types.put(type, modelSystem);
+                }
+            }
+
+            objectMapper.writeValue(modelSysMapFile, engineModelSystem);
+        }
+
+        InstallResult result = new InstallResult();
+        result.setPluginInfo(pluginInfo);
+        result.installedFiles = createdFiles;
+        result.grammarFiles = grammarFiles;
+        result.modelConfigFiles = modelConfigFiles;
+
+        return result;
     }
 
     public List<String> uninstall(List<String> paths) throws IOException {

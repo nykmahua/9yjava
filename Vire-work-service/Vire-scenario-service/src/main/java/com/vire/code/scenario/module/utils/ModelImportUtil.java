@@ -202,6 +202,27 @@ public class ModelImportUtil {
         }
     }
 
+    public static void importNewModel(String dllFilePath, String agFilePath, String modelConfigFilePath, String modelClassify) {
+        try {
+            if (dllFilePath == null) {
+                dllFilePath = "";
+            }
+            if (agFilePath == null) {
+                agFilePath = "";
+            }
+            if (modelConfigFilePath == null) {
+                modelConfigFilePath = "";
+            }
+            if (modelClassify == null) {
+                modelClassify = "";
+            }
+            instance.ImportNewModel(dllFilePath, agFilePath, modelConfigFilePath, modelClassify);
+        } catch (Throwable e) {
+            log.error("导入模型类型[动态库调用]异常", e);
+            throw new ServiceException("导入模型类型异常");
+        }
+    }
+
     public interface ModelImport extends Library {
 
 
@@ -318,6 +339,8 @@ public class ModelImportUtil {
         int ParseSignature(String DBRoot, String tgtPath, String tgtSigType, String tgtSigName, String outputPath);
 
         String ParseDBAllP2(String aSetupPath, boolean isPretty);
+
+        boolean ImportNewModel(String dllFilePath, String agFilePath, String modelConfigFilePath, String modelClassify);
     }
 
     public static void main(String[] args) throws IOException {
