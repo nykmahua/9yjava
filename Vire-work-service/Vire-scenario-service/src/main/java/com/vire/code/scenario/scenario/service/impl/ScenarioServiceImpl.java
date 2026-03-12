@@ -1166,7 +1166,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             }
             Integer count = queryChainWrapper.count();
             if (count > 0) {
-                throw new ServiceException("想定名称已经存在，不能重复上传");
+                throw new ServiceException("想定名称【" + scenarioName + "】不可重复");
             }
             boolean needCheckDuplicate = false;
 
@@ -1307,6 +1307,14 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         if (rating != null) {
             scenarioVo.setRatings(rating.getRating());
             scenarioVo.setRatingsUserCount(rating.getRatingsUserCount());
+        }
+
+        String serialNumber = scenario.getSerialNumber();
+        String code = scenario.getActivationCode();
+        if (StringUtils.isNotBlank(serialNumber)) {
+            scenarioVo.setActivated(StringUtils.isNotBlank(code));
+        } else {
+            scenarioVo.setActivated(true);
         }
 
         List<ScenarioLibraryLink> libraryLinks = scenarioLibraryLinkMapper.getByScenarioId(scenarioId);
@@ -3226,6 +3234,50 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     }
 
     @Override
+    public String getSerialNumbersText(List<Long> scenarioIds) {
+        if (CollectionUtils.isEmpty(scenarioIds)) {
+            return "";
+        }
+
+        List<Scenario> scenarios = baseMapper.selectList(
+                Wrappers.<Scenario>lambdaQuery()
+                        .select(Scenario::getId, Scenario::getSerialNumber)
+                        .in(Scenario::getId, scenarioIds)
+                        .isNotNull(Scenario::getSerialNumber)
+                        .ne(Scenario::getSerialNumber, "")
+                        .and(x -> x.eq(Scenario::getActivationCode, "")
+                                .or()
+                                .isNull(Scenario::getActivationCode)
+                        )
+        );
+
+        StringBuilder sb = new StringBuilder();
+        for (Scenario scenario : scenarios) {
+            sb.append(scenario.getSerialNumber()).append("\n");
+        }
+
+        return sb.toString();
+    }
+
+    @Override
+    public void activateMulti(String activationCodeFileText) {
+        Pattern p = Pattern.compile("\\b([0-9A-Za-z]{3}-[0-9A-Za-z]{3})\\s+([0-9A-Za-z]{3}-[0-9A-Za-z]{3})\\b");
+        Matcher m = p.matcher(activationCodeFileText);
+        Map<String, String> serialActiviationCodeMap = new HashMap<>();
+        while (m.find()) {
+            serialActiviationCodeMap.put(m.group(1), m.group(2));
+        }
+
+        serialActiviationCodeMap.forEach((serial, activationCode) -> {
+            Scenario scenario = baseMapper.selectOne(Wrappers.<Scenario>lambdaQuery()
+                    .select(Scenario::getId, Scenario::getSerialNumber)
+                    .eq(Scenario::getSerialNumber, serial)
+                    .last("limit 1"));
+            activate(scenario.getId(), activationCode);
+        });
+    }
+
+    @Override
     public ScenarioReadmeGetResp getReadme(Long id) throws IOException {
         Scenario scenario = baseMapper.selectById(id);
         if (scenario == null) {
@@ -3721,6 +3773,16 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
                 tagScenarioMap.put(tag, scenarios);
                 totalTagCount++;
             }
+
+            String proxyUrl = minioFeignClient.getProxyUrl("/").getData();
+            scenario.setCoverUrl(proxyUrl + scenario.getCoverUrl());
+            String serialNumber = scenario.getSerialNumber();
+            String code = scenario.getActivationCode();
+            if (StringUtils.isNotBlank(serialNumber)) {
+                scenario.setActivated(StringUtils.isNotBlank(code));
+            } else {
+                scenario.setActivated(true);
+            }
         }
         // 2.计算占比
         long finalTotalTagCount = totalTagCount;
@@ -3735,7 +3797,10 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
                 }).collect(Collectors.toList());
 
         // 3.获取最大占比
-        BigDecimal maxRadio = statisticsInfoList.stream().max(Comparator.comparing(ScenarioTagStatisticsVO.ScenarioTagStatisticsInfoVO::getRatio)).map(ScenarioTagStatisticsVO.ScenarioTagStatisticsInfoVO::getRatio).get();
+        BigDecimal maxRadio = statisticsInfoList.stream()
+                .max(Comparator.comparing(ScenarioTagStatisticsVO.ScenarioTagStatisticsInfoVO::getRatio))
+                .map(ScenarioTagStatisticsVO.ScenarioTagStatisticsInfoVO::getRatio)
+                .orElse(BigDecimal.ZERO);
 
         // 4.获取本月新增
         BigDecimal currentMonthRadio = RatioCalculateUtil.calculateCurrentMonthRatio(scenarioList, Scenario::getCreatedTime);

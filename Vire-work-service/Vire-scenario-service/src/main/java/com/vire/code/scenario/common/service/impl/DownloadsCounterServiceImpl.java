@@ -2,17 +2,16 @@ package com.vire.code.scenario.common.service.impl;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.google.common.collect.Lists;
 import com.vire.code.scenario.common.entity.model.DownloadsCounter;
-import com.vire.code.scenario.common.service.IDownloadsCounterService;
 import com.vire.code.scenario.common.mapper.DownloadsCounterMapper;
+import com.vire.code.scenario.common.service.IDownloadsCounterService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 
 @Service
@@ -36,8 +35,12 @@ public class DownloadsCounterServiceImpl extends ServiceImpl<DownloadsCounterMap
                 .in(DownloadsCounter::getBusinessId, businessIds)
         );
 
-        return counters.stream()
-                .collect(Collectors.toMap(DownloadsCounter::getBusinessId, DownloadsCounter::getCount));
+        Map<Long, Integer> countMap = new HashMap<>();
+        for (DownloadsCounter counter : counters) {
+            countMap.put(counter.getBusinessId(), counter.getCount());
+        }
+
+        return countMap;
     }
 
     @Transactional(rollbackFor = Exception.class)

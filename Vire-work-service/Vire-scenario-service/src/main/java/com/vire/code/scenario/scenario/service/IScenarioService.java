@@ -185,6 +185,10 @@ public interface IScenarioService extends IService<Scenario> {
 
     ScenarioConfig getScenarioConfig(Long scenarioId, String scenarioEditId) throws IOException;
 
+    String getSerialNumbersText(List<Long> scenarioIds);
+
+    void activateMulti(String activationCodeFileText);
+
     ScenarioReadmeGetResp getReadme(Long id) throws IOException;
 
     void modifyMarkdown(long id, String markdown) throws IOException;

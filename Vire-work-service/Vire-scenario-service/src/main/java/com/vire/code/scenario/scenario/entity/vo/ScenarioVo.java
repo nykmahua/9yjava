@@ -115,6 +115,9 @@ public class ScenarioVo extends BaseQueryVo {
     @ApiModelProperty(value = "作者名称")
     private String authorName;
 
+    @ApiModelProperty(value = "是否激活")
+    private Boolean activated;
+
     public String getTags() {
         return JSONUtil.isTypeJSON(tags) ? tags : "[]";
     }
