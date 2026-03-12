@@ -5,18 +5,21 @@ import cn.hutool.core.collection.CollectionUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.vire.code.base.utils.StrUtils;
-import com.vire.code.behavior.entity.form.*;
+import com.vire.code.behavior.entity.form.BehaviorAtomicUpdateForm;
+import com.vire.code.behavior.entity.form.BehaviorCategoryAddForm;
+import com.vire.code.behavior.entity.form.BehaviorCategoryEditForm;
+import com.vire.code.behavior.entity.form.BehaviorCategoryQueryForm;
 import com.vire.code.behavior.entity.vo.BehaviorCategoryVo;
 import com.vire.code.behavior.enums.BehaviorCategoryDataTypeEnum;
 import com.vire.code.behavior.service.BehaviorCategoryService;
 import com.vire.code.behavior.service.master.MAtomicActionService;
-import com.vire.code.behavior.utils.StrUtil;
 import com.vire.code.behavior.utils.UuidUtil;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.validation.annotation.Validated;
@@ -81,7 +84,7 @@ public class AtomicBehaviorNodeController {
                 JSONObject jsonObject = JSON.parseObject(parserBehavior);
                 String nodeChineseName = jsonObject.getString("nodeChineseName");
 
-                if (StrUtils.isBlank(nodeChineseName))  {
+                if (StrUtils.isBlank(nodeChineseName)) {
                     nodeChineseName = behaviorCategoryService.checkName(addForm.getName(), addForm.getType(), addForm.getNodeType());
                 }
 
@@ -168,7 +171,7 @@ public class AtomicBehaviorNodeController {
         BeanUtil.copyProperties(atomicAddForm, addForm);
         addForm.setType(BehaviorCategoryDataTypeEnum.ATOMIC_BEHAVIOR_NODE.name());
         //修改脚本
-        updateScript(atomicAddForm.getId(), atomicAddForm.getText(), addForm, "behavior_" + UuidUtil.uuid() +".txt");
+        updateScript(atomicAddForm.getId(), atomicAddForm.getText(), addForm, "behavior_" + UuidUtil.uuid() + ".txt");
         return Result.success();
     }
 
@@ -201,7 +204,7 @@ public class AtomicBehaviorNodeController {
         BeanUtil.copyProperties(atomicAddForm, addForm);
         addForm.setType(BehaviorCategoryDataTypeEnum.ATOMIC_CONDITION.name());
         //修改脚本
-        updateScript(atomicAddForm.getId(), atomicAddForm.getText(), addForm, "condition_" + UuidUtil.uuid() +".txt");
+        updateScript(atomicAddForm.getId(), atomicAddForm.getText(), addForm, "condition_" + UuidUtil.uuid() + ".txt");
         return Result.success();
     }
 
@@ -229,6 +232,9 @@ public class AtomicBehaviorNodeController {
 
 
     public MultipartFile textToMultipartFile(String text, String fileName) {
+        if (StrUtils.isBlank(text) || StrUtils.isBlank(fileName)) {
+            return null;
+        }
         byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
         return new MockMultipartFile("fileArr", fileName, "text/plain", bytes);
     }
@@ -237,7 +243,9 @@ public class AtomicBehaviorNodeController {
         // 赋值文件处理器
         List<MultipartFile> files = new ArrayList<>();
         MultipartFile multipartFile = textToMultipartFile(text, fileFinalName);
-        files.add(multipartFile);
+        if (multipartFile != null) {
+            files.add(multipartFile);
+        }
         addForm.setFiles(files);
         for (MultipartFile file : files) {
             JSONObject dataObject = mAtomicActionService.parseFile(file);
@@ -258,10 +266,9 @@ public class AtomicBehaviorNodeController {
             addForm.setMinioPath(minioPath);
         }
 
-        if ((addForm.getName().equals("") || addForm.getName() == null)
-                || (addForm.getActionName().equals("") || addForm.getActionName() == null)) {
-            throw new ServiceException("原子动作名称为空，不可编辑");
-
+        String name = addForm.getName();
+        if (StringUtils.isAnyBlank(name)) {
+            throw new ServiceException("原子动作名称不可为空");
         } else {
             // 根据当前id修改原子行为数据
             behaviorCategoryService.updateAtomic(atomicId, addForm);

@@ -4,6 +4,7 @@ import com.vire.code.behavior.enums.BehaviorCategoryDataTypeEnum;
 import com.vire.code.behavior.enums.BehaviorCategoryNodeTypeEnum;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
+import org.hibernate.validator.constraints.Length;
 
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
@@ -15,6 +16,10 @@ public class BehaviorAtomicUpdateForm {
     @ApiModelProperty(value = "id", required = true)
     @NotNull(message = "id")
     private Long id;
+
+    @ApiModelProperty(value = "节点名称", required = true)
+    @Length(max = 100, message = "长度限制为100个字符")
+    private String name;
 
     @ApiModelProperty(value = "父节点ID")
     private Long parentId = 0L;
