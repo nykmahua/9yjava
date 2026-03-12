@@ -95,7 +95,9 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
 
     private final IScenarioNetworkConfigService scenarioNetworkConfigService;
 
-    public ScenarioFacade(IScenarioService scenarioService, IScenarioGroupService scenarioGroupService, ScenarioCache scenarioCache, IScenarioPlatformService platformService, IScenarioPlatformComponentService scenarioPlatformComponentService, IScenarioEnvironmentalService environmentalService, IScenarioRoutePlanService routePlanService, IScenarioAreaPlanService areaPlanService, IScenarioCommandChainService commandChainService, IScenarioTaskAllocationService scenarioTaskAllocationService, BehaviorFeign behaviorFeign, InnerModelFeign innerModelFeign, ScenarioCalculationFeign scenarioCalculationFeign, IScenarioSimulationParameterConfigService scenarioSimulationParameterConfigService, IScenarioPlatformInternalLinkService scenarioPlatformInternalLinkService, IScenarioPlatformExternalLinkService scenarioPlatformExternalLinkService, IScenarioNetworkConfigService scenarioNetworkConfigService) {
+    private final IGenerateScriptService generateScriptService;
+
+    public ScenarioFacade(IScenarioService scenarioService, IScenarioGroupService scenarioGroupService, ScenarioCache scenarioCache, IScenarioPlatformService platformService, IScenarioPlatformComponentService scenarioPlatformComponentService, IScenarioEnvironmentalService environmentalService, IScenarioRoutePlanService routePlanService, IScenarioAreaPlanService areaPlanService, IScenarioCommandChainService commandChainService, IScenarioTaskAllocationService scenarioTaskAllocationService, BehaviorFeign behaviorFeign, InnerModelFeign innerModelFeign, ScenarioCalculationFeign scenarioCalculationFeign, IScenarioSimulationParameterConfigService scenarioSimulationParameterConfigService, IScenarioPlatformInternalLinkService scenarioPlatformInternalLinkService, IScenarioPlatformExternalLinkService scenarioPlatformExternalLinkService, IScenarioNetworkConfigService scenarioNetworkConfigService, IGenerateScriptService generateScriptService) {
         this.scenarioService = scenarioService;
         this.scenarioCache = scenarioCache;
         this.platformService = platformService;
@@ -112,6 +114,7 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
         this.scenarioPlatformInternalLinkService = scenarioPlatformInternalLinkService;
         this.scenarioPlatformExternalLinkService = scenarioPlatformExternalLinkService;
         this.scenarioNetworkConfigService = scenarioNetworkConfigService;
+        this.generateScriptService = generateScriptService;
     }
 
 
@@ -825,6 +828,12 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
         // 9.保存事件
         GenerateScenarioSaveRequest.EventModel eventModel = scenarioSaveRequest.getEventModel();
         scenarioSimulationParameterConfigService.saveSimulationConfig(eventModel,scenarioId,versionId);
+
+        try {
+            generateScriptService.generateScenarioScript(scenarioId);
+        } catch (IOException e) {
+            throw new ServiceException("生成想定失败");
+        }
         return scenarioInfoVO;
     }
 
