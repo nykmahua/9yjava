@@ -2,6 +2,7 @@ package com.vire.code.scenario.core.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.vire.code.scenario.core.entity.form.scenario.area.*;
+import com.vire.code.scenario.core.entity.form.scenario.scenario.GenerateScenarioSaveRequest;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioAreaBoundaryPoint;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioAreaPlan;
 import com.vire.code.scenario.core.entity.vo.scenario.Point;
@@ -100,4 +101,12 @@ public interface IScenarioAreaPlanService extends IService<ScenarioAreaPlan> {
      * @return VO 对象
      */
     List<ScenarioAreaPlanVO> convertScenarioAreaPlanVO(List<ScenarioAreaPlan> areaPlanList, Map<Long, List<ScenarioAreaBoundaryPoint>> areaBoundaryPointMap);
+
+    /**
+     * 保存区域规划
+     * @param areaList 区域数据
+     * @param scenarioId 想定 ID
+     * @param versionId 版本 ID
+     */
+    void saveAreaPlan(List<GenerateScenarioSaveRequest.AreaModel> areaList, Long scenarioId, Long versionId);
 }

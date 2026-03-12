@@ -10,6 +10,7 @@ import com.vire.code.scenario.core.entity.form.scenario.network.ScenarioNetworkP
 import com.vire.code.scenario.core.entity.form.scenario.network.ScenarioNetworkPlatformEditRequest;
 import com.vire.code.scenario.core.entity.form.scenario.network.ScenarioNetworkPlatformSaveRequest;
 import com.vire.code.scenario.core.entity.form.scenario.network.ScenarioNetworkPlatformSearchRequest;
+import com.vire.code.scenario.core.entity.form.scenario.scenario.GenerateScenarioSaveRequest;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioNetworkPlatform;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatform;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformComponent;
@@ -26,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 import javax.annotation.PostConstruct;
 import javax.annotation.Resource;
 import javax.validation.constraints.NotNull;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -104,6 +106,42 @@ public class ScenarioNetworkPlatformServiceImpl extends ServiceImpl<ScenarioNetw
         LambdaQueryWrapper<ScenarioNetworkPlatform> queryWrapper = buildLambdaQueryWrapper(scenarioId);
         return list(queryWrapper);
     }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void saveNetworkPlatform(List<GenerateScenarioSaveRequest.NetworkCommModel> networkCommList, Map<String, ScenarioPlatform> platformMap, Map<Long, List<ScenarioPlatformComponent>> platformComponentMap, Long networkId, Long scenarioId, Long versionId) {
+        if (CollUtils.isEmpty(networkCommList)) {
+            return;
+        }
+        List<ScenarioNetworkPlatform> scenarioNetworkPlatformList = new ArrayList<>();
+        for (GenerateScenarioSaveRequest.NetworkCommModel networkCommModel : networkCommList) {
+            if (!platformMap.containsKey(networkCommModel.getPlatformName())) {
+                throw new ServiceException("该网络中平台:" + networkCommModel.getPlatformName() + "不存在");
+            }
+            ScenarioPlatform scenarioPlatform = platformMap.get(networkCommModel.getPlatformName());
+            if (!platformComponentMap.containsKey(scenarioPlatform.getId())) {
+                throw new ServiceException("该网络中平台:" + networkCommModel.getPlatformName() + ":" + networkCommModel.getComponentName() +"组件不存在");
+            }
+            List<ScenarioPlatformComponent> platformComponents = platformComponentMap.get(scenarioPlatform.getId());
+            Map<String, ScenarioPlatformComponent> componentMap = CollUtils.listToMap(platformComponents, ScenarioPlatformComponent::getComponentName);
+            if (!componentMap.containsKey(networkCommModel.getComponentName())) {
+                throw new ServiceException("该网络中平台:" + networkCommModel.getPlatformName() + ":" + networkCommModel.getComponentName() +"组件不存在");
+            }
+            ScenarioPlatformComponent platformComponent = componentMap.get(networkCommModel.getComponentName());
+
+            ScenarioNetworkPlatform networkPlatform = new ScenarioNetworkPlatform();
+            networkPlatform.setPlatformId(scenarioPlatform.getId());
+            networkPlatform.setNetworkId(networkId);
+            networkPlatform.setComponentId(platformComponent.getId());
+            networkPlatform.setPlatformName(scenarioPlatform.getPlatformName());
+            networkPlatform.setComponentName(platformComponent.getComponentName());
+            networkPlatform.setScenarioId(scenarioId);
+            networkPlatform.setVersionId(versionId);
+            scenarioNetworkPlatformList.add(networkPlatform);
+        }
+        saveBatch(scenarioNetworkPlatformList);
+    }
+
 
     private LambdaQueryWrapper<ScenarioNetworkPlatform> buildLambdaQueryWrapper(Long scenarioId) {
         Long versionId = scenarioCache.getCurrentVersionId(scenarioId);

@@ -758,6 +758,12 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
         return result;
     }
 
+    @Override
+    public Map<String, ScenarioPlatform> selectMapByScenarioId(Long scenarioId) {
+        List<ScenarioPlatform> scenarioPlatformList = selectListByScenarioId(scenarioId);
+        return CollUtils.listToMap(scenarioPlatformList,ScenarioPlatform::getPlatformName);
+    }
+
     private ScenarioPlatform validateExist(Long platformId) {
         ScenarioPlatform scenarioPlatform = getById(platformId);
         if (ObjectUtil.isNull(scenarioPlatform)) {

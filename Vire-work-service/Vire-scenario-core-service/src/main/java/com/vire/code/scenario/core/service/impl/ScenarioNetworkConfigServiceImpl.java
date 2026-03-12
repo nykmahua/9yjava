@@ -14,17 +14,22 @@ import com.vire.code.scenario.core.entity.form.scenario.network.ScenarioNetworkC
 import com.vire.code.scenario.core.entity.form.scenario.network.ScenarioNetworkConfigEditRequest;
 import com.vire.code.scenario.core.entity.form.scenario.network.ScenarioNetworkConfigSaveRequest;
 import com.vire.code.scenario.core.entity.form.scenario.network.ScenarioNetworkConfigSearchRequest;
+import com.vire.code.scenario.core.entity.form.scenario.scenario.GenerateScenarioSaveRequest;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioNetworkConfig;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioNetworkPlatform;
+import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatform;
+import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformComponent;
 import com.vire.code.scenario.core.entity.vo.scenario.network.ScenarioNetworkConfigInfoVO;
 import com.vire.code.scenario.core.entity.vo.scenario.network.ScenarioNetworkConfigVO;
 import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformVO;
+import com.vire.code.scenario.core.enums.NetworkTypeEnum;
 import com.vire.code.scenario.core.mapper.scenario.ScenarioNetworkConfigMapper;
 import com.vire.code.scenario.core.service.IScenarioNetworkConfigService;
 import com.vire.code.scenario.core.service.IScenarioNetworkPlatformService;
 import com.vire.code.scenario.core.service.IScenarioPlatformService;
 import com.vire.code.scenario.core.utils.cache.ScenarioCache;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
 import java.util.*;
@@ -155,6 +160,25 @@ public class ScenarioNetworkConfigServiceImpl extends ServiceImpl<ScenarioNetwor
             resultMap.put(key,commNetworkMap);
         }
         return resultMap;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void saveNetwork(List<GenerateScenarioSaveRequest.NetworkModel> networkConfigList, Map<String, ScenarioPlatform> platformMap, Map<Long, List<ScenarioPlatformComponent>> platformComponentMap, Long scenarioId, Long versionId) {
+        if (CollUtils.isEmpty(networkConfigList)) {
+            return;
+        }
+        for (GenerateScenarioSaveRequest.NetworkModel networkModel : networkConfigList) {
+            ScenarioNetworkConfig networkConfig = BeanUtil.toBean(networkModel, ScenarioNetworkConfig.class);
+            String networkType = NetworkTypeEnum.getScript(networkConfig.getNetworkType());
+            networkConfig.setNetworkType(networkType);
+            networkConfig.setScenarioId(scenarioId);
+            networkConfig.setVersionId(versionId);
+            save(networkConfig);
+
+            List<GenerateScenarioSaveRequest.NetworkCommModel> networkCommList = networkModel.getNetworkCommList();
+            networkPlatformService.saveNetworkPlatform(networkCommList,platformMap,platformComponentMap,networkConfig.getId(),scenarioId,versionId);
+        }
     }
 
     private LambdaQueryWrapper<ScenarioNetworkConfig> buildLambdaQueryWrapper(Long scenarioId,String keyword) {

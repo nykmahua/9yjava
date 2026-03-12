@@ -2,6 +2,7 @@ package com.vire.code.scenario.core.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.vire.code.scenario.core.entity.form.scenario.scenario.GenerateScenarioSaveRequest;
 import com.vire.code.scenario.core.entity.form.scenario.scenario.SimulationEventItemAddForm;
 import com.vire.code.scenario.core.entity.form.scenario.scenario.SimulationGeneralAddForm;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioSimulationParameterConfig;
@@ -76,4 +77,12 @@ public interface IScenarioSimulationParameterConfigService extends IService<Scen
      * @param simulationGeneralAddForm 通用参数
      */
     void updateGeneralSetting(SimulationGeneralAddForm simulationGeneralAddForm);
+
+    /**
+     * 保存事件
+     * @param eventModel 事件
+     * @param scenarioId 想定 ID
+     * @param versionId 版本 ID
+     */
+    void saveSimulationConfig(GenerateScenarioSaveRequest.EventModel eventModel, Long scenarioId, Long versionId);
 }
