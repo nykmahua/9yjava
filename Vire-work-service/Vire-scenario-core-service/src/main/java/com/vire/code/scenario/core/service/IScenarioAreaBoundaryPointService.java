@@ -2,6 +2,7 @@ package com.vire.code.scenario.core.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioAreaBoundaryPoint;
+import com.vire.code.scenario.core.entity.vo.scenario.Point;
 
 import javax.validation.constraints.NotNull;
 import java.util.List;
@@ -48,4 +49,13 @@ public interface IScenarioAreaBoundaryPointService extends IService<ScenarioArea
      * @param areaPlanId 区域规划 ID
      */
     void update(List<ScenarioAreaBoundaryPoint> points,Long scenarioId,Long areaPlanId);
+
+    /**
+     * 保存边界点
+     * @param boundaryPoint 边界点数据
+     * @param areaPlanId 区域规划 ID
+     * @param scenarioId 想定 ID
+     * @param versionId 版本 ID
+     */
+    void saveBoundaryPoint(List<Point> boundaryPoint, Long areaPlanId, Long scenarioId, Long versionId);
 }

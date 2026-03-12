@@ -5,6 +5,7 @@ import com.vire.code.scenario.core.entity.form.scenario.route.ScenarioRouteAddFo
 import com.vire.code.scenario.core.entity.form.scenario.route.ScenarioRouteDeleteForm;
 import com.vire.code.scenario.core.entity.form.scenario.route.ScenarioRouteEditForm;
 import com.vire.code.scenario.core.entity.form.scenario.route.TrackAddForm;
+import com.vire.code.scenario.core.entity.form.scenario.scenario.GenerateScenarioSaveRequest;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioRoutePlan;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioRouteWayPoint;
 import com.vire.code.scenario.core.entity.vo.scenario.route.RouteWayPointVO;
@@ -135,4 +136,13 @@ public interface IScenarioRoutePlanService extends IService<ScenarioRoutePlan> {
      * @return
      */
     List<RouteWayPointVO> convertWayPointList(List<TrackAddForm> trackList, Long scenarioId, Long routePlanId, Long versionId);
+
+    /**
+     * 保存平台路径规划
+     * @param routeList 路径规划信息
+     * @param platformId 平台 ID
+     * @param scenarioId 想定 ID
+     * @param versionId 版本 ID
+     */
+    void savePlatformRoutePlan(List<GenerateScenarioSaveRequest.RouteModel> routeList, Long platformId, Long scenarioId, Long versionId);
 }

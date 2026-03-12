@@ -13,6 +13,7 @@ import com.vire.code.scenario.core.entity.form.scenario.route.ScenarioRouteAddFo
 import com.vire.code.scenario.core.entity.form.scenario.route.ScenarioRouteDeleteForm;
 import com.vire.code.scenario.core.entity.form.scenario.route.ScenarioRouteEditForm;
 import com.vire.code.scenario.core.entity.form.scenario.route.TrackAddForm;
+import com.vire.code.scenario.core.entity.form.scenario.scenario.GenerateScenarioSaveRequest;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioRoutePlan;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioRouteWayPoint;
 import com.vire.code.scenario.core.entity.vo.scenario.route.RouteWayPointVO;
@@ -340,6 +341,25 @@ public class ScenarioRoutePlanServiceImpl extends ServiceImpl<ScenarioRoutePlanM
             wayPoint.setWaypointMode(trackAddForm.getSwitchOnMode());
         }
         return result;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void savePlatformRoutePlan(List<GenerateScenarioSaveRequest.RouteModel> routeList, Long platformId, Long scenarioId, Long versionId) {
+        if (CollUtils.isEmpty(routeList)) {
+            return;
+        }
+        for (GenerateScenarioSaveRequest.RouteModel routeModel : routeList) {
+            ScenarioRoutePlan scenarioRoutePlan = BeanUtil.toBean(routeModel, ScenarioRoutePlan.class);
+            scenarioRoutePlan.setPlatformId(platformId);
+            scenarioRoutePlan.setScenarioId(scenarioId);
+            scenarioRoutePlan.setVersionId(versionId);
+            save(scenarioRoutePlan);
+
+            // 保存航路点
+            List<GenerateScenarioSaveRequest.WaypointModel> waypointList = routeModel.getWaypointList();
+            routeWayPointService.savePlatformWayPoint(waypointList,scenarioRoutePlan.getId(),scenarioId,versionId);
+        }
     }
 
     private List<ScenarioRoutePlanVO> getRouteWayPointMapAndConvertScenarioRoutePlanVO(Long scenarioId,List<ScenarioRoutePlan> scenarioRoutePlanList) {

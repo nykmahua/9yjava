@@ -1,9 +1,11 @@
 package com.vire.code.scenario.core.service.impl;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.scenario.core.entity.form.scenario.scenario.GenerateScenarioSaveRequest;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioRouteWayPoint;
 import com.vire.code.scenario.core.mapper.scenario.ScenarioRouteWayPointMapper;
 import com.vire.code.scenario.core.service.IScenarioRouteWayPointService;
@@ -14,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -75,6 +78,23 @@ public class ScenarioRouteWayPointServiceImpl extends ServiceImpl<ScenarioRouteW
         scenarioRouteWayPoint.setLongitude(longitude);
         scenarioRouteWayPoint.setLatitude(latitude);
         updateById(scenarioRouteWayPoint);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void savePlatformWayPoint(List<GenerateScenarioSaveRequest.WaypointModel> waypointList, Long routePlanId, Long scenarioId, Long versionId) {
+        if (CollUtils.isEmpty(waypointList)) {
+            return;
+        }
+        List<ScenarioRouteWayPoint> scenarioRouteWayPointList = new ArrayList<>();
+        for (GenerateScenarioSaveRequest.WaypointModel waypointModel : waypointList) {
+            ScenarioRouteWayPoint routeWayPoint = BeanUtil.toBean(waypointModel, ScenarioRouteWayPoint.class);
+            routeWayPoint.setRoutePlanId(routePlanId);
+            routeWayPoint.setScenarioId(scenarioId);
+            routeWayPoint.setVersionId(versionId);
+            scenarioRouteWayPointList.add(routeWayPoint);
+        }
+        saveBatch(scenarioRouteWayPointList);
     }
 
     private List<ScenarioRouteWayPoint> selectListByScenarioId(Long scenarioId) {

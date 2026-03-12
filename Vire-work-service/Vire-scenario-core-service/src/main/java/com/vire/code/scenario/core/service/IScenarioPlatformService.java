@@ -206,4 +206,11 @@ public interface IScenarioPlatformService extends IService<ScenarioPlatform> {
      * @return 平台数据
      */
     List<ScenarioPlatformVO> selectListOnlyCommByScenarioId(Long scenarioId);
+
+    /**
+     * 根据想定 ID 查询平台信息
+     * @param scenarioId 想定 ID
+     * @return 平台 MAP
+     */
+    Map<String, ScenarioPlatform> selectMapByScenarioId(Long scenarioId);
 }

@@ -2,7 +2,9 @@ package com.vire.code.scenario.core.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.vire.code.scenario.core.entity.form.scenario.internal.ScenarioPlatformInternalLinkSaveRequest;
+import com.vire.code.scenario.core.entity.form.scenario.scenario.GenerateScenarioSaveRequest;
 import com.vire.code.scenario.core.entity.model.ScenarioPlatformInternalLink;
+import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformComponent;
 import com.vire.code.scenario.core.entity.vo.scenario.internal.ScenarioPlatformInternalLinkInfoVO;
 
 import java.util.List;
@@ -45,4 +47,14 @@ public interface IScenarioPlatformInternalLinkService extends IService<ScenarioP
      * @return 内部总线数据
      */
     Map<Long, Map<Long, String>> selectMapByScenarioId(Long scenarioId);
+
+    /**
+     * 保存平台内部总线数据
+     * @param componentInternalLinkList 组件内部总线
+     * @param platformComponentMap 平台组件 Map
+     * @param platformId 平台 ID
+     * @param scenarioId 想定 ID
+     * @param versionId 版本 ID
+     */
+    void savePlatformInternalLink(List<GenerateScenarioSaveRequest.ComponentInternalLinkModel> componentInternalLinkList, Map<String, ScenarioPlatformComponent> platformComponentMap, Long platformId, Long scenarioId, Long versionId);
 }

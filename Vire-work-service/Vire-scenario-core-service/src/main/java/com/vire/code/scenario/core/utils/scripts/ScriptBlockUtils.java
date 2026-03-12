@@ -591,7 +591,7 @@ public class ScriptBlockUtils {
         DSLBlock componentBlock = new DSLBlock();
         // 平台类型组件
         boolean platformTypeComponent = CommConstants.YES.equals(platformComponent.getIsPlatformTypeComponent());
-        if (validateComponentIsEdit(platformTypeComponent,networkName,internalComponentName,externalLinkInfoVO)) {
+        if (platformTypeComponent) {
             componentBlock.setEditPrefix(true);
         } else {
             componentBlock.setAddPrefix(true);

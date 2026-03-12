@@ -1,7 +1,9 @@
 package com.vire.code.scenario.core.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.vire.code.scenario.core.entity.form.scenario.scenario.GenerateScenarioSaveRequest;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioCommandChainPlatform;
+import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatform;
 
 import javax.validation.constraints.NotNull;
 import java.util.List;
@@ -74,4 +76,13 @@ public interface IScenarioCommandChainPlatformService extends IService<ScenarioC
      * @param scenarioId 想定 ID
      */
     void deleteOtherCommandChain(List<Long> platformIdList, Long commandChainId,Long scenarioId);
+
+    /**
+     * 保存指挥链信息
+     * @param commandChainPlatformModel 指挥链平台信息
+     * @param commandChainId 指挥链 ID
+     * @param scenarioId 想定 ID
+     * @param versionId 版本 ID
+     */
+    void saveCommandChainPlatform(GenerateScenarioSaveRequest.CommandChainPlatformModel commandChainPlatformModel, Map<String, ScenarioPlatform> platformMap, Long commandChainId, Long scenarioId, Long versionId);
 }

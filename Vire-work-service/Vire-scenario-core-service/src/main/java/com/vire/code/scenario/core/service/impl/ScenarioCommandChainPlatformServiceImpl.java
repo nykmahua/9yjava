@@ -4,7 +4,11 @@ import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.base.utils.StrUtils;
+import com.vire.code.exception.ServiceException;
+import com.vire.code.scenario.core.entity.form.scenario.scenario.GenerateScenarioSaveRequest;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioCommandChainPlatform;
+import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatform;
 import com.vire.code.scenario.core.mapper.scenario.ScenarioCommandChainPlatformMapper;
 import com.vire.code.scenario.core.service.IScenarioCommandChainPlatformService;
 import com.vire.code.base.utils.CollUtils;
@@ -13,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -88,6 +93,56 @@ public class ScenarioCommandChainPlatformServiceImpl extends ServiceImpl<Scenari
         queryWrapper.ne(ScenarioCommandChainPlatform::getCommandChainId,commandChainId)
                 .in(ScenarioCommandChainPlatform::getPlatformId,platformIdList);
         remove(queryWrapper);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void saveCommandChainPlatform(GenerateScenarioSaveRequest.CommandChainPlatformModel commandChainPlatformModel, Map<String, ScenarioPlatform> platformMap, Long commandChainId, Long scenarioId, Long versionId) {
+        if (ObjectUtil.isNull(commandChainPlatformModel)) {
+            return;
+        }
+        List<ScenarioCommandChainPlatform> result = new ArrayList<>();
+        String commander = commandChainPlatformModel.getCommander();
+        List<GenerateScenarioSaveRequest.CommandChainPlatformModel> children = commandChainPlatformModel.getChildren();
+        doSaveCommandChainPlatform(commander,null,children,platformMap,commandChainId,scenarioId,versionId,result);
+        saveBatch(result);
+    }
+
+    private void doSaveCommandChainPlatform(String platformName,String commander, List<GenerateScenarioSaveRequest.CommandChainPlatformModel> children,Map<String, ScenarioPlatform> platformMap, Long commandChainId, Long scenarioId, Long versionId,List<ScenarioCommandChainPlatform> result) {
+        validatePlatformExist(platformMap,platformName);
+        validatePlatformExist(platformMap,commander);
+
+        ScenarioPlatform scenarioPlatform = platformMap.get(platformName);
+        ScenarioPlatform commanderPlatform = platformMap.getOrDefault(commander, new ScenarioPlatform());
+
+        ScenarioCommandChainPlatform commandChainPlatform = new ScenarioCommandChainPlatform();
+        commandChainPlatform.setPlatformId(scenarioPlatform.getId());
+        commandChainPlatform.setScenarioId(scenarioId);
+        commandChainPlatform.setVersionId(versionId);
+        commandChainPlatform.setCommandChainId(commandChainId);
+        commandChainPlatform.setCommander(commanderPlatform.getId());
+        result.add(commandChainPlatform);
+
+        if (CollUtils.isEmpty(children)) {
+            return;
+        }
+
+        for (GenerateScenarioSaveRequest.CommandChainPlatformModel child : children) {
+            if (!platformMap.containsKey(child.getCommander())) {
+                throw new ServiceException("平台:" + child.getCommander() + "不存在");
+            }
+            ScenarioPlatform platform = platformMap.get(child.getCommander());
+            doSaveCommandChainPlatform(platform.getPlatformName(),scenarioPlatform.getPlatformName(),child.getChildren(),platformMap,commandChainId,scenarioId,versionId,result);
+        }
+    }
+
+    private void validatePlatformExist(Map<String,ScenarioPlatform> platformMap,String platformName) {
+        if (StrUtils.isBlank(platformName)) {
+            return;
+        }
+        if (!platformMap.containsKey(platformName)) {
+            throw new ServiceException("平台:" + platformName + "不存在");
+        }
     }
 
     private List<ScenarioCommandChainPlatform> selectListByScenarioIdAndCommandChainId(Long scenarioId,Long commandChainId) {

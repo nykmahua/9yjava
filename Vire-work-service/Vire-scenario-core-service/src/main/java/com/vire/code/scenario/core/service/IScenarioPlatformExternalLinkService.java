@@ -5,6 +5,10 @@ import com.vire.code.scenario.core.entity.form.scenario.external.ScenarioPlatfor
 import com.vire.code.scenario.core.entity.form.scenario.external.ScenarioPlatformExternalLinkSaveRequest;
 import com.vire.code.scenario.core.entity.form.scenario.external.ScenarioPlatformExternalLinkEditRequest;
 import com.vire.code.scenario.core.entity.form.scenario.external.ScenarioPlatformExternalLinkDeleteRequest;
+import com.vire.code.scenario.core.entity.form.scenario.scenario.GenerateScenarioSaveRequest;
+import com.vire.code.scenario.core.entity.model.scenario.ScenarioCommandChain;
+import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatform;
+import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformComponent;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformExternalLink;
 import com.vire.code.scenario.core.entity.vo.scenario.external.ScenarioPlatformExternalLinkVO;
 import com.vire.code.scenario.core.entity.vo.scenario.external.ScenarioPlatformExternalLinkInfoVO;
@@ -49,4 +53,15 @@ public interface IScenarioPlatformExternalLinkService extends IService<ScenarioP
      * @return 外部链接数据
      */
     Map<Long, ScenarioPlatformExternalLinkInfoVO> selectMapByScenarioId(Long scenarioId);
+
+    /**
+     * 保存外部链接
+     * @param platformList 平台保存数据
+     * @param platformMap 平台 MAP
+     * @param platformComponentMap 平台组件 MAP
+     * @param commandChainMap 指挥链 MAP
+     * @param scenarioId 想定 ID
+     * @param versionId 版本 ID
+     */
+    void savePlatformExternalLink(List<GenerateScenarioSaveRequest.PlatformModel> platformList, Map<String, ScenarioPlatform> platformMap, Map<Long, List<ScenarioPlatformComponent>> platformComponentMap, Map<String, ScenarioCommandChain> commandChainMap, Long scenarioId, Long versionId);
 }

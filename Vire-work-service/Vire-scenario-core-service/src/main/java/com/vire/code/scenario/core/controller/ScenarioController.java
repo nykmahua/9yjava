@@ -115,4 +115,10 @@ public class ScenarioController {
     public void download(@RequestParam(value = "scenarioId")Long scenarioId, HttpServletResponse response) throws IOException {
         scenarioService.download(scenarioId,response);
     }
+
+    @PostMapping("/save-complete-scenario")
+    @ApiOperation(value = "保存完整想定")
+    public Result<ScenarioInfoVO> saveCompleteScenario(@Valid @RequestBody GenerateScenarioSaveRequest scenarioSaveRequest) {
+        return Result.success(scenarioFacade.saveCompleteScenario(scenarioSaveRequest));
+    }
 }

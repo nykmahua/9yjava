@@ -1,8 +1,11 @@
 package com.vire.code.scenario.core.enums;
 
 import com.vire.code.scenario.core.constans.EventConstants;
+import com.vire.code.scenario.core.entity.form.scenario.scenario.GenerateScenarioSaveRequest;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
+
+import java.util.function.Function;
 
 /**
  * 事件枚举
@@ -298,5 +301,20 @@ public enum EventEnum {
 
 
 
+    }
+
+    @Getter
+    @AllArgsConstructor
+    public enum ConfigFieldEnum {
+
+        PRINT_SINGLE_LINE_PER_EVENT(EventOutputEnum.PRINT_SINGLE_LINE_PER_EVENT.getCommand(), GenerateScenarioSaveRequest.ConfigModel::getPrintSingleLinePerEvent),
+        ;
+
+        private final String command;
+        private final Function<GenerateScenarioSaveRequest.ConfigModel,Boolean> getter;
+
+        public Boolean getValue(GenerateScenarioSaveRequest.ConfigModel config) {
+            return getter.apply(config);
+        }
     }
 }

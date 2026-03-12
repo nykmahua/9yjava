@@ -9,6 +9,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.core.constans.CommConstants;
 import com.vire.code.scenario.core.entity.form.scenario.area.*;
+import com.vire.code.scenario.core.entity.form.scenario.scenario.GenerateScenarioSaveRequest;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioAreaBoundaryPoint;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioAreaPlan;
 import com.vire.code.scenario.core.entity.vo.scenario.Point;
@@ -285,6 +286,26 @@ public class ScenarioAreaPlanServiceImpl extends ServiceImpl<ScenarioAreaPlanMap
             areaPlanVO.setPointLists(points);
         }
         return result;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void saveAreaPlan(List<GenerateScenarioSaveRequest.AreaModel> areaList, Long scenarioId, Long versionId) {
+        if (CollUtil.isEmpty(areaList)) {
+            return;
+        }
+        for (GenerateScenarioSaveRequest.AreaModel areaModel : areaList) {
+            ScenarioAreaPlan scenarioAreaPlan = BeanUtil.toBean(areaModel, ScenarioAreaPlan.class);
+            String areaType = AreaPlanTypeEnum.getCodeByDesc(scenarioAreaPlan.getAreaType());
+            scenarioAreaPlan.setAreaType(areaType);
+            scenarioAreaPlan.setScenarioId(scenarioId);
+            scenarioAreaPlan.setVersionId(versionId);
+            save(scenarioAreaPlan);
+
+            // 保存边界点
+            List<Point> boundaryPoint = areaModel.getBoundaryPoint();
+            areaBoundaryPointService.saveBoundaryPoint(boundaryPoint,scenarioAreaPlan.getId(),scenarioId,versionId);
+        }
     }
 
     private ScenarioAreaPlanVO.Color buildColor(String colorStr) {
