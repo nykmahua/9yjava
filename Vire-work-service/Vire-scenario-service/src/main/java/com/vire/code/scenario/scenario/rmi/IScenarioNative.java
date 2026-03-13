@@ -574,5 +574,8 @@ public interface IScenarioNative extends RemoteLibrary {
      */
     String GetScenarioXmtrPosWithTimelineList(int nativeId, boolean hasRcvr, double interval, String platformListJson);
 
+    String GetRadarOrJamCoverList(int nativeId);
+
+    String GetPowerCoverageMap(int nativeId, String jsonStr);
 
 }
