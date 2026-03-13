@@ -61,9 +61,6 @@ public class ScenarioCommandChainServiceImpl extends ServiceImpl<ScenarioCommand
         Long scenarioId = para.getScenarioId();
         Long commandChainId = para.getCommandChainId();
         Long versionId = scenarioCache.getCurrentVersionId(scenarioId);
-        List<Long> platformIdList = CollUtils.mapToList(relationList, ScenarioCommandChainEditForm.CommanderChain::getPlatformId);
-        // 删除本次保存平台在其他指挥链信息
-        commandChainPlatformService.deleteOtherCommandChain(platformIdList,commandChainId,scenarioId);
         commandChainPlatformService.deleteByCommandChainIdAndScenarioId(commandChainId,scenarioId);
 
         for (ScenarioCommandChainEditForm.CommanderChain commanderChain : relationList) {

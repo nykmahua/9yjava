@@ -61,7 +61,8 @@ public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMappe
         }
     }
 
-    private BehaviorLibrary validateExist(Long id) {
+    @Override
+    public BehaviorLibrary validateExist(Long id) {
         BehaviorLibrary behaviorLibrary = getById(id);
         if (ObjectUtil.isNull(behaviorLibrary)) {
             throw new ServiceException("行为库不存在");

@@ -313,6 +313,15 @@ public class ScenarioSimulationParameterConfigServiceImpl extends ServiceImpl<Sc
                 jsonObject.put(field.getCommand(),true);
             }
         }
+        if (StrUtils.isNotBlank(config.getFile()) && !"NULL".equals(config.getFile())) {
+            jsonObject.put(EventEnum.EventOutputEnum.FILE.getCommand(),"output/review.evt");
+        }
+        if (StrUtils.isNotBlank(config.getLatLonFormat())) {
+            jsonObject.put(EventEnum.EventOutputEnum.LAT_LON_FORMAT.getCommand(), config.getLatLonFormat());
+        }
+        if (StrUtils.isNotBlank(config.getTimeFormat())) {
+            jsonObject.put(EventEnum.EventOutputEnum.TIME_FORMAT.getCommand(), config.getTimeFormat());
+        }
         return JSONObject.toJSONString(jsonObject);
     }
 

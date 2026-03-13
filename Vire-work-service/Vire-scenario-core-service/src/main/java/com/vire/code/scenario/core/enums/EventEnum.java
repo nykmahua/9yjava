@@ -308,6 +308,14 @@ public enum EventEnum {
     public enum ConfigFieldEnum {
 
         PRINT_SINGLE_LINE_PER_EVENT(EventOutputEnum.PRINT_SINGLE_LINE_PER_EVENT.getCommand(), GenerateScenarioSaveRequest.ConfigModel::getPrintSingleLinePerEvent),
+        PRINT_ECI_LOCATIONS(EventOutputEnum.PRINT_ECI_LOCATIONS.getCommand(),GenerateScenarioSaveRequest.ConfigModel::getPrintEciLocations),
+        FLUSH_OUTPUT(EventOutputEnum.FLUSH_OUTPUT.getCommand(),GenerateScenarioSaveRequest.ConfigModel::getFlushOutput),
+        PRINT_FAILED_SENSOR_DETECTION_ATTEMPTS(EventOutputEnum.PRINT_FAILED_SENSOR_DETECTION_ATTEMPTS.getCommand(),GenerateScenarioSaveRequest.ConfigModel::getPrintFailedSensorDetectionAttempts),
+        PRINT_CG_MISS_DISTANCE(EventOutputEnum.PRINT_CG_MISS_DISTANCE.getCommand(),GenerateScenarioSaveRequest.ConfigModel::getPrintCgMissDistance),
+        PRINT_FAILED_MESSAGE_DELIVERY_ATTEMPTS(EventOutputEnum.PRINT_FAILED_MESSAGE_DELIVERY_ATTEMPTS.getCommand(),GenerateScenarioSaveRequest.ConfigModel::getPrintFailedMessageDeliveryAttempts),
+        PRINT_TRACK_COVARIANCE(EventOutputEnum.PRINT_TRACK_COVARIANCE.getCommand(), GenerateScenarioSaveRequest.ConfigModel::getPrintTrackCovariance),
+        PRINT_TRACK_IN_MESSAGE(EventOutputEnum.PRINT_TRACK_IN_MESSAGE.getCommand(),GenerateScenarioSaveRequest.ConfigModel::getPrintTrackInMessage),
+        PRINT_TRACK_RESIDUAL_COVARIANCE(EventOutputEnum.PRINT_TRACK_RESIDUAL_COVARIANCE.getCommand(),GenerateScenarioSaveRequest.ConfigModel::getPrintTrackResidualCovariance)
         ;
 
         private final String command;

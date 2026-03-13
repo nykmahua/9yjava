@@ -15,6 +15,7 @@ import com.vire.code.scenario.core.constans.CommConstants;
 import com.vire.code.base.constants.ErrorConstants;
 import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioAreaPlanAddForm;
 import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioAreaPlanAddGridForm;
+import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformAddForm;
 import com.vire.code.scenario.core.entity.form.scenario.route.ScenarioRouteAddForm;
 import com.vire.code.scenario.core.entity.form.scenario.route.TrackAddForm;
 import com.vire.code.scenario.core.entity.form.scenario.scenario.GenerateScenarioSaveRequest;
@@ -30,8 +31,10 @@ import com.vire.code.scenario.core.entity.vo.version.VersionVO;
 import com.vire.code.scenario.core.enums.*;
 import com.vire.code.scenario.core.feign.BehaviorFeign;
 import com.vire.code.scenario.core.feign.InnerModelFeign;
+import com.vire.code.scenario.core.feign.PlatformTypeFeign;
 import com.vire.code.scenario.core.feign.ScenarioCalculationFeign;
 import com.vire.code.scenario.core.feign.dto.EllipseCalculationFormDTO;
+import com.vire.code.scenario.core.feign.vo.PlatformTypeInfoVO;
 import com.vire.code.scenario.core.feign.vo.Point3D;
 import com.vire.code.scenario.core.service.*;
 import com.vire.code.scenario.core.service.AbstractVersionServiceImpl;
@@ -39,10 +42,12 @@ import com.vire.code.scenario.core.utils.DateUtils;
 import com.vire.code.scenario.core.utils.cache.ScenarioCache;
 import org.apache.commons.lang.StringUtils;
 import org.apache.poi.ss.usermodel.*;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.annotation.Resource;
 import javax.validation.Valid;
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -97,7 +102,9 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
 
     private final IGenerateScriptService generateScriptService;
 
-    public ScenarioFacade(IScenarioService scenarioService, IScenarioGroupService scenarioGroupService, ScenarioCache scenarioCache, IScenarioPlatformService platformService, IScenarioPlatformComponentService scenarioPlatformComponentService, IScenarioEnvironmentalService environmentalService, IScenarioRoutePlanService routePlanService, IScenarioAreaPlanService areaPlanService, IScenarioCommandChainService commandChainService, IScenarioTaskAllocationService scenarioTaskAllocationService, BehaviorFeign behaviorFeign, InnerModelFeign innerModelFeign, ScenarioCalculationFeign scenarioCalculationFeign, IScenarioSimulationParameterConfigService scenarioSimulationParameterConfigService, IScenarioPlatformInternalLinkService scenarioPlatformInternalLinkService, IScenarioPlatformExternalLinkService scenarioPlatformExternalLinkService, IScenarioNetworkConfigService scenarioNetworkConfigService, IGenerateScriptService generateScriptService) {
+    private final PlatformTypeFeign platformTypeFeign;
+
+    public ScenarioFacade(IScenarioService scenarioService, IScenarioGroupService scenarioGroupService, ScenarioCache scenarioCache, IScenarioPlatformService platformService, IScenarioPlatformComponentService scenarioPlatformComponentService, IScenarioEnvironmentalService environmentalService, IScenarioRoutePlanService routePlanService, IScenarioAreaPlanService areaPlanService, IScenarioCommandChainService commandChainService, IScenarioTaskAllocationService scenarioTaskAllocationService, BehaviorFeign behaviorFeign, InnerModelFeign innerModelFeign, ScenarioCalculationFeign scenarioCalculationFeign, IScenarioSimulationParameterConfigService scenarioSimulationParameterConfigService, IScenarioPlatformInternalLinkService scenarioPlatformInternalLinkService, IScenarioPlatformExternalLinkService scenarioPlatformExternalLinkService, IScenarioNetworkConfigService scenarioNetworkConfigService, IGenerateScriptService generateScriptService, PlatformTypeFeign platformTypeFeign) {
         this.scenarioService = scenarioService;
         this.scenarioCache = scenarioCache;
         this.platformService = platformService;
@@ -115,6 +122,7 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
         this.scenarioPlatformExternalLinkService = scenarioPlatformExternalLinkService;
         this.scenarioNetworkConfigService = scenarioNetworkConfigService;
         this.generateScriptService = generateScriptService;
+        this.platformTypeFeign = platformTypeFeign;
     }
 
 
@@ -681,8 +689,8 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
     private Map<String, Long> handlerPlatform(Sheet sheet,Long scenarioId,Long versionId,Map<String, Long> platformTypeMap) {
         FormulaEvaluator evaluator = sheet.getWorkbook().getCreationHelper().createFormulaEvaluator();
         Set<String> platformNameSet = new HashSet<>();
-        List<ScenarioPlatform> scenarioPlatformList = new ArrayList<>();
-        ScenarioPlatform scenarioPlatform;
+        List<Long> platformIdList = new ArrayList<>();
+        ScenarioPlatformAddForm addForm;
         for (int i = 1; i < sheet.getLastRowNum(); i++) {
             Row row = sheet.getRow(i);
             String platformName = ExcelUtil.getStringCellValue(row, 0,evaluator);
@@ -693,10 +701,7 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
             String platformType = ExcelUtil.getStringCellValue(row, 2,evaluator);
             validatePlatformTypeExist(platformTypeMap,platformType);
 
-            scenarioPlatform = new ScenarioPlatform();
-            scenarioPlatformList.add(scenarioPlatform);
-            scenarioPlatform.setScenarioId(scenarioId);
-            scenarioPlatform.setVersionId(versionId);
+            Long platformTypeId = platformTypeMap.get(platformType);
 
 
             if (!platformNameSet.contains(platformName)) {
@@ -704,44 +709,37 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
             } else {
                 throw new ServiceException("平台名称重复");
             }
-            scenarioPlatform.setPlatformName(platformName);
 
             String camp = ExcelUtil.getStringCellValue(row, 1,evaluator);
-            camp = CampEnum.getCamp(camp);
-            scenarioPlatform.setCamp(camp);
-            scenarioPlatform.setPlatformType(platformType);
 
-            scenarioPlatform.setLatitude(dmsConvertBigDecimal(ExcelUtil.getStringCellValue(row, 3,evaluator)));
-            scenarioPlatform.setLongitude(dmsConvertBigDecimal(ExcelUtil.getStringCellValue(row, 4,evaluator)));
+            BigDecimal latitude = dmsConvertBigDecimal(ExcelUtil.getStringCellValue(row, 3, evaluator));
+            BigDecimal longitude = dmsConvertBigDecimal(ExcelUtil.getStringCellValue(row, 4, evaluator));
 
-            scenarioPlatform.setLatitudeUnit("degrees"); // TODO
-            scenarioPlatform.setLongitudeUnit("degrees"); // TODO
-
-            String altitude = ExcelUtil.getStringCellValue(row, 5,evaluator);
-            if (StringUtils.isNotBlank(altitude)) {
-                String[] split = StrUtils.splitValidate(altitude, " ", 2);
-                scenarioPlatform.setAltitude(new BigDecimal(split[0]));
-                scenarioPlatform.setAltitudeUnit("m"); // TODO
+            String altitudeStr = ExcelUtil.getStringCellValue(row, 5,evaluator);
+            BigDecimal altitude = BigDecimal.ZERO;
+            if (StringUtils.isNotBlank(altitudeStr)) {
+                String[] split = StrUtils.splitValidate(altitudeStr, " ", 2);
+                altitude = new BigDecimal(split[0]);
             }
 
-            String heading = ExcelUtil.getStringCellValue(row, 6,evaluator);
-            if (StringUtils.isNotBlank(heading)) {
-                String[] split = StrUtils.splitValidate(heading, " ", 2);
-                scenarioPlatform.setHeading(new BigDecimal(split[0]));
-                scenarioPlatform.setHeadingUnit("degrees");
+            String headingStr = ExcelUtil.getStringCellValue(row, 6,evaluator);
+            BigDecimal heading = BigDecimal.ZERO;
+            if (StringUtils.isNotBlank(headingStr)) {
+                String[] split = StrUtils.splitValidate(headingStr, " ", 2);
+                heading = new BigDecimal(split[0]);
             }
-            platformService.save(scenarioPlatform);
-
-            // 非通用平台更改 ICON
-            updatePlatformIcon(platformTypeMap,platformType,scenarioId,versionId,scenarioPlatform);
+            addForm = convertPlatformAddForm(platformName, platformType, camp, latitude, longitude, altitude, "m", null,heading,null,null,null,null,null, platformTypeId,scenarioId);
+            Long platformId = platformService.saveScenarioPlatform(addForm);
+            platformIdList.add(platformId);
         }
         // 过滤出平台类型为通用平台类型，添加默认推进器，TODO 推进器类型需修改
-        List<Long> platformIdList = scenarioPlatformList.stream()
+        List<ScenarioPlatform> platformList = platformService.listByIds(platformIdList);
+        List<Long> commPlatformIdList = platformList.stream()
                 .filter(item -> COMMON_PLATFORM_TYPE.equals(item.getPlatformType()))
                 .map(ScenarioPlatform::getId).collect(Collectors.toList());
 
-        scenarioPlatformComponentService.createDefaultMover(platformIdList,scenarioId,versionId);
-        return CollUtils.listToMap(scenarioPlatformList, ScenarioPlatform::getPlatformName,ScenarioPlatform::getId);
+        scenarioPlatformComponentService.createDefaultMover(commPlatformIdList,scenarioId,versionId);
+        return CollUtils.listToMap(platformList, ScenarioPlatform::getPlatformName,ScenarioPlatform::getId);
     }
 
 
@@ -844,33 +842,90 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
         for (GenerateScenarioSaveRequest.PlatformModel platformModel : platformList) {
             // 1.校验平台类型是否存在
             validatePlatformTypeExist(platformTypeMap,platformModel.getPlatformTypeName());
-
             Long platformTypeId = platformTypeMap.get(platformModel.getPlatformTypeName());
-            ScenarioPlatform scenarioPlatform = BeanUtil.toBean(platformModel, ScenarioPlatform.class);
-            scenarioPlatform.setPlatformTypeId(platformTypeId);
-            scenarioPlatform.setPlatformType(platformModel.getPlatformTypeName());
-            scenarioPlatform.setScenarioId(scenarioId);
-            scenarioPlatform.setVersionId(versionId);
-            platformService.save(scenarioPlatform);
 
-            // 更改 ICON
-            updatePlatformIcon(platformTypeMap,platformModel.getPlatformTypeName(),scenarioId,versionId,scenarioPlatform);
+            ScenarioPlatformAddForm addForm = convertPlatformAddForm(platformModel.getPlatformName(),
+                    platformModel.getPlatformTypeName(),
+                    platformModel.getCamp(),
+                    platformModel.getLatitude(),
+                    platformModel.getLongitude(),
+                    platformModel.getAltitude(),
+                    platformModel.getAltitudeUnit(),
+                    platformModel.getAltitudeReference(),
+                    platformModel.getHeading(),
+                    platformModel.getHeadingUnit(),
+                    platformModel.getRoll(),
+                    platformModel.getRollUnit(),
+                    platformModel.getPitch(),
+                    platformModel.getPitchUnit(),
+                    platformTypeId,
+                    scenarioId);
+            Long platformId = platformService.saveScenarioPlatform(addForm);
+
+            boolean existMover = getPlatformTypeExistMover(platformTypeId);
+
 
             // 保存组件
             List<GenerateScenarioSaveRequest.PlatformComponentModel> platformComponentList = platformModel.getPlatformComponentList();
-            scenarioPlatformComponentService.savePlatformComponent(platformComponentList,componentMap,scenarioPlatform.getId(),scenarioId,versionId);
-            Map<String,ScenarioPlatformComponent> platformComponentMap = scenarioPlatformComponentService.selectMapByScenarioIdAndPlatformId(scenarioId,scenarioPlatform.getId());
+            scenarioPlatformComponentService.savePlatformComponent(existMover,platformComponentList,componentMap,platformId,scenarioId,versionId);
+            Map<String,ScenarioPlatformComponent> platformComponentMap = scenarioPlatformComponentService.selectMapByScenarioIdAndPlatformId(scenarioId,platformId);
 
             // 保存内部总线
             List<GenerateScenarioSaveRequest.ComponentInternalLinkModel> componentInternalLinkList = platformModel.getComponentInternalLinkList();
-            scenarioPlatformInternalLinkService.savePlatformInternalLink(componentInternalLinkList,platformComponentMap,scenarioPlatform.getId(),scenarioId,versionId);
+            scenarioPlatformInternalLinkService.savePlatformInternalLink(componentInternalLinkList,platformComponentMap,platformId,scenarioId,versionId);
 
             // 保存路径规划
             List<GenerateScenarioSaveRequest.RouteModel> routeList = platformModel.getRouteList();
-            routePlanService.savePlatformRoutePlan(routeList,scenarioPlatform.getId(),scenarioId,versionId);
-
-            // TODO 保存外部链接
+            routePlanService.savePlatformRoutePlan(routeList,platformId,scenarioId,versionId);
         }
+    }
+
+    private boolean getPlatformTypeExistMover(Long platformTypeId) {
+        PlatformTypeInfoVO platformTypeInfo = FeignUtils.invokeAndGetData(() -> platformTypeFeign.getPlatformTypeInfo(platformTypeId), ErrorConstants.SCENARIO_FEIGN_ERROR_MESSAGE);
+
+        List<PlatformTypeInfoVO.ComponentInfo> components = platformTypeInfo.getComponents();
+        if (CollUtils.isEmpty(components)) {
+            return false;
+        }
+        List<PlatformTypeInfoVO.ComponentInfo> moverComponents = components.stream().filter(item -> ComponentTypeEnum.MOVER.getDestName().equals(item.getModelTypeName())).collect(Collectors.toList());
+        return CollUtils.isNotEmpty(moverComponents);
+    }
+
+    private static @NotNull ScenarioPlatformAddForm convertPlatformAddForm(
+                                                            String platformName,
+                                                            String platformTypeName,
+                                                            String camp,
+                                                            BigDecimal latitude,
+                                                            BigDecimal longitude,
+                                                            BigDecimal altitude,
+                                                            String altitudeUnit,
+                                                            String altitudeReference,
+                                                            BigDecimal heading,
+                                                            String headingUnit,
+                                                            BigDecimal roll,
+                                                            String rollUnit,
+                                                            BigDecimal pitch,
+                                                            String pitchUnit,
+                                                            Long platformTypeId,
+                                                            Long scenarioId) {
+        ScenarioPlatformAddForm addForm = new ScenarioPlatformAddForm();
+        addForm.setName(platformName);
+        addForm.setPlatType(platformTypeName);
+        addForm.setPlatformTypeId(platformTypeId);
+        addForm.setSide(CampEnum.getCamp(camp));
+        addForm.setLatitude(latitude);
+        addForm.setLongitude(longitude);
+        addForm.setAltitude(altitude);
+        addForm.setAltitudeUnit(altitudeUnit);
+        addForm.setAltitudeReference(altitudeReference);
+        addForm.setHeading(heading);
+        addForm.setHeadingUnit(headingUnit);
+        addForm.setRoll(roll);
+        addForm.setRollUnit(rollUnit);
+        addForm.setPitch(pitch);
+        addForm.setPitchUnit(pitchUnit);
+        addForm.setScenarioId(scenarioId);
+        return addForm;
     }
 
     @Transactional(rollbackFor = Exception.class)

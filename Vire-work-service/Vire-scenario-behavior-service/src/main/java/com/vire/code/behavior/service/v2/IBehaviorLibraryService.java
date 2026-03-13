@@ -36,4 +36,11 @@ public interface IBehaviorLibraryService extends IService<BehaviorLibrary> {
      * @return 行为库数据
      */
     Map<Long,List<BehaviorLibrary>> selectMapByKeyword(String keyword);
+
+    /**
+     * 校验行为库是否存在
+     * @param behaviorId 行为 ID
+     * @return 行为库
+     */
+    BehaviorLibrary validateExist(Long behaviorId);
 }

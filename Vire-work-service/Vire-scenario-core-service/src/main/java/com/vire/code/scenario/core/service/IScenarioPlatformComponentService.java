@@ -144,7 +144,7 @@ public interface IScenarioPlatformComponentService extends IService<ScenarioPlat
      * @param scenarioId 想定 ID
      * @param versionId 版本 ID
      */
-    void savePlatformComponent(List<GenerateScenarioSaveRequest.PlatformComponentModel> platformComponentList, Map<String, ModelVO.PlatformTypeComponent> componentMap, Long platformId, Long scenarioId, Long versionId);
+    void savePlatformComponent(boolean existMover,List<GenerateScenarioSaveRequest.PlatformComponentModel> platformComponentList, Map<String, ModelVO.PlatformTypeComponent> componentMap, Long platformId, Long scenarioId, Long versionId);
 
     /**
      * 查询平台组件信息

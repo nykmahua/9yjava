@@ -235,9 +235,13 @@ public class ScenarioPlatformComponentServiceImpl extends ServiceImpl<ScenarioPl
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void savePlatformComponent(List<GenerateScenarioSaveRequest.PlatformComponentModel> platformComponentList, Map<String, ModelVO.PlatformTypeComponent> componentMap, Long platformId, Long scenarioId, Long versionId) {
+    public void savePlatformComponent(boolean existMover,List<GenerateScenarioSaveRequest.PlatformComponentModel> platformComponentList, Map<String, ModelVO.PlatformTypeComponent> componentMap, Long platformId, Long scenarioId, Long versionId) {
         if (CollUtils.isEmpty(platformComponentList)) {
             return;
+        }
+        List<GenerateScenarioSaveRequest.PlatformComponentModel> modelList = CollUtils.filterToList(platformComponentList, item -> ComponentTypeEnum.MOVER.getDestName().equals(item.getComponentCategory()));
+        if (CollUtils.isNotEmpty(modelList) && existMover) {
+            throw new ServiceException("该平台类型已存在移动组件,不可添加移动组件");
         }
         List<ScenarioPlatformComponent> scenarioPlatformComponents = new ArrayList<>();
         for (GenerateScenarioSaveRequest.PlatformComponentModel platformComponentModel : platformComponentList) {

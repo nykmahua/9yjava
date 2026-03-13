@@ -452,6 +452,39 @@ public class GenerateScenarioSaveRequest {
 
         @ApiModelProperty(value = "打印单行每事件")
         private Boolean printSingleLinePerEvent;
+
+        @ApiModelProperty(value = "文件名称")
+        private String file;
+
+        @ApiModelProperty(value = "打印ECI位置")
+        private Boolean printEciLocations;
+
+        @ApiModelProperty(value = "刷新输出")
+        private Boolean flushOutput;
+
+        @ApiModelProperty(value = "打印失败的传感器检测尝试")
+        private Boolean printFailedSensorDetectionAttempts;
+
+        @ApiModelProperty(value = "打印CG偏离距离")
+        private Boolean printCgMissDistance;
+
+        @ApiModelProperty(value = "经纬度格式")
+        private String latLonFormat;
+
+        @ApiModelProperty(value = "打印失败的消息传递尝试")
+        private Boolean printFailedMessageDeliveryAttempts;
+
+        @ApiModelProperty(value = "打印轨道协方差")
+        private Boolean printTrackCovariance;
+
+        @ApiModelProperty(value = "打印轨道在消息中")
+        private Boolean printTrackInMessage;
+
+        @ApiModelProperty(value = "打印轨道残差协方差")
+        private Boolean printTrackResidualCovariance;
+
+        @ApiModelProperty(value = "时间格式")
+        private String timeFormat;
     }
 
 }

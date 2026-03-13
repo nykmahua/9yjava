@@ -195,7 +195,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             }
         }
 
-//
+
 //        String srcDir = null;
 //        //无模型库,转发到minio服务
 //        File file = MinioUtil.downloadAndUnzipFile(scenario.getFileId(), ScenarioCache.getScenarioCacheUuidPath());

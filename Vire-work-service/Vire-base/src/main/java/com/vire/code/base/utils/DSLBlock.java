@@ -1,4 +1,4 @@
-package com.vire.code.scenario.core.utils.scripts;
+package com.vire.code.base.utils;
 
 import lombok.Data;
 
