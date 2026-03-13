@@ -47,6 +47,8 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -57,6 +59,8 @@ import java.util.zip.Deflater;
 public class XMinioClientImpl implements XMinioClient {
 
     private final MinioClient minioClient;
+
+    private final Map<String, Boolean> BUCKET_MAP = new ConcurrentHashMap<>();
 
     public XMinioClientImpl(MinioClient minioClient) {
         this.minioClient = minioClient;
@@ -262,6 +266,13 @@ public class XMinioClientImpl implements XMinioClient {
         }
 
         try {
+            BucketExistsArgs bucketExistsArgs = BucketExistsArgs.builder().bucket(bucket).build();
+            if (BUCKET_MAP.getOrDefault(bucket, false)
+                    || !minioClient.bucketExists(bucketExistsArgs)) {
+                minioClient.makeBucket(MakeBucketArgs.builder().bucket(bucket).build());
+                BUCKET_MAP.put(bucket, true);
+            }
+
             PutObjectArgs.Builder builder = PutObjectArgs.builder()
                     .bucket(bucket)
                     .object(object)
