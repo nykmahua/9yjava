@@ -5,10 +5,12 @@ import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.base.entity.vo.ModelVO;
 import com.vire.code.base.entity.vo.ParameterVO;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.core.constans.CommConstants;
 import com.vire.code.scenario.core.entity.form.scenario.platform.*;
+import com.vire.code.scenario.core.entity.form.scenario.scenario.GenerateScenarioSaveRequest;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformComponent;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformComponentParam;
 import com.vire.code.scenario.core.entity.vo.scenario.component.ScenarioPlatformComponentParamVO;
@@ -229,6 +231,41 @@ public class ScenarioPlatformComponentServiceImpl extends ServiceImpl<ScenarioPl
         queryWrapper.in(ScenarioPlatformComponent::getId,componentIdCollection);
         List<ScenarioPlatformComponent> platformComponents = list(queryWrapper);
         return CollUtils.listToMap(platformComponents,ScenarioPlatformComponent::getId);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void savePlatformComponent(boolean existMover,List<GenerateScenarioSaveRequest.PlatformComponentModel> platformComponentList, Map<String, ModelVO.PlatformTypeComponent> componentMap, Long platformId, Long scenarioId, Long versionId) {
+        if (CollUtils.isEmpty(platformComponentList)) {
+            return;
+        }
+        List<GenerateScenarioSaveRequest.PlatformComponentModel> modelList = CollUtils.filterToList(platformComponentList, item -> ComponentTypeEnum.MOVER.getDestName().equals(item.getComponentCategory()));
+        if (CollUtils.isNotEmpty(modelList) && existMover) {
+            throw new ServiceException("该平台类型已存在移动组件,不可添加移动组件");
+        }
+        List<ScenarioPlatformComponent> scenarioPlatformComponents = new ArrayList<>();
+        for (GenerateScenarioSaveRequest.PlatformComponentModel platformComponentModel : platformComponentList) {
+            if (!componentMap.containsKey(platformComponentModel.getComponentType())) {
+                throw new ServiceException("模型库中不存在:" + platformComponentModel.getComponentType() + "该类型,请补充后再次尝试");
+            }
+            ModelVO.PlatformTypeComponent platformTypeComponent = componentMap.get(platformComponentModel.getComponentType());
+            ScenarioPlatformComponent platformComponent = BeanUtil.toBean(platformComponentModel, ScenarioPlatformComponent.class);
+            platformComponent.setComponentType(platformTypeComponent.getComponentType());
+            platformComponent.setComponentTypeName(platformTypeComponent.getType());
+            platformComponent.setPlatformId(platformId);
+            platformComponent.setScenarioId(scenarioId);
+            platformComponent.setVersionId(versionId);
+            platformComponent.setComponentOriginalName(platformComponentModel.getComponentType());
+            platformComponent.setIsPlatformTypeComponent(CommConstants.NO);
+            scenarioPlatformComponents.add(platformComponent);
+        }
+        saveBatch(scenarioPlatformComponents);
+    }
+
+    @Override
+    public Map<String, ScenarioPlatformComponent> selectMapByScenarioIdAndPlatformId(Long scenarioId, Long platformId) {
+        List<ScenarioPlatformComponent> platformComponents = selectListByScenarioIdAndPlatformId(scenarioId, platformId);
+        return CollUtils.listToMap(platformComponents,ScenarioPlatformComponent::getComponentName);
     }
 
     private ScenarioPlatformComponent convertPlatformComponent(ScenarioPlatformComponentAddForm para) {

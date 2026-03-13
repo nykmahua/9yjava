@@ -1,5 +1,6 @@
 package com.vire.code.base.enums;
 
+import com.vire.code.exception.ServiceException;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
@@ -52,5 +53,14 @@ public enum AreaPlanTypeEnum {
             }
         }
         return null;
+    }
+
+    public static String getCodeByDesc(String desc) {
+        for (AreaPlanTypeEnum value : values()) {
+            if (value.getDesc().equals(desc)) {
+                return value.getCode();
+            }
+        }
+        throw new ServiceException("不存在该区域类型");
     }
 }

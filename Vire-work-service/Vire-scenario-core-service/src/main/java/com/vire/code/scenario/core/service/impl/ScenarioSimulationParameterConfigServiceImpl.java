@@ -8,6 +8,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.vire.code.base.utils.CollUtils;
 import com.vire.code.base.utils.StrUtils;
+import com.vire.code.scenario.core.entity.form.scenario.scenario.GenerateScenarioSaveRequest;
 import com.vire.code.scenario.core.entity.form.scenario.scenario.SimulationEventItemAddForm;
 import com.vire.code.scenario.core.entity.form.scenario.scenario.SimulationGeneralAddForm;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioSimulationParameterConfig;
@@ -278,6 +279,50 @@ public class ScenarioSimulationParameterConfigServiceImpl extends ServiceImpl<Sc
         String config = JSONObject.toJSONString(jsonObject);
         simulationParameterConfig.setGeneralConfig(config);
         saveOrUpdate(simulationParameterConfig);
+    }
+
+    @Override
+    public void saveSimulationConfig(GenerateScenarioSaveRequest.EventModel eventModel, Long scenarioId, Long versionId) {
+        if (ObjectUtil.isNull(eventModel)) {
+            return;
+        }
+        GenerateScenarioSaveRequest.GeneralConfigModel generalConfig = eventModel.getGeneralConfig();
+        String generalConfigJSON = JSONObject.toJSONString(generalConfig);
+
+
+        GenerateScenarioSaveRequest.ConfigModel config = eventModel.getConfig();
+        String configJSON = buildConfig(config);
+
+        ScenarioSimulationParameterConfig simulationParameterConfig = new ScenarioSimulationParameterConfig();
+        simulationParameterConfig.setGeneralConfig(generalConfigJSON);
+        simulationParameterConfig.setConfig(configJSON);
+        simulationParameterConfig.setScenarioId(scenarioId);
+        simulationParameterConfig.setVersionId(versionId);
+        save(simulationParameterConfig);
+    }
+
+    private String buildConfig(GenerateScenarioSaveRequest.ConfigModel config) {
+        if (ObjectUtil.isNull(config)) {
+            return null;
+        }
+        JSONObject jsonObject = new JSONObject();
+
+        for (EventEnum.ConfigFieldEnum field : EventEnum.ConfigFieldEnum.values()) {
+            Boolean value = field.getValue(config);
+            if (Boolean.TRUE.equals(value)) {
+                jsonObject.put(field.getCommand(),true);
+            }
+        }
+        if (StrUtils.isNotBlank(config.getFile()) && !"NULL".equals(config.getFile())) {
+            jsonObject.put(EventEnum.EventOutputEnum.FILE.getCommand(),"output/review.evt");
+        }
+        if (StrUtils.isNotBlank(config.getLatLonFormat())) {
+            jsonObject.put(EventEnum.EventOutputEnum.LAT_LON_FORMAT.getCommand(), config.getLatLonFormat());
+        }
+        if (StrUtils.isNotBlank(config.getTimeFormat())) {
+            jsonObject.put(EventEnum.EventOutputEnum.TIME_FORMAT.getCommand(), config.getTimeFormat());
+        }
+        return JSONObject.toJSONString(jsonObject);
     }
 
     private String getGeneralSettingDefaultValue(JSONObject jsonObject, GeneralSettingFieldEnum generalSettingFieldEnum) {

@@ -9,7 +9,7 @@ public enum ComponentTypeEnum {
 
     MOVER("运动","推进器","mover"),
     SENSOR("传感器","传感器","sensor"),
-    COMM("通信设备","通信","comms"),
+    COMM("通信设备","通信设备","comms"),
     WEAPON("武器","武器","weapons"),
     PROCESSOR("处理器","处理器","processor"),
     FUEL("燃油","燃油","fuel")

@@ -1,5 +1,6 @@
 package com.vire.code.scenario.core.service.impl;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -8,8 +9,10 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.core.constans.CommConstants;
 import com.vire.code.scenario.core.entity.form.scenario.environment.ScenarioEnvironmentEditForm;
+import com.vire.code.scenario.core.entity.form.scenario.scenario.GenerateScenarioSaveRequest;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioEnvironmental;
 import com.vire.code.scenario.core.entity.vo.scenario.environment.ScenarioEnvironmentInfoVO;
+import com.vire.code.scenario.core.enums.EnvironmentEnum;
 import com.vire.code.scenario.core.mapper.scenario.ScenarioEnvironmentalMapper;
 import com.vire.code.scenario.core.service.IScenarioEnvironmentalService;
 import com.vire.code.scenario.core.utils.NumberUtils;
@@ -66,6 +69,25 @@ public class ScenarioEnvironmentalServiceImpl extends ServiceImpl<ScenarioEnviro
         scenarioEnvironmental.setScenarioId(newScenarioId);
         scenarioEnvironmental.setVersionId(versionId);
         save(scenarioEnvironmental);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void saveEnvironment(GenerateScenarioSaveRequest.EnvironmentModel environment, Long scenarioId, Long versionId) {
+        if (ObjectUtil.isNull(environment)) {
+            return;
+        }
+        ScenarioEnvironmental environmental = BeanUtil.toBean(environment, ScenarioEnvironmental.class);
+
+        String landCover = EnvironmentEnum.LandCoverEnum.getScript(environment.getLandCover());
+        String terrain = EnvironmentEnum.LandFormation.getScript(environment.getTerrain());
+        String seaState = EnvironmentEnum.SeaStateEnum.getScript(environment.getSeaState());
+        environmental.setLandCover(landCover);
+        environmental.setTerrain(terrain);
+        environmental.setSeaState(seaState);
+        environmental.setScenarioId(scenarioId);
+        environmental.setVersionId(versionId);
+        save(environmental);
     }
 
     private ScenarioEnvironmentInfoVO convertEnvironmentalParamVO(ScenarioEnvironmental environmental) {

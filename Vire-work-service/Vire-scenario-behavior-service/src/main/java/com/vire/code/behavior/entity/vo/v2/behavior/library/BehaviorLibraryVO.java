@@ -1,0 +1,39 @@
+package com.vire.code.behavior.entity.vo.v2.behavior.library;
+
+import io.swagger.annotations.ApiModel;
+import io.swagger.annotations.ApiModelProperty;
+import lombok.Data;
+
+/**
+ * <p>
+ * 行为库VO类
+ * </p>
+ *
+ * @author xuek@vire.cn
+ * @since 2026-03-09 17:19:47
+ */
+@Data
+@ApiModel(value = "BehaviorLibraryVO", description = "行为库VO类")
+public class BehaviorLibraryVO {
+
+    @ApiModelProperty("ID")
+    private Long id;
+
+    @ApiModelProperty("行为名称")
+    private String behaviorName;
+
+    @ApiModelProperty("行为类型")
+    private String behaviorType;
+
+    @ApiModelProperty("标签")
+    private String tags;
+
+    @ApiModelProperty("文件地址")
+    private String fileUrl;
+
+    @ApiModelProperty("行为组ID")
+    private Long groupId;
+
+    @ApiModelProperty(value = "行为JSON")
+    private String behaviorJSON;
+}

@@ -10,6 +10,7 @@ import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.core.entity.form.scenario.chain.ScenarioCommandChainAddForm;
 import com.vire.code.scenario.core.entity.form.scenario.chain.ScenarioCommandChainDeleteForm;
 import com.vire.code.scenario.core.entity.form.scenario.chain.ScenarioCommandChainEditForm;
+import com.vire.code.scenario.core.entity.form.scenario.scenario.GenerateScenarioSaveRequest;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioCommandChain;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioCommandChainPlatform;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatform;
@@ -60,9 +61,6 @@ public class ScenarioCommandChainServiceImpl extends ServiceImpl<ScenarioCommand
         Long scenarioId = para.getScenarioId();
         Long commandChainId = para.getCommandChainId();
         Long versionId = scenarioCache.getCurrentVersionId(scenarioId);
-        List<Long> platformIdList = CollUtils.mapToList(relationList, ScenarioCommandChainEditForm.CommanderChain::getPlatformId);
-        // 删除本次保存平台在其他指挥链信息
-        commandChainPlatformService.deleteOtherCommandChain(platformIdList,commandChainId,scenarioId);
         commandChainPlatformService.deleteByCommandChainIdAndScenarioId(commandChainId,scenarioId);
 
         for (ScenarioCommandChainEditForm.CommanderChain commanderChain : relationList) {
@@ -218,6 +216,29 @@ public class ScenarioCommandChainServiceImpl extends ServiceImpl<ScenarioCommand
         queryWrapper.in(ScenarioCommandChain::getId,commandChainId);
         List<ScenarioCommandChain> scenarioCommandChains = list(queryWrapper);
         return CollUtils.listToMap(scenarioCommandChains,ScenarioCommandChain::getId);
+    }
+
+    @Override
+    public void saveCommandChain(List<GenerateScenarioSaveRequest.CommandChainModel> commandChainList, Map<String, ScenarioPlatform> platformMap, Long scenarioId, Long versionId) {
+        if (CollUtils.isEmpty(commandChainList)) {
+            return;
+        }
+        for (GenerateScenarioSaveRequest.CommandChainModel commandChainModel : commandChainList) {
+            ScenarioCommandChain scenarioCommandChain = BeanUtil.toBean(commandChainModel, ScenarioCommandChain.class);
+            scenarioCommandChain.setScenarioId(scenarioId);
+            scenarioCommandChain.setVersionId(versionId);
+            save(scenarioCommandChain);
+
+            // 保存指挥链平台信息
+            GenerateScenarioSaveRequest.CommandChainPlatformModel commandChainPlatformModel = commandChainModel.getCommandChainPlatformModel();
+            commandChainPlatformService.saveCommandChainPlatform(commandChainPlatformModel,platformMap,scenarioCommandChain.getId(),scenarioId,versionId);
+        }
+    }
+
+    @Override
+    public Map<String, ScenarioCommandChain> selectMapByScenario(Long scenarioId) {
+        List<ScenarioCommandChain> scenarioCommandChains = selectListByScenarioId(scenarioId);
+        return CollUtils.listToMap(scenarioCommandChains,ScenarioCommandChain::getCommandChainName);
     }
 
     private void validateNameExist(Long scenarioId,String commandChainName, Long id) {

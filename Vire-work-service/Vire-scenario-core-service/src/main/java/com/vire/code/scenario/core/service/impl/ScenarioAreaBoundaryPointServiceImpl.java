@@ -1,10 +1,12 @@
 package com.vire.code.scenario.core.service.impl;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioAreaBoundaryPoint;
+import com.vire.code.scenario.core.entity.vo.scenario.Point;
 import com.vire.code.scenario.core.mapper.scenario.ScenarioAreaBoundaryPointMapper;
 import com.vire.code.scenario.core.service.IScenarioAreaBoundaryPointService;
 import com.vire.code.base.utils.CollUtils;
@@ -13,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -65,6 +68,23 @@ public class ScenarioAreaBoundaryPointServiceImpl extends ServiceImpl<ScenarioAr
     public void update(List<ScenarioAreaBoundaryPoint> points,Long scenarioId,Long areaPlanId) {
         removeByAreaPlanId(scenarioId,areaPlanId);
         saveBatch(points);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void saveBoundaryPoint(List<Point> boundaryPoint, Long areaPlanId, Long scenarioId, Long versionId) {
+        if (CollUtils.isEmpty(boundaryPoint)) {
+            return;
+        }
+        List<ScenarioAreaBoundaryPoint> scenarioAreaBoundaryPoints = new ArrayList<>();
+        for (Point point : boundaryPoint) {
+            ScenarioAreaBoundaryPoint areaBoundaryPoint = BeanUtil.toBean(point, ScenarioAreaBoundaryPoint.class);
+            areaBoundaryPoint.setScenarioId(scenarioId);
+            areaBoundaryPoint.setVersionId(versionId);
+            areaBoundaryPoint.setAreaPlanId(areaPlanId);
+            scenarioAreaBoundaryPoints.add(areaBoundaryPoint);
+        }
+        saveBatch(scenarioAreaBoundaryPoints);
     }
 
     private List<ScenarioAreaBoundaryPoint> selectListByScenarioIdAndAreaPlanId(Long scenarioId, Long areaPlanId) {

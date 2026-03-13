@@ -6,7 +6,10 @@ import com.vire.code.scenario.core.entity.form.scenario.network.ScenarioNetworkP
 import com.vire.code.scenario.core.entity.form.scenario.network.ScenarioNetworkPlatformEditRequest;
 import com.vire.code.scenario.core.entity.form.scenario.network.ScenarioNetworkPlatformSaveRequest;
 import com.vire.code.scenario.core.entity.form.scenario.network.ScenarioNetworkPlatformSearchRequest;
+import com.vire.code.scenario.core.entity.form.scenario.scenario.GenerateScenarioSaveRequest;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioNetworkPlatform;
+import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatform;
+import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformComponent;
 import com.vire.code.scenario.core.entity.vo.scenario.network.ScenarioNetworkPlatformInfoVO;
 import com.vire.code.scenario.core.entity.vo.scenario.network.ScenarioNetworkPlatformVO;
 
@@ -75,4 +78,13 @@ public interface IScenarioNetworkPlatformService extends IService<ScenarioNetwor
      * @return 网络平台设备
      */
     List<ScenarioNetworkPlatform> selectListByScenarioId(Long scenarioId);
+
+    /**
+     * 保存网络配置信息
+     * @param networkCommList 网络信息
+     * @param networkId 网络 ID
+     * @param scenarioId 想定 ID
+     * @param versionId 版本 ID
+     */
+    void saveNetworkPlatform(List<GenerateScenarioSaveRequest.NetworkCommModel> networkCommList, Map<String, ScenarioPlatform> platformMap, Map<Long, List<ScenarioPlatformComponent>> platformComponentMap, Long networkId, Long scenarioId, Long versionId);
 }

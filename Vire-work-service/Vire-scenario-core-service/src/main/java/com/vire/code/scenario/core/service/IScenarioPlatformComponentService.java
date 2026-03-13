@@ -1,7 +1,9 @@
 package com.vire.code.scenario.core.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.vire.code.base.entity.vo.ModelVO;
 import com.vire.code.scenario.core.entity.form.scenario.platform.*;
+import com.vire.code.scenario.core.entity.form.scenario.scenario.GenerateScenarioSaveRequest;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioPlatformComponent;
 import com.vire.code.scenario.core.entity.vo.scenario.component.ScenarioPlatformComponentParamVO;
 import com.vire.code.scenario.core.entity.vo.scenario.platform.ScenarioPlatformComponentInfoVO;
@@ -134,4 +136,21 @@ public interface IScenarioPlatformComponentService extends IService<ScenarioPlat
      * @return
      */
     Map<Long, ScenarioPlatformComponent> selectMapByScenarioAndComponentId(Long scenarioId, Collection<Long> componentIdCollection);
+
+    /**
+     * 保存平台组件
+     * @param platformComponentList 平台组件集合
+     * @param platformId 平台 ID
+     * @param scenarioId 想定 ID
+     * @param versionId 版本 ID
+     */
+    void savePlatformComponent(boolean existMover,List<GenerateScenarioSaveRequest.PlatformComponentModel> platformComponentList, Map<String, ModelVO.PlatformTypeComponent> componentMap, Long platformId, Long scenarioId, Long versionId);
+
+    /**
+     * 查询平台组件信息
+     * @param scenarioId 想定 ID
+     * @param platformId 平台 ID
+     * @return 平台组件信息 key:组件名称
+     */
+    Map<String, ScenarioPlatformComponent> selectMapByScenarioIdAndPlatformId(Long scenarioId, Long platformId);
 }

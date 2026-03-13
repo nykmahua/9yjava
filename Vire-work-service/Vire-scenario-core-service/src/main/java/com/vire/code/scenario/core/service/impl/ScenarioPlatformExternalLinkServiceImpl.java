@@ -8,6 +8,7 @@ import com.vire.code.scenario.core.entity.form.scenario.external.ScenarioPlatfor
 import com.vire.code.scenario.core.entity.form.scenario.external.ScenarioPlatformExternalLinkSaveRequest;
 import com.vire.code.scenario.core.entity.form.scenario.external.ScenarioPlatformExternalLinkEditRequest;
 import com.vire.code.scenario.core.entity.form.scenario.external.ScenarioPlatformExternalLinkDeleteRequest;
+import com.vire.code.scenario.core.entity.form.scenario.scenario.GenerateScenarioSaveRequest;
 import com.vire.code.scenario.core.entity.model.scenario.*;
 import com.vire.code.scenario.core.entity.vo.scenario.external.ScenarioPlatformExternalLinkVO;
 import com.vire.code.scenario.core.entity.vo.scenario.external.ScenarioPlatformExternalLinkInfoVO;
@@ -87,6 +88,166 @@ public class ScenarioPlatformExternalLinkServiceImpl extends ServiceImpl<Scenari
         List<ScenarioPlatformExternalLink> platformExternalLinks = selectListByScenarioId(scenarioId);
         List<ScenarioPlatformExternalLinkInfoVO> externalLinkInfoVOS = buildScenarioPlatformExternalLinkInfoVO(scenarioId, platformExternalLinks);
         return CollUtils.listToMap(externalLinkInfoVOS,ScenarioPlatformExternalLinkInfoVO::getPlatformId);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void savePlatformExternalLink(List<GenerateScenarioSaveRequest.PlatformModel> platformList, Map<String, ScenarioPlatform> platformMap, Map<Long, List<ScenarioPlatformComponent>> platformComponentMap, Map<String, ScenarioCommandChain> commandChainMap, Long scenarioId, Long versionId) {
+        if (CollUtils.isEmpty(platformList)) {
+            return;
+        }
+        List<ScenarioPlatformExternalLink> result = new ArrayList<>();
+        for (GenerateScenarioSaveRequest.PlatformModel platformModel : platformList) {
+            if (!platformMap.containsKey(platformModel.getPlatformName())) {
+                throw new ServiceException("平台不存在:" + platformModel.getPlatformName());
+            }
+            GenerateScenarioSaveRequest.ComponentExternalLinkModel componentExternalLinkModel = platformModel.getComponentExternalLinkModel();
+            if (ObjectUtil.isNull(componentExternalLinkModel)) {
+                continue;
+            }
+            ScenarioPlatform scenarioPlatform = platformMap.get(platformModel.getPlatformName());
+
+            // 发送到指挥链
+            List<GenerateScenarioSaveRequest.ExternalLinkCommandChainModel> externalLinkCommandChainList = componentExternalLinkModel.getExternalLinkCommandChainList();
+            saveExternalLinkCommandChain(externalLinkCommandChainList,scenarioPlatform.getId(),platformComponentMap,commandChainMap,scenarioId,versionId,result);
+
+            // 发送到平台
+            List<GenerateScenarioSaveRequest.ExternalLinkPlatformModel> externalLinkPlatformList = componentExternalLinkModel.getExternalLinkPlatformList();
+            saveExternalLinkPlatform(externalLinkPlatformList,scenarioPlatform.getId(),platformMap,platformComponentMap,scenarioId,versionId,result);
+
+            // 发送到指定IP
+            List<GenerateScenarioSaveRequest.ExternalLinkAssignIPModel> externalLinkAssignIPList = componentExternalLinkModel.getExternalLinkAssignIPList();
+            saveExternalLinkAssignIP(externalLinkAssignIPList,scenarioPlatform.getId(),platformComponentMap,scenarioId,versionId,result);
+
+            // 发送到组
+            List<GenerateScenarioSaveRequest.ExternalLinkGroupModel> externalLinkGroupList = componentExternalLinkModel.getExternalLinkGroupList();
+            saveExternalLinkGroup(externalLinkGroupList,scenarioPlatform.getId(),platformComponentMap,scenarioId,versionId,result);
+        }
+        saveBatch(result);
+    }
+
+    private void saveExternalLinkGroup(List<GenerateScenarioSaveRequest.ExternalLinkGroupModel> externalLinkGroupList, Long platformId, Map<Long, List<ScenarioPlatformComponent>> platformComponentMap, Long scenarioId, Long versionId, List<ScenarioPlatformExternalLink> result) {
+        if (CollUtils.isEmpty(externalLinkGroupList)) {
+            return;
+        }
+        Map<String, Long> componentMap = validateAndGetPlatformComponentMap(platformComponentMap, platformId);
+        for (GenerateScenarioSaveRequest.ExternalLinkGroupModel externalLinkGroupModel : externalLinkGroupList) {
+            ScenarioPlatformExternalLink platformExternalLink = validateComponentExist(componentMap, externalLinkGroupModel.getProcessor(), externalLinkGroupModel.getSendEquipment());
+            platformExternalLink.setExternalLinkType(ExternalLinkTypeEnum.GROUP.getExternalLinkType());
+            platformExternalLink.setPlatformId(platformId);
+            platformExternalLink.setScenarioId(scenarioId);
+            platformExternalLink.setVersionId(versionId);
+
+            // TODO 组
+            result.add(platformExternalLink);
+        }
+    }
+
+    private void saveExternalLinkAssignIP(List<GenerateScenarioSaveRequest.ExternalLinkAssignIPModel> externalLinkAssignIPList, Long platformId, Map<Long, List<ScenarioPlatformComponent>> platformComponentMap, Long scenarioId, Long versionId, List<ScenarioPlatformExternalLink> result) {
+        if (CollUtils.isEmpty(externalLinkAssignIPList)) {
+            return;
+        }
+        Map<String, Long> componentMap = validateAndGetPlatformComponentMap(platformComponentMap, platformId);
+        for (GenerateScenarioSaveRequest.ExternalLinkAssignIPModel externalLinkAssignIPModel : externalLinkAssignIPList) {
+            ScenarioPlatformExternalLink platformExternalLink = validateComponentExist(componentMap, externalLinkAssignIPModel.getProcessor(), externalLinkAssignIPModel.getSendEquipment());
+            platformExternalLink.setExternalLinkType(ExternalLinkTypeEnum.ASSIGN_IP.getExternalLinkType());
+            platformExternalLink.setPlatformId(platformId);
+            platformExternalLink.setIpAddress(externalLinkAssignIPModel.getIpAddress());
+            platformExternalLink.setScenarioId(scenarioId);
+            platformExternalLink.setVersionId(versionId);
+            result.add(platformExternalLink);
+        }
+    }
+
+    private ScenarioPlatformExternalLink validateComponentExist(Map<String, Long> componentMap, String processor, String sendEquipment) {
+        if (!componentMap.containsKey(processor) || !componentMap.containsKey(sendEquipment)) {
+            throw new ServiceException("平台设备不存在");
+        }
+        Long processorId = componentMap.get(processor);
+        Long sendEquipmentId = componentMap.get(sendEquipment);
+
+        ScenarioPlatformExternalLink platformExternalLink = new ScenarioPlatformExternalLink();
+        platformExternalLink.setProcessorId(processorId);
+        platformExternalLink.setTransmittingEquipment(sendEquipmentId);
+        return platformExternalLink;
+    }
+
+    private void saveExternalLinkPlatform(List<GenerateScenarioSaveRequest.ExternalLinkPlatformModel> externalLinkPlatformList, Long platformId, Map<String, ScenarioPlatform> platformMap, Map<Long, List<ScenarioPlatformComponent>> platformComponentMap,Long scenarioId,Long versionId,List<ScenarioPlatformExternalLink> result) {
+        if (CollUtils.isEmpty(externalLinkPlatformList)) {
+            return;
+        }
+        Map<String, Long> componentMap = validateAndGetPlatformComponentMap(platformComponentMap, platformId);
+        for (GenerateScenarioSaveRequest.ExternalLinkPlatformModel externalLinkPlatformModel : externalLinkPlatformList) {
+            if (!componentMap.containsKey(externalLinkPlatformModel.getProcessor()) ||
+                    !componentMap.containsKey(externalLinkPlatformModel.getSendEquipment())) {
+                throw new ServiceException("组件不存在");
+            }
+            if (!platformMap.containsKey(externalLinkPlatformModel.getPurposePlatform())) {
+                throw new ServiceException("平台:" + externalLinkPlatformModel.getPurposePlatform() + "不存在");
+            }
+            ScenarioPlatform scenarioPlatform = platformMap.get(externalLinkPlatformModel.getPurposePlatform());
+            Map<String, Long> purposeComponentMap = validateAndGetPlatformComponentMap(platformComponentMap, scenarioPlatform.getId());
+            if (!purposeComponentMap.containsKey(externalLinkPlatformModel.getReceiveEquipment())) {
+                throw new ServiceException("组件不存在");
+            }
+            Long receiveEquipmentId = purposeComponentMap.get(externalLinkPlatformModel.getReceiveEquipment());
+
+            Long processorId = componentMap.get(externalLinkPlatformModel.getProcessor());
+            Long sendEquipment = componentMap.get(externalLinkPlatformModel.getSendEquipment());
+
+            ScenarioPlatformExternalLink platformExternalLink = new ScenarioPlatformExternalLink();
+            platformExternalLink.setExternalLinkType(ExternalLinkTypeEnum.PLATFORM.getExternalLinkType());
+            platformExternalLink.setScenarioId(scenarioId);
+            platformExternalLink.setVersionId(versionId);
+            platformExternalLink.setPlatformId(platformId);
+            platformExternalLink.setProcessorId(processorId);
+            platformExternalLink.setTransmittingEquipment(sendEquipment);
+            platformExternalLink.setPurposePlatform(scenarioPlatform.getId());
+            platformExternalLink.setReceivingEquipment(receiveEquipmentId);
+            result.add(platformExternalLink);
+        }
+    }
+
+    private void saveExternalLinkCommandChain(List<GenerateScenarioSaveRequest.ExternalLinkCommandChainModel> externalLinkCommandChainList, Long platformId, Map<Long, List<ScenarioPlatformComponent>> platformComponentMap, Map<String, ScenarioCommandChain> commandChainMap,Long scenarioId,Long versionId,List<ScenarioPlatformExternalLink> result) {
+        if (CollUtils.isEmpty(externalLinkCommandChainList)) {
+            return;
+        }
+        Map<String, Long> componentMap = validateAndGetPlatformComponentMap(platformComponentMap, platformId);
+        for (GenerateScenarioSaveRequest.ExternalLinkCommandChainModel externalLinkCommandChainModel : externalLinkCommandChainList) {
+            if (!componentMap.containsKey(externalLinkCommandChainModel.getProcessor()) ||
+                    !componentMap.containsKey(externalLinkCommandChainModel.getSendEquipment()) ||
+                    !componentMap.containsKey(externalLinkCommandChainModel.getReceiveEquipment())) {
+                throw new ServiceException("平台设备" + externalLinkCommandChainModel.getProcessor() + "或" + externalLinkCommandChainModel.getSendEquipment() + "或" + externalLinkCommandChainModel.getReceiveEquipment() + "不存在");
+            }
+            if (!commandChainMap.containsKey(externalLinkCommandChainModel.getCommandChain())) {
+                throw new ServiceException("指挥链:" + externalLinkCommandChainModel.getCommandChain() + "不存在");
+            }
+            Long processorId = componentMap.get(externalLinkCommandChainModel.getProcessor());
+            Long sendEquipmentId = componentMap.get(externalLinkCommandChainModel.getSendEquipment());
+            Long receiveEquipmentId = componentMap.get(externalLinkCommandChainModel.getReceiveEquipment());
+
+            ScenarioCommandChain scenarioCommandChain = commandChainMap.get(externalLinkCommandChainModel.getCommandChain());
+
+            ScenarioPlatformExternalLink platformExternalLink = new ScenarioPlatformExternalLink();
+            platformExternalLink.setExternalLinkType(ExternalLinkTypeEnum.COMMAND_CHAIN.getExternalLinkType());
+            platformExternalLink.setScenarioId(scenarioId);
+            platformExternalLink.setVersionId(versionId);
+            platformExternalLink.setPlatformId(platformId);
+            platformExternalLink.setProcessorId(processorId);
+            platformExternalLink.setTransmittingEquipment(sendEquipmentId);
+            platformExternalLink.setCommandChainId(scenarioCommandChain.getId());
+            platformExternalLink.setCommandLevel(externalLinkCommandChainModel.getCommandLevel());
+            platformExternalLink.setReceivingEquipment(receiveEquipmentId);
+            result.add(platformExternalLink);
+        }
+    }
+
+    private Map<String,Long> validateAndGetPlatformComponentMap(Map<Long, List<ScenarioPlatformComponent>> platformComponentMap,Long platformId) {
+        if (!platformComponentMap.containsKey(platformId)) {
+            throw new ServiceException("平台组件不存在");
+        }
+        List<ScenarioPlatformComponent> platformComponents = platformComponentMap.get(platformId);
+        return CollUtils.listToMap(platformComponents, ScenarioPlatformComponent::getComponentName, ScenarioPlatformComponent::getId);
     }
 
     private LambdaQueryWrapper<ScenarioPlatformExternalLink> buildLambdaQueryWrapper(Long scenarioId,Long platformId) {
@@ -190,7 +351,7 @@ public class ScenarioPlatformExternalLinkServiceImpl extends ServiceImpl<Scenari
                 externalLinkInfo.setTransmittingEquipmentName(platformComponent.getComponentName());
             }
             // 指挥链
-            if (platformComponentMap.containsKey(externalLinkInfo.getCommandChainId())) {
+            if (commandChainMap.containsKey(externalLinkInfo.getCommandChainId())) {
                 ScenarioCommandChain scenarioCommandChain = commandChainMap.get(externalLinkInfo.getCommandChainId());
                 externalLinkInfo.setCommandChainName(scenarioCommandChain.getCommandChainName());
             }

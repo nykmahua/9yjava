@@ -188,7 +188,7 @@ public class PlatComponentServiceImpl extends ServiceImpl<PlatComponentMapper, P
     }
 
     @Override
-    public List<PlatformComponentInfoVO> selectListByPlatTypeId(Long id) {
+    public List<PlatformComponentInfoVO> selectListByPlatTypeId(Long id,String isEdit) {
         LambdaQueryWrapper<PlatComponent> queryWrapper = Wrappers.lambdaQuery(PlatComponent.class)
                 .eq(PlatComponent::getPlatTypeId, id);
         List<PlatComponent> platComponentList = list(queryWrapper);
@@ -200,15 +200,15 @@ public class PlatComponentServiceImpl extends ServiceImpl<PlatComponentMapper, P
         // 1.获取模型 map
         Map<Long, ModelInfoVO> modelMap = modelService.selectMapByPlatComponentId(componentIdList);
         // 2.获取模型参数 map
-        Map<Long,List<PlatComponentParam>> platComponentParamMap = platComponentParamService.selectMapByPlatformComponentId(idList);
+        Map<Long,List<PlatComponentParam>> platComponentParamMap = platComponentParamService.selectMapByPlatformComponentId(idList,isEdit);
         return buildPlatformComponentInfoVO(platComponentList,modelMap,platComponentParamMap);
     }
 
     @Override
-    public Map<Long, List<PlatformComponentInfoVO>> selectMapByPlatTypeId(List<Long> platformTypeIdList) {
+    public Map<Long, List<PlatformComponentInfoVO>> selectMapByPlatTypeId(List<Long> platformTypeIdList,String isEdit) {
         Map<Long, List<PlatformComponentInfoVO>> resultMap = new HashMap<>();
         for (Long platformTypeId : platformTypeIdList) {
-            List<PlatformComponentInfoVO> platformComponentInfoVOList = selectListByPlatTypeId(platformTypeId);
+            List<PlatformComponentInfoVO> platformComponentInfoVOList = selectListByPlatTypeId(platformTypeId,isEdit);
             resultMap.put(platformTypeId,platformComponentInfoVOList);
         }
         return resultMap;

@@ -44,7 +44,22 @@ public class ScenarioPlatformAddForm implements Serializable {
      * 朝向角
      */
     @ApiModelProperty(value = "朝向角", required = false)
-    private String heading;
+    private BigDecimal heading;
+
+    @ApiModelProperty(value = "朝向角单位")
+    private String headingUnit;
+
+    @ApiModelProperty(value = "滚转角")
+    private BigDecimal roll;
+
+    @ApiModelProperty(value = "滚转角单位")
+    private String rollUnit;
+
+    @ApiModelProperty(value = "俯仰角")
+    private BigDecimal pitch;
+
+    @ApiModelProperty(value = "俯仰角单位")
+    private String pitchUnit;
 
     /**
      * 经度
@@ -67,6 +82,9 @@ public class ScenarioPlatformAddForm implements Serializable {
     @JSONField(serializeUsing = ToStringSerializer.class)
     private BigDecimal altitude;
 
+    @ApiModelProperty(value = "高度单位")
+    private String altitudeUnit;
+
     /**
      * 高度参考
      */
@@ -75,4 +93,5 @@ public class ScenarioPlatformAddForm implements Serializable {
 
     @ApiModelProperty(value = "平台类型ID")
     private Long platformTypeId;
+
 }

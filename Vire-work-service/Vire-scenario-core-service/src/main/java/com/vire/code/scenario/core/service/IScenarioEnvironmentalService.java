@@ -2,6 +2,7 @@ package com.vire.code.scenario.core.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.vire.code.scenario.core.entity.form.scenario.environment.ScenarioEnvironmentEditForm;
+import com.vire.code.scenario.core.entity.form.scenario.scenario.GenerateScenarioSaveRequest;
 import com.vire.code.scenario.core.entity.model.scenario.ScenarioEnvironmental;
 import com.vire.code.scenario.core.entity.vo.scenario.environment.ScenarioEnvironmentInfoVO;
 
@@ -43,4 +44,12 @@ public interface IScenarioEnvironmentalService extends IService<ScenarioEnvironm
      * @param versionId 版本 ID
      */
     void copy(Long scenarioId, Long newScenarioId, Long versionId);
+
+    /**
+     * 保存环境信息
+     * @param environment 环境数据
+     * @param scenarioId 想定 ID
+     * @param versionId 版本 ID
+     */
+    void saveEnvironment(GenerateScenarioSaveRequest.EnvironmentModel environment, Long scenarioId, Long versionId);
 }

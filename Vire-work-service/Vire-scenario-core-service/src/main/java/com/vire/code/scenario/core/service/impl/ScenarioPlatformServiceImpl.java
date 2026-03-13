@@ -263,7 +263,8 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
     private ScenarioPlatform convertScenarioPlatform(ScenarioPlatformAddForm data, Long scenarioId) {
         ScenarioPlatform scenarioPlatform = new ScenarioPlatform();
         scenarioPlatform.setScenarioId(scenarioId);
-        initDefaultValue(scenarioPlatform);
+        initDefaultValue(data,scenarioPlatform);
+        BeanUtil.copyProperties(data,scenarioPlatform);
         scenarioPlatform.setPlatformName(data.getName());
         scenarioPlatform.setPlatformType(data.getPlatType());
         scenarioPlatform.setCamp(data.getSide());
@@ -275,7 +276,7 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
         return scenarioPlatform;
     }
 
-    private void initDefaultValue(ScenarioPlatform scenarioPlatform) {
+    private void initDefaultValue(ScenarioPlatformAddForm data,ScenarioPlatform scenarioPlatform) {
         // 初始化偏航角、滚转角、俯仰角以及经纬单位
         scenarioPlatform.setHeading(new BigDecimal("0"));
         scenarioPlatform.setHeadingUnit("degrees");
@@ -756,6 +757,12 @@ public class ScenarioPlatformServiceImpl extends ServiceImpl<ScenarioPlatformMap
             scenarioPlatformVO.setComponents(componentListVOList);
         }
         return result;
+    }
+
+    @Override
+    public Map<String, ScenarioPlatform> selectMapByScenarioId(Long scenarioId) {
+        List<ScenarioPlatform> scenarioPlatformList = selectListByScenarioId(scenarioId);
+        return CollUtils.listToMap(scenarioPlatformList,ScenarioPlatform::getPlatformName);
     }
 
     private ScenarioPlatform validateExist(Long platformId) {

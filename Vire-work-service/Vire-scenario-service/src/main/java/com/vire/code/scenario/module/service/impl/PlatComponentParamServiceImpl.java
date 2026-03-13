@@ -74,14 +74,14 @@ public class PlatComponentParamServiceImpl extends ServiceImpl<PlatComponentPara
     }
 
     @Override
-    public Map<Long, List<PlatComponentParam>> selectMapByPlatformComponentId(List<Long> componentIdList) {
-        List<PlatComponentParam> platComponentParamList = selectListByComponentId(componentIdList);
+    public Map<Long, List<PlatComponentParam>> selectMapByPlatformComponentId(List<Long> componentIdList,String isEdit) {
+        List<PlatComponentParam> platComponentParamList = selectListByComponentId(componentIdList,isEdit);
         return CollUtils.groupBy(platComponentParamList,PlatComponentParam::getComponentId);
     }
 
-    public List<PlatComponentParam> selectListByComponentId(List<Long> componentIdList) {
+    public List<PlatComponentParam> selectListByComponentId(List<Long> componentIdList,String isEdit) {
         LambdaQueryWrapper<PlatComponentParam> queryWrapper = Wrappers.lambdaQuery(PlatComponentParam.class)
-                .eq(PlatComponentParam::getIsEdit, CommonConstants.TRUE)
+                .eq(StringUtils.isNotBlank(isEdit),PlatComponentParam::getIsEdit, isEdit)
                 .in(PlatComponentParam::getComponentId, componentIdList);
         return list(queryWrapper);
     }
