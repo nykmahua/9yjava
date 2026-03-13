@@ -881,6 +881,9 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
     }
 
     private boolean getPlatformTypeExistMover(Long platformTypeId) {
+        if (ObjectUtil.isNull(platformTypeId)) {
+            return false;
+        }
         PlatformTypeInfoVO platformTypeInfo = FeignUtils.invokeAndGetData(() -> platformTypeFeign.getPlatformTypeInfo(platformTypeId), ErrorConstants.SCENARIO_FEIGN_ERROR_MESSAGE);
 
         List<PlatformTypeInfoVO.ComponentInfo> components = platformTypeInfo.getComponents();

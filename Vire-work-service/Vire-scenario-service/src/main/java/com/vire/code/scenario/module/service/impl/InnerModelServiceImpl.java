@@ -1,5 +1,6 @@
 package com.vire.code.scenario.module.service.impl;
 
+import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.entity.vo.ModelVO;
 import com.vire.code.base.utils.CollUtils;
 import com.vire.code.scenario.module.entity.model.*;
@@ -62,7 +63,7 @@ public class InnerModelServiceImpl implements IInnerModelService {
         Map<Long,String> resourceMap = resourceService.selectMapByIdList(model3DIdList);
         // 平台参数 Map
         Map<Long, List<PlatParam>> platformParamMap = platParamService.selectMapByPlatTypeId(platformTypeIdList);
-        Map<Long,List<PlatformComponentInfoVO>> componentMap = platComponentService.selectMapByPlatTypeId(platformTypeIdList);
+        Map<Long,List<PlatformComponentInfoVO>> componentMap = platComponentService.selectMapByPlatTypeId(platformTypeIdList, CommonConstants.TRUE.toString());
         // 获取内链数据
         Map<Long, List<PlatComponentInternalLink>> platfromComponentInternalLinkMap = platComponentInternalLinkService.selectMapByPlatTypeId(platformTypeIdList);
         return buildModelVO(platTypeList,modelList,modelParamMap,platformParamMap,modelTypeMap,componentMap,resourceMap,platfromComponentInternalLinkMap);

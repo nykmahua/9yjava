@@ -27,7 +27,8 @@ public interface IPlatComponentParamService extends IService<PlatComponentParam>
     /**
      * 获取组件参数 Map
      * @param componentIdList 组件 ID 集合
+     * @param isEdit 是否编辑过
      * @return 组件参数 Map
      */
-    Map<Long, List<PlatComponentParam>> selectMapByPlatformComponentId(List<Long> componentIdList);
+    Map<Long, List<PlatComponentParam>> selectMapByPlatformComponentId(List<Long> componentIdList,String isEdit);
 }

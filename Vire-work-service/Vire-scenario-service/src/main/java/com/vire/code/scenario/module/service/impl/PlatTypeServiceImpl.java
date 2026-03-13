@@ -457,7 +457,7 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
         // 1.查询平台类型参数
         List<PlatParam> platParamList = platParamService.selectListByPlatTypeId(id);
         // 2.获取平台类型组件
-        List<PlatformComponentInfoVO> platformComponentInfoList = platComponentService.selectListByPlatTypeId(id);
+        List<PlatformComponentInfoVO> platformComponentInfoList = platComponentService.selectListByPlatTypeId(id,null);
         return buildPlatformTypeInfoVO(platType,resource,platParamList,platformComponentInfoList);
     }
 
@@ -474,7 +474,7 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
         if (ObjectUtil.isNull(id)) {
             return platformTypeManageInfoVO;
         }
-        List<PlatformComponentInfoVO> platformComponentInfoList = platComponentService.selectListByPlatTypeId(id);
+        List<PlatformComponentInfoVO> platformComponentInfoList = platComponentService.selectListByPlatTypeId(id,null);
         List<PlatformTypeInfoVO.ComponentInfo> componentInfos = buildComponentInfo(platformComponentInfoList);
         List<PlatformTypeManageInfoVO.ComponentInfo> componentInfoList = componentInfos.stream().map(item -> {
             PlatformTypeManageInfoVO.ComponentInfo componentInfo = new PlatformTypeManageInfoVO.ComponentInfo();
