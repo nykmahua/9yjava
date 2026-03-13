@@ -41,6 +41,8 @@ import com.vire.code.scenario.version.entity.model.Version;
 import com.vire.code.scenario.version.entity.vo.VersionVo;
 import com.vire.code.scenario.version.service.VersionService;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
+import org.apache.commons.compress.archivers.zip.ZipArchiveInputStream;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
@@ -57,8 +59,6 @@ import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
 
 import static com.vire.code.scenario.common.constant.Constant.*;
 import static com.vire.code.scenario.version.constant.VersionConstant.TYPE_PLUGIN_ARTIFACT;
@@ -198,17 +198,15 @@ public class PluginArtifactServiceImpl extends ServiceImpl<PluginArtifactMapper,
         PluginArtifactReadmeGetResponse resp = new PluginArtifactReadmeGetResponse();
         InputStream is = minioFeignClient.downloadFile(version.getArtifactFileId());
 
-        try (ZipInputStream zis = new ZipInputStream(is)) {
-            ZipEntry zipEntry;
-            while ((zipEntry = zis.getNextEntry()) != null) {
+        try (ZipArchiveInputStream zis = new ZipArchiveInputStream(is)) {
+            ZipArchiveEntry zipEntry;
+            while ((zipEntry = zis.getNextZipEntry()) != null) {
                 String name = zipEntry.getName();
                 if (StringUtils.containsIgnoreCase(name, "readme.md")) {
                     String text = IOUtils.toString(zis, StandardCharsets.UTF_8);
                     resp.setText(handleMarkdownImg(id, text));
-                    zis.closeEntry();
                     break;
                 }
-                zis.closeEntry();
             }
         }
 
@@ -248,16 +246,14 @@ public class PluginArtifactServiceImpl extends ServiceImpl<PluginArtifactMapper,
         }
 
         InputStream is = minioFeignClient.downloadFile(version.getArtifactFileId());
-        try (ZipInputStream zis = new ZipInputStream(is)) {
-            ZipEntry zipEntry;
-            while ((zipEntry = zis.getNextEntry()) != null) {
+        try (ZipArchiveInputStream zis = new ZipArchiveInputStream(is)) {
+            ZipArchiveEntry zipEntry;
+            while ((zipEntry = zis.getNextZipEntry()) != null) {
                 String name = zipEntry.getName();
                 if (StringUtils.containsIgnoreCase(name, path)) {
                     IOUtils.copy(zis, os);
-                    zis.closeEntry();
                     break;
                 }
-                zis.closeEntry();
             }
         }
     }
