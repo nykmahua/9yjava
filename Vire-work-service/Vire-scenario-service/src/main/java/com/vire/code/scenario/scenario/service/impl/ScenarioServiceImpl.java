@@ -1988,6 +1988,9 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
         try {
             ZipUtil.zipFile(dir.toFile(), output, true);
+
+            // 增加下载次数
+            scenarioIds.forEach(item -> downloadsCounterService.increase(DOWNLOADS_COUNTER_SCENARIO,item));
         } catch (IOException e) {
             log.error("压缩想定失败");
             throw new ServiceException("压缩想定失败");
