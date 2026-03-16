@@ -9,6 +9,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
 import org.springframework.http.MediaType;
+import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
 import java.io.*;
@@ -142,6 +143,21 @@ public class ZipUtil {
                 zipOutputStream.closeEntry();
             }
             zipOutputStream.finish();
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    /**
+     * 解压文件至本地目录
+     * @param file 文件
+     * @param filePath 解压文件地址
+     */
+    public static void unzip(MultipartFile file,String filePath) {
+        InputStream inputStream = null;
+        try {
+            inputStream = file.getInputStream();
+            cn.hutool.core.util.ZipUtil.unzip(inputStream,new File(filePath),StandardCharsets.UTF_8);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }

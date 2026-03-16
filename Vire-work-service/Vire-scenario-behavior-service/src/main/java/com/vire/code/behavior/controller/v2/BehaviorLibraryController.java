@@ -1,10 +1,8 @@
 package com.vire.code.behavior.controller.v2;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.vire.code.behavior.entity.form.v2.behavior.library.BehaviorLibraryDeleteRequest;
-import com.vire.code.behavior.entity.form.v2.behavior.library.BehaviorLibraryEditRequest;
-import com.vire.code.behavior.entity.form.v2.behavior.library.BehaviorLibrarySaveRequest;
-import com.vire.code.behavior.entity.form.v2.behavior.library.BehaviorLibrarySearchRequest;
+import com.vire.code.behavior.entity.form.v2.behavior.group.BehaviorGroupSaveRequest;
+import com.vire.code.behavior.entity.form.v2.behavior.library.*;
 import com.vire.code.behavior.entity.model.v2.BehaviorLibrary;
 import com.vire.code.behavior.entity.vo.v2.behavior.library.BehaviorLibraryInfoVO;
 import com.vire.code.behavior.entity.vo.v2.behavior.library.BehaviorLibraryVO;
@@ -18,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
 import javax.validation.Valid;
+import java.io.IOException;
 import java.util.List;
 
 /**
@@ -61,6 +60,13 @@ public class BehaviorLibraryController {
     @ApiOperation(value = "删除行为库")
     public Result<?> delete(@RequestParam(value = "id") Long id) {
         behaviorLibraryService.delete(id);
+        return Result.success();
+    }
+
+    @PostMapping("/import-behavior")
+    @ApiOperation(value = "导入行为")
+    public Result<?> importBehavior(@Valid BehaviorLibraryImportRequest importRequest) throws IOException {
+        behaviorLibraryService.importBehavior(importRequest);
         return Result.success();
     }
 }
