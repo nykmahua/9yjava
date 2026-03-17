@@ -5,6 +5,7 @@ import com.vire.code.evaluate.entity.dto.IndicatorSystemNodeFullDto;
 import com.vire.code.evaluate.entity.dto.OperatorInfoDto;
 import com.vire.code.evaluate.entity.dto.SystemNodePropertiesDto;
 import com.vire.code.evaluate.entity.form.IndicatorSystemNodeSaveForm;
+import com.vire.code.evaluate.entity.form.IndicatorSystemNodeUpdateRequest;
 import com.vire.code.evaluate.entity.model.EvaluationDataInfo;
 import com.vire.code.evaluate.entity.model.EvaluationFileData;
 import com.vire.code.evaluate.entity.model.IndicatorInfo;
@@ -152,4 +153,9 @@ public interface IIndicatorSystemNodeService extends IService<IndicatorSystemNod
 
     List<DataItemInfoVo> getSystemDataItems(Integer systemId);
 
+    /**
+     * 修改目标值
+     * @param request 修改参数
+     */
+    void updateAimValue(IndicatorSystemNodeUpdateRequest request);
 }

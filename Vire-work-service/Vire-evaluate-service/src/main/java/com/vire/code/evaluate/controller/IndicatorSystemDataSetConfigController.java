@@ -10,7 +10,9 @@ import io.swagger.annotations.ApiOperation;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
 import java.util.List;
 
@@ -81,6 +83,12 @@ public class IndicatorSystemDataSetConfigController {
     public Result<String> runEvaluate(@PathVariable Integer configId) {
         configService.runConfigTaskAfter(configId);
         return Result.success("ok");
+    }
+
+    @PostMapping("/export-word")
+    @ApiOperation(value = "导出word")
+    public void exportWord(@RequestParam(value = "recordId") Integer recordId, @RequestParam(value = "files") MultipartFile[] files,HttpServletResponse response) throws Exception {
+        configService.exportWord(recordId,files,response);
     }
 
 }

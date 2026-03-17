@@ -69,4 +69,23 @@ public class FileUtils {
         String originalFilename = multipartFile.getOriginalFilename();
         return FileUtil.extName(originalFilename);
     }
+
+    public static String uploadTemp(MultipartFile file) throws IOException {
+        Path tempPath = getTempPath();
+        String originalFilename = file.getOriginalFilename();
+        if (StrUtil.isBlank(originalFilename)) {
+            throw new ServiceException("文件名称为空");
+        }
+        String tempFilePath = tempPath.resolve(originalFilename).toAbsolutePath().toString();
+        file.transferTo(new File(tempFilePath));
+        return tempFilePath;
+    }
+
+    public static Path getTempPath() {
+        return Paths.get(getTempDir());
+    }
+
+    public static String getTempDir() {
+        return System.getProperty("java.io.tmpdir");
+    }
 }
