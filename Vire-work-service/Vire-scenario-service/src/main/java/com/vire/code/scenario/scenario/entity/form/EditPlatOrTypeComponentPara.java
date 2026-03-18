@@ -45,10 +45,6 @@ public class EditPlatOrTypeComponentPara {
         @NotEmpty(message = "组件类型不能为空")
         private String componentType;
 
-        @ApiModelProperty(value = "组件类型名称", required = true)
-        @NotEmpty(message = "组件类型名称不能为空")
-        private String componentTypeName;
-
         @ApiModelProperty("参数列表")
         @Valid
         private List<Param> paramList = new ArrayList<>();
