@@ -32,11 +32,13 @@ import com.vire.code.evaluate.evaluatecalc.WeightTreeNode;
 import com.vire.code.evaluate.exceptionhandler.EeServiceException;
 import com.vire.code.evaluate.mapper.IndicatorSystemDataSetConfigMapper;
 import com.vire.code.evaluate.service.*;
+import com.vire.code.evaluate.utils.PDFUtils;
 import com.vire.code.evaluate.utils.TmpUtil;
 import com.vire.code.evaluate.utils.TreeNodeUtil;
 import com.vire.code.exception.ServiceException;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.openxml4j.exceptions.InvalidFormatException;
+import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -471,12 +473,35 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
 
     @Override
     public void exportWord(Integer recordId,MultipartFile[] files, HttpServletResponse response) throws Exception {
+        Map<String, Object> paramMap = buildParamMap(recordId);
+        Map<Integer,List<Map<String,Object>>> tableDataMap = buildTableDataMap(recordId);
+        Map<String,String> captionImageMap = buildCaptionImageMap(files);
+
+        WordExportUtil.exportWord(response,"/templates/word/evaluation_task.docx","效能评估.docx",paramMap,tableDataMap,captionImageMap,null);
+    }
+
+    private Map<Integer, List<Map<String, Object>>> buildTableDataMap(Integer recordId) {
+        List<TreeNode<IndicatorEvaluationRecordVo>> treeNodes = indicatorEvaluationRecordService.treeByRecordId(recordId, null, null, null);
+        Map<Integer,List<Map<String,Object>>> tableDataMap = new HashMap<>();
+        List<Map<String,Object>> tableList = fillTableList(treeNodes);
+        tableDataMap.put(1,tableList);
+        return tableDataMap;
+    }
+
+    @Override
+    public void exportPDF(Integer recordId, MultipartFile[] files, HttpServletResponse response) throws Exception {
+        Map<String, Object> paramMap = buildParamMap(recordId);
+        Map<Integer,List<Map<String,Object>>> tableDataMap = buildTableDataMap(recordId);
+        Map<String,String> captionImageMap = buildCaptionImageMap(files);
+        XWPFDocument doc = WordExportUtil.buildXWPFDocument("/templates/word/evaluation_task.docx",paramMap,tableDataMap,captionImageMap);
+        PDFUtils.exportPDF("效能评估.pdf",doc,response);
+    }
+
+    private Map<String,Object> buildParamMap(Integer recordId) {
         EvaluationRecordVo recordVo = recordService.getRecordVOById(recordId);
         if (ObjectUtil.isNull(recordVo)) {
             throw new ServiceException("记录为空");
         }
-
-        List<TreeNode<IndicatorEvaluationRecordVo>> treeNodes = indicatorEvaluationRecordService.treeByRecordId(recordId, null, null, null);
 
         Map<String,Object> paramMap = new HashMap<>();
         paramMap.put("year", String.valueOf(DateUtils.getCurrentYear()));
@@ -488,27 +513,21 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
         paramMap.put("type",recordVo.getType());
         paramMap.put("runUserName",recordVo.getRunUserName());
         paramMap.put("recordTime",recordVo.getRecordTime());
-
-        // 表格数据
-        Map<Integer,List<Map<String,Object>>> tableDataMap = new HashMap<>();
-        List<Map<String,Object>> tableList = fillTableList(treeNodes);
-        tableDataMap.put(1,tableList);
-
-        // 图片数据
-        Map<String,String> captionImageMap = buildCaptionImageMap(files);
-
-        WordExportUtil.exportWord(response,"/templates/word/evaluation_task.docx","效能评估.docx",paramMap,tableDataMap,captionImageMap,null);
+        return paramMap;
     }
 
     private Map<String, String> buildCaptionImageMap(MultipartFile[] files) throws IOException {
         Map<String,String> captionImageMap = new HashMap<>();
-        String tempFilePath = FileUtils.uploadTemp(files[0]);
+//        String tempFilePath = FileUtils.uploadTemp(files[0]);
+        String tempFilePath = "E:\\xk_work\\file\\task\\tjfx.png";
         captionImageMap.put("统计分析",tempFilePath);
 
-        tempFilePath = FileUtils.uploadTemp(files[1]);
+//        tempFilePath = FileUtils.uploadTemp(files[1]);
+        tempFilePath = "E:\\xk_work\\file\\task\\nlcjfx.png";
         captionImageMap.put("能力差距分析",tempFilePath);
 
-        tempFilePath = FileUtils.uploadTemp(files[2]);
+//        tempFilePath = FileUtils.uploadTemp(files[2]);
+        tempFilePath = "E:\\xk_work\\file\\task\\aaa.png";
         captionImageMap.put("能力灵敏度分析",tempFilePath);
         return captionImageMap;
     }

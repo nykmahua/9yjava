@@ -11,6 +11,7 @@ import com.vire.code.evaluate.entity.model.IndicatorSystemDataSetConfig;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
@@ -73,4 +74,12 @@ public interface IIndicatorSystemDataSetConfigService extends IService<Indicator
      * @param response 响应
      */
     void exportWord(Integer recordId, MultipartFile[] files, HttpServletResponse response) throws Exception;
+
+    /**
+     * 导出PDF
+     * @param recordId 任务记录 ID
+     * @param files 文件
+     * @param response 响应
+     */
+    void exportPDF(Integer recordId, MultipartFile[] files, HttpServletResponse response) throws Exception;
 }

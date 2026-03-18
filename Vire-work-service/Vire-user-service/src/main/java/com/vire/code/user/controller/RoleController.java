@@ -30,12 +30,14 @@ public class RoleController {
 
     @ApiOperation(value = "角色列表")
     @PostMapping("/roleList")
+    @HasPermission(permission = PermissionConstants.ROLE_VIEW)
     public Result<List<RoleInfoResp>> roleList(@RequestBody RoleListSearchReq req) {
         return Result.success(roleService.roleList(req));
     }
 
     @ApiOperation(value = "添加角色")
     @PostMapping(value = "/add")
+    @HasPermission(permission = PermissionConstants.ROLE_ADD)
     public Result addRole(@RequestBody @Validated RoleAddReq roleAddReq) {
         roleService.addRole(roleAddReq);
         return Result.success("成功");
@@ -43,6 +45,7 @@ public class RoleController {
 
     @ApiOperation(value = "修改角色")
     @PostMapping(value = "update")
+    @HasPermission(permission = PermissionConstants.ROLE_EDIT)
     public Result updateRole(@RequestBody @Validated RoleUpdateReq roleUpdateReq) {
         roleService.updateRole(roleUpdateReq);
         return Result.success("成功");
@@ -50,6 +53,7 @@ public class RoleController {
 
     @ApiOperation(value = "删除角色")
     @DeleteMapping("/delete")
+    @HasPermission(permission = PermissionConstants.ROLE_DEL)
     public Result deleteRole(@RequestParam("roleId") Long roleId) {
         roleService.deleteRole(roleId);
         return Result.success("成功");

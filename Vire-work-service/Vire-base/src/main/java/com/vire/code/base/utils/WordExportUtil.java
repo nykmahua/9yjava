@@ -47,28 +47,39 @@ public class WordExportUtil {
                                   Map<Integer,List<Map<String,Object>>> tableDataMap,
                                   Map<String,String> captionImageMap,
                                   WordChartGenerator consumer) throws Exception {
-        try(XWPFDocument doc = new XWPFDocument(inputStream)) {
-            // 1.替换普通文本占位符
-            replaceOnlyBodyText(doc,paramMap);
-            // 2.替换表格循环数据
-            if (MapUtils.isNotEmpty(tableDataMap)) {
-                replaceTableLoop(doc,tableDataMap);
-            }
-            // 3.按题注替换图片
-            if (MapUtils.isNotEmpty(captionImageMap)) {
-                replaceImagesByCaption(doc,captionImageMap);
-            }
-            if (ObjectUtil.isNotNull(consumer)) {
-                consumer.accept(doc);
-            }
-            // 4.设置头信息
-            setResponse(response,fileName);
-            // 5.输出
-            try(OutputStream os = response.getOutputStream()) {
-                doc.write(os);
-                os.flush();
-            }
+        XWPFDocument doc = buildXWPFDocument(inputStream, paramMap, tableDataMap, captionImageMap);
+        if (ObjectUtil.isNotNull(consumer)) {
+            consumer.accept(doc);
         }
+        // 4.设置头信息
+        setResponse(response,fileName);
+        // 5.输出
+        try(OutputStream os = response.getOutputStream()) {
+            doc.write(os);
+            os.flush();
+        }
+    }
+
+    public static XWPFDocument buildXWPFDocument(String templateFile,Map<String,Object> paramMap,Map<Integer,List<Map<String,Object>>> tableDataMap,Map<String,String> captionImageMap) throws Exception {
+        ClassPathResource resource = new ClassPathResource(templateFile);
+        InputStream inputStream = resource.getInputStream();
+        return buildXWPFDocument(inputStream,paramMap,tableDataMap,captionImageMap);
+    }
+
+    public static XWPFDocument buildXWPFDocument(InputStream inputStream,Map<String,Object> paramMap,Map<Integer,List<Map<String,Object>>> tableDataMap,Map<String,String> captionImageMap) throws Exception {
+        XWPFDocument doc = new XWPFDocument(inputStream);
+        // 1.替换普通文本占位符
+        replaceOnlyBodyText(doc,paramMap);
+        // 2.替换表格循环数据
+        if (MapUtils.isNotEmpty(tableDataMap)) {
+            replaceTableLoop(doc,tableDataMap);
+        }
+        // 3.按题注替换图片
+        if (MapUtils.isNotEmpty(captionImageMap)) {
+            replaceImagesByCaption(doc,captionImageMap);
+        }
+        return doc;
+
     }
 
     private static void chart(XWPFDocument doc) throws IOException, InvalidFormatException {
@@ -315,4 +326,5 @@ public class WordExportUtil {
         fileName = URLEncoder.encode(fileName,"UTF-8");
         response.setHeader("Content-Disposition","attachment;filename=" + fileName);
     }
+
 }

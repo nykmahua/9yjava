@@ -91,4 +91,10 @@ public class IndicatorSystemDataSetConfigController {
         configService.exportWord(recordId,files,response);
     }
 
+    @PostMapping("/export-pdf")
+    @ApiOperation(value = "导出PDF")
+    public void exportPDF(@RequestParam(value = "recordId") Integer recordId, @RequestParam(value = "files") MultipartFile[] files,HttpServletResponse response) throws Exception {
+        configService.exportPDF(recordId,files,response);
+    }
+
 }
