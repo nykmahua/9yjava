@@ -7,14 +7,25 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.utils.CollUtils;
 import com.vire.code.base.utils.StrUtils;
+import com.vire.code.base.utils.ZipUtil;
 import com.vire.code.behavior.entity.form.v2.behavior.library.BehaviorLibraryEditRequest;
+import com.vire.code.behavior.entity.form.v2.behavior.library.BehaviorLibraryImportRequest;
 import com.vire.code.behavior.entity.form.v2.behavior.library.BehaviorLibrarySaveRequest;
 import com.vire.code.behavior.entity.model.v2.BehaviorLibrary;
 import com.vire.code.behavior.entity.vo.v2.behavior.library.BehaviorLibraryInfoVO;
 import com.vire.code.behavior.mapper.v2.BehaviorLibraryMapper;
 import com.vire.code.behavior.service.v2.IBehaviorLibraryService;
+import com.vire.code.behavior.utils.AnalysisBehaviorFileUtil;
+import com.vire.code.behavior.utils.LocalCacheUtil;
 import com.vire.code.exception.ServiceException;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
+import javax.validation.constraints.NotEmpty;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.List;
 import java.util.Map;
 
@@ -26,6 +37,7 @@ import java.util.Map;
  * @author xuek@vire.cn
  * @date 2026-03-09 17:19:47
  */
+@Slf4j
 @Service
 public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMapper, BehaviorLibrary> implements IBehaviorLibraryService {
 
@@ -68,6 +80,14 @@ public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMappe
             throw new ServiceException("行为库不存在");
         }
         return behaviorLibrary;
+    }
+
+    @Override
+    public void importBehavior(BehaviorLibraryImportRequest importRequest) throws IOException {
+        MultipartFile[] files = importRequest.getFiles();
+        for (MultipartFile file : files) {
+            AnalysisBehaviorFileUtil.analysisFile(file,importRequest.getGroupId());
+        }
     }
 
     @Override

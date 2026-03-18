@@ -51,6 +51,7 @@ public class BehaviorCategoryServiceImpl extends ServiceImpl<BehaviorCategoryMap
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void update(BehaviorCategoryEditRequest editRequest) {
+        validateNameExist(editRequest.getName(),editRequest.getId());
         BehaviorCategory behaviorCategory = BeanUtil.toBean(editRequest, BehaviorCategory.class);
         updateById(behaviorCategory);
 
@@ -82,6 +83,8 @@ public class BehaviorCategoryServiceImpl extends ServiceImpl<BehaviorCategoryMap
 
     private void validateNameExist(String name,Long id) {
         LambdaQueryWrapper<BehaviorCategory> queryWrapper = Wrappers.lambdaQuery(BehaviorCategory.class);
+        queryWrapper.eq(BehaviorCategory::getName,name)
+                .ne(ObjectUtil.isNotNull(id),BehaviorCategory::getId,id);
         if (count(queryWrapper) > 0) {
             throw new ServiceException("名称已存在");
         }

@@ -1,5 +1,6 @@
 package com.vire.code.scenario.scenario.service.impl;
 
+import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -18,6 +19,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import javax.validation.constraints.NotBlank;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -125,10 +127,20 @@ public class DataCollectSchemeServiceImpl extends ServiceImpl<DataCollectSchemeM
 
     @Override
     public Long create(DataCollectSchemeCreateRequest request) {
+        validateDisplayNameExist(request.getDisplayName(),null);
         DataCollectScheme scheme = dataCollectSchemeConvert.toEntity(request);
         scheme.setName(IdUtil.uuid());
         baseMapper.insert(scheme);
         return scheme.getId();
+    }
+
+    private void validateDisplayNameExist(@NotBlank(message = "显示名称不可为空") String displayName, Long id) {
+        LambdaQueryWrapper<DataCollectScheme> queryWrapper = Wrappers.lambdaQuery(DataCollectScheme.class)
+                .eq(DataCollectScheme::getDisplayName, displayName)
+                .ne(ObjectUtil.isNotNull(id), DataCollectScheme::getId, id);
+        if (count(queryWrapper) > 0) {
+            throw new ServiceException("名称已存在");
+        }
     }
 
     @Override

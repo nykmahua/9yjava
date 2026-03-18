@@ -46,15 +46,6 @@ public class BehaviorLibrary extends BaseEntity {
     @TableField("TAGS")
     private String tags;
 
-
-    /**
-     * 文件地址
-     */
-    @ApiModelProperty("文件地址")
-    @TableField("FILE_URL")
-    private String fileUrl;
-
-
     /**
      * 行为组ID
      */

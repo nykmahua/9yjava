@@ -21,6 +21,8 @@ public class LocalCacheUtil {
     public static final String MODEL_LIBRARY_CACHE_TMP_PATH = Paths.get(FileUtils.getTmpDirPath(), "ModelLibraryCache").toAbsolutePath().toString();
     public static final String MODEL_ACTION_CACHE_TMP_PATH = Paths.get(FileUtils.getTmpDirPath(), "ModelActionCache").toAbsolutePath().toString();
 
+    public static final String BEHAVIOR_CACHE_TMP_PATH = Paths.get(FileUtils.getTmpDirPath(), "BehaviorCache").toAbsolutePath().toString();
+
     /**
      * 创建一个临时目录，存放指定平台的编辑缓存
      * 将模型库目录中的指定文件拷贝至模型缓存目录
@@ -52,6 +54,13 @@ public class LocalCacheUtil {
         String uuid = UUID.fastUUID().toString(true);
         return Paths.get(MODEL_LIBRARY_CACHE_TMP_PATH, uuid).toAbsolutePath().toString();
     }
+
+    public static String obtainBehaviorCacheRandomPath() {
+        String uuid = UUID.fastUUID().toString(true);
+        return Paths.get(BEHAVIOR_CACHE_TMP_PATH, uuid).toAbsolutePath().toString();
+    }
+
+
 
     public static String actionLocalCachePath() {
         return MODEL_ACTION_CACHE_TMP_PATH;
