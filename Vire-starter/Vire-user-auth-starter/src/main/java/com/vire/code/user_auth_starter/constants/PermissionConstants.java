@@ -77,5 +77,9 @@ public interface PermissionConstants {
     String LOG_VIEW = "LOG_VIEW";
     String LOG_DEL = "LOG_DEL";
 
-
+    // 角色
+    String ROLE_ADD = "ROLE_ADD";
+    String ROLE_EDIT = "ROLE_EDIT";
+    String ROLE_DEL = "ROLE_DEL";
+    String ROLE_VIEW = "ROLE_VIEW";
 }

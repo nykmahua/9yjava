@@ -2,6 +2,7 @@ package com.vire.code.evaluate.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.date.DateUtil;
+import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.feign.entity.vo.ScenarioVo;
@@ -58,31 +59,52 @@ public class EvaluationRecordServiceImpl extends ServiceImpl<EvaluationRecordMap
         //配置id-指标体系
         Map<Integer, IndicatorSystem> systemMap = configService.getIndicatorSystemByIds(configIds);
 
-        return list.stream().map(e -> {
-            EvaluationRecordVo vo = BeanUtil.copyProperties(e, EvaluationRecordVo.class);
-
-            scenarioMap.get(e.getConfigId());
-            ScenarioVo scenario = scenarioMap.get(e.getConfigId());
-            if (scenario != null) {
-                vo.setScenarioName(scenario.getScenarioName());
-            }
-            //取数据集名称
-            DataSetInfo dataSetInfo = dataSets.get(e.getConfigId());
-            if (dataSetInfo == null) {
-                //忽略数据
-                return null;
-            }
-            //评估结果增加时间戳
-            vo.setRecordDataName(dataSetInfo.getTaskName() + "-" + DateUtil.format(e.getRecordTime(), "yyyyMMddHHmmss") + "-" + dataSetInfo.getName());
-            //指标体系名称、id
-            IndicatorSystem system = systemMap.get(e.getConfigId());
-            if (system != null) {
-                vo.setIndicatorSystemId(system.getId());
-                vo.setIndicatorSystemName(system.getName());
-            }
-            return vo;
-        })
+        return list.stream().map(e -> buildEvaluationRecordVO(e,scenarioMap,dataSets,systemMap))
                 .filter(e -> e != null && (StringUtils.isEmpty(key) || e.getRecordDataName().contains(key)))
                 .collect(Collectors.toList());
+    }
+
+    private EvaluationRecordVo buildEvaluationRecordVO(EvaluationRecord e, Map<Integer, ScenarioVo> scenarioMap, Map<Integer, DataSetInfo> dataSets, Map<Integer, IndicatorSystem> systemMap) {
+        EvaluationRecordVo vo = BeanUtil.copyProperties(e, EvaluationRecordVo.class);
+
+        scenarioMap.get(e.getConfigId());
+        ScenarioVo scenario = scenarioMap.get(e.getConfigId());
+        if (scenario != null) {
+            vo.setScenarioName(scenario.getScenarioName());
+        }
+        //取数据集名称
+        DataSetInfo dataSetInfo = dataSets.get(e.getConfigId());
+        if (dataSetInfo == null) {
+            //忽略数据
+            return null;
+        }
+        //评估结果增加时间戳
+        vo.setRecordDataName(dataSetInfo.getTaskName() + "-" + DateUtil.format(e.getRecordTime(), "yyyyMMddHHmmss") + "-" + dataSetInfo.getName());
+        //指标体系名称、id
+        IndicatorSystem system = systemMap.get(e.getConfigId());
+        if (system != null) {
+            vo.setIndicatorSystemId(system.getId());
+            vo.setIndicatorSystemName(system.getName());
+        }
+        return vo;
+    }
+
+    @Override
+    public EvaluationRecordVo getRecordVOById(Integer recordId) {
+        EvaluationRecord evaluationRecord = getById(recordId);
+        if (ObjectUtil.isNull(evaluationRecord)) {
+            return null;
+        }
+        Integer configId = evaluationRecord.getConfigId();
+        List<Integer> configIds = new ArrayList<>();
+        configIds.add(configId);
+
+        //配置id-想定
+        Map<Integer, ScenarioVo> scenarioMap = configService.getScenarioMapByIds(configIds);
+        //配置id-数据集
+        Map<Integer, DataSetInfo> dataSets = configService.getDataSetByIds(configIds);
+        //配置id-指标体系
+        Map<Integer, IndicatorSystem> systemMap = configService.getIndicatorSystemByIds(configIds);
+        return buildEvaluationRecordVO(evaluationRecord,scenarioMap,dataSets,systemMap);
     }
 }

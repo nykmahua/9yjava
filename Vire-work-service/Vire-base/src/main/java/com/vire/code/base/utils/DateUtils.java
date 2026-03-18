@@ -3,6 +3,7 @@ package com.vire.code.base.utils;
 import javax.xml.datatype.DatatypeConfigurationException;
 import javax.xml.datatype.DatatypeFactory;
 import javax.xml.datatype.XMLGregorianCalendar;
+import java.time.LocalDate;
 import java.util.Calendar;
 import java.util.Date;
 
@@ -53,6 +54,16 @@ public class DateUtils {
      */
     public static Date xmlToDate(XMLGregorianCalendar xmlGregorianCalendar) {
         return xmlGregorianCalendar.toGregorianCalendar().getTime();
+    }
+
+    public static int getCurrentYear() {
+        LocalDate now = LocalDate.now();
+        return now.getYear();
+    }
+
+    public static int getCurrentMonth() {
+        LocalDate now = LocalDate.now();
+        return now.getMonthValue();
     }
 
 }

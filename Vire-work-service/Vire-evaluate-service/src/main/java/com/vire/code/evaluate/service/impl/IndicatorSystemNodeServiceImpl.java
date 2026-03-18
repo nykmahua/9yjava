@@ -4,6 +4,7 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -21,6 +22,7 @@ import com.vire.code.evaluate.entity.dto.*;
 import com.vire.code.evaluate.entity.excel.SystemNodeImport;
 import com.vire.code.evaluate.entity.form.IndicatorInfoAddForm;
 import com.vire.code.evaluate.entity.form.IndicatorSystemNodeSaveForm;
+import com.vire.code.evaluate.entity.form.IndicatorSystemNodeUpdateRequest;
 import com.vire.code.evaluate.entity.form.WeightAllocationSaveForm;
 import com.vire.code.evaluate.entity.model.*;
 import com.vire.code.evaluate.entity.vo.*;
@@ -944,6 +946,28 @@ public class IndicatorSystemNodeServiceImpl extends ServiceImpl<IndicatorSystemN
         }
 
         return dataItems;
+    }
+
+    @Override
+    public void updateAimValue(IndicatorSystemNodeUpdateRequest request) {
+        IndicatorSystemNode indicatorSystemNode = validateExist(request.getId());
+
+        String properties = indicatorSystemNode.getProperties();
+
+        JSONObject jsonObject = JSONObject.parse(properties);
+        jsonObject.put("aimValue",request.getAimValue());
+        properties = JSONObject.toJSONString(jsonObject);
+
+        indicatorSystemNode.setProperties(properties);
+        updateById(indicatorSystemNode);
+    }
+
+    private IndicatorSystemNode validateExist(Long id) {
+        IndicatorSystemNode indicatorSystemNode = getById(id);
+        if (ObjectUtil.isNull(indicatorSystemNode)) {
+            throw new ServiceException("节点不存在");
+        }
+        return indicatorSystemNode;
     }
 
 }

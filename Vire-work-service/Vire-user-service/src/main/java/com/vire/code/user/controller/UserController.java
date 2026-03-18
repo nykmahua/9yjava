@@ -75,12 +75,14 @@ public class UserController {
 
     @ApiOperation(value = "账户列表")
     @PostMapping("/userList")
+    @HasPermission(permission = PermissionConstants.USER_VIEW_PERMISSION)
     public Result<List<UserInfoResp>> userList(@RequestBody UserListSearchReq req) {
         return Result.success(userInfoService.userList(req));
     }
 
     @ApiOperation(value = "添加用户")
     @PostMapping(value = "/add")
+    @HasPermission(permission = PermissionConstants.USER_ADD)
     public Result addUser(@RequestBody @Validated UserAddReq userAddReq) {
         userAddReq.setShowName(userAddReq.getUserName());
         userInfoService.addUser(userAddReq);
@@ -89,6 +91,7 @@ public class UserController {
 
     @ApiOperation(value = "修改用户")
     @PostMapping(value = "update")
+    @HasPermission(permission = PermissionConstants.USER_EDIT_BASE_INFO)
     public Result updateUser(@RequestBody @Validated UserUpdateReq userUpdateReq) {
         userInfoService.updateUser(userUpdateReq);
         return Result.success("成功");
@@ -96,6 +99,7 @@ public class UserController {
 
     @ApiOperation(value = "冻结账户")
     @PostMapping("/frozenUser")
+    @HasPermission(permission = PermissionConstants.USER_EDIT_BASE_INFO)
     public Result frozenUser(@RequestParam("userId") Long userId) {
         userInfoService.frozenUser(userId);
         return Result.success("成功");
@@ -103,6 +107,7 @@ public class UserController {
 
     @ApiOperation(value = "冻结账户")
     @PostMapping("/unFrozenUser")
+    @HasPermission(permission = PermissionConstants.USER_EDIT_BASE_INFO)
     public Result unFrozenUser(@RequestParam("userId") Long userId) {
         userInfoService.unFrozenUser(userId);
         return Result.success("成功");
@@ -110,6 +115,7 @@ public class UserController {
 
     @ApiOperation(value = "重置密码")
     @PostMapping("/resetPassword")
+    @HasPermission(permission = PermissionConstants.USER_EDIT_BASE_INFO)
     public Result resetPassword(@RequestParam("userId") Long userId) {
         userInfoService.resetPassword(userId);
         return Result.success(String.format("重置密码成功, 初始密码为%s", CommonConstants.DEFAULT_PASSWORD_NOT_ENCODE));
@@ -117,6 +123,7 @@ public class UserController {
 
     @ApiOperation(value = "删除用户")
     @DeleteMapping("/delete")
+    @HasPermission(permission = PermissionConstants.USER_DEL)
     public Result deleteUser(@RequestParam("userId") Long userId) {
         userInfoService.deleteUser(userId);
         return Result.success("成功");
