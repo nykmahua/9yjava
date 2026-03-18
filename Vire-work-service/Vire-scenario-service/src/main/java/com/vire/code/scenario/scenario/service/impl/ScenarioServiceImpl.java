@@ -962,7 +962,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
                             return true;
                         }
 
-                        if (e.getSerialNumber().toLowerCase().contains(req.getKeyword().toLowerCase())) {
+                        if (StringUtils.containsIgnoreCase(e.getSerialNumber(), req.getKeyword())) {
                             return true;
                         }
 
@@ -1990,7 +1990,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             ZipUtil.zipFile(dir.toFile(), output, true);
 
             // 增加下载次数
-            scenarioIds.forEach(item -> downloadsCounterService.increase(DOWNLOADS_COUNTER_SCENARIO,item));
+            scenarioIds.forEach(item -> downloadsCounterService.increase(DOWNLOADS_COUNTER_SCENARIO, item));
         } catch (IOException e) {
             log.error("压缩想定失败");
             throw new ServiceException("压缩想定失败");
