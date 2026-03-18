@@ -74,6 +74,11 @@ public class PermissionAspect {
             }
         }
 
+        // 超级管理员放行
+        if (LoginUtil.isAdmin()) {
+            return;
+        }
+
         boolean contain = authService.existPermissions(LoginUtil.currentUserId(), permissionCodeList);
         if (!contain) {
             log.error("目标方法:{}, 所需权限:{}, 无访问权限", joinPoint.getSignature().getName(), String.join(",", permissionCodeList));

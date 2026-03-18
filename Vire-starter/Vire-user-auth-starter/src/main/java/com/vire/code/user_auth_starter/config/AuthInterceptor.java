@@ -55,6 +55,12 @@ public class AuthInterceptor implements HandlerInterceptor {
                     permissionCodeList.add(hasPermission.permission());
                 }
             }
+
+            // 超级管理员放行
+            if (LoginUtil.isAdmin()) {
+                return true;
+            }
+
             boolean contain = authService.existPermissions(LoginUtil.currentUserId(), permissionCodeList);
             if (!contain) {
                 log.error("目标接口:{}, 所需权限:{}, 无访问权限", request.getRequestURI(), String.join(",", permissionCodeList));

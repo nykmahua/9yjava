@@ -5,6 +5,8 @@ import com.vire.code.scenario.scenario.entity.form.DataCollectSchemeCreateReques
 import com.vire.code.scenario.scenario.entity.form.DataCollectSchemeModifyRequest;
 import com.vire.code.scenario.scenario.entity.vo.DataCollectSchemeVo;
 import com.vire.code.scenario.scenario.service.IDataCollectSchemeService;
+import com.vire.code.user_auth_starter.annotation.HasPermission;
+import com.vire.code.user_auth_starter.constants.PermissionConstants;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import io.swagger.annotations.ApiParam;
@@ -24,6 +26,7 @@ public class DataCollectSchemeController {
 
     @ApiOperation("获取数据采集方案列表")
     @GetMapping
+    @HasPermission(permission = PermissionConstants.DATA_COLLECT_SCHEME)
     public Result<List<DataCollectSchemeVo>> getList() {
         List<DataCollectSchemeVo> dataCollectSchemes = dataCollectSchemeService.getList();
         return Result.success(dataCollectSchemes);
@@ -31,6 +34,7 @@ public class DataCollectSchemeController {
 
     @ApiOperation("获取数据采集方案")
     @GetMapping("/{id}")
+    @HasPermission(permission = PermissionConstants.DATA_COLLECT_SCHEME_INFO)
     public Result<DataCollectSchemeVo> getById(
             @ApiParam(name = "id", value = "数据采集方案ID", required = true) @PathVariable Long id
     ) {

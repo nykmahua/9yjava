@@ -8,6 +8,8 @@ import com.vire.code.scenario.common.entity.vo.RecycleVo;
 import com.vire.code.scenario.common.service.IRecycleService;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.enums.SystemErrorType;
+import com.vire.code.user_auth_starter.annotation.HasPermission;
+import com.vire.code.user_auth_starter.constants.PermissionConstants;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,6 +38,7 @@ public class RecycleController {
      */
     @ApiOperation(value = "获取回收站记录(分页)")
     @PostMapping("/search")
+    @HasPermission(permission = PermissionConstants.RECYCLE)
     public Result<PageResult<RecycleVo>> search(@RequestBody @Validated RecycleSearchForm form) {
         PageResult<RecycleVo> result = recycleService.search(form);
         return Result.success(result);
@@ -90,6 +93,7 @@ public class RecycleController {
 
     @ApiOperation(value = "清除所有记录")
     @PostMapping("/clearAll")
+    @HasPermission(permission = PermissionConstants.RECYCLE_CLEAR)
     public Result<?> clearAll(@RequestParam("type") int type) {
         List<String> errorSourceName = recycleService.clearAll(type);
         if (CollectionUtil.isNotEmpty(errorSourceName)) {
@@ -103,6 +107,7 @@ public class RecycleController {
 
     @ApiOperation(value = "恢复所有记录")
     @PostMapping("/recoverAll")
+    @HasPermission(permission = PermissionConstants.RECYCLE_RECOVER)
     public Result<?> recoverAll(@RequestParam("type") int type) {
         List<String> errorSourceName = recycleService.recoverAll(type);
         if (CollectionUtil.isNotEmpty(errorSourceName)) {

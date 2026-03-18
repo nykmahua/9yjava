@@ -9,7 +9,9 @@ import com.vire.code.scenario.plugin.entity.vo.PluginArtifactUploadResponse;
 import com.vire.code.scenario.plugin.entity.vo.PluginArtifactVo;
 import com.vire.code.scenario.plugin.entity.vo.PluginArtifactWithGroupGetResponse;
 import com.vire.code.scenario.plugin.service.IPluginArtifactService;
+import com.vire.code.user_auth_starter.annotation.HasPermission;
 import com.vire.code.user_auth_starter.annotation.NoLogin;
+import com.vire.code.user_auth_starter.constants.PermissionConstants;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.apache.commons.compress.utils.IOUtils;
@@ -33,6 +35,7 @@ public class PluginArtifactController {
 
     @ApiOperation(value = "获取插件(组)")
     @GetMapping("/withGroup")
+    @HasPermission(permission = PermissionConstants.PLUGIN_ARTIFACT)
     public Result<PluginArtifactWithGroupGetResponse> getPluginArtifacts(@RequestParam(required = false) String keyword) {
         PluginArtifactWithGroupGetResponse response = pluginArtifactService.getArtifactsWithGroup(keyword);
         return Result.success(response);
@@ -80,6 +83,7 @@ public class PluginArtifactController {
 
     @ApiOperation(value = "上传插件")
     @PostMapping("/upload")
+    @HasPermission(permission = PermissionConstants.PLUGIN_UPLOAD)
     public Result<PluginArtifactUploadResponse> upload(PluginArtifactUploadRequest pluginArtifactUploadRequest) {
         PluginArtifactUploadResponse response = pluginArtifactService.upload(pluginArtifactUploadRequest);
         return Result.success(response);

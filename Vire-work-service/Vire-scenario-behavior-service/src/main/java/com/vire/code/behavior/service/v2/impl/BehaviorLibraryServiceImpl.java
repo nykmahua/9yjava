@@ -22,6 +22,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.annotation.Resource;
 import javax.validation.constraints.NotEmpty;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -40,6 +41,9 @@ import java.util.Map;
 @Slf4j
 @Service
 public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMapper, BehaviorLibrary> implements IBehaviorLibraryService {
+
+    @Resource
+    private AnalysisBehaviorFileUtil analysisBehaviorFileUtil;
 
     @Override
     public BehaviorLibraryInfoVO getInfo(Long id) {
@@ -86,7 +90,7 @@ public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMappe
     public void importBehavior(BehaviorLibraryImportRequest importRequest) throws IOException {
         MultipartFile[] files = importRequest.getFiles();
         for (MultipartFile file : files) {
-            AnalysisBehaviorFileUtil.analysisFile(file,importRequest.getGroupId());
+            analysisBehaviorFileUtil.analysisFile(file,importRequest.getGroupId());
         }
     }
 

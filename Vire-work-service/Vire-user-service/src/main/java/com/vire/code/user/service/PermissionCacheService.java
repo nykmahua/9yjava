@@ -2,12 +2,16 @@ package com.vire.code.user.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.vire.code.user.cache.PermissionCache;
+import com.vire.code.user.entity.model.Permission;
 import com.vire.code.user.entity.model.RolePermission;
 import com.vire.code.user.entity.response.PermissionNodeResp;
 import com.vire.code.user.mapper.RolePermissionMapper;
+import com.vire.code.user_auth_starter.constants.PermissionConstants;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import javax.annotation.PostConstruct;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;

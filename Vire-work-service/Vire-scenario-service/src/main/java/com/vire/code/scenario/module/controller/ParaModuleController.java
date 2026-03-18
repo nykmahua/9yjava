@@ -30,7 +30,9 @@ import com.vire.code.scenario.module.service.IParaModuleService;
 import com.vire.code.scenario.module.service.PlatformCacheService;
 import com.vire.code.scenario.module.utils.EnumUtils;
 import com.vire.code.scenario.scenario.entity.dto.ModelLibraryConfig;
+import com.vire.code.user_auth_starter.annotation.HasPermission;
 import com.vire.code.user_auth_starter.annotation.NoLogin;
+import com.vire.code.user_auth_starter.constants.PermissionConstants;
 import com.vire.code.utils.StringUtils;
 import io.swagger.annotations.*;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -323,6 +325,7 @@ public class ParaModuleController {
 
     @ApiOperation(value = "获取模型文件树")
     @GetMapping("/file-tree")
+    @HasPermission(permission = PermissionConstants.MODULE_MANAGER)
     public Result<ModelFileTreeGetResponse> getFileTree(@ApiParam(name = "libraryId", value = "模型库ID", required = true) @RequestParam Long libraryId) {
         ModelFileTreeGetResponse response = paraModuleService.getFileTree(libraryId);
         return Result.success(response);
