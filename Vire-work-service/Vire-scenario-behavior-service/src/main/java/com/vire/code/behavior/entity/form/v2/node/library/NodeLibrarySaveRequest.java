@@ -34,4 +34,10 @@ public class NodeLibrarySaveRequest {
     @ApiModelProperty(value = "节点分组ID", required = true)
     @NotNull(message = "节点分组ID不能为空")
     private Long groupId;
+
+    @ApiModelProperty(value = "脚本")
+    private String script;
+
+    @ApiModelProperty(value = "节点中文名")
+    private String nodeNameCn;
 }

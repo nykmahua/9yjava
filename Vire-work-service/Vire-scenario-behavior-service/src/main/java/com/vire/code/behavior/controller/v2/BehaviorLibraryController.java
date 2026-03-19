@@ -65,7 +65,7 @@ public class BehaviorLibraryController {
 
     @PostMapping("/import-behavior")
     @ApiOperation(value = "导入行为")
-    public Result<?> importBehavior(@Valid BehaviorLibraryImportRequest importRequest) throws IOException {
+    public Result<?> importBehavior(@Valid BehaviorLibraryImportRequest importRequest) throws Exception {
         behaviorLibraryService.importBehavior(importRequest);
         return Result.success();
     }

@@ -8,4 +8,11 @@ public interface IGenerateBehaviorScriptService {
      * @return 脚本
      */
     String previewScript(Long behaviorId);
+
+    /**
+     * 预览节点脚本
+     * @param nodeId 节点 ID
+     * @return 节点脚本
+     */
+    String previewNodeScript(Long nodeId);
 }

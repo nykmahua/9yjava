@@ -1,16 +1,12 @@
 package com.vire.code.behavior.service.v2;
 
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.vire.code.behavior.entity.form.v2.behavior.link.BehaviorNodeLinkDeleteRequest;
-import com.vire.code.behavior.entity.form.v2.behavior.link.BehaviorNodeLinkEditRequest;
 import com.vire.code.behavior.entity.form.v2.behavior.link.BehaviorNodeLinkSaveRequest;
-import com.vire.code.behavior.entity.form.v2.behavior.link.BehaviorNodeLinkSearchRequest;
 import com.vire.code.behavior.entity.model.v2.BehaviorNodeLink;
-import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeLinkInfoVO;
-import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeLinkVO;
+import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeLinkTree;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * <p>
@@ -22,18 +18,27 @@ import java.util.List;
  */
 public interface IBehaviorNodeLinkService extends IService<BehaviorNodeLink> {
 
-    Page<BehaviorNodeLinkVO> selectPage(Page<BehaviorNodeLink> page, BehaviorNodeLinkSearchRequest searchRequest);
-
-    List<BehaviorNodeLinkVO> list(BehaviorNodeLinkSearchRequest searchRequest);
-
-    BehaviorNodeLinkInfoVO getInfo(Long id);
 
     Long create(BehaviorNodeLinkSaveRequest request);
 
-    void update(BehaviorNodeLinkEditRequest request);
+    /**
+     * 根据行为 ID 查询行为节点信息
+     * @param behaviorIds 行为 ID
+     * @return 行为节点信息
+     */
+    Map<Long, List<BehaviorNodeLink>> selectMapByBehaviorIds(List<Long> behaviorIds);
 
-    void delete(Long id);
+    /**
+     * 根据行为 ID 查询行为节点信息
+     * @param behaviorId 行为 ID
+     * @return 行为节点信息
+     */
+    List<BehaviorNodeLink> selectListByBehaviorId(Long behaviorId);
 
-    void deleteBatch(BehaviorNodeLinkDeleteRequest request);
-
+    /**
+     * 构建为树节点
+     * @param behaviorNodeLinkList 节点信息
+     * @return 树节点
+     */
+    List<BehaviorNodeLinkTree> buildBehaviorNodeLinkTree(List<BehaviorNodeLink> behaviorNodeLinkList);
 }

@@ -42,7 +42,7 @@ public class BehaviorGroupServiceImpl extends ServiceImpl<BehaviorGroupMapper, B
         // 1.获取行为组
         List<BehaviorGroup> list = list();
         // 2.获取行为库
-        Map<Long,List<BehaviorLibrary>> behaviorLibraryMap = behaviorLibraryService.selectMapByKeyword(searchRequest.getKeyword());
+        Map<Long,List<BehaviorLibraryVO>> behaviorLibraryMap = behaviorLibraryService.selectMapByKeyword(searchRequest.getKeyword());
         // 3.构建行为树
         return buildBehaviorGroupTree(list,behaviorLibraryMap);
     }
@@ -68,15 +68,14 @@ public class BehaviorGroupServiceImpl extends ServiceImpl<BehaviorGroupMapper, B
         removeById(id);
     }
 
-    private List<BehaviorGroupVO> buildBehaviorGroupTree(List<BehaviorGroup> list,  Map<Long,List<BehaviorLibrary>> behaviorLibraryMap) {
+    private List<BehaviorGroupVO> buildBehaviorGroupTree(List<BehaviorGroup> list,  Map<Long,List<BehaviorLibraryVO>> behaviorLibraryMap) {
         List<BehaviorGroupVO> behaviorGroupVOList = BeanUtil.copyToList(list, BehaviorGroupVO.class);
         for (BehaviorGroupVO behaviorGroupVO : behaviorGroupVOList) {
             if (!behaviorLibraryMap.containsKey(behaviorGroupVO.getId())) {
                 continue;
             }
-            List<BehaviorLibrary> behaviorLibraryList = behaviorLibraryMap.get(behaviorGroupVO.getId());
-            List<BehaviorLibraryVO> behaviorLibraryVOList = BeanUtil.copyToList(behaviorLibraryList, BehaviorLibraryVO.class);
-            behaviorGroupVO.setBehaviorLibraryList(behaviorLibraryVOList);
+            List<BehaviorLibraryVO> behaviorLibraryList = behaviorLibraryMap.get(behaviorGroupVO.getId());
+            behaviorGroupVO.setBehaviorLibraryList(behaviorLibraryList);
         }
         return behaviorGroupVOList;
     }

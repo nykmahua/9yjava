@@ -35,4 +35,8 @@ public class BehaviorLibrarySaveRequest {
     @NotNull(message = "行为组ID不能为空")
     private Long groupId;
 
+    private String variables;
+
+    private String otherScript;
+
 }

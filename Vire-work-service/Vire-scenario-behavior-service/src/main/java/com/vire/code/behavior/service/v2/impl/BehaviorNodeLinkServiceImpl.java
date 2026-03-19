@@ -4,22 +4,19 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.vire.code.base.utils.PageConvertUtil;
-import com.vire.code.behavior.entity.form.v2.behavior.link.BehaviorNodeLinkDeleteRequest;
-import com.vire.code.behavior.entity.form.v2.behavior.link.BehaviorNodeLinkEditRequest;
+import com.vire.code.base.utils.CollUtils;
 import com.vire.code.behavior.entity.form.v2.behavior.link.BehaviorNodeLinkSaveRequest;
-import com.vire.code.behavior.entity.form.v2.behavior.link.BehaviorNodeLinkSearchRequest;
 import com.vire.code.behavior.entity.model.v2.BehaviorNodeLink;
-import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeLinkInfoVO;
-import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeLinkVO;
+import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeLinkTree;
 import com.vire.code.behavior.mapper.v2.BehaviorNodeLinkMapper;
 import com.vire.code.behavior.service.v2.IBehaviorNodeLinkService;
 import com.vire.code.exception.ServiceException;
 import org.springframework.stereotype.Service;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 /**
  * <p>
@@ -32,25 +29,7 @@ import java.util.List;
 @Service
 public class BehaviorNodeLinkServiceImpl extends ServiceImpl<BehaviorNodeLinkMapper, BehaviorNodeLink> implements IBehaviorNodeLinkService {
 
-    @Override
-    public Page<BehaviorNodeLinkVO> selectPage(Page<BehaviorNodeLink> page, BehaviorNodeLinkSearchRequest searchRequest) {
-        LambdaQueryWrapper<BehaviorNodeLink> queryWrapper = Wrappers.<BehaviorNodeLink>lambdaQuery();
-        Page<BehaviorNodeLink> behaviorNodeLinkPage = page(page,queryWrapper);
-        return PageConvertUtil.convert(behaviorNodeLinkPage,BehaviorNodeLinkVO.class);
-    }
 
-    @Override
-    public List<BehaviorNodeLinkVO> list(BehaviorNodeLinkSearchRequest searchRequest) {
-        LambdaQueryWrapper<BehaviorNodeLink> queryWrapper = Wrappers.<BehaviorNodeLink>lambdaQuery();
-        List<BehaviorNodeLink> behaviorNodeLinkList = list(queryWrapper);
-        return BeanUtil.copyToList(behaviorNodeLinkList,BehaviorNodeLinkVO.class);
-    }
-
-    @Override
-    public BehaviorNodeLinkInfoVO getInfo(Long id) {
-        BehaviorNodeLink behaviorNodeLink = validateExist(id);
-        return BeanUtil.toBean(behaviorNodeLink,BehaviorNodeLinkInfoVO.class);
-    }
 
     @Override
     public Long create(BehaviorNodeLinkSaveRequest request) {
@@ -60,11 +39,43 @@ public class BehaviorNodeLinkServiceImpl extends ServiceImpl<BehaviorNodeLinkMap
     }
 
     @Override
-    public void update(BehaviorNodeLinkEditRequest request) {
-        validateExist(request.getId());
-        BehaviorNodeLink behaviorNodeLink = BeanUtil.toBean(request,BehaviorNodeLink.class);
-        updateById(behaviorNodeLink);
+    public Map<Long, List<BehaviorNodeLink>> selectMapByBehaviorIds(List<Long> behaviorIds) {
+        List<BehaviorNodeLink> behaviorNodeLinkList = selectListByBehaviorIds(behaviorIds);
+        return CollUtils.groupBy(behaviorNodeLinkList,BehaviorNodeLink::getBehaviorId);
     }
+
+    @Override
+    public List<BehaviorNodeLink> selectListByBehaviorId(Long behaviorId) {
+        if (ObjectUtil.isNull(behaviorId))  {
+            return Collections.emptyList();
+        }
+        return selectListByBehaviorIds(Collections.singletonList(behaviorId));
+    }
+
+    @Override
+    public List<BehaviorNodeLinkTree> buildBehaviorNodeLinkTree(List<BehaviorNodeLink> behaviorNodeLinkList) {
+        List<BehaviorNodeLinkTree> behaviorNodeLinkTrees = BeanUtil.copyToList(behaviorNodeLinkList, BehaviorNodeLinkTree.class);
+        return doBuildBehaviorNodeLinkTree(behaviorNodeLinkTrees);
+    }
+
+    private List<BehaviorNodeLinkTree> doBuildBehaviorNodeLinkTree(List<BehaviorNodeLinkTree> nodeList) {
+        if (CollUtils.isEmpty(nodeList)) {
+            return Collections.emptyList();
+        }
+        // 1.按 parentId 分组
+        Map<Long, List<BehaviorNodeLinkTree>> parentMap = CollUtils.groupBy(nodeList, BehaviorNodeLinkTree::getParentId);
+        // 2.给每个节点设置子节点
+        nodeList.forEach(node -> node.setChildren(parentMap.get(node.getId())));
+        // 3.过滤出根节点
+        return CollUtils.filter(nodeList,node -> ((Long) 0L).equals(node.getParentId()));
+    }
+
+    private List<BehaviorNodeLink> selectListByBehaviorIds(List<Long> behaviorIds) {
+        LambdaQueryWrapper<BehaviorNodeLink> queryWrapper = Wrappers.lambdaQuery(BehaviorNodeLink.class)
+                .in(BehaviorNodeLink::getBehaviorId, behaviorIds);
+        return list(queryWrapper);
+    }
+
 
     private void validateNameExist(String name,Long id) {
         LambdaQueryWrapper<BehaviorNodeLink> queryWrapper = Wrappers.lambdaQuery(BehaviorNodeLink.class);
@@ -80,16 +91,4 @@ public class BehaviorNodeLinkServiceImpl extends ServiceImpl<BehaviorNodeLinkMap
         }
         return behaviorNodeLink;
     }
-
-    @Override
-    public void delete(Long id) {
-        removeById(id);
-    }
-
-    @Override
-    public void deleteBatch(BehaviorNodeLinkDeleteRequest request) {
-        List<Long> idList = request.getIdList();
-        removeByIds(idList);
-    }
-
 }

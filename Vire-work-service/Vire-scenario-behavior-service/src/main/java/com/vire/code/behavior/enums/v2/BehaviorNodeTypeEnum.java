@@ -16,7 +16,7 @@ import java.util.Objects;
 public enum BehaviorNodeTypeEnum {
 
     // 顶级节点
-    ROOT(0,"root节点",""),
+    ROOT(0,"root节点","advanced_behavior_tree"),
 
     // 逻辑节点
     PARALLEL(1,"并行节点","parallel"),
@@ -42,5 +42,47 @@ public enum BehaviorNodeTypeEnum {
             }
         }
         throw new ServiceException("节点脚本不存在");
+    }
+
+    public static Integer getCode(String script) {
+        for (BehaviorNodeTypeEnum value : values()) {
+            if (Objects.equals(value.getScript(),script)) {
+                return value.getCode();
+            }
+        }
+        throw new ServiceException("节点不存在");
+    }
+
+    public static String getInfo(Integer code) {
+        for (BehaviorNodeTypeEnum value : values()) {
+            if (Objects.equals(value.getCode(),code)) {
+                return value.getInfo();
+            }
+        }
+        throw new ServiceException("节点不存在");
+    }
+
+    /**
+     * 是否逻辑节点
+     * @param code 节点
+     * @return true | false
+     */
+    public static boolean isLogicalNode(Integer code) {
+        return PARALLEL.getCode().equals(code) ||
+                SEQUENCE.getCode().equals(code) ||
+                SELECTOR.getCode().equals(code) ||
+                INVERTER.getCode().equals(code) ||
+                REPEATER.getCode().equals(code) ||
+                NEGATOR.getCode().equals(code) ||
+                SUCCEEDER.getCode().equals(code);
+    }
+
+    /**
+     * 是否节点
+     * @param code 节点
+     * @return true | false
+     */
+    public static boolean isNode (Integer code) {
+        return NODE.getCode().equals(code);
     }
 }

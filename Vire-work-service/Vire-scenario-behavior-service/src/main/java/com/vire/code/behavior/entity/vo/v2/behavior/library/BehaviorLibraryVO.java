@@ -1,5 +1,5 @@
 package com.vire.code.behavior.entity.vo.v2.behavior.library;
-
+import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeLinkVO;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
@@ -28,12 +28,15 @@ public class BehaviorLibraryVO {
     @ApiModelProperty("标签")
     private String tags;
 
-    @ApiModelProperty("文件地址")
-    private String fileUrl;
-
     @ApiModelProperty("行为组ID")
     private Long groupId;
 
     @ApiModelProperty(value = "行为JSON")
     private String behaviorJSON;
+
+    @ApiModelProperty(value = "行为节点")
+    private BehaviorNodeLinkVO behaviorNodeLink;
+
+    @ApiModelProperty(value = "脚本")
+    private String script;
 }

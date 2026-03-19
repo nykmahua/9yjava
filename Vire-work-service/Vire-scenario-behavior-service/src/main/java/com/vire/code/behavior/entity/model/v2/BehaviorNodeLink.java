@@ -86,4 +86,8 @@ public class BehaviorNodeLink extends BaseEntity {
     @TableField("SCRIPT")
     private String script;
 
+    @ApiModelProperty(value = "额外脚本")
+    @TableField("EXTRA_SCRIPT")
+    private String extraScript;
+
 }

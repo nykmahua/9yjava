@@ -37,51 +37,9 @@ public class BehaviorNodeLinkController {
     @Resource
     private IBehaviorNodeLinkService behaviorNodeLinkService;
 
-    @GetMapping("/page")
-    @ApiOperation(value = "获取行为与节点关联表列表-分页")
-    public Result<Page<BehaviorNodeLinkVO>> selectPage(Page<BehaviorNodeLink> page, BehaviorNodeLinkSearchRequest searchRequest) {
-        return Result.success(behaviorNodeLinkService.selectPage(page,searchRequest));
-    }
-
-    @GetMapping
-    @ApiOperation(value = "获取行为与节点关联表列表")
-    public Result<List<BehaviorNodeLinkVO>> list(BehaviorNodeLinkSearchRequest searchRequest) {
-        List<BehaviorNodeLinkVO> behaviorNodeLinkList = behaviorNodeLinkService.list(searchRequest);
-        return Result.success(behaviorNodeLinkList);
-    }
-
-    @GetMapping("/get-info")
-    @ApiOperation(value = "获取行为与节点关联表")
-    public Result<BehaviorNodeLinkInfoVO> getInfo(@ApiParam(value = "行为与节点关联表ID") @RequestParam(value = "id") Long id) {
-        BehaviorNodeLinkInfoVO behaviorNodeLink = behaviorNodeLinkService.getInfo(id);
-        return Result.success(behaviorNodeLink);
-    }
-
     @PostMapping
     @ApiOperation(value = "创建行为与节点关联表")
     public Result<Long> create(@Valid @RequestBody BehaviorNodeLinkSaveRequest saveRequest) {
         return Result.success( behaviorNodeLinkService.create(saveRequest));
     }
-
-    @PutMapping
-    @ApiOperation(value = "修改行为与节点关联表")
-    public Result<?> update(@Valid @RequestBody BehaviorNodeLinkEditRequest editRequest) {
-        behaviorNodeLinkService.update(editRequest);
-        return Result.success();
-    }
-
-    @DeleteMapping
-    @ApiOperation(value = "删除行为与节点关联表")
-    public Result<?> delete(@RequestParam(value = "id") Long id) {
-        behaviorNodeLinkService.delete(id);
-        return Result.success();
-    }
-
-    @DeleteMapping("/delete-batch")
-    @ApiOperation(value = "批量删除行为与节点关联表")
-    public Result<?> deleteBatch(@Valid @RequestBody BehaviorNodeLinkDeleteRequest deleteRequest) {
-        behaviorNodeLinkService.deleteBatch(deleteRequest);
-        return Result.success();
-    }
-
 }

@@ -2,10 +2,12 @@ package com.vire.code.behavior.service.v2;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.vire.code.behavior.entity.form.v2.node.library.NodeLibraryEditRequest;
+import com.vire.code.behavior.entity.form.v2.node.library.NodeLibraryImportRequest;
 import com.vire.code.behavior.entity.form.v2.node.library.NodeLibrarySaveRequest;
 import com.vire.code.behavior.entity.model.v2.NodeLibrary;
 import com.vire.code.behavior.entity.vo.v2.node.library.NodeLibraryInfoVO;
 
+import javax.validation.Valid;
 import java.util.List;
 import java.util.Map;
 
@@ -34,4 +36,17 @@ public interface INodeLibraryService extends IService<NodeLibrary> {
      * @return 节点库数据
      */
     Map<Long, List<NodeLibrary>> selectMapByNodeTypeAndKeyword(String nodeType, String keyword);
+
+    /**
+     * 导入节点
+     * @param importRequest 导入请求
+     */
+    void importNode(NodeLibraryImportRequest importRequest) throws Exception;
+
+    /**
+     * 校验节点是否存在
+     * @param nodeId 节点 ID
+     * @return 节点
+     */
+    NodeLibrary validateExist(Long nodeId);
 }

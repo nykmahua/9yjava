@@ -2,6 +2,8 @@ package com.vire.code.behavior.service.v2.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.ObjectUtil;
+import com.alibaba.fastjson2.JSONArray;
+import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -12,14 +14,20 @@ import com.vire.code.behavior.entity.form.v2.behavior.library.BehaviorLibraryEdi
 import com.vire.code.behavior.entity.form.v2.behavior.library.BehaviorLibraryImportRequest;
 import com.vire.code.behavior.entity.form.v2.behavior.library.BehaviorLibrarySaveRequest;
 import com.vire.code.behavior.entity.model.v2.BehaviorLibrary;
+import com.vire.code.behavior.entity.model.v2.BehaviorNodeLink;
 import com.vire.code.behavior.entity.vo.v2.behavior.library.BehaviorLibraryInfoVO;
+import com.vire.code.behavior.entity.vo.v2.behavior.library.BehaviorLibraryVO;
+import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeLinkVO;
 import com.vire.code.behavior.mapper.v2.BehaviorLibraryMapper;
 import com.vire.code.behavior.service.v2.IBehaviorLibraryService;
+import com.vire.code.behavior.service.v2.IBehaviorNodeLinkService;
 import com.vire.code.behavior.utils.AnalysisBehaviorFileUtil;
+import com.vire.code.behavior.utils.BehaviorScriptUtils;
 import com.vire.code.behavior.utils.LocalCacheUtil;
 import com.vire.code.exception.ServiceException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.Resource;
@@ -27,6 +35,8 @@ import javax.validation.constraints.NotEmpty;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -44,6 +54,12 @@ public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMappe
 
     @Resource
     private AnalysisBehaviorFileUtil analysisBehaviorFileUtil;
+
+    @Resource
+    private IBehaviorNodeLinkService behaviorNodeLinkService;
+
+    @Resource
+    private BehaviorScriptUtils behaviorScriptUtils;
 
     @Override
     public BehaviorLibraryInfoVO getInfo(Long id) {
@@ -87,7 +103,8 @@ public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMappe
     }
 
     @Override
-    public void importBehavior(BehaviorLibraryImportRequest importRequest) throws IOException {
+    @Transactional(rollbackFor = Exception.class)
+    public void importBehavior(BehaviorLibraryImportRequest importRequest) throws Exception {
         MultipartFile[] files = importRequest.getFiles();
         for (MultipartFile file : files) {
             analysisBehaviorFileUtil.analysisFile(file,importRequest.getGroupId());
@@ -107,8 +124,78 @@ public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMappe
     }
 
     @Override
-    public Map<Long, List<BehaviorLibrary>> selectMapByKeyword(String keyword) {
+    public Map<Long, List<BehaviorLibraryVO>> selectMapByKeyword(String keyword) {
         List<BehaviorLibrary> behaviorLibraryList = selectListByKeyword(keyword);
-        return CollUtils.groupBy(behaviorLibraryList,BehaviorLibrary::getGroupId);
+        if (CollUtils.isEmpty(behaviorLibraryList)) {
+            return Collections.emptyMap();
+        }
+        List<Long> behaviorIds = CollUtils.mapToList(behaviorLibraryList, BehaviorLibrary::getId);
+        Map<Long,List<BehaviorNodeLink>> behaviorNodeLinkMap = behaviorNodeLinkService.selectMapByBehaviorIds(behaviorIds);
+
+        List<BehaviorLibraryVO> behaviorLibraryVOList = buildBehaviorLibraryVO(behaviorLibraryList,behaviorNodeLinkMap);
+        return CollUtils.groupBy(behaviorLibraryVOList,BehaviorLibraryVO::getGroupId);
+    }
+
+    private List<BehaviorLibraryVO> buildBehaviorLibraryVO(List<BehaviorLibrary> behaviorLibraryList,Map<Long,List<BehaviorNodeLink>> behaviorNodeLinkMap) {
+        if (CollUtils.isEmpty(behaviorLibraryList)) {
+            return Collections.emptyList();
+        }
+        List<BehaviorLibraryVO> result = new ArrayList<>();
+        BehaviorLibraryVO behaviorLibraryVO;
+        for (BehaviorLibrary behaviorLibrary : behaviorLibraryList) {
+            List<BehaviorNodeLink> behaviorNodeLinkList = behaviorNodeLinkMap.get(behaviorLibrary.getId());
+
+            behaviorLibraryVO = BeanUtil.toBean(behaviorLibrary,BehaviorLibraryVO.class);
+            result.add(behaviorLibraryVO);
+
+            String behaviorJSON = buildBehaviorJSON(behaviorLibrary,behaviorNodeLinkList);
+            behaviorLibraryVO.setBehaviorJSON(behaviorJSON);
+
+            BehaviorNodeLinkVO behaviorNodeLinkVO = buildBehaviorNodeLinkVO(behaviorLibrary);
+            behaviorLibraryVO.setBehaviorNodeLink(behaviorNodeLinkVO);
+
+            String script = buildBehaviorScript(behaviorLibrary);
+            behaviorLibraryVO.setScript(script);
+        }
+        return result;
+    }
+
+    private String buildBehaviorScript(BehaviorLibrary behaviorLibrary) {
+        return behaviorScriptUtils.previewScript(behaviorLibrary.getId());
+    }
+
+    private BehaviorNodeLinkVO buildBehaviorNodeLinkVO(BehaviorLibrary behaviorLibrary) {
+        // TODO 暂不处理
+        return null;
+    }
+
+    private String buildBehaviorJSON(BehaviorLibrary behaviorLibrary,List<BehaviorNodeLink> behaviorNodeLinkList) {
+        JSONObject behaviorJSON = new JSONObject();
+
+        behaviorJSON.put("processorType",behaviorLibrary.getBehaviorType());
+        behaviorJSON.put("processorName",behaviorLibrary.getBehaviorName());
+
+        String nodeJSON = buildBehaviorNodeJSON(behaviorNodeLinkList);
+        behaviorJSON.put("nodes",nodeJSON);
+
+        return JSONObject.toJSONString(behaviorJSON);
+    }
+
+    private String buildBehaviorNodeJSON(List<BehaviorNodeLink> behaviorNodeLinkList) {
+        JSONArray nodeArray = new JSONArray();
+        JSONObject nodeJSON;
+        for (BehaviorNodeLink behaviorNodeLink : behaviorNodeLinkList) {
+            nodeJSON = new JSONObject();
+            nodeArray.add(nodeJSON);
+            nodeJSON.put("nodeName",behaviorNodeLink.getNodeName());
+            nodeJSON.put("nodeChineseName",behaviorNodeLink.getNodeNameCn());
+            nodeJSON.put("nodeType",behaviorNodeLink.getNodeType());
+            nodeJSON.put("nodeId",behaviorNodeLink.getId());
+            nodeJSON.put("parentId",behaviorNodeLink.getParentId());
+            nodeJSON.put("order",behaviorNodeLink.getSort());
+            nodeJSON.put("variables",behaviorNodeLink.getVariables());
+            nodeJSON.put("rawContent",behaviorNodeLink.getExtraScript());
+        }
+        return JSONObject.toJSONString(nodeArray);
     }
 }

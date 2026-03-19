@@ -1,5 +1,6 @@
 package com.vire.code.base.utils;
 
+import cn.hutool.core.util.ObjectUtil;
 import com.vire.code.base.entity.vo.UserInfoDto;
 
 /**
@@ -29,7 +30,11 @@ public class LoginUtil {
      * @return
      */
     public static Boolean isAdmin() {
-        return USER_INFO_CONTEXT.get().isAdmin();
+        UserInfoDto userInfoDto = USER_INFO_CONTEXT.get();
+        if (ObjectUtil.isNull(userInfoDto)) {
+            return true;
+        }
+        return userInfoDto.isAdmin();
     }
 
     public static void remove() {

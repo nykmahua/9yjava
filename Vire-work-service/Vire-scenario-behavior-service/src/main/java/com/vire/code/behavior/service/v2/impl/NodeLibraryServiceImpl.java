@@ -4,18 +4,24 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.api.R;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.utils.CollUtils;
+import com.vire.code.base.utils.FileUtils;
 import com.vire.code.base.utils.StrUtils;
 import com.vire.code.behavior.entity.form.v2.node.library.NodeLibraryEditRequest;
+import com.vire.code.behavior.entity.form.v2.node.library.NodeLibraryImportRequest;
 import com.vire.code.behavior.entity.form.v2.node.library.NodeLibrarySaveRequest;
 import com.vire.code.behavior.entity.model.v2.NodeLibrary;
 import com.vire.code.behavior.entity.vo.v2.node.library.NodeLibraryInfoVO;
 import com.vire.code.behavior.mapper.v2.NodeLibraryMapper;
 import com.vire.code.behavior.service.v2.INodeLibraryService;
+import com.vire.code.behavior.utils.AnalysisBehaviorFileUtil;
 import com.vire.code.exception.ServiceException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import javax.annotation.Resource;
 import java.util.List;
 import java.util.Map;
 
@@ -29,6 +35,9 @@ import java.util.Map;
  */
 @Service
 public class NodeLibraryServiceImpl extends ServiceImpl<NodeLibraryMapper, NodeLibrary> implements INodeLibraryService {
+
+    @Resource
+    private AnalysisBehaviorFileUtil analysisBehaviorFileUtil;
 
     @Override
     public NodeLibraryInfoVO getInfo(Long id) {
@@ -64,6 +73,20 @@ public class NodeLibraryServiceImpl extends ServiceImpl<NodeLibraryMapper, NodeL
         return CollUtils.groupBy(nodeLibraryList,NodeLibrary::getGroupId);
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void importNode(NodeLibraryImportRequest importRequest) throws Exception {
+        String content = FileUtils.readTxtFileContent(importRequest.getFile());
+        AnalysisBehaviorFileUtil.BehaviorScript behaviorScript = analysisBehaviorFileUtil.parseBehaviorNode(content);
+
+        NodeLibrarySaveRequest request = new NodeLibrarySaveRequest();
+        request.setNodeName(behaviorScript.getEnglishName());
+        request.setNodeNameCn(behaviorScript.getChineseName());
+        request.setGroupId(importRequest.getGroupId());
+        request.setScript(content);
+        create(request);
+    }
+
     private List<NodeLibrary> selectListByNodeTypeAndKeyword(String nodeType,String keyword) {
         LambdaQueryWrapper<NodeLibrary> queryWrapper = Wrappers.lambdaQuery(NodeLibrary.class)
                 .eq(NodeLibrary::getNodeType, nodeType)
@@ -82,7 +105,8 @@ public class NodeLibraryServiceImpl extends ServiceImpl<NodeLibraryMapper, NodeL
         }
     }
 
-    private NodeLibrary validateExist(Long id) {
+    @Override
+    public NodeLibrary validateExist(Long id) {
         NodeLibrary nodeLibrary = getById(id);
         if (ObjectUtil.isNull(nodeLibrary)) {
             throw new ServiceException("节点库不存在");

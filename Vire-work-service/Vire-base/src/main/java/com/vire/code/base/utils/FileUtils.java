@@ -6,8 +6,8 @@ import cn.hutool.core.util.StrUtil;
 import com.vire.code.exception.ServiceException;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.File;
-import java.io.IOException;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -87,5 +87,18 @@ public class FileUtils {
 
     public static String getTempDir() {
         return System.getProperty("java.io.tmpdir");
+    }
+
+    public static String readTxtFileContent(MultipartFile file) throws Exception {
+        StringBuilder content = new StringBuilder();
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8)
+        )) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                content.append(line).append(System.lineSeparator());
+            }
+        }
+        return content.toString();
     }
 }
