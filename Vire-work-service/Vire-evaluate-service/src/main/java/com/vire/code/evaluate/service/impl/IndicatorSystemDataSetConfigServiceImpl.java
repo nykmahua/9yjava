@@ -518,16 +518,13 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
 
     private Map<String, String> buildCaptionImageMap(MultipartFile[] files) throws IOException {
         Map<String,String> captionImageMap = new HashMap<>();
-//        String tempFilePath = FileUtils.uploadTemp(files[0]);
-        String tempFilePath = "E:\\xk_work\\file\\task\\tjfx.png";
+        String tempFilePath = FileUtils.uploadTemp(files[0]);
         captionImageMap.put("统计分析",tempFilePath);
 
-//        tempFilePath = FileUtils.uploadTemp(files[1]);
-        tempFilePath = "E:\\xk_work\\file\\task\\nlcjfx.png";
+        tempFilePath = FileUtils.uploadTemp(files[1]);
         captionImageMap.put("能力差距分析",tempFilePath);
 
-//        tempFilePath = FileUtils.uploadTemp(files[2]);
-        tempFilePath = "E:\\xk_work\\file\\task\\aaa.png";
+        tempFilePath = FileUtils.uploadTemp(files[2]);
         captionImageMap.put("能力灵敏度分析",tempFilePath);
         return captionImageMap;
     }
