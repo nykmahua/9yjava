@@ -6,6 +6,7 @@ import com.vire.code.behavior.entity.form.v2.node.library.NodeLibraryImportReque
 import com.vire.code.behavior.entity.form.v2.node.library.NodeLibrarySaveRequest;
 import com.vire.code.behavior.entity.model.v2.NodeLibrary;
 import com.vire.code.behavior.entity.vo.v2.node.library.NodeLibraryInfoVO;
+import com.vire.code.behavior.entity.vo.v2.node.library.NodeLibraryVO;
 
 import javax.validation.Valid;
 import java.util.List;
@@ -35,7 +36,7 @@ public interface INodeLibraryService extends IService<NodeLibrary> {
      * @param keyword 关键字
      * @return 节点库数据
      */
-    Map<Long, List<NodeLibrary>> selectMapByNodeTypeAndKeyword(String nodeType, String keyword);
+    Map<Long, List<NodeLibraryVO>> selectMapByNodeTypeAndKeyword(String nodeType, String keyword);
 
     /**
      * 导入节点

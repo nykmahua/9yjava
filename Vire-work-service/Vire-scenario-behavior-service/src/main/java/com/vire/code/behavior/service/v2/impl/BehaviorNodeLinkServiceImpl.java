@@ -2,18 +2,21 @@ package com.vire.code.behavior.service.v2.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.ObjectUtil;
+import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.utils.CollUtils;
 import com.vire.code.behavior.entity.form.v2.behavior.link.BehaviorNodeLinkSaveRequest;
 import com.vire.code.behavior.entity.model.v2.BehaviorNodeLink;
+import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeJSONVO;
 import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeLinkTree;
 import com.vire.code.behavior.mapper.v2.BehaviorNodeLinkMapper;
 import com.vire.code.behavior.service.v2.IBehaviorNodeLinkService;
-import com.vire.code.exception.ServiceException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -32,10 +35,14 @@ public class BehaviorNodeLinkServiceImpl extends ServiceImpl<BehaviorNodeLinkMap
 
 
     @Override
-    public Long create(BehaviorNodeLinkSaveRequest request) {
-        BehaviorNodeLink behaviorNodeLink = BeanUtil.toBean(request,BehaviorNodeLink.class);
-        save(behaviorNodeLink);
-        return behaviorNodeLink.getId();
+    @Transactional(rollbackFor = Exception.class)
+    public void create(BehaviorNodeLinkSaveRequest request) {
+        // 删除
+        delete(request.getBehaviorId());
+        // 保存
+        BehaviorNodeJSONVO behaviorNodeJSONVO = JSONObject.parseObject(request.getBehaviorJSON(), BehaviorNodeJSONVO.class);
+        List<BehaviorNodeLink> behaviorNodeLinkList = buildBehaviorNodeLinkList(behaviorNodeJSONVO,request.getBehaviorId());
+        saveBatch(behaviorNodeLinkList);
     }
 
     @Override
@@ -58,6 +65,36 @@ public class BehaviorNodeLinkServiceImpl extends ServiceImpl<BehaviorNodeLinkMap
         return doBuildBehaviorNodeLinkTree(behaviorNodeLinkTrees);
     }
 
+    private List<BehaviorNodeLink> buildBehaviorNodeLinkList(BehaviorNodeJSONVO behaviorNodeJSONVO,Long behaviorId) {
+        List<BehaviorNodeLink> result = new ArrayList<>();
+
+        List<BehaviorNodeJSONVO.BehaviorNode> nodes = behaviorNodeJSONVO.getNodes();
+
+        BehaviorNodeLink link;
+        for (BehaviorNodeJSONVO.BehaviorNode node : nodes) {
+            link = new BehaviorNodeLink();
+            result.add(link);
+            link.setNodeName(node.getNodeName());
+            link.setNodeNameCn(node.getNodeChineseName());
+            link.setBehaviorId(behaviorId);
+            link.setNodeType(node.getNodeType());
+            link.setParentId(node.getParentId());
+            link.setSort(node.getOrder());
+            link.setScript(node.getScript());
+            link.setExtraScript(node.getRawContent());
+            if (CollUtils.isNotEmpty(node.getVariables())) {
+                link.setVariables(JSONObject.toJSONString(node.getVariables()));
+            }
+        }
+        return result;
+    }
+
+    private void delete(Long behaviorId) {
+        LambdaQueryWrapper<BehaviorNodeLink> queryWrapper = Wrappers.lambdaQuery(BehaviorNodeLink.class);
+        queryWrapper.eq(BehaviorNodeLink::getBehaviorId,behaviorId);
+        remove(queryWrapper);
+    }
+
     private List<BehaviorNodeLinkTree> doBuildBehaviorNodeLinkTree(List<BehaviorNodeLinkTree> nodeList) {
         if (CollUtils.isEmpty(nodeList)) {
             return Collections.emptyList();
@@ -76,19 +113,4 @@ public class BehaviorNodeLinkServiceImpl extends ServiceImpl<BehaviorNodeLinkMap
         return list(queryWrapper);
     }
 
-
-    private void validateNameExist(String name,Long id) {
-        LambdaQueryWrapper<BehaviorNodeLink> queryWrapper = Wrappers.lambdaQuery(BehaviorNodeLink.class);
-        if (count(queryWrapper) > 0) {
-            throw new ServiceException("行为与节点关联表名称已存在");
-        }
-    }
-
-    private BehaviorNodeLink validateExist(Long id) {
-        BehaviorNodeLink behaviorNodeLink = getById(id);
-        if (ObjectUtil.isNull(behaviorNodeLink)) {
-            throw new ServiceException("行为与节点关联表不存在");
-        }
-        return behaviorNodeLink;
-    }
 }
