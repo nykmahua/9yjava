@@ -21,7 +21,6 @@ public class IntegrationModelCategoryDto {
     private Long libraryId;
 
     private String libraryUniqueId;
-    private Long startCommitId;
 
     private Long currentCategory;
 

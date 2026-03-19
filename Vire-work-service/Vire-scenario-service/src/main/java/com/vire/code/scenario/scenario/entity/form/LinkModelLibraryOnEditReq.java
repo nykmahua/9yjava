@@ -32,8 +32,6 @@ public class LinkModelLibraryOnEditReq {
         @ApiModelProperty(value = "模型库id", required = true)
         @NotNull(message = "模型库id不能为空")
         private Long libraryId;
-        @ApiModelProperty(value = "模型库版本id",notes = "为空时，表示追踪最新版")
-        private Long versionId;
     }
 
 }

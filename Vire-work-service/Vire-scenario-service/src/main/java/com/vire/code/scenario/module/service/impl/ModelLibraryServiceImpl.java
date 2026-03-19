@@ -2,8 +2,6 @@ package com.vire.code.scenario.module.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
-import cn.hutool.core.date.DateTime;
-import cn.hutool.core.date.DateUnit;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.date.StopWatch;
 import cn.hutool.core.io.FileUtil;
@@ -17,27 +15,23 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.feign.InnerUserFeign;
 import com.vire.code.base.utils.*;
-import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
-import com.vire.code.scenario.common.core.sync.SyncRemoteRepositoryManager;
-import com.vire.code.scenario.common.core.sync.SyncRemoteRepositoryStatusEnum;
-import com.vire.code.scenario.common.core.sync.SyncRemoteRepositoryTypeEnum;
 import com.vire.code.scenario.config.CustomerLockExecutor;
 import com.vire.code.scenario.module.constant.GlobalConst;
 import com.vire.code.scenario.module.entity.convert.para.IParaModuleConvert;
 import com.vire.code.scenario.module.entity.dto.ComponentInfo;
 import com.vire.code.scenario.module.entity.dto.IntegrationModelCategoryDto;
 import com.vire.code.scenario.module.entity.excel.LibraryModelInfoImport;
-import com.vire.code.scenario.module.entity.form.*;
+import com.vire.code.scenario.module.entity.form.AntennaPatternAddForm;
+import com.vire.code.scenario.module.entity.form.CopyAddForm;
+import com.vire.code.scenario.module.entity.form.ModelTreeForm;
 import com.vire.code.scenario.module.entity.form.para.ParaSaveModelLibrary;
 import com.vire.code.scenario.module.entity.model.*;
 import com.vire.code.scenario.module.entity.vo.*;
@@ -48,15 +42,15 @@ import com.vire.code.scenario.module.enums.StateEnum;
 import com.vire.code.scenario.module.feign.IntegrateFeignClient;
 import com.vire.code.scenario.module.feign.IntegrateModelCategoryFeign;
 import com.vire.code.scenario.module.feign.IntegrationModelExportReq;
-import com.vire.code.scenario.module.mapper.*;
+import com.vire.code.scenario.module.mapper.ModelLibraryMapper;
+import com.vire.code.scenario.module.mapper.ParaModuleJsonMapper;
+import com.vire.code.scenario.module.mapper.ParaModuleMapper;
 import com.vire.code.scenario.module.service.*;
 import com.vire.code.scenario.module.utils.*;
 import com.vire.code.scenario.scenario.entity.dto.ModelLibraryConfig;
-import com.vire.code.scenario.scenario.entity.model.ScenarioLibraryLink;
 import com.vire.code.scenario.scenario.mapper.ScenarioLibraryLinkMapper;
 import com.vire.code.scenario.scenario.utils.LibraryEncryptor;
 import com.vire.code.utils.BaseUtils;
-import com.vire.code.utils.SpringContextUtils;
 import feign.Response;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.compress.utils.IOUtils;
@@ -64,7 +58,6 @@ import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.DependsOn;
 import org.springframework.core.io.ClassPathResource;
@@ -82,11 +75,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
 import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
@@ -137,11 +126,6 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
 
     @Autowired
     private InnerUserFeign userFeign;
-
-    @Autowired
-    private ModelLibraryCommitMapper modelLibraryCommitMapper;
-    @Autowired
-    private ModelLibraryVersionMapper modelLibraryVersionMapper;
 
     @Autowired
     private ScenarioLibraryLinkMapper scenarioLibraryLinkMapper;
@@ -200,17 +184,6 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
         ModelLibrary oldLibrary = getById(libraryId);
         if (oldLibrary == null) {
             throw new ServiceException("模型库不存在");
-        }
-
-        String libraryUniqueId = oldLibrary.getUniqueId();
-        // 检查当前模型库是否还有模型
-        Integer count = modelLibraryCommitMapper.selectCount(new LambdaQueryWrapper<ModelLibraryCommit>()
-                .eq(ModelLibraryCommit::getLibraryUniqueId, libraryUniqueId)
-                .ne(ModelLibraryCommit::getName, "新建模型库")
-                .isNotNull(ModelLibraryCommit::getCommitHash));
-        if (count > 0) {
-            // 建立模型库后存在空提交
-            throw new ServiceException("当前模型库已存在文件变更，不允许上传模型库");
         }
 
         // 解析模型库zip文件, 返回上传的fileId
@@ -299,94 +272,25 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
      * @param libraryUniqueId
      * @param dirPath         模型库数据
      * @param localPath       模型库指定目录
-     * @throws InterruptedException
-     * @throws ExecutionException
      */
-    private void initModelLibrary(Long libraryId, String libraryUniqueId, String dirPath, String localPath) throws InterruptedException, ExecutionException {
-        Future<Result<String>> addResultFuture = null;
-        AtomicBoolean commitResult = new AtomicBoolean(false);
+    private void initModelLibrary(Long libraryId, String libraryUniqueId, String dirPath, String localPath) {
         String outputDir = Paths.get(dirPath).getParent().toAbsolutePath().toString();
         try {
-            // 初始化仓库
-            String commitMsg = "v1.0.0";
-            LOGGER.info("初始化模型库, {}", dirPath);
-            ExecutorService singleThreadExecutor = Executors.newSingleThreadExecutor();
-
-            Long previewId = lastCommitId(libraryUniqueId);
-
-            ModelLibraryCommit modelLibraryCommit = new ModelLibraryCommit();
-            modelLibraryCommit.setLibraryUniqueId(libraryUniqueId);
-            modelLibraryCommit.setName(commitMsg);
-            modelLibraryCommit.setDescribed(commitMsg);
-            modelLibraryCommitMapper.insert(modelLibraryCommit);
-            Long startCommitId = modelLibraryCommit.getId();
-
-            //上传文件
-            addResultFuture = singleThreadExecutor.submit(
-                    () -> {
-                        // 初始化
-                        StopWatch stopWatch = new StopWatch();
-                        stopWatch.start();
-                        // 只是做了一次提交
-                        String commitHash = vcsService.commit(localPath, commitMsg);
-                        commitResult.set(true);
-                        stopWatch.stop();
-                        log.info("模型库提交vcs完成, 耗时:{}", stopWatch.getTotalTimeSeconds());
-                        return Result.success(commitHash);
-                    });
-            singleThreadExecutor.shutdown();
-
             StopWatch stopWatch = new StopWatch();
             stopWatch.start("模型库解析入库");
 
             // 处理模型库中带的体系信息和描述信息
-            List<LibraryModelInfoImport> platformDescriptionList = dealPlatformCategoryInfoAndDescriptionInModelLibraryDir(dirPath, libraryId, libraryUniqueId, startCommitId, previewId);
+            List<LibraryModelInfoImport> platformDescriptionList = dealPlatformCategoryInfoAndDescriptionInModelLibraryDir(dirPath, libraryId, libraryUniqueId);
 
             String jsonFilePath = ModelLibraryImportUtil.getModelLibraryJsonFile(dirPath);
             // 处理引擎返回的Json文件
-            paraModuleService.dealModelFromModelLibrary(jsonFilePath, libraryId, libraryUniqueId, localPath, startCommitId, platformDescriptionList);
+            paraModuleService.dealModelFromModelLibrary(jsonFilePath, libraryId, libraryUniqueId, localPath, platformDescriptionList);
             stopWatch.stop();
             LOGGER.info("模型库解析入库完成, 耗时{}", stopWatch.getTotalTimeSeconds());
 
-            Result<String> gitCommitTask = addResultFuture.get();
-            if (gitCommitTask.isFail()) {
-                throw new ServiceException("初始化模型库异常");
-            }
-            String commitHash = gitCommitTask.getData();
-
-            // commit
-            stopWatch.start("批量更新模型库模型的startCommitId");
-
-            // 更新建立的commit的 commitHash信息
-            ModelLibraryCommit updateCommit = new ModelLibraryCommit();
-            updateCommit.setCommitHash(commitHash);
-            updateCommit.setId(startCommitId);
-            modelLibraryCommitMapper.updateById(updateCommit);
-
-            // 在导入模型库后，自动创建一个版本，新建版本信息
-            String initVersion = commitMsg;
-            ModelLibraryVersion modelLibraryVersion = new ModelLibraryVersion();
-            modelLibraryVersion.setName(initVersion);
-            modelLibraryVersion.setDescribed(initVersion);
-            modelLibraryVersion.setLibraryUniqueId(libraryUniqueId);
-            modelLibraryVersion.setCommitId(startCommitId);
-            modelLibraryVersion.setCommitHash(commitHash);
-            modelLibraryVersionMapper.insert(modelLibraryVersion);
-
-            stopWatch.stop();
-            LOGGER.info("模型库批量更新数据完成, 耗时:{}", stopWatch.getLastTaskInfo().getTimeSeconds());
-
             LOGGER.info("模型库导入完成");
         } catch (Exception e) {
-            if (Objects.nonNull(addResultFuture)) {
-                try {
-                    addResultFuture.get();
-                    if (commitResult.get()) {
-                        vcsService.rollBackLastCommit(localPath);
-                    }
-                } catch (Exception ignore) {
-                }
-            }
+            log.error("模型库导入失败", e);
             throw e;
         } finally {
             LOGGER.info("删除所有临时目录");
@@ -431,11 +335,10 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
      * @param modelLibraryDir 模型库的文件夹
      * @param libraryId       模型库ID
      * @param libraryUniqueId 模型库唯一ID
-     * @param startCommitId   commitId
      */
     @Transactional(rollbackFor = Exception.class)
     @Override
-    public List<LibraryModelInfoImport> dealPlatformCategoryInfoAndDescriptionInModelLibraryDir(String modelLibraryDir, Long libraryId, String libraryUniqueId, Long startCommitId, Long previewId) {
+    public List<LibraryModelInfoImport> dealPlatformCategoryInfoAndDescriptionInModelLibraryDir(String modelLibraryDir, Long libraryId, String libraryUniqueId) {
         // 处理体系文件
         String systemFilePath = Paths.get(modelLibraryDir, GlobalConst.SYSTEM_FILE_PATH).toAbsolutePath().toString();
         if (!FileUtil.exist(systemFilePath)) {
@@ -444,14 +347,13 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
             // 删除旧的平台分类体系
             ModelCategoryForm updateCategory = new ModelCategoryForm();
             updateCategory.setIsDeleted(CommonConstants.TRUE);
-            updateCategory.setEndCommitId(previewId);
             modelCategoryFormService.update(updateCategory, new LambdaQueryWrapper<ModelCategoryForm>()
                     .eq(ModelCategoryForm::getLibraryId, libraryId)
                     .eq(ModelCategoryForm::getIsDeleted, CommonConstants.FALSE)
                     .like(ModelCategoryForm::getEnginePath, "实体模型.平台模型."));
             // 使用体系文件中的体系文件
             Map<String, Object> categoryDescriptionMap = YamUtil.readYaml(systemFilePath);
-            modelCategoryFormService.saveSystemCategory(categoryDescriptionMap, libraryId, libraryUniqueId, startCommitId);
+            modelCategoryFormService.saveSystemCategory(categoryDescriptionMap, libraryId, libraryUniqueId);
         }
 
         return getPlatformDescriptionInfoList(modelLibraryDir, libraryId);
@@ -459,7 +361,7 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
 
     @Transactional(rollbackFor = Exception.class)
     @Override
-    public List<LibraryModelInfoImport> dealPlatformCategoryInfoAndDescriptionInModelLibraryDirWhenImport(String modelLibraryDir, Long libraryId, String libraryUniqueId, Long startCommitId) {
+    public List<LibraryModelInfoImport> dealPlatformCategoryInfoAndDescriptionInModelLibraryDirWhenImport(String modelLibraryDir, Long libraryId, String libraryUniqueId) {
         // 处理体系文件
         String systemFilePath = Paths.get(modelLibraryDir, GlobalConst.SYSTEM_FILE_PATH).toAbsolutePath().toString();
         if (!FileUtil.exist(systemFilePath)) {
@@ -467,7 +369,7 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
         } else {
             // 只新增不存在的分类
             Map<String, Object> categoryDescriptionMap = YamUtil.readYaml(systemFilePath);
-            modelCategoryFormService.saveSystemCategoryWhenImport(categoryDescriptionMap, libraryId, libraryUniqueId, startCommitId);
+            modelCategoryFormService.saveSystemCategoryWhenImport(categoryDescriptionMap, libraryId, libraryUniqueId);
         }
 
         return getPlatformDescriptionInfoList(modelLibraryDir, libraryId);
@@ -888,463 +790,36 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
         }
 
         if (addModelLibrary.getId() != null) {
-            // 更新逻辑
             Long libraryId = addModelLibrary.getId();
 
-            //修改
             ModelLibrary old = getById(libraryId);
             if (old == null) {
                 throw new ServiceException("修改的模型库不存在");
             }
 
-            String libraryUniqueId = old.getUniqueId();
-            Long previewId = lastCommitId(libraryUniqueId);
-
-            // 2、新建commit
-            String commitMsg = "修改模型库名称";
-            ModelLibraryCommit commit = addCommit(libraryUniqueId, commitMsg);
-            Long commitId = commit.getId();
-
-            // 1、归档旧模型库基本信息
-            ModelLibrary artifactLibrary = BeanUtil.copyProperties(old, ModelLibrary.class);
-            artifactLibrary.setEndCommitId(previewId);
-            artifactLibrary.setId(null);
-            artifactLibrary.setIsDelete(CommonConstants.TRUE);
-            save(artifactLibrary);
-
-            // 3、更新模型库信息
             ModelLibrary library = BeanUtil.copyProperties(addModelLibrary, ModelLibrary.class);
-            library.setStartCommitId(commitId);
             updateById(library);
             return library;
         }
 
         String uniqueId = UUID.fastUUID().toString(true);
 
-        // 创建远程仓库 uniqueId
-        vcsService.createRemoteRepository(uniqueId);
-
         // 新建一个空目录作为项目库本地目录
         String nameEn = addModelLibrary.getNameEn();
         String outputDir = LocalCacheUtil.obtainModelLibraryCacheRandomPath();
         String libraryRootPath = Paths.get(outputDir, nameEn).toAbsolutePath().toString();
-        // hashCommit为Git仓库的一次空提交
-        String hashCommit = vcsService.init(uniqueId, libraryRootPath);
-
-        Long commitId = -1L;
 
         // 建立模型库
         ModelLibrary library = BeanUtil.copyProperties(addModelLibrary, ModelLibrary.class);
         library.setIsCommon(isCommon);
         library.setUniqueId(uniqueId);
-        library.setStartCommitId(commitId);
         library.setLocalPath(libraryRootPath);
         save(library);
 
         // 初始化模型库里的分类体系
-        modelCategoryFormService.initModelCategory(library.getId(), library.getUniqueId(), commitId);
-
-        // 如果是远程模型库，需要进行同步
-        if (CommonConstants.TRUE.equals(library.getIsRemote())) {
-            try {
-                log.debug("新建模型库, 拉取远程模型库开始, libraryId:{}", library);
-                syncRemoteLibrary(library.getId());
-                log.debug("新建模型库, 拉取远程模型库结束, libraryId:{}", library);
-            } catch (Exception e) {
-                log.error("同步远程模型库发生错误", e);
-                throw new ServiceException("同步远程模型库发生错误");
-            } finally {
-                endSyncing(library.getId());
-            }
-        }
+        modelCategoryFormService.initModelCategory(library.getId(), library.getUniqueId());
 
         return library;
-    }
-
-    @Override
-    public void manualSyncRemote(Long libraryId) {
-        ModelLibrary library = getById(libraryId);
-        if (Objects.isNull(library) || CommonConstants.TRUE.equals(library.getIsDelete())) {
-            throw new ServiceException("未找到模型库");
-        }
-        if (CommonConstants.FALSE.equals(library.getIsRemote())) {
-            throw new ServiceException("非远程模型库，不能进行同步操作");
-        }
-
-        SyncRemoteRepositoryManager.execLock(SyncRemoteRepositoryTypeEnum.MODEL_LIBRARY.name(), libraryId, this::startSyncingThrowing);
-        try {
-            IModelLibraryService bean = SpringContextUtils.getBean(IModelLibraryService.class);
-            bean.syncRemoteLibrary(libraryId);
-        } catch (Exception e) {
-            log.error("同步远程模型库异常", e);
-            throw new ServiceException("同步远程模型库失败");
-        } finally {
-            this.endSyncing(libraryId);
-        }
-    }
-
-    @Override
-    public ModelLibraryVersionAggVo versionHistory(Long libraryId) {
-        ModelLibraryVersionAggVo modelLibraryVersionAggVo = new ModelLibraryVersionAggVo();
-        ModelLibrary library = getById(libraryId);
-        if (Objects.isNull(library)) {
-            throw new ServiceException("模型库不存在");
-        }
-        String libraryUniqueId = library.getUniqueId();
-        List<ModelLibraryVersionVo> data = modelLibraryVersionMapper.selectList(new LambdaQueryWrapper<ModelLibraryVersion>()
-                        .eq(ModelLibraryVersion::getLibraryUniqueId, libraryUniqueId)
-                        .orderByDesc(ModelLibraryVersion::getId)).stream()
-                .map(a -> BeanUtil.copyProperties(a, ModelLibraryVersionVo.class)).collect(Collectors.toList());
-        List<Long> userIds = data.stream().map(ModelLibraryVersionVo::getCreatedBy).distinct().collect(Collectors.toList());
-        Map<Long, String> userMap = ResultHandleUtil.handle(() -> userFeign.userNameMap(userIds), "获取用户信息失败");
-        data.forEach(a -> {
-            Long createdId = a.getCreatedBy();
-            String userName = userMap.get(createdId);
-            if (StringUtils.isNotBlank(userName)) {
-                a.setCreatedName(userName);
-            }
-        });
-
-        modelLibraryVersionAggVo.setData(data);
-
-        LambdaQueryWrapper<ModelLibraryCommit> queryWrapper = new LambdaQueryWrapper<ModelLibraryCommit>()
-                .eq(ModelLibraryCommit::getLibraryUniqueId, libraryUniqueId);
-        if (CollectionUtil.isNotEmpty(data)) {
-            queryWrapper.gt(ModelLibraryCommit::getId, data.get(0).getCommitId());
-        }
-
-        Integer count = modelLibraryCommitMapper.selectCount(queryWrapper);
-        modelLibraryVersionAggVo.setCount(count);
-        return modelLibraryVersionAggVo;
-    }
-
-    @Override
-    public ModelLibraryVersionAggVo versionHistoryOfModel(Long libraryId, Long modelId) {
-        ModelLibrary library = modelLibraryMapper.selectById(libraryId);
-        if (library == null) {
-            throw new ServiceException("模型库不存在");
-        }
-
-        ParaModuleJson moduleJson = paraModuleJsonService.getByModuleId(modelId);
-        if (moduleJson == null) {
-            throw new ServiceException("模型配置不存在");
-        }
-
-        String sourceFile = getModelSourceFile(moduleJson);
-        String libraryUniqueId = library.getUniqueId();
-        String localPath = library.getLocalPath();
-
-        List<ModelLibraryVersionVo> versions = getLibraryVersions(libraryUniqueId);
-        List<ModelLibraryVersionVo> filteredVersions = versions.stream().filter(v ->
-                vcsService.existInCommit(localPath, v.getCommitHash(), sourceFile)
-        ).collect(Collectors.toList());
-
-        ModelLibraryVersionAggVo modelLibraryVersionAggVo = new ModelLibraryVersionAggVo();
-        modelLibraryVersionAggVo.setData(filteredVersions);
-        return modelLibraryVersionAggVo;
-    }
-
-    private List<ModelLibraryVersionVo> getLibraryVersions(String libraryUniqueId) {
-        List<ModelLibraryVersionVo> versions = modelLibraryVersionMapper.selectList(new LambdaQueryWrapper<ModelLibraryVersion>()
-                        .eq(ModelLibraryVersion::getLibraryUniqueId, libraryUniqueId)
-                        .orderByDesc(ModelLibraryVersion::getId)).stream()
-                .map(a -> BeanUtil.copyProperties(a, ModelLibraryVersionVo.class)).collect(Collectors.toList());
-        List<Long> userIds = versions.stream().map(ModelLibraryVersionVo::getCreatedBy).distinct().collect(Collectors.toList());
-        Map<Long, String> userMap = ResultHandleUtil.handle(() -> userFeign.userNameMap(userIds), "获取用户信息失败");
-        versions.forEach(a -> {
-            Long createdId = a.getCreatedBy();
-            String userName = userMap.get(createdId);
-            if (StringUtils.isNotBlank(userName)) {
-                a.setCreatedName(userName);
-            }
-        });
-        return versions;
-    }
-
-    private String getModelSourceFile(ParaModuleJson moduleJson) {
-        String sourceFile = null;
-        String detail = moduleJson.getDetail();
-        if (!StringUtils.isBlank(detail)) {
-            JsonNode rootNode = JsonObjectUtil.readTree(moduleJson.getDetail());
-            JsonNode paraModuleNode = rootNode.get("paraModule");
-            if (paraModuleNode != null) {
-                JsonNode sourceFileNode = paraModuleNode.get("sourceFile");
-                if (sourceFileNode != null) {
-                    sourceFile = sourceFileNode.asText();
-                }
-            }
-        }
-        if (sourceFile == null) {
-            throw new ServiceException("源文件为空");
-        }
-        return sourceFile;
-    }
-
-    @Transactional(rollbackFor = Exception.class)
-    @Override
-    public void releaseVersion(ReleaseVersionAddForm addForm) {
-        ModelLibrary library = getById(addForm.getLibraryId());
-        if (Objects.isNull(library)) {
-            throw new ServiceException("模型库不存在");
-        }
-        String libraryUniqueId = library.getUniqueId();
-        Long previewId = lastCommitId(libraryUniqueId);
-
-        Integer count = modelLibraryVersionMapper.selectCount(Wrappers.<ModelLibraryVersion>lambdaQuery()
-                .eq(ModelLibraryVersion::getLibraryUniqueId, libraryUniqueId)
-                .eq(ModelLibraryVersion::getName, addForm.getName())
-        );
-        if (count > 0) {
-            throw new ServiceException("版本号不可重复");
-        }
-
-
-        ModelLibraryCommit hashCommit = lastCommitWithCommitHash(libraryUniqueId);
-        String commitHash = null;
-        if (Objects.nonNull(hashCommit)) {
-            commitHash = hashCommit.getCommitHash();
-        } else {
-            // 从仓库里获取到最新的commitHash
-            String localPath = getModuleLibraryLocalPath(library.getId());
-            commitHash = vcsService.currentHeadCommitHash(localPath);
-        }
-
-        ModelLibraryVersion lastVersion = lastVersion(libraryUniqueId);
-
-        ModelLibraryVersion modelLibraryVersion = new ModelLibraryVersion();
-        modelLibraryVersion.setName(addForm.getName());
-        modelLibraryVersion.setDescribed(addForm.getDescribed());
-        modelLibraryVersion.setLibraryUniqueId(libraryUniqueId);
-        modelLibraryVersion.setCommitId(previewId);
-        modelLibraryVersion.setCommitHash(commitHash);
-        modelLibraryVersionMapper.insert(modelLibraryVersion);
-
-
-        try {
-            dumpData(library.getId());
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-
-        // 更新想定的数据
-        updateScenarioLibraryLink(library.getId(), Objects.nonNull(lastVersion) ? lastVersion.getId() : null, modelLibraryVersion.getId());
-    }
-
-    private void dumpData(long libraryId) throws IOException {
-        String localPath = getModuleLibraryLocalPath(libraryId);
-
-        Path dumpPath = Paths.get(localPath, "dump");
-        if (!Files.exists(dumpPath)) {
-            Files.createDirectory(dumpPath);
-        }
-
-        dumpTable(() -> paraModuleMapper.selectList(Wrappers.emptyWrapper()),
-                dumpPath.normalize().toAbsolutePath().toString(),
-                "EP_PARA_MODULE");
-
-        dumpTable(() -> paraModuleJsonMapper.selectList(Wrappers.emptyWrapper()),
-                dumpPath.normalize().toAbsolutePath().toString(),
-                "EP_PARA_MODULE_JSON");
-    }
-
-    private void restoreData(long libraryId) throws IOException {
-        String localPath = getModuleLibraryLocalPath(libraryId);
-
-        Path dumpPath = Paths.get(localPath, "dump");
-        if (!Files.exists(dumpPath)) {
-            return;
-        }
-
-        paraModuleMapper.delete(Wrappers.emptyWrapper());
-        restoreTable((Consumer<List<ParaModule>>) objs -> paraModuleService.saveBatch(objs),
-                dumpPath.normalize().toAbsolutePath().toString(), "EP_PARA_MODULE");
-
-        paraModuleJsonMapper.delete(Wrappers.emptyWrapper());
-        restoreTable((Consumer<List<ParaModuleJson>>) objs -> paraModuleJsonService.saveBatch(objs),
-                dumpPath.normalize().toAbsolutePath().toString(), "EP_PARA_MODULE_JSON");
-
-    }
-
-    private <T> void dumpTable(Supplier<T> supplier, String parentPath, String tableName) throws IOException {
-        ObjectMapper mapper = JsonObjectUtil.getObjectMapper();
-        Path paraModulePath = Paths.get(parentPath, tableName + ".json");
-        if (!Files.exists(paraModulePath)) {
-            Files.createFile(paraModulePath);
-        }
-        mapper.writeValue(paraModulePath.toFile(), supplier.get());
-    }
-
-    private <T> void restoreTable(Consumer<List<T>> consumer, String parentPath, String tableName) throws IOException {
-        ObjectMapper mapper = JsonObjectUtil.getObjectMapper();
-        Path paraModulePath = Paths.get(parentPath, tableName + ".json");
-        if (!Files.exists(paraModulePath)) {
-            return;
-        }
-        List<T> data = mapper.readValue(paraModulePath.toFile(), new TypeReference<List<T>>() {
-        });
-        consumer.accept(data);
-    }
-
-    /**
-     * 更新想定的关联模型库
-     *
-     * @param libraryId
-     * @param versionId
-     */
-    private void updateScenarioLibraryLink(Long libraryId, Long oldVersionId, Long versionId) {
-        ScenarioLibraryLink scenarioLibraryLink = new ScenarioLibraryLink();
-        scenarioLibraryLink.setLibraryVersionId(versionId);
-        scenarioLibraryLinkMapper.update(scenarioLibraryLink, new LambdaQueryWrapper<ScenarioLibraryLink>()
-                .eq(ScenarioLibraryLink::getLibraryId, libraryId)
-                .eq(Objects.nonNull(oldVersionId), ScenarioLibraryLink::getLibraryVersionId, oldVersionId));
-    }
-
-    /**
-     * 回退版本
-     *
-     * @param addForm
-     */
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public void resetVersion(ResetVersionAddForm addForm) {
-        Long targetVersionId = addForm.getTargetVersionId();
-        Long libraryId = addForm.getLibraryId();
-        ModelLibrary library = getById(libraryId);
-        if (Objects.isNull(library) || CommonConstants.TRUE.equals(library.getIsDelete())) {
-            throw new ServiceException("模型库不存在");
-        }
-        String localPath = getModuleLibraryLocalPath(libraryId);
-        String libraryUniqueId = library.getUniqueId();
-
-        ModelLibraryVersion lastVersion = lastVersion(libraryUniqueId);
-
-        List<ModelLibraryVersion> versions = modelLibraryVersionMapper.selectList(new LambdaQueryWrapper<ModelLibraryVersion>()
-                .eq(ModelLibraryVersion::getLibraryUniqueId, libraryUniqueId)
-                .eq(ModelLibraryVersion::getId, targetVersionId));
-        if (CollectionUtil.isEmpty(versions)) {
-            throw new ServiceException("版本不存在");
-        }
-        ModelLibraryVersion version = versions.get(0);
-        // 需要回退至的提交ID
-        Long targetCommitId = version.getCommitId();
-        // 开始查找
-        ModelLibrary oldLibrary = this.baseMapper.findLibrary(libraryUniqueId, targetCommitId);
-        String name = oldLibrary.getName();
-        Integer isCommon = library.getIsCommon();
-        // 检查是否重名
-        LambdaQueryWrapper<ModelLibrary> queryWrapper = new LambdaQueryWrapper<ModelLibrary>()
-                .eq(ModelLibrary::getName, name)
-                .ne(ModelLibrary::getId, libraryId)
-                .eq(ModelLibrary::getIsDelete, CommonConstants.FALSE)
-                .eq(ModelLibrary::getIsCommon, isCommon);
-        if (!CommonConstants.TRUE.equals(isCommon)) {
-            queryWrapper.eq(ModelLibrary::getCreatedBy, LoginUtil.currentUserId());
-        }
-        if (count(queryWrapper) > 0) {
-            throw new ServiceException("回退版本后模型库名称存在冲突，不允许回退");
-        }
-
-        // 删除在targetCommitId只有的数据
-        deleteAfterTargetCommit(libraryUniqueId, targetCommitId);
-        // 将包含指定targetCommitId的数据置为可用
-        this.baseMapper.updateAllEndCommitId(libraryUniqueId, targetCommitId);
-
-        // 移除多余的版本(移除大于目标版本的数据)
-        modelLibraryVersionMapper.delete(new LambdaQueryWrapper<ModelLibraryVersion>().eq(ModelLibraryVersion::getLibraryUniqueId, libraryUniqueId).gt(ModelLibraryVersion::getId, targetVersionId));
-
-        // 将libraryId modelId刷新正确
-        refreshBusinessId(oldLibrary.getId(), libraryUniqueId);
-
-        // 将VCS进行版本回退
-        vcsService.reset(localPath, version.getCommitHash());
-
-        // 更新想定的数据
-        updateScenarioLibraryLink(libraryId, Objects.nonNull(lastVersion) ? lastVersion.getId() : null, targetVersionId);
-    }
-
-    @Transactional(rollbackFor = Exception.class)
-    @Override
-    public void rollbackOfModel(ModelRollbackRequest request) {
-        Long modelId = request.getModelId();
-
-        ParaModule module = paraModuleService.getById(modelId);
-        if (module == null) {
-            throw new ServiceException("模型不存在");
-        }
-
-        ParaModuleJson moduleJson = paraModuleJsonService.getByModuleId(modelId);
-        if (moduleJson == null) {
-            throw new ServiceException("模型配置不存在");
-        }
-
-        ModelLibraryCommit targetCommit = modelLibraryCommitMapper.selectOne(new LambdaQueryWrapper<ModelLibraryCommit>()
-                .eq(ModelLibraryCommit::getCommitHash, request.getCommitHash())
-        );
-
-        ParaModule targetModule = paraModuleService.getOne(
-                Wrappers.<ParaModule>lambdaQuery()
-                        .eq(ParaModule::getUniqueId, module.getUniqueId())
-                        .le(ParaModule::getStartCommitId, targetCommit.getId()).
-                        orderByAsc(ParaModule::getStartCommitId).last("limit 1")
-        );
-
-        ParaModuleJson targetModuleJson = paraModuleJsonService.getOne(
-                Wrappers.<ParaModuleJson>lambdaQuery()
-                        .eq(ParaModuleJson::getModelUniqueId, module.getUniqueId())
-                        .le(ParaModuleJson::getStartCommitId, targetCommit.getId()).
-                        orderByAsc(ParaModuleJson::getStartCommitId).last("limit 1")
-        );
-
-        Long lastCommitId = lastCommitId(module.getLibraryUniqueId());
-        ModelLibrary library = baseMapper.selectById(module.getLibraryId());
-
-        String commitMsg = "回退模型【" + module.getModule() + "】";
-        ModelLibraryCommit commit = addCommit(library.getUniqueId(), commitMsg);
-        Long commitId = commit.getId();
-
-        // 更新 module
-        module.setId(null);
-        module.setEndCommitId(lastCommitId);
-        module.setIsDeleted(ParaModuleIsDeletedEnum.YES.getCode());
-        paraModuleService.save(module);
-
-        ParaModule newModule = new ParaModule();
-        BeanUtils.copyProperties(targetModule, newModule);
-        newModule.setIsDeleted(ParaModuleIsDeletedEnum.NO.getCode());
-        newModule.setStartCommitId(commitId);
-        newModule.setEndCommitId(null);
-        paraModuleService.updateById(module);
-
-        // 更新 moduleJson
-        moduleJson.setId(null);
-        moduleJson.setModuleId(module.getId());
-        moduleJson.setEndCommitId(lastCommitId);
-        moduleJson.setIsDeleted(CommonConstants.TRUE);
-        paraModuleJsonService.save(moduleJson);
-
-        ParaModuleJson newModuleJson = new ParaModuleJson();
-        BeanUtils.copyProperties(targetModuleJson, newModuleJson);
-        newModuleJson.setIsDeleted(CommonConstants.FALSE);
-        newModuleJson.setStartCommitId(commitId);
-        newModuleJson.setEndCommitId(null);
-        paraModuleJsonService.updateById(newModuleJson);
-
-        String sourceFile = getModelSourceFile(moduleJson);
-        vcsService.rollbackSingleFile(library.getLocalPath(), request.getCommitHash(), sourceFile);
-
-        syncLocalToVcsServer(library.getId(), commitId, commitMsg);
-    }
-
-    private void deleteAfterTargetCommit(String libraryUniqueId, Long targetCommitId) {
-        remove(new LambdaQueryWrapper<ModelLibrary>().eq(ModelLibrary::getUniqueId, libraryUniqueId).gt(ModelLibrary::getStartCommitId, targetCommitId));
-        paraModuleService.remove(new LambdaQueryWrapper<ParaModule>().eq(ParaModule::getLibraryUniqueId, libraryUniqueId).gt(ParaModule::getStartCommitId, targetCommitId));
-        paraModuleJsonService.remove(new LambdaQueryWrapper<ParaModuleJson>().eq(ParaModuleJson::getLibraryUniqueId, libraryUniqueId).gt(ParaModuleJson::getStartCommitId, targetCommitId));
-        behaviorProcessorMapService.remove(new LambdaQueryWrapper<BehaviorProcessorMap>().eq(BehaviorProcessorMap::getLibraryUniqueId, libraryUniqueId).gt(BehaviorProcessorMap::getStartCommitId, targetCommitId));
-        behaviorNodeService.remove(new LambdaQueryWrapper<BehaviorNode>().eq(BehaviorNode::getLibraryUniqueId, libraryUniqueId).gt(BehaviorNode::getStartCommitId, targetCommitId));
-        modelCategoryFormService.remove(new LambdaQueryWrapper<ModelCategoryForm>().eq(ModelCategoryForm::getLibraryUniqueId, libraryUniqueId).gt(ModelCategoryForm::getStartCommitId, targetCommitId));
-        modelLiteratureMapService.remove(new LambdaQueryWrapper<ModelLiteratureMap>().eq(ModelLiteratureMap::getLibraryUniqueId, libraryUniqueId).gt(ModelLiteratureMap::getStartCommitId, targetCommitId));
-
-        modelLibraryCommitMapper.delete(new LambdaQueryWrapper<ModelLibraryCommit>().eq(ModelLibraryCommit::getLibraryUniqueId, libraryUniqueId).gt(ModelLibraryCommit::getId, targetCommitId));
     }
 
     /**
@@ -1429,23 +904,12 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
     @Transactional(rollbackFor = Exception.class)
     public void copy(CopyAddForm addForm) {
         Long originLibraryId = addForm.getOriginLibraryId();
-        Long targetVersionId = addForm.getTargetVersionId();
         ModelLibrary originLibrary = getById(originLibraryId);
         if (Objects.isNull(originLibrary) || CommonConstants.TRUE.equals(originLibrary.getIsDelete())) {
             throw new ServiceException("模型库不存在");
         }
         String originLocalPath = getModuleLibraryLocalPath(originLibraryId);
         String originLibraryUniqueId = originLibrary.getUniqueId();
-        List<ModelLibraryVersion> versions = modelLibraryVersionMapper.selectList(new LambdaQueryWrapper<ModelLibraryVersion>()
-                .eq(ModelLibraryVersion::getLibraryUniqueId, originLibraryUniqueId)
-                .eq(ModelLibraryVersion::getId, targetVersionId));
-        if (CollectionUtil.isEmpty(versions)) {
-            throw new ServiceException("版本不存在");
-        }
-        ModelLibraryVersion version = versions.get(0);
-        // 需要回退至的提交ID
-        Long originTargetCommitId = version.getCommitId();
-        String originCommitHash = version.getCommitHash();
 
         String name = addForm.getName();
         Integer isCommon = addForm.getCommon();
@@ -1487,45 +951,21 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
         String nameEn = addForm.getNameEn();
         String outputDir = LocalCacheUtil.obtainModelLibraryCacheRandomPath();
         String libraryRootPath = Paths.get(outputDir, nameEn).toAbsolutePath().toString();
-        String hashCommit = vcsService.init(library.getUniqueId(), libraryRootPath);
         // 将originLocalPath指定的版本的数据拷贝至libraryRootPath目录
-        vcsService.copy(originLocalPath, originCommitHash, libraryRootPath);
-        String commitMsg = "复制模型库";
-        String commitHash = vcsService.commit(libraryRootPath, commitMsg);
-
-        ModelLibraryCommit modelLibraryCommit = new ModelLibraryCommit();
-        modelLibraryCommit.setName(commitMsg);
-        modelLibraryCommit.setDescribed(commitMsg);
-        modelLibraryCommit.setLibraryUniqueId(uniqueId);
-        modelLibraryCommit.setCommitHash(commitHash);
-        modelLibraryCommitMapper.insert(modelLibraryCommit);
-
-        Long startCommitId = modelLibraryCommit.getId();
 
         // 建立模型库
-        library.setStartCommitId(startCommitId);
         library.setLocalPath(libraryRootPath);
         save(library);
 
-        // 在数据赋值好后再创建
-        String initVersion = "v1.0.0";
-        ModelLibraryVersion modelLibraryVersion = new ModelLibraryVersion();
-        modelLibraryVersion.setName(initVersion);
-        modelLibraryVersion.setDescribed(initVersion);
-        modelLibraryVersion.setLibraryUniqueId(uniqueId);
-        modelLibraryVersion.setCommitId(startCommitId);
-        modelLibraryVersion.setCommitHash(commitHash);
-        modelLibraryVersionMapper.insert(modelLibraryVersion);
-
         // 进行业务数据的拷贝
-        copyBusinessData(originLibraryUniqueId, originTargetCommitId, library.getId(), library.getUniqueId(), startCommitId);
+        copyBusinessData(originLibraryUniqueId, library.getId(), library.getUniqueId());
         // 刷新libraryId和modelId
         refreshBusinessId(library.getId(), library.getUniqueId());
     }
 
-    private void copyBusinessData(String libraryUniqueId, Long commitId, Long targetLibraryId, String targetUniqueId, Long startCommitId) {
+    private void copyBusinessData(String libraryUniqueId, Long targetLibraryId, String targetUniqueId) {
         Map<String, String> uniqueIdMap = new HashMap<>();
-        List<ParaModule> moduleList = this.baseMapper.findModel(libraryUniqueId, commitId);
+        List<ParaModule> moduleList = this.baseMapper.findModel(libraryUniqueId);
         moduleList.forEach(a -> {
             a.setId(null);
             a.setLibraryId(targetLibraryId);
@@ -1534,25 +974,23 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
             uniqueIdMap.put(a.getUniqueId(), uniqueId);
             a.setUniqueId(uniqueId);
             a.setIsDeleted(ParaModuleIsDeletedEnum.NO.getCode());
-            a.setStartCommitId(startCommitId);
         });
         paraModuleService.saveBatch(moduleList);
         moduleList = null; // help gc
 
         // 更新模型JSON数据
-        List<ParaModuleJson> jsonList = this.baseMapper.findModelJson(libraryUniqueId, commitId);
+        List<ParaModuleJson> jsonList = this.baseMapper.findModelJson(libraryUniqueId);
         jsonList.forEach(json -> {
             json.setId(null);
             json.setIsDeleted(CommonConstants.FALSE);
             String modelUniqueId = json.getModelUniqueId();
             json.setModelUniqueId(uniqueIdMap.get(modelUniqueId));
             json.setLibraryUniqueId(targetUniqueId);
-            json.setStartCommitId(startCommitId);
         });
         paraModuleJsonService.saveBatch(jsonList);
         jsonList = null; // help gc
 
-        List<BehaviorProcessorMap> behaviorProcessorMapList = this.baseMapper.findBehaviorProcessorMap(libraryUniqueId, commitId);
+        List<BehaviorProcessorMap> behaviorProcessorMapList = this.baseMapper.findBehaviorProcessorMap(libraryUniqueId);
         behaviorProcessorMapList.forEach(json -> {
             json.setId(null);
             json.setIsDeleted(CommonConstants.FALSE);
@@ -1560,42 +998,38 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
             json.setModelUniqueId(uniqueIdMap.get(modelUniqueId));
             json.setLibraryUniqueId(targetUniqueId);
             json.setLibraryId(targetLibraryId);
-            json.setStartCommitId(startCommitId);
         });
         behaviorProcessorMapService.saveBatch(behaviorProcessorMapList);
         behaviorProcessorMapList = null;
 
-        List<BehaviorNode> behaviorNodeList = this.baseMapper.findBehaviorNode(libraryUniqueId, commitId);
+        List<BehaviorNode> behaviorNodeList = this.baseMapper.findBehaviorNode(libraryUniqueId);
         behaviorNodeList.forEach(json -> {
             json.setId(null);
             json.setIsDeleted(CommonConstants.FALSE);
             json.setLibraryId(targetLibraryId);
             json.setLibraryUniqueId(targetUniqueId);
-            json.setStartCommitId(startCommitId);
         });
         behaviorNodeService.saveBatch(behaviorNodeList);
         behaviorNodeList = null;
 
-        List<ModelCategoryForm> modelCategoryFormList = this.baseMapper.findModelCategoryForm(libraryUniqueId, commitId);
+        List<ModelCategoryForm> modelCategoryFormList = this.baseMapper.findModelCategoryForm(libraryUniqueId);
         modelCategoryFormList.forEach(json -> {
 //            json.setCategoryId(null);
             json.setIsDeleted(CommonConstants.FALSE);
             json.setLibraryId(targetLibraryId);
             json.setLibraryUniqueId(targetUniqueId);
-            json.setStartCommitId(startCommitId);
         });
         modelCategoryFormService.saveModelCategoryList(modelCategoryFormList);
 //        modelCategoryFormService.saveBatch(modelCategoryFormList);
         modelCategoryFormList = null;
 
-        List<ModelLiteratureMap> modelLiteratureMapList = this.baseMapper.findModelLiteratureMap(libraryUniqueId, commitId);
+        List<ModelLiteratureMap> modelLiteratureMapList = this.baseMapper.findModelLiteratureMap(libraryUniqueId);
         modelLiteratureMapList.forEach(json -> {
             json.setId(null);
             json.setIsDeleted(CommonConstants.FALSE);
             String modelUniqueId = json.getModelUniqueId();
             json.setModelUniqueId(uniqueIdMap.get(modelUniqueId));
             json.setLibraryUniqueId(targetUniqueId);
-            json.setStartCommitId(startCommitId);
         });
         modelLiteratureMapService.saveBatch(modelLiteratureMapList);
         modelLiteratureMapList = null;
@@ -1620,57 +1054,6 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
         }
     }
 
-    @Override
-    public ModelLibraryCommit lastCommit(String libraryUniqueId) {
-        Page<ModelLibraryCommit> modelLibraryCommitPage = modelLibraryCommitMapper.selectPage(new Page<>(0, 1),
-                new LambdaQueryWrapper<ModelLibraryCommit>()
-                        .eq(ModelLibraryCommit::getLibraryUniqueId, libraryUniqueId)
-                        .orderByDesc(ModelLibraryCommit::getId));
-        List<ModelLibraryCommit> records = modelLibraryCommitPage.getRecords();
-        if (CollectionUtil.isEmpty(records)) {
-            return null;
-        }
-        return records.get(0);
-    }
-
-    @Override
-    public Long lastCommitId(String libraryUniqueId) {
-        Page<ModelLibraryCommit> modelLibraryCommitPage = modelLibraryCommitMapper.selectPage(new Page<>(0, 1),
-                new LambdaQueryWrapper<ModelLibraryCommit>()
-                        .eq(ModelLibraryCommit::getLibraryUniqueId, libraryUniqueId)
-                        .orderByDesc(ModelLibraryCommit::getId));
-        List<ModelLibraryCommit> records = modelLibraryCommitPage.getRecords();
-        if (CollectionUtil.isEmpty(records)) {
-            return -1L;
-        }
-        return records.get(0).getId();
-    }
-
-    private ModelLibraryCommit lastCommitWithCommitHash(String libraryUniqueId) {
-        Page<ModelLibraryCommit> modelLibraryCommitPage = modelLibraryCommitMapper.selectPage(new Page<>(0, 1),
-                new LambdaQueryWrapper<ModelLibraryCommit>()
-                        .eq(ModelLibraryCommit::getLibraryUniqueId, libraryUniqueId)
-                        .isNotNull(ModelLibraryCommit::getCommitHash)
-                        .orderByDesc(ModelLibraryCommit::getId));
-        List<ModelLibraryCommit> records = modelLibraryCommitPage.getRecords();
-        if (CollectionUtil.isEmpty(records)) {
-            return null;
-        }
-        return records.get(0);
-    }
-
-    private ModelLibraryVersion lastVersion(String libraryUniqueId) {
-        Page<ModelLibraryVersion> versions = modelLibraryVersionMapper.selectPage(new Page<>(0, 1),
-                new LambdaQueryWrapper<ModelLibraryVersion>()
-                        .eq(ModelLibraryVersion::getLibraryUniqueId, libraryUniqueId)
-                        .orderByDesc(ModelLibraryVersion::getId));
-        List<ModelLibraryVersion> records = versions.getRecords();
-        if (CollectionUtil.isEmpty(records)) {
-            return null;
-        }
-        return records.get(0);
-    }
-
     /**
      * 当该模型库下不存在任何模型后, 物理删除模型库（磁盘文件+minio文件）
      *
@@ -1684,12 +1067,6 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
         behaviorNodeService.remove(new LambdaQueryWrapper<BehaviorNode>().eq(BehaviorNode::getLibraryUniqueId, libraryUniqueId));
         // 分类
         modelCategoryFormService.remove(new LambdaQueryWrapper<ModelCategoryForm>().eq(ModelCategoryForm::getLibraryUniqueId, libraryUniqueId));
-
-        modelLibraryVersionMapper.delete(new LambdaQueryWrapper<ModelLibraryVersion>().eq(ModelLibraryVersion::getLibraryUniqueId, libraryUniqueId));
-        modelLibraryCommitMapper.delete(new LambdaQueryWrapper<ModelLibraryCommit>().eq(ModelLibraryCommit::getLibraryUniqueId, libraryUniqueId));
-
-        // 删除远程目录
-        vcsService.removeRemoteRepository(libraryUniqueId);
     }
 
 
@@ -1787,64 +1164,6 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
     }
 
     /**
-     * 同步本地记录至远程服务，只进行版本下的小提交，不执行版本发布
-     *
-     * @param libraryId
-     */
-    @Override
-    public synchronized void syncLocalToVcsServer(Long libraryId) {
-        syncLocalToVcsServer(libraryId, "系统提交");
-    }
-
-    @Override
-    public void syncLocalToVcsServer(Long libraryId, String commitMsg) {
-        ModelLibrary library = getById(libraryId);
-        String libraryUniqueId = library.getUniqueId();
-        log.debug("同步模型库本地数据至中心服务器, libraryId:{}", libraryId);
-        String localPath = getModuleLibraryLocalPath(libraryId);
-
-        // 进行提交
-        String commitHash = vcsService.commit(localPath, commitMsg);
-
-        ModelLibraryCommit commit = new ModelLibraryCommit();
-        commit.setLibraryUniqueId(libraryUniqueId);
-        commit.setName(commitMsg);
-        commit.setCommitHash(commitHash);
-        modelLibraryCommitMapper.insert(commit);
-    }
-
-    @Override
-    public void syncLocalToVcsServer(Long libraryId, Long commitId, String commitMsg) {
-        log.debug("同步模型库本地数据至中心服务器, libraryId:{}", libraryId);
-        String localPath = getModuleLibraryLocalPath(libraryId);
-
-        // 进行提交
-        String commitHash = vcsService.commit(localPath, commitMsg);
-        ModelLibraryCommit update = new ModelLibraryCommit();
-        update.setId(commitId);
-        update.setCommitHash(commitHash);
-        modelLibraryCommitMapper.updateById(update);
-
-    }
-
-    /**
-     * 添加一个commit，未填充commitHash
-     *
-     * @param libraryUniqueId
-     * @param msg
-     * @return
-     */
-    @Override
-    public ModelLibraryCommit addCommit(String libraryUniqueId, String msg) {
-        ModelLibraryCommit commit = new ModelLibraryCommit();
-        commit.setLibraryUniqueId(libraryUniqueId);
-        commit.setName(msg);
-        commit.setDescribed(msg);
-        modelLibraryCommitMapper.insert(commit);
-        return commit;
-    }
-
-    /**
      * 获取模型库的本地路径
      * 1、如果模型库未记录localPath，则进行拉取模型库，新建本地目录
      * 2、如果模型库记录了localPath，本地目录不存在， 则将模型库直接拉到指定的localPath中
@@ -1858,14 +1177,7 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
         if (Objects.isNull(library)) {
             throw new ServiceException("模型库不存在");
         }
-        String localPath = library.getLocalPath();
-        String libraryUniqueId = library.getUniqueId();
-        if (!FileUtil.exist(localPath)) {
-            vcsService.initPull(libraryUniqueId, localPath);
-        }
-        // 拉取更新
-        vcsService.update(localPath);
-        return localPath;
+        return library.getLocalPath();
     }
 
     /**
@@ -1884,8 +1196,6 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
             throw new ServiceException("模型库不存在");
         }
         String libraryUniqueId = library.getUniqueId();
-        String commitMsg = "拉取集成模型";
-        Long commitId = addCommit(libraryUniqueId, commitMsg).getId();
 
         // 判断是否已经拉取过集成模型
         List<ModelCategoryForm> list = modelCategoryFormService.list(new LambdaQueryWrapper<ModelCategoryForm>()
@@ -2004,7 +1314,6 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
                         target.setName(categoryInner);
                         target.setLibraryId(libraryId);
                         target.setLibraryUniqueId(libraryUniqueId);
-                        target.setStartCommitId(commitId);
                         if (isFirst) {
                             target.setParentId(componentModelTopCategoryId);
                             target.setParentShowPath(componentModelTopShowPath);
@@ -2033,7 +1342,6 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
                     sec.setCategory(category);
                     sec.setLibraryId(libraryId);
                     sec.setLibraryUniqueId(libraryUniqueId);
-                    sec.setStartCommitId(commitId);
                     sec.setCurrentCategory(currentCategory);
                     sec.setVersion(version);
                     sec.setCreatedBy(LoginUtil.currentUserId());
@@ -2107,8 +1415,6 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
 
         // 批量保存集成模型
         batchSaveIntegrationModelCategory(topMap.values());
-        // 同步模型库变动
-        syncLocalToVcsServer(libraryId, commitId, commitMsg);
     }
 
     @Override
@@ -2120,12 +1426,6 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
         if (Objects.isNull(library)) {
             throw new ServiceException("模型库不存在");
         }
-        String libraryUniqueId = library.getUniqueId();
-        Long lastCommitId = lastCommitId(libraryUniqueId);
-
-        String commitMsg = "清除集成模型";
-        ModelLibraryCommit commit = addCommit(libraryUniqueId, commitMsg);
-        Long commitId = commit.getId();
 
         // 删除集成模型
         List<ParaModule> paraModules = paraModuleService.list(new LambdaQueryWrapper<ParaModule>()
@@ -2133,7 +1433,7 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
                 .eq(ParaModule::getIsDeleted, ParaModuleIsDeletedEnum.NO.getCode())
                 .eq(ParaModule::getIsIntegration, CommonConstants.TRUE));
         if (CollectionUtil.isNotEmpty(paraModules)) {
-            paraModuleService.deleteModels(lastCommitId, commitId, libraryId, paraModules);
+            paraModuleService.deleteModels(libraryId, paraModules);
         }
 
         // 删除集成模型的分类
@@ -2142,11 +1442,10 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
                 .eq(ModelCategoryForm::getIsDeleted, CommonConstants.FALSE)
                 .eq(ModelCategoryForm::getIsIntegration, CommonConstants.TRUE));
         if (CollectionUtil.isNotEmpty(categories)) {
-            paraModuleService.deleteIntegrationNativeInModelLibraryLocalDir(lastCommitId, commitId, libraryId, categories);
+            paraModuleService.deleteIntegrationNativeInModelLibraryLocalDir(libraryId, categories);
         }
 
         clearIntegrationModelDir(libraryId);
-        syncLocalToVcsServer(libraryId, commit.getId(), commitMsg);
     }
 
     /**
@@ -2212,9 +1511,6 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
                 modelCategoryForm.setLibraryId(integrationModelCategory.getLibraryId());
                 modelCategoryForm.setLibraryUniqueId(integrationModelCategory.getLibraryUniqueId());
 
-                // 模型库版本管理相关的字段
-                modelCategoryForm.setStartCommitId(integrationModelCategory.getStartCommitId());
-
                 modelCategoryFormService.save(modelCategoryForm);
                 target = modelCategoryForm;
             }
@@ -2229,142 +1525,6 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
         }
     }
 
-    public boolean startSyncingThrowing(Long libraryId) {
-        ModelLibrary library = getById(libraryId);
-        if (SyncRemoteRepositoryStatusEnum.SYNCING.name().equals(library.getStatus())) {
-            String syncTime = library.getSyncTime();
-            DateTime parse = DateUtil.parse(syncTime, "yyyy-MM-dd HH:mm:ss");
-            if (parse.between(new Date(), DateUnit.SECOND) > 50 * 60) {
-                throw new ServiceException("当前模型库正在同步远程模型库，请稍后再试");
-            }
-        }
-        ModelLibrary update = new ModelLibrary();
-        update.setId(libraryId);
-        update.setStatus(SyncRemoteRepositoryStatusEnum.SYNCING.name());
-        updateById(update);
-
-        return true;
-    }
-
-    @Override
-    public boolean startSyncing(Long libraryId) {
-        ModelLibrary library = getById(libraryId);
-        if (Objects.isNull(library) || CommonConstants.TRUE.equals(library.getIsDelete())) {
-            return false;
-        }
-        if (SyncRemoteRepositoryStatusEnum.SYNCING.name().equals(library.getStatus())) {
-            String syncTime = library.getSyncTime();
-            DateTime parse = DateUtil.parse(syncTime, "yyyy-MM-dd HH:mm:ss");
-            if (parse.between(new Date(), DateUnit.SECOND) > 50 * 60) {
-                return false;
-            }
-        }
-
-        ModelLibrary update = new ModelLibrary();
-        update.setId(libraryId);
-        update.setStatus(SyncRemoteRepositoryStatusEnum.SYNCING.name());
-        update.setSyncTime(DateUtil.format(new Date(), "yyyy-MM-dd HH:mm:ss"));
-        updateById(update);
-        return true;
-    }
-
-    @Override
-    public boolean endSyncing(Long libraryId) {
-        ModelLibrary update = new ModelLibrary();
-        update.setId(libraryId);
-        update.setStatus(SyncRemoteRepositoryStatusEnum.INIT.name());
-        update.setSyncTime(DateUtil.format(new Date(), "yyyy-MM-dd HH:mm:ss"));
-        updateById(update);
-        return true;
-    }
-
-    /**
-     * 同步远程模型库
-     *
-     * @param libraryId
-     */
-    @Transactional(rollbackFor = Exception.class)
-    @Override
-    public void syncRemoteLibrary(Long libraryId) throws ExecutionException, InterruptedException {
-        ModelLibrary library = getById(libraryId);
-        if (Objects.isNull(library) || CommonConstants.TRUE.equals(library.getIsDelete())) {
-            throw new ServiceException("模型库不存在");
-        }
-        String libraryUniqueId = library.getUniqueId();
-        // 执行克隆并拷贝至localPath
-        String subDir = library.getSubDir();
-        VcsService.RepositoryInfo info = vcsService.cloneShallowRemoteRepositoryToLocal(library.getRemoteUri(), library.getAccessToken(), library.getBranch(), subDir);
-
-        try {
-            if (info.getCommitHash().equals(library.getLastSyncCommit())) {
-                // 相同不进行操作
-                log.debug("当前模型库无任何更新, 不执行同步");
-                return;
-            }
-            String dirPath = info.getDir();
-
-            Long lastCommitId = lastCommitId(libraryUniqueId);
-            // 清除模型库所有的数据
-            ParaModule updateParaModule = new ParaModule();
-            updateParaModule.setIsDeleted(CommonConstants.TRUE);
-            updateParaModule.setEndCommitId(lastCommitId);
-            paraModuleService.update(updateParaModule, new LambdaQueryWrapper<ParaModule>().eq(ParaModule::getLibraryUniqueId, libraryUniqueId));
-
-            ParaModuleJson updateParaModuleJson = new ParaModuleJson();
-            updateParaModuleJson.setIsDeleted(CommonConstants.TRUE);
-            updateParaModuleJson.setEndCommitId(lastCommitId);
-            paraModuleJsonService.update(updateParaModuleJson, new LambdaQueryWrapper<ParaModuleJson>().eq(ParaModuleJson::getLibraryUniqueId, libraryUniqueId));
-
-            BehaviorProcessorMap updateBehaviorMap = new BehaviorProcessorMap();
-            updateBehaviorMap.setIsDeleted(CommonConstants.TRUE);
-            updateBehaviorMap.setEndCommitId(lastCommitId);
-            behaviorProcessorMapService.update(updateBehaviorMap, new LambdaQueryWrapper<BehaviorProcessorMap>().eq(BehaviorProcessorMap::getLibraryUniqueId, libraryUniqueId));
-
-            BehaviorNode updateBehaviorNode = new BehaviorNode();
-            updateBehaviorNode.setIsDeleted(CommonConstants.TRUE);
-            updateBehaviorNode.setEndCommitId(lastCommitId);
-            behaviorNodeService.update(updateBehaviorNode, new LambdaQueryWrapper<BehaviorNode>().eq(BehaviorNode::getLibraryUniqueId, libraryUniqueId));
-
-            // 分类这里不移除, 在initModelLIbrary里移除
-//        modelCategoryFormService.remove(new LambdaQueryWrapper<ModelCategoryForm>().eq(ModelCategoryForm::getLibraryUniqueId, libraryUniqueId));
-
-            // 删除模型库本地缓存
-            String localPath = library.getLocalPath();
-            try {
-                if (StringUtils.isNotBlank(localPath)) {
-                    File[] files = new File(localPath).listFiles();
-                    if (files != null) {
-                        for (File file : files) {
-                            if (!file.isDirectory() || !".git".equals(file.getName())) {
-                                com.vire.code.scenario.scenario.utils.FileUtil.deleteDirectoryForce(file.toPath());
-                            }
-                        }
-                    }
-                }
-            } catch (Exception e) {
-                LOGGER.warn("删除模型库的本地缓存异常, 模型库ID:{}", libraryId, e);
-            }
-
-            if (StringUtils.isNotBlank(subDir)) {
-                dirPath = Paths.get(dirPath, subDir).toString();
-            }
-            FileUtil.copyContent(FileUtil.file(dirPath), FileUtil.file(localPath), true);
-
-            // 进行初始化
-            initModelLibrary(libraryId, libraryUniqueId, dirPath, localPath);
-            ModelLibrary libraryUpdate = new ModelLibrary();
-            libraryUpdate.setId(libraryId);
-            libraryUpdate.setLastSyncCommit(info.getCommitHash());
-            updateById(libraryUpdate);
-        } finally {
-            try {
-                com.vire.code.scenario.scenario.utils.FileUtil.deleteDirectoryForce(Paths.get(info.getDir()));
-            } catch (Exception ignore) {
-
-            }
-        }
-    }
-
     @Override
     public List<ModelLibraryVo> listAll() {
         // 按模型库名称排序
@@ -2373,14 +1533,6 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
                 .and(a -> a.eq(ModelLibrary::getIsCommon, 1).or().eq(ModelLibrary::getCreatedBy, LoginUtil.currentUserId()))
                 .orderByAsc(ModelLibrary::getName);
         List<ModelLibrary> list = list(queryWrapper);
-        list.forEach(a -> {
-            String status = a.getStatus();
-            if (SyncRemoteRepositoryStatusEnum.SYNCING.name().equals(status)) {
-                if (DateUtil.parse(a.getSyncTime(), "yyyy-MM-dd HH:mm:ss").between(new Date(), DateUnit.SECOND) > 50 * 60) {
-                    a.setStatus(SyncRemoteRepositoryStatusEnum.INIT.name());
-                }
-            }
-        });
         List<ModelLibraryVo> libraryVos = BeanUtil.copyToList(list, ModelLibraryVo.class);
         return libraryVos;
     }
@@ -2388,22 +1540,18 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
     @Override
     public List<ModelLibraryVo> listWithVersion() {
         List<ModelLibraryVo> libraryVos = listAll();
-
-        List<String> uniqueIdList = libraryVos.stream().map(ModelLibraryVo::getUniqueId).collect(Collectors.toList());
-        if (CollectionUtil.isNotEmpty(uniqueIdList)) {
-            List<ModelLibraryVersion> versionList = this.baseMapper.findVersionWithModel(uniqueIdList);
-            Map<String, List<ModelLibraryVersionVo>> uniqueIdVersionMap = BeanUtil.copyToList(versionList, ModelLibraryVersionVo.class).stream()
-                    .collect(Collectors.groupingBy(ModelLibraryVersionVo::getLibraryUniqueId));
-            for (ModelLibraryVo libraryVo : libraryVos) {
-                String uniqueId = libraryVo.getUniqueId();
-                List<ModelLibraryVersionVo> versionVos = uniqueIdVersionMap.getOrDefault(uniqueId, new ArrayList<>());
-                libraryVo.setVersionList(versionVos);
-            }
+        // TODO: 临时代码，待前端调整后移除
+        // ***********************************************
+        for (ModelLibraryVo libraryVo : libraryVos) {
+            List<ModelLibraryVersionVo> versions = new ArrayList<>();
+            ModelLibraryVersionVo version = new ModelLibraryVersionVo();
+            version.setId(1L);
+            version.setName("v1.0.0");
+            versions.add(version);
+            libraryVo.setVersionList(versions);
         }
-        List<ModelLibraryVo> libraryVoList = libraryVos.stream()
-                .filter(e -> CollectionUtil.isNotEmpty(e.getVersionList()))
-                .collect(Collectors.toList());
-        return libraryVoList;
+        // ***********************************************
+        return libraryVos;
     }
 
     @Override

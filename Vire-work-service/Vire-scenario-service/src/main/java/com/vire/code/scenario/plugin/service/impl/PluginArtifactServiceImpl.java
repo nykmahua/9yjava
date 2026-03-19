@@ -541,7 +541,6 @@ public class PluginArtifactServiceImpl extends ServiceImpl<PluginArtifactMapper,
         if (libraryId != null) {
             categoryForm.setLibraryId(libraryId);
             categoryForm.setLibraryUniqueId(libraryUniqueId);
-            categoryForm.setStartCommitId(-1L);
         }
 
         modelCategoryFormService.save(categoryForm);

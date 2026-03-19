@@ -52,17 +52,4 @@ public class ModelLibraryVo {
     @ApiModelProperty("模型库所有版本")
     private List<ModelLibraryVersionVo> versionList;
 
-    @ApiModelProperty(value = "是否远程模型库")
-    private Integer isRemote = 0;
-    @ApiModelProperty(value = "远程模型库地址")
-    private String remoteUri;
-    @ApiModelProperty(value = "模型库的访问令牌")
-    private String accessToken;
-    @ApiModelProperty(value = "模型库的分支")
-    private String branch;
-    @ApiModelProperty(value = "模型库子目录，非必填")
-    private String subDir;
-    @ApiModelProperty(value = "模型库当前状态, 同步中 SYNCING / INIT 未同步中")
-    private String status;
-
 }

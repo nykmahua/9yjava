@@ -436,16 +436,10 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
         }
 
         paraModuleForm.setLibraryId(libraryId);
-
-        String commitMsg = "更新平台【" + paraModuleOld.getModule() + "】";
-        Long lastCommitId = modelLibraryService.lastCommitId(libraryUniqueId);
-        ModelLibraryCommit commit = modelLibraryService.addCommit(libraryUniqueId, commitMsg);
-        Long commitId = commit.getId();
-
         // 基本信息保存
-        saveModelBaseInfo(paraModuleEditForm, lastCommitId, commitId, LoginUtil.currentUserId());
+        saveModelBaseInfo(paraModuleEditForm, LoginUtil.currentUserId());
         // 将保存信息应用至模型文件中
-        applyChangesInModelFile(paraModuleForm, paraModuleOld, libraryId, platformModelId, lastCommitId, commitId, commitMsg);
+        applyChangesInModelFile(paraModuleForm, paraModuleOld, libraryId, platformModelId);
     }
 
     /**
@@ -455,13 +449,9 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
      * @param paraModuleOld   数据库中的模型信息
      * @param libraryId       模型库ID
      * @param platformModelId 平台ID
-     * @param lastCommitId    上一次提交ID
-     * @param commitId        提交ID
-     * @param commitMsg       提交信息
      */
     private void applyChangesInModelFile(ParaModuleForm paraModuleForm, ParaModule paraModuleOld,
-                                         Long libraryId, Long platformModelId,
-                                         Long lastCommitId, Long commitId, String commitMsg) {
+                                         Long libraryId, Long platformModelId) {
         String newModuleName = paraModuleForm.getModule();
         String newClassification = paraModuleForm.getClassification();
         // 已经是三维模型名称
@@ -484,7 +474,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
         platformInfo.getParaModule().setSide(newSide);
         platformInfo.getParaModule().setClassification(newEngineClassification);
 
-        platformCacheService.updateModelComponentCacheToDb(platformInfo, platformModelId, lastCommitId, commitId);
+        platformCacheService.updateModelComponentCacheToDb(platformInfo, platformModelId);
 
         // 进行平台模型的名称变更
         String dbRoot = modelLibraryService.getModuleLibraryLocalPath(libraryId);
@@ -507,7 +497,6 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
             // 名称修改
             if (!paraModuleOld.getModule().equals(newModuleName)) {
                 PlatformComponentOperUtil.modelNameEditSimple(dbRoot, setupFile, paraModuleOld.getModule(), newModuleName);
-                modelLibraryService.syncLocalToVcsServer(libraryId, commitId, commitMsg);
             }
 
             // 三维模型名称变更
@@ -528,8 +517,6 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                 tgtParamVal = StringUtils.isBlank(tmpCode) ? "" : tmpCode;
                 PlatformComponentOperUtil.editComponentParam(label, dbRoot, tgtPlatType, tgtPlatPath, tgtCompName, tgtParamName, tgtParamVal, tgtParamLevel);
             }
-
-            modelLibraryService.syncLocalToVcsServer(libraryId, commitId, commitMsg);
         } catch (Throwable e) {
             // 抛出异常前，将文件恢复至未编辑的状态
             String originFile = Paths.get(backDir, sourceFile).toAbsolutePath().toString();
@@ -726,12 +713,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                 throw new ServiceException("功能暂未实现");
             }
 
-            String moduleType = paraModule.getType();
-            String commitMsg = "添加模型【" + module + "】";
-            Long commitId = modelLibraryService.addCommit(libraryUniqueId, commitMsg).getId();
-
             paraModule.setLibraryUniqueId(libraryUniqueId);
-            paraModule.setStartCommitId(commitId);
             paraModule.setAuthor(userName);
             paraModule.setState(addForm.getState());
 
@@ -768,7 +750,6 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
             ParaModuleJson paraModuleJson = new ParaModuleJson();
             paraModuleJson.setDetail(jsonObject.toJSONString());
             paraModuleJson.setModuleId(paraModule.getId());
-            paraModuleJson.setStartCommitId(commitId);
             paraModuleJson.setModelUniqueId(paraModule.getUniqueId());
             paraModuleJson.setLibraryUniqueId(libraryUniqueId);
             paraModuleJsonService.save(paraModuleJson);
@@ -783,9 +764,6 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                     ModelLibraryUtil.addPlatToSetUpFile(rootPath, relativePath);
                 }
             }
-            // 模型库提交
-            modelLibraryService.syncLocalToVcsServer(libraryId, commitId, commitMsg);
-            log.debug("同步本地模型库至远程文件服务器完成");
 
             if (isPlat) {
                 Long schemeId = loadoutSchemeService.createDefault(
@@ -821,7 +799,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
      * @param userId
      */
     @Override
-    public Long saveModelBaseInfo(ParaModuleInfoEditForm paraModuleEditForm, Long lastCommitId, Long commitId, Long userId) {
+    public Long saveModelBaseInfo(ParaModuleInfoEditForm paraModuleEditForm, Long userId) {
 
         ParaModuleForm paraModuleForm = paraModuleEditForm.getParaModuleForm();
         Long targetModelId = paraModuleForm.getId();
@@ -837,12 +815,6 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
         //2.统一处理模型时间
         ParaModule paraModule = paraModuleConvert.toParaModule(paraModuleForm);
         paraModule.setUpdatedTime(LocalDateTime.now().toString());
-
-        ParaModule artifactModel = BeanUtil.copyProperties(paraModuleOld, ParaModule.class);
-        artifactModel.setEndCommitId(lastCommitId);
-        artifactModel.setIsDeleted(CommonConstants.TRUE);
-        artifactModel.setId(null);
-        save(artifactModel);
 
         //3.保存模型
         String image = paraModuleEditForm.getParaModuleForm().getImage();
@@ -864,7 +836,6 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
         }
 
         // 平台模型的分类修改会影响到实际的引擎分类
-        paraModule.setStartCommitId(commitId);
         this.updateById(paraModule);
 
         return targetModelId;
@@ -887,18 +858,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
 
         ModelJniInvokeManager.setCurrentUsedModelLibraryId(libraryId);
 
-        ModelLibrary library = modelLibraryService.getById(libraryId);
-
-        String libraryUniqueId = library.getUniqueId();
-        Long lastCommitId = modelLibraryService.lastCommitId(libraryUniqueId);
-
-        // 增加一次提交
-        String commitMsg = "删除模型【" + paraModule.getModule() + "】";
-        Long commitId = modelLibraryService.addCommit(libraryUniqueId, commitMsg).getId();
-
-        deleteModels(lastCommitId, commitId, paraModule.getLibraryId(), Collections.singletonList(paraModule));
-
-        modelLibraryService.syncLocalToVcsServer(paraModule.getLibraryId(), commitId, commitMsg);
+        deleteModels(paraModule.getLibraryId(), Collections.singletonList(paraModule));
         return true;
     }
 
@@ -1164,7 +1124,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
      * @param models
      */
     @Override
-    public void deleteModels(Long lastCommitId, Long commitId, Long libraryId, List<ParaModule> models) {
+    public void deleteModels(Long libraryId, List<ParaModule> models) {
         if (CollectionUtil.isEmpty(models)) {
             return;
         }
@@ -1180,7 +1140,6 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
             // 清除模型
             ParaModule moduleUpdate = new ParaModule();
             moduleUpdate.setIsDeleted(ParaModuleIsDeletedEnum.YES.getCode());
-            moduleUpdate.setEndCommitId(lastCommitId);
             update(moduleUpdate, new LambdaQueryWrapper<ParaModule>().in(ParaModule::getId, modelIds));
             return;
         }
@@ -1217,7 +1176,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                     List<UsedPlatformVo> usedPlatforms = getUsedPlatforms(modelId);
                     if (CollectionUtil.isNotEmpty(usedPlatforms)) {
                         for (UsedPlatformVo a : usedPlatforms) {
-                            deleteComponentInPlatform(libraryId, lastCommitId, commitId, tmp, paraModuleJson, a);
+                            deleteComponentInPlatform(libraryId, tmp, paraModuleJson, a);
                         }
                     }
                     if (isOnlyOne) {
@@ -1233,25 +1192,22 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
         // 清除模型、模型json、行为树关联
         ParaModule moduleUpdate = new ParaModule();
         moduleUpdate.setIsDeleted(ParaModuleIsDeletedEnum.YES.getCode());
-        moduleUpdate.setEndCommitId(lastCommitId);
         update(moduleUpdate, new LambdaQueryWrapper<ParaModule>().in(ParaModule::getId, modelIds));
 
         ParaModuleJson moduleJson = new ParaModuleJson();
         moduleJson.setIsDeleted(CommonConstants.TRUE);
-        moduleJson.setEndCommitId(lastCommitId);
         paraModuleJsonService.update(moduleJson, new LambdaQueryWrapper<ParaModuleJson>()
                 .in(ParaModuleJson::getModuleId, modelIds)
                 .eq(ParaModuleJson::getIsDeleted, CommonConstants.FALSE));
 
         BehaviorProcessorMap behaviorProcessorMapUpdate = new BehaviorProcessorMap();
         behaviorProcessorMapUpdate.setIsDeleted(CommonConstants.TRUE);
-        behaviorProcessorMapUpdate.setEndCommitId(lastCommitId);
         behaviorProcessorMapService.update(behaviorProcessorMapUpdate, new LambdaQueryWrapper<BehaviorProcessorMap>()
                 .in(BehaviorProcessorMap::getProcessorId, modelIds)
                 .eq(BehaviorProcessorMap::getIsDeleted, CommonConstants.FALSE));
     }
 
-    private void deleteComponentInPlatform(Long libraryId, Long lastCommitId, Long commitId, ParaModule componentModule, ParaModuleJson componentJson, UsedPlatformVo a) {
+    private void deleteComponentInPlatform(Long libraryId, ParaModule componentModule, ParaModuleJson componentJson, UsedPlatformVo a) {
 
         String modelLibraryDir = modelLibraryService.getModuleLibraryLocalPath(libraryId);
         boolean isIntegration = CommonConstants.TRUE.equals(componentModule.getIsIntegration());
@@ -1273,14 +1229,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
         update.setId(platformJson.getId());
         update.setModuleId(platId);
         update.setDetail(JsonObjectUtil.toJsonString(platformInfo));
-        update.setStartCommitId(commitId);
         paraModuleJsonService.updateById(update);
-
-        // 新增一条旧消息
-        platformJson.setId(null);
-        platformJson.setEndCommitId(lastCommitId);
-        platformJson.setIsDeleted(CommonConstants.TRUE);
-        paraModuleJsonService.save(platformJson);
 
         String tgtPlatPath = Paths.get(modelLibraryDir, platSourceFile).toAbsolutePath().toString();
         // 调用exe执行文件级别的删除组件
@@ -1300,7 +1249,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
      * @param integrationCategories 集成模型分类
      */
     @Override
-    public void deleteIntegrationNativeInModelLibraryLocalDir(Long lastCommitId, Long commitId, Long libraryId, List<ModelCategoryForm> integrationCategories) {
+    public void deleteIntegrationNativeInModelLibraryLocalDir(Long libraryId, List<ModelCategoryForm> integrationCategories) {
         if (CollectionUtil.isEmpty(integrationCategories)) {
             return;
         }
@@ -1322,14 +1271,13 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                 continue;
             }
             for (UsedPlatformVo usedPlatform : usedPlatforms) {
-                deleteIntegrationNativeComponentInPlatform(libraryId, lastCommitId, commitId, type, usedPlatform, categoryForm);
+                deleteIntegrationNativeComponentInPlatform(libraryId, type, usedPlatform, categoryForm);
             }
         }
 
         // 删除指定的集成模型分类
         ModelCategoryForm update = new ModelCategoryForm();
         update.setIsDeleted(ParaModuleIsDeletedEnum.YES.getCode());
-        update.setEndCommitId(lastCommitId);
         modelCategoryFormService.update(update, new LambdaQueryWrapper<ModelCategoryForm>().in(ModelCategoryForm::getCategoryId, categoryIds));
 
     }
@@ -1342,7 +1290,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
      * @param usedPlatform
      * @param integrationCategory
      */
-    private void deleteIntegrationNativeComponentInPlatform(Long libraryId, Long lastCommitId, Long commitId, String componentType, UsedPlatformVo usedPlatform, ModelCategoryForm integrationCategory) {
+    private void deleteIntegrationNativeComponentInPlatform(Long libraryId, String componentType, UsedPlatformVo usedPlatform, ModelCategoryForm integrationCategory) {
         String modelLibraryDir = modelLibraryService.getModuleLibraryLocalPath(libraryId);
         Long platId = usedPlatform.getPlatId();
         String tgtPlatType = usedPlatform.getPlatName();
@@ -1366,14 +1314,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
         update.setId(platformJson.getId());
         update.setModuleId(platId);
         update.setDetail(JsonObjectUtil.toJsonString(platformInfo));
-        update.setStartCommitId(commitId);
         paraModuleJsonService.updateById(update);
-
-        // 新增一条旧消息
-        platformJson.setId(null);
-        platformJson.setEndCommitId(lastCommitId);
-        platformJson.setIsDeleted(CommonConstants.TRUE);
-        paraModuleJsonService.save(platformJson);
     }
 
     /**
@@ -1394,19 +1335,6 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
         // 获取额外的资源信息
         Map<Long, ModelMetaInfoVo> metaInfoMap = convertToVo(list);
 
-        // 获取用户信息
-//        Set<Long> userIds = new HashSet<>();
-//        for (ParaModuleVo vo : paraModuleVos) {
-//            // 不再兼容以前的数据 createdBy存ID
-//            try {
-//                userIds.add(Long.parseLong(vo.getAuthorId()));
-//            } catch (Exception e) {
-//                // 用户转换异常
-//                log.warn(String.format("转换createdBy至Long异常, createdBy:%s", vo.getCreatedBy()));
-//            }
-//        }
-
-//        Map<Long, String> userInfoMap = ResultHandleUtil.handle(() -> userFeign.userNameMap(new ArrayList<>(userIds)), "获取用户信息失败");
 
         Long libraryId = list.get(0).getLibraryId();
         Set<String> showClassificationSet = new HashSet<>();
@@ -1416,13 +1344,6 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
         Map<String, String> showToEngineMap = modelCategoryFormService.showToEngineMap(showClassificationSet, libraryId);
 
         for (ParaModuleVo vo : paraModuleVos) {
-            // 用户信息
-//            try {
-//                String userTmp = userInfoMap.get(Long.parseLong(vo.getAuthorId()));
-//                vo.setAuthor(userTmp);
-//            } catch (Exception ignore) {
-//
-//            }
             String classification = vo.getClassification();
             // 显示用的分类处理
             ModelLibraryUtil.dealClassification(vo, classification);
@@ -1836,11 +1757,6 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
             conflictFileCheck(aggVo.getLibraryId(), modelCommonCacheRandomPath, moduleLibraryLocalPath, sourceFiles, paths, writeFileSet, writeModelFileSet);
 
             String libraryUniqueId = library.getUniqueId();
-            Long lastCommitId = modelLibraryService.lastCommitId(libraryUniqueId);
-
-            String commitMsg = "模型导入";
-            ModelLibraryCommit commit = modelLibraryService.addCommit(libraryUniqueId, commitMsg);
-            Long startCommitId = commit.getId();
 
             // 数据库写入
             if (CollectionUtil.isNotEmpty(writeFileSet)) {
@@ -1854,13 +1770,13 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                     FileUtil.copy(setupFile, targetSetupFilePath, true);
 
                     // 平台的描述信息
-                    List<LibraryModelInfoImport> descriptionList = modelLibraryService.dealPlatformCategoryInfoAndDescriptionInModelLibraryDirWhenImport(modelCommonCacheRandomPath, libraryId, libraryUniqueId, startCommitId);
+                    List<LibraryModelInfoImport> descriptionList = modelLibraryService.dealPlatformCategoryInfoAndDescriptionInModelLibraryDirWhenImport(modelCommonCacheRandomPath, libraryId, libraryUniqueId);
                     Map<String, LibraryModelInfoImport> descriptionMap = descriptionList.stream()
                             .collect(Collectors.toMap(LibraryModelInfoImport::getModule, a -> a, (a1, a2) -> a2));
 
                     // 调用模型导入EXE进行解析
                     jsonFilePath = ModelLibraryImportUtil.getModelLibraryJsonFile(modelCommonCacheRandomPath);
-                    ModelLibraryAnalyseUtil.getModels(jsonFilePath, consumerComponentInfoWhenImport(writeFileSet, libraryId, libraryUniqueId, lastCommitId, startCommitId, descriptionMap, userName, moduleLibraryLocalPath),
+                    ModelLibraryAnalyseUtil.getModels(jsonFilePath, consumerComponentInfoWhenImport(writeFileSet, libraryId, libraryUniqueId, descriptionMap, userName, moduleLibraryLocalPath),
                             behaviorNode -> {
                             });
                 } catch (Exception e) {
@@ -1887,8 +1803,6 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                 for (String sourceFile : writeFileSet) {
                     FileUtil.copy(Paths.get(modelCommonCacheRandomPath, sourceFile).toFile(), Paths.get(moduleLibraryLocalPath, sourceFile).toFile(), true);
                 }
-                log.debug("模型导入，同步模型库");
-                modelLibraryService.syncLocalToVcsServer(libraryId, startCommitId, commitMsg);
             }
 
             // 清除模型导入缓存目录
@@ -2001,7 +1915,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
 
     @Override
     public Consumer<ComponentInfo> consumerComponentInfoWhenUpload(Set<String> keys, Long libraryId, String libraryUniqueId, String libraryDir,
-                                                                   Long startCommitId, Map<String, LibraryModelInfoImport> descriptionMap, String authorName) {
+                                                                   Map<String, LibraryModelInfoImport> descriptionMap, String authorName) {
         return model -> {
             ParaModuleInfo modelParaModuleInfo = model.getParaModule();
             String module = modelParaModuleInfo.getModule();
@@ -2043,7 +1957,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                 if (Objects.isNull(libraryModelInfoImport)) {
                     // 如果是空，则warning
                     log.warn("模型【{}】未在模型配置表中配置, 采用默认处理方式", module);
-                    libraryModelInfoImport = defaultCategoryStrategy(paraModule.getClassification(), libraryId, libraryUniqueId, startCommitId);
+                    libraryModelInfoImport = defaultCategoryStrategy(paraModule.getClassification(), libraryId, libraryUniqueId);
                 } else {
                     // showPath
                     String showClassification = libraryModelInfoImport.getClassification();
@@ -2062,7 +1976,6 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                     paraModule.setClassification(showClassification);
                 }
             }
-            paraModule.setStartCommitId(startCommitId);
             paraModule.setAuthor(authorName);
             // 保存ParaModule
             save(paraModule);
@@ -2109,13 +2022,12 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
             } catch (JsonProcessingException e) {
                 throw new ServiceException("模型信息序列化异常");
             }
-            moduleJson.setStartCommitId(startCommitId);
             paraModuleJsonService.save(moduleJson);
 
             // 保存行为树映射
             JsonNode behaviorTree = model.getBehaviorTree();
             if (Objects.nonNull(behaviorTree)) {
-                behaviorProcessorMapService.save(getBehaviorProcessorMap(startCommitId, paraModule));
+                behaviorProcessorMapService.save(getBehaviorProcessorMap(paraModule));
             }
         };
     }
@@ -2126,14 +2038,14 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
      * @param enginePath 平台模型的引擎分类只有三层 xxx.xxx.xxx
      * @return
      */
-    public LibraryModelInfoImport defaultCategoryStrategy(String enginePath, Long libraryId, String libraryUniqueId, Long startCommitId) {
+    public LibraryModelInfoImport defaultCategoryStrategy(String enginePath, Long libraryId, String libraryUniqueId) {
         LibraryModelInfoImport libraryModelInfoImport = new LibraryModelInfoImport();
         // 1.检查模型库中是否有该体系分类
         ModelCategoryForm path = modelCategoryFormService.findCategory(libraryId, null, enginePath, 2L);
         if (Objects.isNull(path)) {
             // 如果库中也不存在， 则需要自动建立一个分类用于存放该模型
             // 获取 实体模型.平台模型的记录，衍生一层其他
-            ModelCategoryForm modelCategoryForm = genOtherCategory(libraryId, libraryUniqueId, startCommitId);
+            ModelCategoryForm modelCategoryForm = genOtherCategory(libraryId, libraryUniqueId);
             libraryModelInfoImport.setClassification(modelCategoryForm.getShowPath());
         } else {
             libraryModelInfoImport.setClassification(path.getShowPath());
@@ -2142,7 +2054,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
         return libraryModelInfoImport;
     }
 
-    private ModelCategoryForm genOtherCategory(Long libraryId, String libraryUniqueId, Long startCommitId) {
+    private ModelCategoryForm genOtherCategory(Long libraryId, String libraryUniqueId) {
         ModelCategoryForm category = modelCategoryFormService.findCategory(libraryId, null, GlobalConst.DEFAULT_PLATFORM_ENGINE, 1L);
         if (Objects.isNull(category)) {
             throw new ServiceException("未找到平台模型分类");
@@ -2157,7 +2069,6 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                 modelCategoryForm.setCurrentLevel(2L);
                 modelCategoryForm.setLibraryId(libraryId);
                 modelCategoryForm.setLibraryUniqueId(libraryUniqueId);
-                modelCategoryForm.setStartCommitId(startCommitId);
                 modelCategoryForm.setParentId(category.getCategoryId());
                 modelCategoryForm.setDescrip("");
                 modelCategoryFormService.save(modelCategoryForm);
@@ -2174,11 +2085,10 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
      * @param keys
      * @param libraryId
      * @param libraryUniqueId
-     * @param startCommitId
      * @param descriptionMap
      * @return
      */
-    private Consumer<ComponentInfo> consumerComponentInfoWhenImport(Set<String> keys, Long libraryId, String libraryUniqueId, Long lastCommitId, Long startCommitId,
+    private Consumer<ComponentInfo> consumerComponentInfoWhenImport(Set<String> keys, Long libraryId, String libraryUniqueId,
                                                                     Map<String, LibraryModelInfoImport> descriptionMap, String authorName, String moduleLibraryLocalPath) {
         return model -> {
             ParaModuleInfo modelParaModuleInfo = model.getParaModule();
@@ -2235,7 +2145,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                 if (Objects.isNull(libraryModelInfoImport)) {
                     // 如果是空，则warning
                     log.error("模型【{}】未在模型配置表中配置", module);
-                    libraryModelInfoImport = defaultCategoryStrategy(paraModule.getClassification(), libraryId, libraryUniqueId, startCommitId);
+                    libraryModelInfoImport = defaultCategoryStrategy(paraModule.getClassification(), libraryId, libraryUniqueId);
                 } else {
                     // showClassification 描述文件中指定的分类
                     String showClassification = libraryModelInfoImport.getClassification();
@@ -2254,15 +2164,12 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                     paraModule.setClassification(showClassification);
                 }
             }
-            paraModule.setStartCommitId(startCommitId);
             paraModule.setAuthor(authorName);
             if (Objects.nonNull(oldModule)) {
                 paraModule.setId(oldModule.getId());
-                paraModule.setStartCommitId(startCommitId);
                 this.updateById(paraModule);
 
                 ParaModule artifactModel = BeanUtil.copyProperties(oldModule, ParaModule.class);
-                artifactModel.setEndCommitId(lastCommitId);
                 artifactModel.setIsDeleted(CommonConstants.TRUE);
                 artifactModel.setId(null);
                 save(artifactModel);
@@ -2315,36 +2222,20 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
             } catch (JsonProcessingException e) {
                 throw new ServiceException("模型信息序列化异常");
             }
-            moduleJson.setStartCommitId(startCommitId);
 
             if (Objects.nonNull(oldModule)) {
-//                ParaModuleJson oldModuleJson = paraModuleJsonService.getByModuleId(moduleId);
-                ParaModuleJson update = new ParaModuleJson();
+                 ParaModuleJson update = new ParaModuleJson();
                 update.setId(oldModuleJson.getId());
                 update.setModuleId(moduleId);
                 update.setDetail(moduleJson.getDetail());
-                update.setStartCommitId(startCommitId);
                 paraModuleJsonService.updateById(update);
-
-                // 归档旧数据
-                oldModuleJson.setIsDeleted(CommonConstants.TRUE);
-                oldModuleJson.setEndCommitId(lastCommitId);
-                oldModuleJson.setId(null);
-                paraModuleJsonService.save(oldModuleJson);
             } else {
                 paraModuleJsonService.save(moduleJson);
             }
-
-            // 保存行为树映射
-            // TODO 不处理行为树
-//            JsonNode behaviorTree = model.getBehaviorTree();
-//            if (Objects.nonNull(behaviorTree)) {
-//                behaviorProcessorMapService.save(getBehaviorProcessorMap(startCommitId, paraModule));
-//            }
         };
     }
 
-    private static BehaviorProcessorMap getBehaviorProcessorMap(Long startCommitId, ParaModule paraModule) {
+    private static BehaviorProcessorMap getBehaviorProcessorMap(ParaModule paraModule) {
         BehaviorProcessorMap behaviorProcessorMap = new BehaviorProcessorMap();
         behaviorProcessorMap.setBehaviorName(paraModule.getModule());
         behaviorProcessorMap.setProcessorId(paraModule.getId());
@@ -2352,20 +2243,18 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
         behaviorProcessorMap.setLibraryId(paraModule.getLibraryId());
         behaviorProcessorMap.setLibraryUniqueId(paraModule.getLibraryUniqueId());
         behaviorProcessorMap.setProcessorName(paraModule.getModule());
-        behaviorProcessorMap.setStartCommitId(startCommitId);
         return behaviorProcessorMap;
     }
 
 
     @Override
-    public void dealModelFromModelLibrary(String jsonFilePath, Long libraryId, String libraryUniqueId, String libraryDir, Long startCommitId, List<LibraryModelInfoImport> descriptionList) {
+    public void dealModelFromModelLibrary(String jsonFilePath, Long libraryId, String libraryUniqueId, String libraryDir, List<LibraryModelInfoImport> descriptionList) {
         try {
-
             Map<Long, String> userInfoMap = ResultHandleUtil.handle(() -> userFeign.userNameMap(Collections.singletonList(LoginUtil.currentUserId())), "获取用户信息失败");
             String userName = userInfoMap.get(LoginUtil.currentUserId());
 
             Map<String, LibraryModelInfoImport> descriptionMap = descriptionList.stream().collect(Collectors.toMap(LibraryModelInfoImport::getModule, a -> a, (a1, a2) -> a2));
-            Consumer<ComponentInfo> componentInfoConsumer = consumerComponentInfoWhenUpload(null, libraryId, libraryUniqueId, libraryDir, startCommitId, descriptionMap, userName);
+            Consumer<ComponentInfo> componentInfoConsumer = consumerComponentInfoWhenUpload(null, libraryId, libraryUniqueId, libraryDir, descriptionMap, userName);
             ModelLibraryAnalyseUtil.getModels(jsonFilePath, componentInfoConsumer, behaviorNode -> {
                 String name = behaviorNode.get("name").asText();
                 BehaviorNode node = new BehaviorNode();
@@ -2373,16 +2262,8 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                 node.setDetail(behaviorNode.toString());
                 node.setLibraryId(libraryId);
                 node.setLibraryUniqueId(libraryUniqueId);
-                node.setStartCommitId(startCommitId);
                 behaviorNodeService.save(node);
             });
-            // 增加额外的组件模型
-//            ClassPathResource classPathResource = new ClassPathResource("module/additional/module/VIRE_NAVIGATION_MODEL.json");
-//            try(InputStream inputStream = classPathResource.getInputStream()) {
-//                String paraModuleJson = IoUtil.read(inputStream, false).toString(StandardCharsets.UTF_8);
-//                ComponentInfo componentInfo = JsonObjectUtil.readValue(paraModuleJson, ComponentInfo.class);
-//                componentInfoConsumer.accept(componentInfo);
-//            }
         } catch (Exception e) {
             log.error("处理模型库异常", e);
             throw new ServiceException("处理模型库异常, " + e.getMessage());

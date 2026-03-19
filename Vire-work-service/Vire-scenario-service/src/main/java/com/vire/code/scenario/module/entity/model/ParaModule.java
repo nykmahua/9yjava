@@ -148,13 +148,7 @@ public class ParaModule implements Serializable {
      */
     @TableField(value = "SYMBOL")
     private String symbol;
-    /**
-     * 该数据的有效提交周期
-     */
-    @TableField(value = "START_COMMIT_ID")
-    private Long startCommitId;
-    @TableField(value = "END_COMMIT_ID")
-    private Long endCommitId;
+
     @TableField(value = "LIBRARY_UNIQUE_ID")
     private String libraryUniqueId;
     @TableField(value = "UNIQUE_ID")

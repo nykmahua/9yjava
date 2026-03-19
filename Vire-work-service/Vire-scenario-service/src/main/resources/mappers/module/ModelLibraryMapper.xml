@@ -21,9 +21,8 @@
     <select id="findLibrary" resultType="com.vire.code.scenario.module.entity.model.ModelLibrary">
         select * from  MODEL_LIBRARY
         where UNIQUE_ID = #{uniqueId}
-          and START_COMMIT_ID &lt;= #{commitId}
-        and ((END_COMMIT_ID is not null and END_COMMIT_ID &gt;= #{commitId}) or END_COMMIT_ID is null);
     </select>
+
     <select id="findModel" resultType="com.vire.code.scenario.module.entity.model.ParaModule">
         select ID, "MODULE", MODULE_CUSTOM_NAME, PACKAGE_MODULE, EXTENDS_MODULE, "TYPE", PARENT_MODEL, CLASSIFICATION,
                MODULE_TYPE, AUTHOR, VERSION, UNIQUE_CODE,
@@ -32,98 +31,38 @@
                "REF", SIMILARITY_COMP, SIMILARITY_PERFORM, SIMILARITY_PROC, SIMILARITY_WAR, SIMILARITY_TOTAL, IMAGE,
                "2D" as resources2d,
                "3D" as resources3d,
-               LIBRARY_ID, IS_INTEGRATION, SYMBOL, START_COMMIT_ID, END_COMMIT_ID, LIBRARY_UNIQUE_ID, UNIQUE_ID
+               LIBRARY_ID, IS_INTEGRATION, SYMBOL, LIBRARY_UNIQUE_ID, UNIQUE_ID
         from EP_PARA_MODULE
         where LIBRARY_UNIQUE_ID = #{libraryUniqueId}
-          and START_COMMIT_ID &lt;= #{commitId}
-          and ((END_COMMIT_ID is not null and END_COMMIT_ID &gt;= #{commitId}) or END_COMMIT_ID is null);
     </select>
+
     <select id="findModelJson" resultType="com.vire.code.scenario.module.entity.model.ParaModuleJson">
         select *
         from EP_PARA_MODULE_JSON
         where LIBRARY_UNIQUE_ID = #{libraryUniqueId}
-          and START_COMMIT_ID &lt;= #{commitId}
-          and ((END_COMMIT_ID is not null and END_COMMIT_ID &gt;= #{commitId}) or END_COMMIT_ID is null);
     </select>
+
     <select id="findBehaviorProcessorMap" resultType="com.vire.code.scenario.module.entity.model.BehaviorProcessorMap">
         select *
         from EP_BEHAVIOR_PROCESSOR_MAP
         where LIBRARY_UNIQUE_ID = #{libraryUniqueId}
-          and START_COMMIT_ID &lt;= #{commitId}
-          and ((END_COMMIT_ID is not null and END_COMMIT_ID &gt;= #{commitId}) or END_COMMIT_ID is null);
     </select>
+
     <select id="findBehaviorNode" resultType="com.vire.code.scenario.module.entity.model.BehaviorNode">
         select *
         from EP_BEHAVIOR_NODE_JSON
         where LIBRARY_UNIQUE_ID = #{libraryUniqueId}
-          and START_COMMIT_ID &lt;= #{commitId}
-          and ((END_COMMIT_ID is not null and END_COMMIT_ID &gt;= #{commitId}) or END_COMMIT_ID is null);
     </select>
+
     <select id="findModelCategoryForm" resultType="com.vire.code.scenario.module.entity.model.ModelCategoryForm">
         select *
         from MODEL_CATEGORY_FORM
         where LIBRARY_UNIQUE_ID = #{libraryUniqueId}
-          and START_COMMIT_ID &lt;= #{commitId}
-          and ((END_COMMIT_ID is not null and END_COMMIT_ID &gt;= #{commitId}) or END_COMMIT_ID is null);
     </select>
+
     <select id="findModelLiteratureMap" resultType="com.vire.code.scenario.module.entity.model.ModelLiteratureMap">
         select *
         from MODEL_LITERATURE_MAP
         where LIBRARY_UNIQUE_ID = #{libraryUniqueId}
-          and START_COMMIT_ID &lt;= #{commitId}
-          and ((END_COMMIT_ID is not null and END_COMMIT_ID &gt;= #{commitId}) or END_COMMIT_ID is null);
     </select>
-    <select id="findVersionWithModel"
-            resultType="com.vire.code.scenario.module.entity.model.ModelLibraryVersion">
-        select LIBRARY_UNIQUE_ID, "NAME", ID
-        from MODEL_LIBRARY_VERSION v
-        where LIBRARY_UNIQUE_ID in
-              <foreach item="uniqueId" collection="uniqueIds" open="(" close=")" separator=",">
-                  #{uniqueId}
-              </foreach>
-        and exists(select 1
-        from EP_PARA_MODULE m
-        where m.LIBRARY_UNIQUE_ID = v.LIBRARY_UNIQUE_ID
-        and m.START_COMMIT_ID &lt;= v.COMMIT_ID
-        and ((m.END_COMMIT_ID is not null and m.END_COMMIT_ID &gt;= v.COMMIT_ID) or m.END_COMMIT_ID is null)
-        )
-        order by v.ID desc
-    </select>
-
-    <update id="updateAllEndCommitId">
-        update MODEL_LIBRARY set IS_DELETE = 0, END_COMMIT_ID = null
-        where UNIQUE_ID = #{uniqueId}
-          and START_COMMIT_ID &lt;= #{commitId}
-          and ((END_COMMIT_ID is not null and END_COMMIT_ID &gt;= #{commitId}) or END_COMMIT_ID is null);
-
-        update EP_PARA_MODULE set IS_DELETED = 2, END_COMMIT_ID = null
-        where LIBRARY_UNIQUE_ID = #{uniqueId}
-          and START_COMMIT_ID &lt;= #{commitId}
-          and ((END_COMMIT_ID is not null and END_COMMIT_ID &gt;= #{commitId}) or END_COMMIT_ID is null);
-
-        update EP_PARA_MODULE_JSON set IS_DELETED = 0, END_COMMIT_ID = null
-        where LIBRARY_UNIQUE_ID = #{uniqueId}
-          and START_COMMIT_ID &lt;= #{commitId}
-          and ((END_COMMIT_ID is not null and END_COMMIT_ID &gt;= #{commitId}) or END_COMMIT_ID is null);
-
-        update EP_BEHAVIOR_PROCESSOR_MAP set IS_DELETED = 0, END_COMMIT_ID = null
-        where LIBRARY_UNIQUE_ID = #{uniqueId}
-          and START_COMMIT_ID &lt;= #{commitId}
-          and ((END_COMMIT_ID is not null and END_COMMIT_ID &gt;= #{commitId}) or END_COMMIT_ID is null);
-
-        update EP_BEHAVIOR_NODE_JSON set IS_DELETED = 0, END_COMMIT_ID = null
-        where LIBRARY_UNIQUE_ID = #{uniqueId}
-          and START_COMMIT_ID &lt;= #{commitId}
-          and ((END_COMMIT_ID is not null and END_COMMIT_ID &gt;= #{commitId}) or END_COMMIT_ID is null);
-
-        update MODEL_CATEGORY_FORM set IS_DELETED = 0, END_COMMIT_ID = null
-        where LIBRARY_UNIQUE_ID = #{uniqueId}
-          and START_COMMIT_ID &lt;= #{commitId}
-          and ((END_COMMIT_ID is not null and END_COMMIT_ID &gt;= #{commitId}) or END_COMMIT_ID is null);
-
-        update MODEL_LITERATURE_MAP set IS_DELETED = 0, END_COMMIT_ID = null
-        where LIBRARY_UNIQUE_ID = #{uniqueId}
-          and START_COMMIT_ID &lt;= #{commitId}
-          and ((END_COMMIT_ID is not null and END_COMMIT_ID &gt;= #{commitId}) or END_COMMIT_ID is null);
-    </update>
 </mapper>

@@ -1,6 +1,5 @@
 package com.vire.code.scenario.module.service;
 
-import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.LineHandler;
@@ -13,7 +12,10 @@ import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.module.constant.ParamValueType;
 import com.vire.code.scenario.module.entity.dto.*;
 import com.vire.code.scenario.module.entity.form.*;
-import com.vire.code.scenario.module.entity.model.*;
+import com.vire.code.scenario.module.entity.model.ModelCategoryForm;
+import com.vire.code.scenario.module.entity.model.ModelLibrary;
+import com.vire.code.scenario.module.entity.model.ParaModule;
+import com.vire.code.scenario.module.entity.model.ParaModuleJson;
 import com.vire.code.scenario.module.entity.vo.UsedPlatformVo;
 import com.vire.code.scenario.module.enums.ParaModuleIsDeletedEnum;
 import com.vire.code.scenario.module.enums.SubmodulesEnum;
@@ -86,21 +88,12 @@ public class PlatformCacheService {
         return modelLibraryService.checkLibrary(libraryId);
     }
 
-    private void saveInternal(Long platformModelId, ParaModule paraModule, PlatformInfo platformInfo, String commitMsg) {
+    private void saveInternal(Long platformModelId, ParaModule paraModule, PlatformInfo platformInfo) {
         Long libraryId = paraModule.getLibraryId();
         log.debug("平台保存开始, modelId:{}, libraryId:{}", platformModelId, libraryId);
-        ModelLibrary library = checkLibraryExist(libraryId);
-        String libraryUniqueId = library.getUniqueId();
-
-        Long lastCommitId = modelLibraryService.lastCommitId(libraryUniqueId);
-        ModelLibraryCommit commit = modelLibraryService.addCommit(libraryUniqueId, commitMsg);
-        Long commitId = commit.getId();
 
         // 更新EP_PARA_MODULE_JSON的指定平台的数据
-        updateModelComponentCacheToDb(platformInfo, platformModelId, lastCommitId, commitId);
-
-        // 更新模型库压缩包
-        modelLibraryService.syncLocalToVcsServer(libraryId, commitId, commitMsg);
+        updateModelComponentCacheToDb(platformInfo, platformModelId);
     }
 
     /**
@@ -329,8 +322,7 @@ public class PlatformCacheService {
             FileUtil.del(randomCachePath);
         }
 
-        String commitMsg = "平台【" + paraModule.getModule() + "】添加组件【" + req.getComponentCustomName() + "】";
-        saveInternal(platformModelId, paraModule, platformInfo, commitMsg);
+        saveInternal(platformModelId, paraModule, platformInfo);
     }
 
     public void delComponent(Long platformModelId, PlatformDelComponentReq req) {
@@ -371,8 +363,7 @@ public class PlatformCacheService {
 
         // 内存中的组件信息删除
         delComponentToPlatformInCache(platformInfo, componentInfo, tgtComponentName);
-        String commitMsg = "平台【" + paraModule.getModule() + "】删除组件【" + req.getComponentCustomName() + "】";
-        saveInternal(platformModelId, paraModule, platformInfo, commitMsg);
+        saveInternal(platformModelId, paraModule, platformInfo);
     }
 
     public void addInternalLink(Long platformModelId, PlatformAddInternalLinkReq req) {
@@ -399,8 +390,7 @@ public class PlatformCacheService {
         PlatformComponentOperUtil.addInternalLink(dbRoot, tgtPlatType, tgtPlatPath, srcComponentName, tgtComponentName);
 
         addInternalLinkToPlatformInCache(platformInfo, srcComponentName, tgtComponentName);
-        String commitMsg = "平台【" + paraModule.getModule() + "】添加内部链接【" + srcComponentName + "】-【" + tgtComponentName + "】";
-        saveInternal(platformModelId, paraModule, platformInfo, commitMsg);
+        saveInternal(platformModelId, paraModule, platformInfo);
     }
 
     public void delInternalLink(Long platformModelId, PlatformDelInternalLinkReq req) {
@@ -424,8 +414,7 @@ public class PlatformCacheService {
         PlatformComponentOperUtil.delInternalLink(dbRoot, tgtPlatType, tgtPlatPath, srcComponentName, tgtComponentName);
 
         delInternalLinkToPlatformInCache(platformInfo, srcComponentName, tgtComponentName);
-        String commitMsg = "平台【" + paraModule.getModule() + "】删除内部链接【" + srcComponentName + "】-【" + tgtComponentName + "】";
-        saveInternal(platformModelId, paraModule, platformInfo, commitMsg);
+        saveInternal(platformModelId, paraModule, platformInfo);
     }
 
     public List<ModuleParameterInfo> editComponentParam(Long platformModelId, PlatformEditComponentParamReq req) {
@@ -527,8 +516,7 @@ public class PlatformCacheService {
             currentParameterInfo.setUnit(parentParameterInfo.getUnit());
             currentParameterInfo.setLevel(parentParameterInfo.getLevel());
         }
-        String commitMsg = "平台【" + paraModule.getModule() + "】编辑组件【" + tgtComponentName + "】参数";
-        saveInternal(platformModelId, paraModule, platformInfo, commitMsg);
+        saveInternal(platformModelId, paraModule, platformInfo);
         return findPlatformComponentParameters(platformInfo, tgtComponentName, req.getTgtComponentType());
     }
 
@@ -581,25 +569,18 @@ public class PlatformCacheService {
 
         PlatformComponentOperUtil.editSigInfo(dbRoot, tgtPlatPath, tgtSigType, tgtSigName, jsonData);
 
-        String commitMsg = "平台【" + paraModule.getModule() + "】编辑目标特性【" + tgtSigName + "】参数";
-        saveInternal(platformModelId, paraModule, platformInfo, commitMsg);
+        saveInternal(platformModelId, paraModule, platformInfo);
     }
 
 
-    public void updateModelComponentCacheToDb(PlatformInfo platformInfoCache, Long currentModelId, Long lastCommitId, Long commitId) {
+    public void updateModelComponentCacheToDb(PlatformInfo platformInfoCache, Long currentModelId) {
         log.debug("平台缓存保存, 更新平台缓存信息至数据库, 平台ID:{}, 平台缓存数据:{}", currentModelId, JsonObjectUtil.toJsonString(platformInfoCache));
         ParaModuleJson oldModuleJson = moduleJsonService.getByModuleId(currentModelId);
         ParaModuleJson update = new ParaModuleJson();
         update.setId(oldModuleJson.getId());
         update.setModuleId(currentModelId);
         update.setDetail(JsonObjectUtil.toJsonString(platformInfoCache));
-        update.setStartCommitId(commitId);
         moduleJsonService.updateById(update);
-
-        oldModuleJson.setIsDeleted(CommonConstants.TRUE);
-        oldModuleJson.setEndCommitId(lastCommitId);
-        oldModuleJson.setId(null);
-        moduleJsonService.save(oldModuleJson);
     }
 
     /**
@@ -934,10 +915,6 @@ public class PlatformCacheService {
 
         PlatformInfo componentJsonInfo = JsonObjectUtil.readValue(componentInfo.getDetail(), PlatformInfo.class);
 
-        String commitMsg = "更新组件【" + componentModel.getModule() + "】";
-        Long lastCommitId = modelLibraryService.lastCommitId(libraryUniqueId);
-        Long commitId = modelLibraryService.addCommit(libraryUniqueId, commitMsg).getId();
-
         String moduleLibraryLocalPath = modelLibraryService.getModuleLibraryLocalPath(libraryId);
 
         // 先将会改到的文件进行备份
@@ -976,32 +953,18 @@ public class PlatformCacheService {
             updateComponentModelParams(paraEdit, moduleLibraryLocalPath, params, componentJsonInfo, fileList);
 
             // 修改组件模型的基本信息
-            updateComponentBaseInfo(moduleNameChanged, paraEdit, module, oldModuleName, componentModel.getType(), lastCommitId, commitId, moduleLibraryLocalPath, usedPlatforms, paramMap, componentJsonInfo);
+            updateComponentBaseInfo(moduleNameChanged, paraEdit, module, oldModuleName, componentModel.getType(), moduleLibraryLocalPath, usedPlatforms, paramMap, componentJsonInfo);
 
             // 进行组件模型的更新
-            ParaModule artifactModel = BeanUtil.copyProperties(componentModel, ParaModule.class);
-            artifactModel.setEndCommitId(lastCommitId);
-            artifactModel.setIsDeleted(CommonConstants.TRUE);
-            artifactModel.setId(null);
-            paraModuleService.save(artifactModel);
-
             componentModel.setModule(module);
             componentModel.setDescribed(described);
-            componentModel.setStartCommitId(commitId);
             paraModuleService.updateById(componentModel);
 
             // 当前组件JSON信息的更新
-            componentInfo.setEndCommitId(lastCommitId);
-            componentInfo.setId(null);
-            componentInfo.setModuleId(artifactModel.getId());
-            componentInfo.setIsDeleted(CommonConstants.TRUE);
-            paraModuleJsonMapper.insert(componentInfo);
-
             ParaModuleJson update = new ParaModuleJson();
             update.setId(modelJsonId);
             update.setModuleId(componentId);
             update.setDetail(JsonObjectUtil.toJsonString(componentJsonInfo));
-            update.setStartCommitId(commitId);
             moduleJsonService.updateById(update);
 
         } catch (Throwable e) {
@@ -1019,8 +982,6 @@ public class PlatformCacheService {
 
             }
         }
-        // 模型库的提交
-        modelLibraryService.syncLocalToVcsServer(libraryId, commitId, commitMsg);
     }
 
     private static List<String> getDependencyFileList(String setupFile, String modelCommonCacheRandomPath, String importModelsCache) {
@@ -1056,16 +1017,13 @@ public class PlatformCacheService {
      * @param module
      * @param oldModuleName
      * @param type
-     * @param lastCommitId
-     * @param commitId
      * @param moduleLibraryLocalPath
      * @param usedPlatforms
      * @param paramMap
      * @param componentJsonInfo
      */
     private void updateComponentBaseInfo(boolean moduleNameChanged, boolean paraEdit,
-                                         String module, String oldModuleName, String type,
-                                         Long lastCommitId, Long commitId, String moduleLibraryLocalPath,
+                                         String module, String oldModuleName, String type, String moduleLibraryLocalPath,
                                          List<UsedPlatformVo> usedPlatforms, Map<String, EditComponentReq.Param> paramMap,
                                          PlatformInfo componentJsonInfo) {
         if (moduleNameChanged) {
@@ -1129,16 +1087,10 @@ public class PlatformCacheService {
                 }
 
                 // 进行更新
-                platModelJson.setEndCommitId(lastCommitId);
-                platModelJson.setId(null);
-                platModelJson.setIsDeleted(CommonConstants.TRUE);
-                paraModuleJsonMapper.insert(platModelJson);
-
                 ParaModuleJson update = new ParaModuleJson();
                 update.setId(jsonId);
                 update.setModuleId(platId);
                 update.setDetail(JsonObjectUtil.toJsonString(platModelJsonInfo));
-                update.setStartCommitId(commitId);
                 moduleJsonService.updateById(update);
             }
         }

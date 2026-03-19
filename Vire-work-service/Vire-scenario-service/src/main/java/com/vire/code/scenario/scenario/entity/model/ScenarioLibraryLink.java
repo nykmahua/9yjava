@@ -16,6 +16,5 @@ public class ScenarioLibraryLink {
     private Long libraryLinkId;
     private Long scenarioId;
     private Long libraryId;
-    private Long libraryVersionId;
     private String libraryPath;
 }

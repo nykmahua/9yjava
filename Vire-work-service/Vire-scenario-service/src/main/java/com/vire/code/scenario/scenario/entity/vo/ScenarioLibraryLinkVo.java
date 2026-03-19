@@ -13,6 +13,7 @@ public class ScenarioLibraryLinkVo {
     private Long scenarioId;
     @ApiModelProperty("模型库id")
     private Long libraryId;
+    @Deprecated
     @ApiModelProperty("模型库版本id")
     private Long libraryVersionId;
     @ApiModelProperty("想定中显示的文件夹名称")

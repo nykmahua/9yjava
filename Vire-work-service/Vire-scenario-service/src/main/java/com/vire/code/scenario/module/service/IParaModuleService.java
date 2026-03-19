@@ -42,7 +42,7 @@ public interface IParaModuleService extends IService<ParaModule> {
 
     Long addPara(ParaModuleAddForm addForm, Long userId);
 
-    Long saveModelBaseInfo(ParaModuleInfoEditForm paraModuleEditForm, Long lastCommitId, Long commitId, Long userId);
+    Long saveModelBaseInfo(ParaModuleInfoEditForm paraModuleEditForm, Long userId);
 
     Boolean delete(Long id, Long userId);
 
@@ -62,18 +62,18 @@ public interface IParaModuleService extends IService<ParaModule> {
 
     List<ParaModule> findPlatformsWithSameSourceFile(String sourceFile, Long libraryId);
 
-    void deleteModels(Long lastCommitId, Long commitId, Long libraryId, List<ParaModule> models);
+    void deleteModels( Long libraryId, List<ParaModule> models);
 
-    void deleteIntegrationNativeInModelLibraryLocalDir(Long lastCommitId, Long commitId, Long libraryId, List<ModelCategoryForm> integrationCategories);
+    void deleteIntegrationNativeInModelLibraryLocalDir(Long libraryId, List<ModelCategoryForm> integrationCategories);
 
     List<ParaModuleVo> fillInfo(List<ParaModule> paraModules);
 
     void dealDisplay(ParaModuleJsonVo vo, Long libraryId);
 
-    Consumer<ComponentInfo> consumerComponentInfoWhenUpload(Set<String> keys, Long libraryId, String libraryUniqueId, String libraryDir, Long startCommitId,
+    Consumer<ComponentInfo> consumerComponentInfoWhenUpload(Set<String> keys, Long libraryId, String libraryUniqueId, String libraryDir,
                                                             Map<String, LibraryModelInfoImport> descriptionMap, String authorName);
 
-    void dealModelFromModelLibrary(String jsonFilePath, Long libraryId, String libraryUniqueId, String libraryDir, Long startCommitId, List<LibraryModelInfoImport> descriptionList);
+    void dealModelFromModelLibrary(String jsonFilePath, Long libraryId, String libraryUniqueId, String libraryDir, List<LibraryModelInfoImport> descriptionList);
 
     String addLiteratureWithModel(ParaModule paraModule, ModelLiteratureAddForm addForm);
 

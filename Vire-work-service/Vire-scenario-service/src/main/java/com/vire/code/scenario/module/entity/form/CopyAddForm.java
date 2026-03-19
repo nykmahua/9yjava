@@ -19,9 +19,6 @@ public class CopyAddForm {
     @ApiModelProperty(value = "模型库ID")
     @NotNull(message = "模型库ID不能为空")
     private Long originLibraryId;
-    @ApiModelProperty(value = "版本ID")
-    @NotNull(message = "版本ID不能为空")
-    private Long targetVersionId;
 
     @ApiModelProperty(value = "模型库名称", required = true)
     @Length(max = 15, message = "名称最长为15个字符")

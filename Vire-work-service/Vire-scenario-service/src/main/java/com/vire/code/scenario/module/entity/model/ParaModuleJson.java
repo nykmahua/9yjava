@@ -37,11 +37,6 @@ public class ParaModuleJson {
     @TableField(value = "UPDATED_BY", fill = FieldFill.INSERT_UPDATE)
     private String updatedBy;
 
-    @TableField(value = "START_COMMIT_ID")
-    private Long startCommitId;
-    @TableField(value = "END_COMMIT_ID")
-    private Long endCommitId;
-
     @TableField("IS_DELETED")
     private Integer isDeleted;
     @TableField(value = "LIBRARY_UNIQUE_ID")
