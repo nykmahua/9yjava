@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  ~ **************************************************************************
+  ~ **************************************************************************
+  ~ ********************   Copyright (c) 2003 - 2026         *****************
+  ~ ********************      by VIRE Technologies.          *****************
+  ~ ********************       All Rights Reserved           *****************
+  ~ **************************************************************************
+  ~ **************************************************************************
+  ~
+  ~  If any question, please write to VIRE Technologies for
+  ~  more information:
+  ~ 			Techart Plaza, A16, No.30 XueYuan Road,
+  ~ 			Haidian District Beijing 100083,
+  ~ 			P.R. China
+  ~
+  ~  For more, please visit company website: www.vire.cn
+  ~ **************************************************************************
+  -->
+
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.vire.code.task.mapper.TaskSessionMapper">
+</mapper>
