@@ -175,13 +175,13 @@ public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMappe
         behaviorJSON.put("processorType",behaviorLibrary.getBehaviorType());
         behaviorJSON.put("processorName",behaviorLibrary.getBehaviorName());
 
-        JSONArray nodeArray = buildBehaviorNodeJSON(behaviorNodeLinkList);
-        behaviorJSON.put("nodes",nodeArray);
+        String nodeJSON = buildBehaviorNodeJSON(behaviorNodeLinkList);
+        behaviorJSON.put("nodes",nodeJSON);
 
         return JSONObject.toJSONString(behaviorJSON);
     }
 
-    private JSONArray buildBehaviorNodeJSON(List<BehaviorNodeLink> behaviorNodeLinkList) {
+    private String buildBehaviorNodeJSON(List<BehaviorNodeLink> behaviorNodeLinkList) {
         JSONArray nodeArray = new JSONArray();
         JSONObject nodeJSON;
         for (BehaviorNodeLink behaviorNodeLink : behaviorNodeLinkList) {
@@ -193,13 +193,9 @@ public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMappe
             nodeJSON.put("nodeId",behaviorNodeLink.getId());
             nodeJSON.put("parentId",behaviorNodeLink.getParentId());
             nodeJSON.put("order",behaviorNodeLink.getSort());
-
-            if (StrUtils.isNotBlank(behaviorNodeLink.getVariables())) {
-                // 避免 JSON.toJSONString 后多个转义字符,转回数据
-                nodeJSON.put("variables",JSONArray.parseArray(behaviorNodeLink.getVariables()));
-            }
+            nodeJSON.put("variables",behaviorNodeLink.getVariables());
             nodeJSON.put("rawContent",behaviorNodeLink.getExtraScript());
         }
-        return nodeArray;
+        return JSONObject.toJSONString(nodeArray);
     }
 }

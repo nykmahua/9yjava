@@ -38,9 +38,8 @@ public class BehaviorNodeLinkController {
     private IBehaviorNodeLinkService behaviorNodeLinkService;
 
     @PostMapping
-    @ApiOperation(value = "创建行为与节点关联")
-    public Result<?> create(@Valid @RequestBody BehaviorNodeLinkSaveRequest saveRequest) {
-        behaviorNodeLinkService.create(saveRequest);
-        return Result.success();
+    @ApiOperation(value = "创建行为与节点关联表")
+    public Result<Long> create(@Valid @RequestBody BehaviorNodeLinkSaveRequest saveRequest) {
+        return Result.success( behaviorNodeLinkService.create(saveRequest));
     }
 }

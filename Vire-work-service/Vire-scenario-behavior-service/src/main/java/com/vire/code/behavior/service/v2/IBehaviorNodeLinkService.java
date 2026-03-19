@@ -19,7 +19,7 @@ import java.util.Map;
 public interface IBehaviorNodeLinkService extends IService<BehaviorNodeLink> {
 
 
-    void create(BehaviorNodeLinkSaveRequest request);
+    Long create(BehaviorNodeLinkSaveRequest request);
 
     /**
      * 根据行为 ID 查询行为节点信息
