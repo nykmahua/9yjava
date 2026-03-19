@@ -18,6 +18,8 @@ public interface CommonConstants {
 
     String SPACE = " ";
 
+    String EQUALS = "=";
+
     /**
      * 已删除
      */

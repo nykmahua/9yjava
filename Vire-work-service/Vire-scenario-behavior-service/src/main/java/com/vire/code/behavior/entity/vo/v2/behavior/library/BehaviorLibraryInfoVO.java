@@ -16,46 +16,19 @@ import lombok.Data;
 @ApiModel(value = "BehaviorLibraryInfoVO", description = "行为库InfoVO")
 public class BehaviorLibraryInfoVO {
 
-    /**
-     * ID
-     */
     @ApiModelProperty("ID")
     private Long id;
 
-    /**
-     * 行为名称
-     */
     @ApiModelProperty("行为名称")
     private String behaviorName;
 
-    /**
-     * 行为类型
-     */
     @ApiModelProperty("行为类型")
     private String behaviorType;
 
-    /**
-     * 标签
-     */
     @ApiModelProperty("标签")
     private String tags;
 
-    /**
-     * 文件地址
-     */
-    @ApiModelProperty("文件地址")
-    private String fileUrl;
-
-    /**
-     * 逻辑删除
-     */
-    @ApiModelProperty("逻辑删除")
-    private String isDelete;
-
-    /**
-     * 行为组ID
-     */
-    @ApiModelProperty("行为组ID")
-    private Long groupId;
+    @ApiModelProperty(value = "行为库信息")
+    private BehaviorLibraryInfoVO behaviorLibraryInfoVO;
 
 }

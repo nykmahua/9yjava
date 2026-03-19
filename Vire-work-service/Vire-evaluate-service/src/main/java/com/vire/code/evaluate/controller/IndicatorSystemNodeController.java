@@ -4,6 +4,7 @@ import com.vire.code.entity.vo.Result;
 import com.vire.code.evaluate.consts.Constants;
 import com.vire.code.evaluate.entity.dto.SystemNodePropertiesDto;
 import com.vire.code.evaluate.entity.form.IndicatorSystemNodeSaveForm;
+import com.vire.code.evaluate.entity.form.IndicatorSystemNodeUpdateRequest;
 import com.vire.code.evaluate.entity.vo.DataItemInfoVo;
 import com.vire.code.evaluate.entity.vo.IndicatorSystemNodeVo;
 import com.vire.code.evaluate.service.IIndicatorSystemNodeService;
@@ -13,6 +14,7 @@ import io.swagger.annotations.ApiImplicitParams;
 import io.swagger.annotations.ApiOperation;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -114,6 +116,13 @@ public class IndicatorSystemNodeController {
     public Result<List<DataItemInfoVo>> getSystemDataItems(@RequestParam Integer systemId) {
         List<DataItemInfoVo> dataItems = nodeService.getSystemDataItems(systemId);
         return Result.success(dataItems);
+    }
+
+    @PostMapping("/update-aim-value")
+    @ApiOperation(value = "修改目标值")
+    public Result<?> updateAimValue(@Validated @RequestBody IndicatorSystemNodeUpdateRequest request) {
+        nodeService.updateAimValue(request);
+        return Result.success();
     }
 
 }

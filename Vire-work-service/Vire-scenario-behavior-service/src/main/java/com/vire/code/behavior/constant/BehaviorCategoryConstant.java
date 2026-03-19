@@ -15,4 +15,21 @@ public class BehaviorCategoryConstant {
             BehaviorCategoryDataTypeEnum.ACTIVITY_DIAGRAM_CONDITION.name(), // 活动图条件节点
             BehaviorCategoryDataTypeEnum.STATE_MACHINE_NODE.name(), // 状态机节点
             BehaviorCategoryDataTypeEnum.STATE_MACHINE_CONDITION.name()); // 状态机条件节点
+
+    public final static String END = "end_";
+
+    public final static String ADVANCED_BEHAVIOR_TREE = "advanced_behavior_tree";
+    public final static String END_ADVANCED_BEHAVIOR_TREE = END + ADVANCED_BEHAVIOR_TREE;
+
+    public final static String CONTROL_NODE = "sequence|selector|parallel";
+
+    public final static String BEHAVIOR_NODE = "behavior_node";
+
+    public final static String SCRIPT_VARIABLES = "script_variables";
+
+    public final static String END_SCRIPT_VARIABLES = END + SCRIPT_VARIABLES;
+
+    public final static String ADVANCED_BEHAVIOR = "advanced_behavior";
+
+    public final static String END_ADVANCED_BEHAVIOR = END + ADVANCED_BEHAVIOR;
 }

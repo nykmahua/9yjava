@@ -430,6 +430,7 @@ public class ScenarioController {
      */
     @ApiOperation(value = "查询想定中所有txt", notes = "查询想定中所有txt")
     @GetMapping("/readAllTxt")
+    @HasPermission(permission = PermissionConstants.SCENARIO_EDIT_MANAGER)
     public Result<List<FileTreeVo>> readAllTxt(@RequestParam String scenarioEditId,
                                                @RequestParam(required = false) String searchKey) {
         List<FileTreeVo> fileTreeVo = scenarioService.readAllTxt(scenarioEditId, searchKey);

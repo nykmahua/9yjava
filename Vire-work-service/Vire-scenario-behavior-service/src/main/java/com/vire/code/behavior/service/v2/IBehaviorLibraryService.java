@@ -3,10 +3,14 @@ package com.vire.code.behavior.service.v2;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.vire.code.behavior.entity.form.v2.behavior.library.BehaviorLibraryDeleteRequest;
 import com.vire.code.behavior.entity.form.v2.behavior.library.BehaviorLibraryEditRequest;
+import com.vire.code.behavior.entity.form.v2.behavior.library.BehaviorLibraryImportRequest;
 import com.vire.code.behavior.entity.form.v2.behavior.library.BehaviorLibrarySaveRequest;
 import com.vire.code.behavior.entity.model.v2.BehaviorLibrary;
 import com.vire.code.behavior.entity.vo.v2.behavior.library.BehaviorLibraryInfoVO;
+import com.vire.code.behavior.entity.vo.v2.behavior.library.BehaviorLibraryVO;
 
+import javax.validation.Valid;
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
@@ -35,7 +39,7 @@ public interface IBehaviorLibraryService extends IService<BehaviorLibrary> {
      * @param keyword 查询条件
      * @return 行为库数据
      */
-    Map<Long,List<BehaviorLibrary>> selectMapByKeyword(String keyword);
+    Map<Long,List<BehaviorLibraryVO>> selectMapByKeyword(String keyword);
 
     /**
      * 校验行为库是否存在
@@ -43,4 +47,10 @@ public interface IBehaviorLibraryService extends IService<BehaviorLibrary> {
      * @return 行为库
      */
     BehaviorLibrary validateExist(Long behaviorId);
+
+    /**
+     * 导入行为库
+     * @param importRequest 导入数据
+     */
+    void importBehavior(BehaviorLibraryImportRequest importRequest) throws Exception;
 }

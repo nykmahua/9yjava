@@ -1,6 +1,8 @@
 package com.vire.code.behavior.controller.v2;
 
+import com.vire.code.behavior.entity.form.v2.behavior.library.BehaviorLibraryImportRequest;
 import com.vire.code.behavior.entity.form.v2.node.library.NodeLibraryEditRequest;
+import com.vire.code.behavior.entity.form.v2.node.library.NodeLibraryImportRequest;
 import com.vire.code.behavior.entity.form.v2.node.library.NodeLibrarySaveRequest;
 import com.vire.code.behavior.entity.vo.v2.node.library.NodeLibraryInfoVO;
 import com.vire.code.behavior.service.v2.INodeLibraryService;
@@ -55,6 +57,13 @@ public class NodeLibraryController {
     @ApiOperation(value = "删除节点库")
     public Result<?> delete(@RequestParam(value = "id") Long id) {
         nodeLibraryService.delete(id);
+        return Result.success();
+    }
+
+    @PostMapping("/import-node")
+    @ApiOperation(value = "导入节点")
+    public Result<?> importNode(@Valid NodeLibraryImportRequest importRequest) throws Exception {
+        nodeLibraryService.importNode(importRequest);
         return Result.success();
     }
 }

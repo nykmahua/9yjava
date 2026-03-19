@@ -1,5 +1,6 @@
 package com.vire.code.evaluate.service.impl;
 
+import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -56,13 +57,24 @@ public class ConverterServiceImpl extends ServiceImpl<ConverterMapper, Converter
 
     @Override
     public Long create(ConverterCreateRequest request) {
+        validateNameExist(request.getName(),null);
         Converter converter = converterConvert.toEntity(request);
         baseMapper.insert(converter);
         return converter.getId();
     }
 
+    private void validateNameExist(String name, Long id) {
+        LambdaQueryWrapper<Converter> queryWrapper = Wrappers.lambdaQuery(Converter.class)
+                .eq(Converter::getName, name)
+                .ne(ObjectUtil.isNotNull(id), Converter::getId, id);
+        if (count(queryWrapper) > 0) {
+            throw new ServiceException("名称已存在");
+        }
+    }
+
     @Override
     public void modify(Long id, ConverterModifyRequest request) {
+        validateNameExist(request.getName(),id);
         requireExists(id);
         Converter converter = converterConvert.toEntity(request);
         converter.setId(id);

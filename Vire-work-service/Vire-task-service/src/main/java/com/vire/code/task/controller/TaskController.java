@@ -14,7 +14,9 @@ import com.vire.code.task.entity.vo.TaskMVo;
 import com.vire.code.task.entity.vo.TaskVo;
 import com.vire.code.task.service.ITaskMService;
 import com.vire.code.task.service.ITaskService;
+import com.vire.code.user_auth_starter.annotation.HasPermission;
 import com.vire.code.user_auth_starter.annotation.NoLogin;
+import com.vire.code.user_auth_starter.constants.PermissionConstants;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
@@ -54,6 +56,7 @@ public class TaskController {
 
     @ApiOperation(value = "任务列表")
     @PostMapping("/list")
+    @HasPermission(permission = PermissionConstants.TASK_LIST)
     public Result<ResultPage<TaskVo>> list(@RequestBody @Validated TaskQueryForm taskQueryForm) {
         return Result.success(taskService.list(taskQueryForm));
     }
@@ -77,6 +80,7 @@ public class TaskController {
 
     @ApiOperation(value = "删除任务")
     @DeleteMapping("/deleteBatch")
+    @HasPermission(permission = PermissionConstants.TASK_DEL)
     public Result<?> deleteBatch(@RequestBody List<Long> ids) {
         taskService.deleteBatch(ids);
         return Result.success();
@@ -127,6 +131,7 @@ public class TaskController {
 
     @ApiOperation(value = "大样本试验方案批次列表")
     @PostMapping("/experimentBatchList")
+    @HasPermission(permission = PermissionConstants.TASK_EXPERIMENT_LIST)
     public Result<List<TaskMVo>> experimentBatchList(@RequestBody ExperimentBatchQueryForm queryForm) {
         return Result.success(taskMService.experimentBatchList(queryForm));
     }
@@ -137,6 +142,7 @@ public class TaskController {
      */
     @ApiOperation(value = "删除大样本试验方案批次")
     @DeleteMapping(value = "/removeExperimentBatch")
+    @HasPermission(permission = PermissionConstants.TASK_EXPERIMENT_DEL)
     public Result<?> removeExperimentBatch(@RequestParam Long id) {
         taskMService.removeExperimentBatch(id);
         return Result.success();

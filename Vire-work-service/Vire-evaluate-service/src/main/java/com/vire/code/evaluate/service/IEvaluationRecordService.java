@@ -17,4 +17,6 @@ import java.util.List;
 public interface IEvaluationRecordService extends IService<EvaluationRecord> {
 
     List<EvaluationRecordVo> listAll(String key);
+
+    EvaluationRecordVo getRecordVOById(Integer recordId);
 }

@@ -77,5 +77,47 @@ public interface PermissionConstants {
     String LOG_VIEW = "LOG_VIEW";
     String LOG_DEL = "LOG_DEL";
 
+    // 角色
+    String ROLE_ADD = "ROLE_ADD";
+    String ROLE_EDIT = "ROLE_EDIT";
+    String ROLE_DEL = "ROLE_DEL";
+    String ROLE_VIEW = "ROLE_VIEW";
+
+    // 想定编辑工程管理器
+    String SCENARIO_EDIT_MANAGER = "SCENARIO_EDIT_MANAGER";
+
+    // 模型管理工具工程管理器
+    String MODULE_MANAGER = "MODULE_MANAGER";
+
+    // 任务管理
+    String TASK_LIST = "task:list"; // 仿真运行任务/想定编辑任务
+    String TASK_DEL = "task:del"; // 仿真运行任务/想定编辑任务删除
+    String TASK_EXPERIMENT_LIST = "task:experiment:list"; // 大样本仿真运行任务列表
+    String TASK_DETAIL = "task:detail";
+    String TASK_EXPERIMENT_DEL = "task:experiment:del"; // 大样本仿真删除
+
+    // 服务列表
+    String SERVICE_LIST = "service:list";
+    String SERVICE_CONTROL = "service:control";
+    String SERVICE_PLUGIN = "service:plugin";
+    String SERVICE_RESTART = "service:restart";
+
+    // 集成模型管理
+    String PLUGIN_ARTIFACT = "plugin:artifact:list";
+    String PLUGIN_UPLOAD = "plugin:upload";
+
+    // 仿真数据采集
+    String DATA_COLLECT_SCHEME = "data:collect:scheme:list";
+    String DATA_COLLECT_SCHEME_INFO = "data:collect:scheme:detail";
+
+    // 回收站
+    String RECYCLE = "recycle:list";
+    String RECYCLE_CLEAR = "recycle:clear";
+    String RECYCLE_RECOVER = "recycle:recover";
+
+    // 定制化
+    String GLOBAL_CONFIG = "global:config:list";
+    String GLOBAL_CONFIG_ADD = "global:config:add";
+
 
 }

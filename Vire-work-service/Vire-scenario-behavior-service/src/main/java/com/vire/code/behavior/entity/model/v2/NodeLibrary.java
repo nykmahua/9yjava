@@ -46,14 +46,6 @@ public class NodeLibrary extends BaseEntity {
     @TableField("TAGS")
     private String tags;
 
-
-    /**
-     * 文件地址
-     */
-    @ApiModelProperty("文件地址")
-    @TableField("FILE_URL")
-    private String fileUrl;
-
     /**
      * 节点组ID
      */
@@ -61,4 +53,15 @@ public class NodeLibrary extends BaseEntity {
     @TableField("GROUP_ID")
     private Long groupId;
 
+    @ApiModelProperty(value = "变量")
+    @TableField("VARIABLES")
+    private String variables;
+
+    @ApiModelProperty(value = "脚本")
+    @TableField("SCRIPT")
+    private String script;
+
+    @ApiModelProperty(value = "节点名称(中文)")
+    @TableField("NODE_NAME_CN")
+    private String nodeNameCn;
 }

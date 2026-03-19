@@ -13,10 +13,10 @@ public class MainV3 {
     private static final String USERNAME = "EWX_CLOUD_SCENARIO_CORE_XK";
     private static final String PASSWORD = "product_123456";
 
-    private static final String MODULE_NAME = "/Vire-work-service/Vire-scenario-core-service";
-    private static final String PACKAGE_NAME = "scenario.core";
+    private static final String MODULE_NAME = "/Vire-work-service/Vire-scenario-behavior-service";
+    private static final String PACKAGE_NAME = "scenario";
 
-    private static final List<String> TABLES = Arrays.asList("SCENARIO_PLATFORM_INTERNAL_LINK");
+    private static final List<String> TABLES = Arrays.asList("BEHAVIOR_NODE_LINK");
     private static final List<String> TABLE_PREFIXES = Arrays.asList("");
 
     public static void main(String[] args) {

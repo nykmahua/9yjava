@@ -5,6 +5,8 @@ import com.vire.code.task.entity.form.RestartDefaultWithPluginReq;
 import com.vire.code.task.entity.form.ServiceInstanceControlReq;
 import com.vire.code.task.entity.form.StartNewServiceWithPluginReq;
 import com.vire.code.task.service.IServiceManage;
+import com.vire.code.user_auth_starter.annotation.HasPermission;
+import com.vire.code.user_auth_starter.constants.PermissionConstants;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
@@ -32,6 +34,7 @@ public class ServiceController {
 
     @ApiOperation(value = "服务列表")
     @PostMapping("/list")
+    @HasPermission(permission = PermissionConstants.SERVICE_LIST)
     public Result<List<ServiceListVo>> list() {
         List<ServiceListVo> list = serviceManage.list();
         return Result.success(list);
@@ -39,6 +42,7 @@ public class ServiceController {
 
     @ApiOperation(value = "带插件重新启动服务启动", notes = "带插件重新启动服务启动")
     @PostMapping("/restartDefaultWithPlugin")
+    @HasPermission(permission = PermissionConstants.SERVICE_RESTART)
     public Result<String> restartDefaultWithPlugin(@Validated @RequestBody RestartDefaultWithPluginReq req) {
         serviceManage.restartDefaultWithPlugin(req);
         return Result.success("成功");
@@ -53,6 +57,7 @@ public class ServiceController {
 
     @ApiOperation(value = "服务控制", notes = "服务控制")
     @PostMapping("/serviceInstanceControl")
+    @HasPermission(permission = PermissionConstants.SERVICE_CONTROL)
     public Result<String> serviceInstanceControl(@Validated @RequestBody ServiceInstanceControlReq req) {
         serviceManage.restartServiceInstance(req);
         return Result.success("成功");

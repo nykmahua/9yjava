@@ -29,9 +29,15 @@ public class GenerateBehaviorScriptController {
     @Resource
     private IGenerateBehaviorScriptService generateBehaviorScriptService;
 
-    @GetMapping("preview")
-    @ApiOperation(value = "预览脚本")
+    @GetMapping("/preview-behavior")
+    @ApiOperation(value = "预览行为库脚本")
     public Result<String> previewScript(@RequestParam(value = "behaviorId") Long behaviorId) {
         return Result.success(generateBehaviorScriptService.previewScript(behaviorId));
+    }
+
+    @GetMapping("/preview-node")
+    @ApiOperation(value = "预览节点脚本")
+    public Result<String> previewNodeScript(@RequestParam(value = "nodeId") Long nodeId) {
+        return Result.success(generateBehaviorScriptService.previewNodeScript(nodeId));
     }
 }

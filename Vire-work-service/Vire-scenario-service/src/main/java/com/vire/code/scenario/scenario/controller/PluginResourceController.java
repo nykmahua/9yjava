@@ -7,7 +7,9 @@ import com.vire.code.scenario.scenario.entity.form.SetPluginAutoLoadReq;
 import com.vire.code.scenario.scenario.entity.form.UploadPluginResourceReq;
 import com.vire.code.scenario.scenario.entity.vo.PluginResourceListVo;
 import com.vire.code.scenario.scenario.service.PluginResourceService;
+import com.vire.code.user_auth_starter.annotation.HasPermission;
 import com.vire.code.user_auth_starter.annotation.NoLogin;
+import com.vire.code.user_auth_starter.constants.PermissionConstants;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,6 +35,7 @@ public class PluginResourceController {
 
     @GetMapping("/list")
     @ApiOperation(value = "获取插件资源列表", notes = "获取插件资源列表")
+    @HasPermission(permission = PermissionConstants.SERVICE_PLUGIN)
     public Result<PageResult<PluginResourceListVo>> getList(@RequestParam(required = false) String searchKey,
                                                             @RequestParam(required = false, defaultValue = "1") Integer current,
                                                             @RequestParam(required = false, defaultValue = "100") Integer size) {
