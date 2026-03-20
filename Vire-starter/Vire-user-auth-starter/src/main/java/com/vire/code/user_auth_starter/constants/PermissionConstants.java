@@ -115,7 +115,7 @@ public interface PermissionConstants {
     String RECYCLE_CLEAR = "recycle:clear";
     String RECYCLE_RECOVER = "recycle:recover";
 
-    // 定制化
+    // 全局配置
     String GLOBAL_CONFIG = "global:config:list";
     String GLOBAL_CONFIG_ADD = "global:config:add";
 
