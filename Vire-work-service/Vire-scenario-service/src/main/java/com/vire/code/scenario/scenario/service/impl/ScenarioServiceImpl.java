@@ -3,7 +3,6 @@ package com.vire.code.scenario.scenario.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.date.DatePattern;
-import cn.hutool.core.date.DateUnit;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.date.StopWatch;
 import cn.hutool.core.io.FileUtil;
@@ -45,7 +44,6 @@ import com.vire.code.base.utils.*;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.common.aspect.DownloadsCounter;
-import com.vire.code.scenario.common.core.sync.SyncRemoteRepositoryStatusEnum;
 import com.vire.code.scenario.common.entity.form.RatingSaveRequest;
 import com.vire.code.scenario.common.entity.vo.AvgRatingsGetResp;
 import com.vire.code.scenario.common.license.ActivationCodeUtil;
@@ -931,8 +929,14 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             startTime = req.getDate() + " 00:00:00";
             endTime = req.getDate() + " 23:59:59";
         }
+
+        Long userId = LoginUtil.currentUserId();
+        Long filterUserId = req.getUserId();
+        if (LoginUtil.isAdmin() && filterUserId != null) { // 管理员支持通过用户ID获取所有用户想定
+            userId = filterUserId;
+        }
         List<Scenario> scenarioList = baseMapper.listInGroup(groupId, keyword, tagJson,
-                startTime, endTime, req.isCase(), LoginUtil.currentUserId(), req.getOrderBy(), req.isAsc());
+                startTime, endTime, req.isCase(), userId, req.getOrderBy(), req.isAsc());
 
         //标签二次过滤
         if (StringUtils.isNotEmpty(req.getKeyword())) {
