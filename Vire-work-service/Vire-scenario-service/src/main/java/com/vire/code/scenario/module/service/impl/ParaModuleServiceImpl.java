@@ -148,9 +148,6 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
     @Autowired
     private LibraryEncryptor libraryEncryptor;
 
-    @Autowired
-    private ILoadoutSchemeService loadoutSchemeService;
-
     private static final String MODEL_LIBRARY_SAVE_LOCK_PREFIX = "ModelLibrarySave-";
 
     private static final String MODEL_EXPORT_KEY = "ModelExport";
@@ -763,17 +760,6 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                     // 平台模型在setup.txt增加include_once
                     ModelLibraryUtil.addPlatToSetUpFile(rootPath, relativePath);
                 }
-            }
-
-            if (isPlat) {
-                Long schemeId = loadoutSchemeService.createDefault(
-                        moduleId,
-                        relativePath,
-                        library.getLocalPath(),
-                        libraryId
-                );
-                paraModule.setLoadoutSchemeId(schemeId);
-                updateById(paraModule);
             }
         } catch (ServiceException se) {
             throw se;
@@ -1983,16 +1969,6 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
             Long moduleId = paraModule.getId();
 
             if (model instanceof PlatformInfo) {
-                // 创建默认挂载方案
-                Long schemeId = loadoutSchemeService.createDefault(
-                        moduleId,
-                        model.getParaModule().getSourceFile(),
-                        libraryDir,
-                        libraryId
-                );
-                paraModule.setLoadoutSchemeId(schemeId);
-                updateById(paraModule);
-
                 // 进行paraModuleJson处理
                 Map<String, List<ComponentInfo>> components = ((PlatformInfo) model).getComponent();
                 if (CollectionUtil.isNotEmpty(components)) {
@@ -2181,18 +2157,6 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
             Long moduleId = paraModule.getId();
 
             if (model instanceof PlatformInfo) {
-                // 创建默认挂载方案
-                if (oldModuleJson == null) {
-                    Long schemeId = loadoutSchemeService.createDefault(
-                            moduleId,
-                            model.getParaModule().getSourceFile(),
-                            moduleLibraryLocalPath,
-                            libraryId
-                    );
-                    paraModule.setLoadoutSchemeId(schemeId);
-                    updateById(paraModule);
-                }
-
                 // 进行paraModuleJson处理
                 Map<String, List<ComponentInfo>> components = ((PlatformInfo) model).getComponent();
                 if (CollectionUtil.isNotEmpty(components)) {

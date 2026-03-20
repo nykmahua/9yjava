@@ -154,9 +154,6 @@ public class ParaModule implements Serializable {
     @TableField(value = "UNIQUE_ID")
     private String uniqueId;
 
-    @TableField(value = "LOADOUT_SCHEME_ID")
-    private Long loadoutSchemeId;
-
     public void read(ModelMetaInfoVo modelMetaInfoVo) {
         if (!ModelLibraryUtil.isPlat(getType())) {
             return;

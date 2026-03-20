@@ -153,8 +153,6 @@ public class ParaModuleVo {
     @ApiModelProperty(value = "三维模型缩略图文件ID")
     private String thumbnailBase64;
 
-    private Long loadoutSchemeId;
-
     @Deprecated
     private String imageUrl;
     @Deprecated
