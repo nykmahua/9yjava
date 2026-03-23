@@ -7,8 +7,9 @@ import com.vire.code.scenario.common.entity.form.MultiDimRatingSaveRequest;
 import com.vire.code.scenario.common.entity.form.RatingSaveRequest;
 import com.vire.code.scenario.common.entity.model.Rating;
 import com.vire.code.scenario.common.entity.vo.AvgRatingsGetResp;
-import com.vire.code.scenario.common.service.IRatingService;
 import com.vire.code.scenario.common.mapper.RatingMapper;
+import com.vire.code.scenario.common.service.IRatingService;
+import com.vire.code.scenario.scenario.entity.vo.UserRatingVo;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
@@ -32,7 +33,7 @@ public class RatingServiceImpl extends ServiceImpl<RatingMapper, Rating>
             ratingSaveRequest.setType(request.getType());
             ratingSaveRequest.setBusinessId(request.getBusinessId());
             ratingSaveRequest.setDim(rating.getDim());
-           saveRating(ratingSaveRequest);
+            saveRating(ratingSaveRequest);
         }
 
         int ratingSum = ratings.stream().mapToInt(MultiDimRatingSaveRequest.Rating::getRating).sum();
@@ -89,6 +90,30 @@ public class RatingServiceImpl extends ServiceImpl<RatingMapper, Rating>
         rating.setRatingsUserCount(ratingUserCount);
 
         return rating;
+    }
+
+    @Override
+    public List<UserRatingVo> getUserRatings(Integer type, long businessId, Long userId) {
+        List<Rating> ratings = baseMapper.selectList(
+                Wrappers.<Rating>lambdaQuery()
+                        .eq(Rating::getType, type)
+                        .in(Rating::getBusinessId, businessId)
+                        .eq(Rating::getUserId, userId)
+                        .orderByAsc(Rating::getDim)
+        );
+
+        List<UserRatingVo> userRatings = new ArrayList<>();
+        if (CollectionUtils.isEmpty(ratings)) {
+            return userRatings;
+        }
+
+        for (Rating rating : ratings) {
+            UserRatingVo userRatingVo = new UserRatingVo();
+            userRatingVo.setDim(rating.getDim());
+            userRatingVo.setRating(rating.getRating());
+            userRatings.add(userRatingVo);
+        }
+        return userRatings;
     }
 
     @Override

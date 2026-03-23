@@ -1287,6 +1287,9 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             scenarioVo.setRatingsUserCount(rating.getRatingsUserCount());
         }
 
+        List<UserRatingVo> userRatings = ratingService.getUserRatings(RATING_TYPE_SCENARIO, scenarioId, LoginUtil.currentUserId());
+        scenarioVo.setUserRatings(userRatings);
+
         String serialNumber = scenario.getSerialNumber();
         String code = scenario.getActivationCode();
         if (StringUtils.isNotBlank(serialNumber)) {
