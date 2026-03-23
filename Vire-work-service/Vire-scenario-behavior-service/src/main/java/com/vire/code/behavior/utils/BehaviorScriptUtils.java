@@ -2,6 +2,7 @@ package com.vire.code.behavior.utils;
 
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
+import com.alibaba.fastjson2.TypeReference;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.utils.CollUtils;
 import com.vire.code.base.utils.DSLBlock;
@@ -10,8 +11,10 @@ import com.vire.code.behavior.constant.BehaviorCategoryConstant;
 import com.vire.code.behavior.entity.model.v2.BehaviorLibrary;
 import com.vire.code.behavior.entity.model.v2.BehaviorNodeLink;
 import com.vire.code.behavior.entity.model.v2.NodeLibrary;
+import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeJSONVO;
 import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeLinkTree;
 import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeLinkVO;
+import com.vire.code.behavior.entity.vo.v2.script.BehaviorScriptJSONVO;
 import com.vire.code.behavior.enums.v2.BehaviorNodeTypeEnum;
 import com.vire.code.behavior.service.v2.IBehaviorLibraryService;
 import com.vire.code.behavior.service.v2.IBehaviorNodeLinkService;
@@ -44,16 +47,35 @@ public class BehaviorScriptUtils {
     public String previewScript(Long behaviorId) {
         BehaviorLibrary behaviorLibrary = behaviorLibraryService.validateExist(behaviorId);
         List<BehaviorNodeLink> behaviorNodeLinkList = behaviorNodeLinkService.selectListByBehaviorId(behaviorId);
-        return buildBehaviorScript(behaviorLibrary,behaviorNodeLinkList);
+        // 转为 JSON 字符串
+        String json = buildScriptJSONStr(behaviorLibrary,behaviorNodeLinkList);
+        return buildBehaviorScript(json);
     }
 
-    private String buildBehaviorScript(BehaviorLibrary behaviorLibrary,List<BehaviorNodeLink> behaviorNodeLinkList) {
+    private String buildScriptJSONStr(BehaviorLibrary behaviorLibrary, List<BehaviorNodeLink> behaviorNodeLinkList) {
+        BehaviorScriptJSONVO behaviorScriptJSONVO = new BehaviorScriptJSONVO();
+        behaviorScriptJSONVO.setBehaviorName(behaviorLibrary.getBehaviorName());
+        behaviorScriptJSONVO.setBehaviorType(behaviorLibrary.getBehaviorType());
+        behaviorScriptJSONVO.setOtherScript(behaviorLibrary.getOtherScript());
+
+        if (StrUtils.isNotBlank(behaviorLibrary.getVariables())) {
+            Object o = JSONObject.parseObject(behaviorLibrary.getVariables(), new TypeReference<List<BehaviorScriptJSONVO.BehaviorVariable>>() {
+            });
+        }
+//        behaviorScriptJSONVO.setVariables();
+        return null;
+    }
+
+    private String buildBehaviorScript(String json) {
+        BehaviorScriptJSONVO behaviorScriptJSONVO = JSONObject.parseObject(json, BehaviorScriptJSONVO.class);
+        List<BehaviorScriptJSONVO.BehaviorNodeLinkInfo> nodes = behaviorScriptJSONVO.getNodes();
+
         List<DSLBlock> nodeBlockList = new ArrayList<>();
         DSLBlock block = new DSLBlock();
-        block.setName("processor " + behaviorLibrary.getBehaviorName() + CommonConstants.SPACE + behaviorLibrary.getBehaviorType());
+        block.setName("processor " + behaviorScriptJSONVO.getBehaviorName() + CommonConstants.SPACE + behaviorScriptJSONVO.getBehaviorType());
 
-        if (CollUtils.isNotEmpty(behaviorNodeLinkList)) {
-            List<BehaviorNodeLinkTree> behaviorNodeLinkTreeList = behaviorNodeLinkService.buildBehaviorNodeLinkTree(behaviorNodeLinkList);
+        if (CollUtils.isNotEmpty(nodes)) {
+            List<BehaviorNodeLinkTree> behaviorNodeLinkTreeList = behaviorNodeLinkService.buildBehaviorNodeLinkTree(nodes);
             // 只会存在一个根节点
             BehaviorNodeLinkTree behaviorNodeLinkTree = behaviorNodeLinkTreeList.get(0);
             doBuildBehaviorScript(behaviorNodeLinkTree,block,nodeBlockList);
@@ -70,6 +92,30 @@ public class BehaviorScriptUtils {
         }
         return sb.toString();
     }
+
+//    private String buildBehaviorScript(BehaviorLibrary behaviorLibrary,List<BehaviorNodeLink> behaviorNodeLinkList) {
+//        List<DSLBlock> nodeBlockList = new ArrayList<>();
+//        DSLBlock block = new DSLBlock();
+//        block.setName("processor " + behaviorLibrary.getBehaviorName() + CommonConstants.SPACE + behaviorLibrary.getBehaviorType());
+//
+//        if (CollUtils.isNotEmpty(behaviorNodeLinkList)) {
+//            List<BehaviorNodeLinkTree> behaviorNodeLinkTreeList = behaviorNodeLinkService.buildBehaviorNodeLinkTree(behaviorNodeLinkList);
+//            // 只会存在一个根节点
+//            BehaviorNodeLinkTree behaviorNodeLinkTree = behaviorNodeLinkTreeList.get(0);
+//            doBuildBehaviorScript(behaviorNodeLinkTree,block,nodeBlockList);
+//        } else {
+//            DSLBlock treeBlock = new DSLBlock();
+//            treeBlock.setName("advanced_behavior_tree");
+//            block.addSubBlock(treeBlock);
+//        }
+//
+//        nodeBlockList.add(block);
+//        StringBuilder sb = new StringBuilder();
+//        for (DSLBlock b : nodeBlockList) {
+//            sb.append(b.format(0)).append(System.lineSeparator());
+//        }
+//        return sb.toString();
+//    }
 
     private void doBuildBehaviorScript(BehaviorNodeLinkTree behaviorNodeLinkTree, DSLBlock block, List<DSLBlock> nodeBlockList) {
         DSLBlock paramBlock = block;

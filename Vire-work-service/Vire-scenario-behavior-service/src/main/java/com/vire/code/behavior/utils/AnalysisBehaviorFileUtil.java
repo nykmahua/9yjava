@@ -177,22 +177,22 @@ public class AnalysisBehaviorFileUtil {
         return includeMap;
     }
 
-    private Long initDefaultRoot(Long behaviorId,String name, String varJSON, String otherScript) {
-        return saveBehaviorNodeLink(behaviorId,"ROOT",name,BehaviorNodeTypeEnum.ROOT.getCode(), 0L,otherScript,varJSON,1);
-    }
-
-    private Long saveBehaviorNodeLink(Long behaviorId,String nodeName,String nodeNameCn,Integer nodeType,Long parentId,String script,String variables,Integer sort) {
-        BehaviorNodeLinkSaveRequest saveRequest = new BehaviorNodeLinkSaveRequest();
-        saveRequest.setBehaviorId(behaviorId);
-        saveRequest.setVariables(variables);
-        saveRequest.setScript(script);
-        saveRequest.setNodeName(nodeName);
-        saveRequest.setNodeNameCn(nodeNameCn);
-        saveRequest.setNodeType(nodeType);
-        saveRequest.setParentId(parentId);
-        saveRequest.setSort(sort);
-        return behaviorNodeLinkService.create(saveRequest);
-    }
+//    private Long initDefaultRoot(Long behaviorId,String name, String varJSON, String otherScript) {
+//        return saveBehaviorNodeLink(behaviorId,"ROOT",name,BehaviorNodeTypeEnum.ROOT.getCode(), 0L,otherScript,varJSON,1);
+//    }
+//
+//    private Long saveBehaviorNodeLink(Long behaviorId,String nodeName,String nodeNameCn,Integer nodeType,Long parentId,String script,String variables,Integer sort) {
+//        BehaviorNodeLinkSaveRequest saveRequest = new BehaviorNodeLinkSaveRequest();
+//        saveRequest.setBehaviorId(behaviorId);
+//        saveRequest.setVariables(variables);
+//        saveRequest.setScript(script);
+//        saveRequest.setNodeName(nodeName);
+//        saveRequest.setNodeNameCn(nodeNameCn);
+//        saveRequest.setNodeType(nodeType);
+//        saveRequest.setParentId(parentId);
+//        saveRequest.setSort(sort);
+//        return behaviorNodeLinkService.create(saveRequest);
+//    }
 
     private String collectAttrLines(String scriptContent) {
         Matcher matcher = PROCESSOR_INNER_PATTERN.matcher(scriptContent);
@@ -241,51 +241,51 @@ public class AnalysisBehaviorFileUtil {
         }
         String script = matcher.group(0);
         BehaviorScript behaviorScript = doParseBehaviorTree(script);
-        createBehaviorNodeLinkList(behaviorScript,includeMap,behaviorId,0L,new AtomicInteger(1),rootPath);
+//        createBehaviorNodeLinkList(behaviorScript,includeMap,behaviorId,0L,new AtomicInteger(1),rootPath);
     }
 
-    private void createBehaviorNodeLinkList(BehaviorScript behaviorScript, Map<String, String> includeMap, Long behaviorId,Long parentId,AtomicInteger sort,Path rootPath) throws Exception {
-        BehaviorNodeLinkSaveRequest request = getBehaviorNodeLinkSaveRequest(behaviorScript, behaviorId,parentId, sort);
-        handlerScript(request,includeMap,rootPath);
-        Long behaviorParentId = behaviorNodeLinkService.create(request);
+//    private void createBehaviorNodeLinkList(BehaviorScript behaviorScript, Map<String, String> includeMap, Long behaviorId,Long parentId,AtomicInteger sort,Path rootPath) throws Exception {
+//        BehaviorNodeLinkSaveRequest request = getBehaviorNodeLinkSaveRequest(behaviorScript, behaviorId,parentId, sort);
+//        handlerScript(request,includeMap,rootPath);
+//        Long behaviorParentId = behaviorNodeLinkService.create(request);
+//
+//        List<BehaviorScript> children = behaviorScript.getChildren();
+//        sort = new AtomicInteger(1);
+//        for (BehaviorScript child : children) {
+//            createBehaviorNodeLinkList(child,includeMap,behaviorId,behaviorParentId,sort,rootPath);
+//        }
+//    }
 
-        List<BehaviorScript> children = behaviorScript.getChildren();
-        sort = new AtomicInteger(1);
-        for (BehaviorScript child : children) {
-            createBehaviorNodeLinkList(child,includeMap,behaviorId,behaviorParentId,sort,rootPath);
-        }
-    }
+//    private static @NotNull BehaviorNodeLinkSaveRequest getBehaviorNodeLinkSaveRequest(BehaviorScript behaviorScript, Long behaviorId,Long parentId, AtomicInteger sort) {
+//        BehaviorNodeLinkSaveRequest request = new BehaviorNodeLinkSaveRequest();
+//        request.setBehaviorId(behaviorId);
+//        request.setNodeName(behaviorScript.getEnglishName());
+//        request.setNodeNameCn(behaviorScript.getChineseName());
+//        request.setParentId(parentId);
+//        request.setSort(sort.getAndIncrement());
+//        request.setVariables(behaviorScript.getVariables());
+//        request.setExtraScript(behaviorScript.getOtherScript());
+//        request.setNodeType(behaviorScript.getNodeType());
+//        return request;
+//    }
 
-    private static @NotNull BehaviorNodeLinkSaveRequest getBehaviorNodeLinkSaveRequest(BehaviorScript behaviorScript, Long behaviorId,Long parentId, AtomicInteger sort) {
-        BehaviorNodeLinkSaveRequest request = new BehaviorNodeLinkSaveRequest();
-        request.setBehaviorId(behaviorId);
-        request.setNodeName(behaviorScript.getEnglishName());
-        request.setNodeNameCn(behaviorScript.getChineseName());
-        request.setParentId(parentId);
-        request.setSort(sort.getAndIncrement());
-        request.setVariables(behaviorScript.getVariables());
-        request.setExtraScript(behaviorScript.getOtherScript());
-        request.setNodeType(behaviorScript.getNodeType());
-        return request;
-    }
-
-    private void handlerScript(BehaviorNodeLinkSaveRequest request, Map<String, String> includeMap,Path rootPath) throws Exception {
-        if (!BehaviorNodeTypeEnum.NODE.getCode().equals(request.getNodeType())) {
-            return;
-        }
-        String nodeName = request.getNodeName();
-        if (!includeMap.containsKey(nodeName)) {
-            throw new ServiceException("引用节点不存在");
-        }
-        String includePath = includeMap.get(nodeName);
-        String content = readTxtContentString(rootPath.resolve(includePath));
-        BehaviorScript behaviorScript = parseBehaviorNode(content);
-
-        request.setNodeNameCn(behaviorScript.getChineseName());
-        request.setVariables(behaviorScript.getVariables());
-        request.setScript(behaviorScript.getContent());
-
-    }
+//    private void handlerScript(BehaviorNodeLinkSaveRequest request, Map<String, String> includeMap,Path rootPath) throws Exception {
+//        if (!BehaviorNodeTypeEnum.NODE.getCode().equals(request.getNodeType())) {
+//            return;
+//        }
+//        String nodeName = request.getNodeName();
+//        if (!includeMap.containsKey(nodeName)) {
+//            throw new ServiceException("引用节点不存在");
+//        }
+//        String includePath = includeMap.get(nodeName);
+//        String content = readTxtContentString(rootPath.resolve(includePath));
+//        BehaviorScript behaviorScript = parseBehaviorNode(content);
+//
+//        request.setNodeNameCn(behaviorScript.getChineseName());
+//        request.setVariables(behaviorScript.getVariables());
+//        request.setScript(behaviorScript.getContent());
+//
+//    }
 
     private BehaviorScript doParseBehaviorTree(String script) {
         String[] lines = script.split("\n");
