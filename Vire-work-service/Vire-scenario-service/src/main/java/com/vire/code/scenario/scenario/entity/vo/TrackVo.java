@@ -22,7 +22,7 @@ public class TrackVo {
      * 名称
      */
     @ApiModelProperty("名称")
-    private String trajectoryName;
+    private String label;
 
     /**
      * 经度
@@ -110,5 +110,5 @@ public class TrackVo {
     private String switchOnMode;
 
     @ApiModelProperty("跳转")
-    private String skip;
+    private String gotoLabel;
 }
