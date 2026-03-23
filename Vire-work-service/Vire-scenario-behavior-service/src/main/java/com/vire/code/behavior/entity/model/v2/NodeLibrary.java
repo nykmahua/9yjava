@@ -53,6 +53,10 @@ public class NodeLibrary extends BaseEntity {
     @TableField("GROUP_ID")
     private Long groupId;
 
+    @ApiModelProperty(value = "变量")
+    @TableField("VARIABLES")
+    private String variables;
+
     @ApiModelProperty(value = "脚本")
     @TableField("SCRIPT")
     private String script;

@@ -1,10 +1,7 @@
 package com.vire.code.behavior.controller.v2;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.vire.code.behavior.entity.form.v2.behavior.link.BehaviorNodeLinkDeleteRequest;
-import com.vire.code.behavior.entity.form.v2.behavior.link.BehaviorNodeLinkEditRequest;
-import com.vire.code.behavior.entity.form.v2.behavior.link.BehaviorNodeLinkSaveRequest;
-import com.vire.code.behavior.entity.form.v2.behavior.link.BehaviorNodeLinkSearchRequest;
+import com.vire.code.behavior.entity.form.v2.behavior.link.*;
 import com.vire.code.behavior.entity.model.v2.BehaviorNodeLink;
 import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeLinkInfoVO;
 import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeLinkVO;
@@ -38,8 +35,9 @@ public class BehaviorNodeLinkController {
     private IBehaviorNodeLinkService behaviorNodeLinkService;
 
     @PostMapping
-    @ApiOperation(value = "创建行为与节点关联表")
-    public Result<Long> create(@Valid @RequestBody BehaviorNodeLinkSaveRequest saveRequest) {
-        return Result.success( behaviorNodeLinkService.create(saveRequest));
+    @ApiOperation(value = "创建行为与节点关联")
+    public Result<?> create(@Valid @RequestBody BehaviorNodeLinkBatchSaveRequest saveRequest) {
+        behaviorNodeLinkService.create(saveRequest);
+        return Result.success();
     }
 }

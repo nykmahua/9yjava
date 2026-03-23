@@ -1,6 +1,7 @@
 package com.vire.code.behavior.service.v2;
 
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.vire.code.behavior.entity.form.v2.behavior.link.BehaviorNodeLinkBatchSaveRequest;
 import com.vire.code.behavior.entity.form.v2.behavior.link.BehaviorNodeLinkSaveRequest;
 import com.vire.code.behavior.entity.model.v2.BehaviorNodeLink;
 import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeLinkTree;
@@ -20,7 +21,18 @@ import java.util.Map;
 public interface IBehaviorNodeLinkService extends IService<BehaviorNodeLink> {
 
 
-    Long create(BehaviorNodeLinkSaveRequest request);
+    /**
+     * 新增行为节点信息(批量)
+     * @param request 新增数据
+     */
+    void create(BehaviorNodeLinkBatchSaveRequest request);
+
+    /**
+     * 新增行为节点信息(单个)
+     * @param request 新增数据
+     * @return ID
+     */
+    Long createBehaviorNodeLink(BehaviorNodeLinkSaveRequest request);
 
     /**
      * 根据行为 ID 查询行为节点信息

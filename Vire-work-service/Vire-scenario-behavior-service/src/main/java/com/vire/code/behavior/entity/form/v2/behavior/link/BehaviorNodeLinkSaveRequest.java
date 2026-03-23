@@ -17,7 +17,7 @@ import lombok.Data;
 @ApiModel(value = "BehaviorNodeLinkSaveRequest", description = "行为与节点关联表创建请求")
 public class BehaviorNodeLinkSaveRequest {
 
-    @ApiModelProperty(value = "行为ID", required = false)
+    @ApiModelProperty(value = "行为ID")
     private Long behaviorId;
 
     @ApiModelProperty(value = "节点名称(脚本名)", required = false)
