@@ -1,5 +1,6 @@
 package com.vire.code.scenario.module.service.impl;
 
+import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -20,6 +21,7 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import javax.validation.constraints.NotBlank;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -82,10 +84,20 @@ public class ModelTypeServiceImpl extends ServiceImpl<ModelTypeMapper, ModelType
 
     @Override
     public long create(ModelTypeCreateRequest request) {
+        validateNameExist(request.getName(),null);
         ModelType modelType = new ModelType();
         BeanUtils.copyProperties(request, modelType);
         baseMapper.insert(modelType);
         return modelType.getId();
+    }
+
+    private void validateNameExist(String name, Long id) {
+        LambdaQueryWrapper<ModelType> queryWrapper = Wrappers.lambdaQuery(ModelType.class)
+                .eq(ModelType::getName, name)
+                .ne(ObjectUtil.isNotNull(id), ModelType::getId, id);
+        if (count(queryWrapper) > 0) {
+            throw new ServiceException("名称不能重复");
+        }
     }
 
     @Override
@@ -94,7 +106,7 @@ public class ModelTypeServiceImpl extends ServiceImpl<ModelTypeMapper, ModelType
         if (modelType == null) {
             throw new ServiceException("模型类型不存在");
         }
-
+        validateNameExist(request.getName(),id);
         ModelType newModelType = new ModelType();
         BeanUtils.copyProperties(request, newModelType);
         newModelType.setId(id);

@@ -265,6 +265,7 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
     @Transactional(rollbackFor = Exception.class)
     @Override
     public long create(PlatTypeCreateRequest request) {
+        validateNameExist(request.getName(),null);
         PlatType platType = new PlatType();
         BeanUtils.copyProperties(request, platType);
         platType.setTemplateType(true);
@@ -276,13 +277,14 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
     @Transactional(rollbackFor = Exception.class)
     @Override
     public long createFromTemplate(PlatTypeCreateFromTplRequest request) {
-        validateNameExist(request.getName());
+        validateNameExist(request.getName(),null);
         return copy(request.getTemplateId(), request.getCategoryId(), request.getName());
     }
 
-    private void validateNameExist(String name) {
+    private void validateNameExist(String name,Long id) {
         LambdaQueryWrapper<PlatType> queryWrapper = Wrappers.lambdaQuery(PlatType.class)
-                .eq(PlatType::getName, name);
+                .eq(PlatType::getName, name)
+                .ne(ObjectUtil.isNotNull(id),PlatType::getId,id);
         if (count(queryWrapper) > 0) {
             throw new ServiceException("名称不能重复");
         }
@@ -353,7 +355,7 @@ public class PlatTypeServiceImpl extends ServiceImpl<PlatTypeMapper, PlatType>
         if (platType == null) {
             throw new ServiceException("平台类型不存在");
         }
-
+        validateNameExist(request.getName(),id);
         PlatType newPlatType = new PlatType();
         BeanUtils.copyProperties(request, newPlatType);
         newPlatType.setId(id);
