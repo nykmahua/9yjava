@@ -105,7 +105,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
                 .eq(BehaviorCategory::getIsDeleted, CommonConstants.FALSE)
                 .eq(BehaviorCategory::getType, queryForm.getType());
         if (StringUtils.isNotBlank(keyword)) {
-            queryWrapper.like(BehaviorCategory::getName, keyword.trim());
+            queryWrapper.and(q -> q.like(BehaviorCategory::getName, keyword.trim()).or().like(BehaviorCategory::getTags,keyword.trim()));
         }
         List<Long> allIds = list(queryWrapper).stream().flatMap(a -> Arrays.stream(a.getAbsolutePath().split("\\."))).map(Long::parseLong).distinct().collect(Collectors.toList());
         if (CollectionUtil.isEmpty(allIds)) {
