@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.vire.code.behavior.entity.form.v2.behavior.link.BehaviorNodeLinkSaveRequest;
 import com.vire.code.behavior.entity.model.v2.BehaviorNodeLink;
 import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeLinkTree;
+import com.vire.code.behavior.entity.vo.v2.script.BehaviorScriptJSONVO;
 
 import java.util.List;
 import java.util.Map;
@@ -40,5 +41,5 @@ public interface IBehaviorNodeLinkService extends IService<BehaviorNodeLink> {
      * @param behaviorNodeLinkList 节点信息
      * @return 树节点
      */
-    List<BehaviorNodeLinkTree> buildBehaviorNodeLinkTree(List<BehaviorNodeLink> behaviorNodeLinkList);
+    List<BehaviorNodeLinkTree> buildBehaviorNodeLinkTree(List<BehaviorScriptJSONVO.BehaviorNodeLinkInfo> behaviorNodeLinkList);
 }

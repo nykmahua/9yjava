@@ -11,6 +11,7 @@ import com.vire.code.behavior.entity.form.v2.behavior.link.BehaviorNodeLinkSaveR
 import com.vire.code.behavior.entity.model.v2.BehaviorNodeLink;
 import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeJSONVO;
 import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeLinkTree;
+import com.vire.code.behavior.entity.vo.v2.script.BehaviorScriptJSONVO;
 import com.vire.code.behavior.mapper.v2.BehaviorNodeLinkMapper;
 import com.vire.code.behavior.service.v2.IBehaviorNodeLinkService;
 import org.springframework.stereotype.Service;
@@ -60,7 +61,7 @@ public class BehaviorNodeLinkServiceImpl extends ServiceImpl<BehaviorNodeLinkMap
     }
 
     @Override
-    public List<BehaviorNodeLinkTree> buildBehaviorNodeLinkTree(List<BehaviorNodeLink> behaviorNodeLinkList) {
+    public List<BehaviorNodeLinkTree> buildBehaviorNodeLinkTree(List<BehaviorScriptJSONVO.BehaviorNodeLinkInfo> behaviorNodeLinkList) {
         List<BehaviorNodeLinkTree> behaviorNodeLinkTrees = BeanUtil.copyToList(behaviorNodeLinkList, BehaviorNodeLinkTree.class);
         return doBuildBehaviorNodeLinkTree(behaviorNodeLinkTrees);
     }
