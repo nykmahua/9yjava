@@ -19,6 +19,7 @@ import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
+import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.*;
@@ -69,7 +70,7 @@ public class InitFiles {
     }
 
     private void uploadFiles() throws IOException {
-        ExecutorService executor = Executors.newFixedThreadPool(10);
+        ExecutorService executor = Executors.newFixedThreadPool(16);
 
         try (ZipFile zipFile = new ZipFile(initFilesArchive)) {
             Enumeration<ZipArchiveEntry> entries = zipFile.getEntries();
@@ -114,7 +115,7 @@ public class InitFiles {
     }
 
     private void uploadFile(ZipFile zipFile, ZipArchiveEntry entry, String bucket, String name, String fileName) throws IOException {
-        try (InputStream input = zipFile.getInputStream(entry)) {
+        try (InputStream input = new BufferedInputStream(zipFile.getInputStream(entry))) {
             PutObjectArgs.Builder builder = PutObjectArgs.builder()
                     .bucket(bucket)
                     .object(fileName)
