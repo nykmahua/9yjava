@@ -4,27 +4,17 @@ import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.util.CharsetUtil;
 import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.JSONObject;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.vire.code.base.utils.ExecUtil;
 import com.vire.code.exception.ServiceException;
-import com.vire.code.scenario.module.entity.dto.PlatformInfo;
 import com.vire.code.scenario.module.entity.form.RadarForm;
 import com.vire.code.scenario.module.entity.form.RadarSearchForm;
 import com.vire.code.scenario.module.entity.form.RadarUpdateForm;
-import com.vire.code.scenario.module.entity.form.SignatureForm;
-import com.vire.code.scenario.module.entity.model.ModelLibrary;
-import com.vire.code.scenario.module.entity.model.ModelLibraryCommit;
-import com.vire.code.scenario.module.entity.model.ParaModuleJson;
 import com.vire.code.scenario.module.entity.vo.RadarSearchVO;
 import com.vire.code.scenario.module.service.IModelLibraryService;
 import com.vire.code.scenario.module.service.IRadarService;
 import com.vire.code.scenario.module.service.PlatformCacheService;
 import com.vire.code.scenario.module.utils.AntennaVisUtil;
-import com.vire.code.scenario.module.utils.JsonObjectUtil;
 import com.vire.code.scenario.module.utils.LocalCacheUtil;
-import com.vire.code.scenario.module.utils.ModelImportUtil;
 import com.vire.code.utils.StringUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -169,12 +159,6 @@ public class RadarServiceImpl implements IRadarService {
         String filePath = Paths.get(localPath, radarForm.getTgtSig()).toAbsolutePath().toString();
         try {
             writerFile(filePath, radarForm.getText());
-
-            ModelLibrary byId = modelLibraryService.getById(radarForm.getLibraryId());
-            String msg = "修改【" + radarForm.getTgtSig().toLowerCase() + "】雷达目标特性模型文本内容";
-            ModelLibraryCommit commit = modelLibraryService.addCommit(byId.getUniqueId(), msg);
-            // 提交git
-            modelLibraryService.syncLocalToVcsServer(radarForm.getLibraryId(), commit.getId(), msg);
         } catch (Exception e) {
             e.printStackTrace();
         }

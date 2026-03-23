@@ -19,6 +19,9 @@ public class ScenarioSearchInGroupForm extends BaseQueryForm {
     @ApiModelProperty(value = "项目库ID")
     private Long groupId;
 
+    @ApiModelProperty(value = "用户ID")
+    private Long userId;
+
     @ApiModelProperty(value = "搜索, 根据场景名称或标签搜索")
     private String keyword;
 

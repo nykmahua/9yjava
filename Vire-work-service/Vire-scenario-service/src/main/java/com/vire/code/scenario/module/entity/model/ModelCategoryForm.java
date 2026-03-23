@@ -80,10 +80,6 @@ public class ModelCategoryForm implements Serializable {
     @TableField(value = "ENGINE_PATH")
     private String enginePath;
 
-    @TableField(value = "START_COMMIT_ID")
-    private Long startCommitId;
-    @TableField(value = "END_COMMIT_ID")
-    private Long endCommitId;
     @TableField("IS_DELETED")
     private Integer isDeleted;
     @TableField(value = "LIBRARY_UNIQUE_ID")

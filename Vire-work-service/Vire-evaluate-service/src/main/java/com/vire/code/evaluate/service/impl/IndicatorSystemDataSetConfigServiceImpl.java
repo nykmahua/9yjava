@@ -473,9 +473,6 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
 
     @Override
     public void exportWord(Integer recordId,MultipartFile[] files, HttpServletResponse response) throws Exception {
-        if (ObjectUtil.isNull(files) || files.length != 3) {
-            throw new ServiceException("文件参数错误");
-        }
         Map<String, Object> paramMap = buildParamMap(recordId);
         Map<Integer,List<Map<String,Object>>> tableDataMap = buildTableDataMap(recordId);
         Map<String,String> captionImageMap = buildCaptionImageMap(files);

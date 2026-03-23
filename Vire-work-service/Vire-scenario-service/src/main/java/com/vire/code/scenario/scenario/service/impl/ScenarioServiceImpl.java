@@ -2,7 +2,9 @@ package com.vire.code.scenario.scenario.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
-import cn.hutool.core.date.*;
+import cn.hutool.core.date.DatePattern;
+import cn.hutool.core.date.DateUtil;
+import cn.hutool.core.date.StopWatch;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.IORuntimeException;
 import cn.hutool.core.io.IoUtil;
@@ -42,9 +44,6 @@ import com.vire.code.base.utils.*;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.common.aspect.DownloadsCounter;
-import com.vire.code.scenario.common.core.sync.SyncRemoteRepositoryManager;
-import com.vire.code.scenario.common.core.sync.SyncRemoteRepositoryStatusEnum;
-import com.vire.code.scenario.common.core.sync.SyncRemoteRepositoryTypeEnum;
 import com.vire.code.scenario.common.entity.form.RatingSaveRequest;
 import com.vire.code.scenario.common.entity.vo.AvgRatingsGetResp;
 import com.vire.code.scenario.common.license.ActivationCodeUtil;
@@ -57,16 +56,13 @@ import com.vire.code.scenario.common.service.IRecycleService;
 import com.vire.code.scenario.config.CustomerLockExecutor;
 import com.vire.code.scenario.config.ScenarioConfig;
 import com.vire.code.scenario.module.entity.model.ModelLibrary;
-import com.vire.code.scenario.module.entity.model.ModelLibraryVersion;
 import com.vire.code.scenario.module.entity.model.ParaModule;
 import com.vire.code.scenario.module.enums.ParaModuleIsDeletedEnum;
 import com.vire.code.scenario.module.mapper.ModelLibraryMapper;
-import com.vire.code.scenario.module.mapper.ModelLibraryVersionMapper;
 import com.vire.code.scenario.module.service.IModelLibraryService;
 import com.vire.code.scenario.module.service.IParaModuleService;
 import com.vire.code.scenario.module.service.VcsService;
 import com.vire.code.scenario.module.utils.JsonObjectUtil;
-import com.vire.code.scenario.module.utils.LocalCacheUtil;
 import com.vire.code.scenario.module.utils.ZipUtil;
 import com.vire.code.scenario.scenario.config.ScenarioModeConfig;
 import com.vire.code.scenario.scenario.consts.Constants;
@@ -91,7 +87,6 @@ import com.vire.code.scenario.version.entity.form.ScenarioVersionCreateRequest;
 import com.vire.code.scenario.version.entity.vo.VersionVo;
 import com.vire.code.scenario.version.service.VersionService;
 import com.vire.code.utils.BaseUtils;
-import com.vire.code.utils.SpringContextUtils;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
@@ -180,9 +175,6 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
     @Autowired
     private IModelLibraryService libraryService;
-
-    @Autowired
-    private ModelLibraryVersionMapper modelLibraryVersionMapper;
 
     @Autowired
     private ExperimentSimpleSetProvider simpleSetProvider;
@@ -496,16 +488,6 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         // 添加至最近记录
         addRecentAccess(userId, scenario);
 
-        if (CommonConstants.TRUE.equals(scenarioAddForm.getIsRemote())) {
-            // 远程模型库的数据
-            try {
-                this.syncRemoteScenario(scenario.getId());
-            } finally {
-                endSyncing(scenario.getId());
-            }
-            return scenario.getId();
-        }
-
         //生成想定文件
         File startUpFile = null;
         if (needInit) {
@@ -523,7 +505,6 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
                 ScenarioLibraryLink link = new ScenarioLibraryLink();
                 link.setScenarioId(scenario.getId());
                 link.setLibraryId(linkParam.getLibraryId());
-                link.setLibraryVersionId(linkParam.getVersionId());
                 link.setLibraryPath(newLibrary.getNameEn());
                 //添加新增的记录
                 scenarioLibraryLinkMapper.insert(link);
@@ -948,8 +929,14 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             startTime = req.getDate() + " 00:00:00";
             endTime = req.getDate() + " 23:59:59";
         }
+
+        Long userId = LoginUtil.currentUserId();
+        Long filterUserId = req.getUserId();
+        if (LoginUtil.isAdmin() && filterUserId != null) { // 管理员支持通过用户ID获取所有用户想定
+            userId = filterUserId;
+        }
         List<Scenario> scenarioList = baseMapper.listInGroup(groupId, keyword, tagJson,
-                startTime, endTime, req.isCase(), LoginUtil.currentUserId(), req.getOrderBy(), req.isAsc());
+                startTime, endTime, req.isCase(), userId, req.getOrderBy(), req.isAsc());
 
         //标签二次过滤
         if (StringUtils.isNotEmpty(req.getKeyword())) {
@@ -962,7 +949,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
                             return true;
                         }
 
-                        if (e.getSerialNumber().toLowerCase().contains(req.getKeyword().toLowerCase())) {
+                        if (StringUtils.containsIgnoreCase(e.getSerialNumber(), req.getKeyword())) {
                             return true;
                         }
 
@@ -981,15 +968,6 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         //数据分页
         scenarioList = scenarioList.subList((int) (page.getCurrent() * page.getSize() - page.getSize()),
                 (int) Math.min(page.getCurrent() * page.getSize(), scenarioList.size()));
-
-        scenarioList.forEach(a -> {
-            String status = a.getStatus();
-            if (SyncRemoteRepositoryStatusEnum.SYNCING.name().equals(status)) {
-                if (DateUtil.parse(a.getSyncTime(), "yyyy-MM-dd HH:mm:ss").between(new Date(), DateUnit.SECOND) > 50 * 60) {
-                    a.setStatus(SyncRemoteRepositoryStatusEnum.INIT.name());
-                }
-            }
-        });
 
         List<ScenarioListInfoVo> data = scenarioCustomConvert.toList(scenarioList);
         // 获取组装数据
@@ -1319,6 +1297,14 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
         List<ScenarioLibraryLink> libraryLinks = scenarioLibraryLinkMapper.getByScenarioId(scenarioId);
         List<ScenarioLibraryLinkVo> linkVoList = BeanUtil.copyToList(libraryLinks, ScenarioLibraryLinkVo.class);
+        // TODO: 临时代码，待前端修改后删除
+        // ******************************************************
+        if (linkVoList != null) {
+            for (ScenarioLibraryLinkVo link : linkVoList) {
+                link.setLibraryVersionId(1L);
+            }
+        }
+        // ******************************************************
         scenarioVo.setLinkLibraryList(linkVoList);
 
         return scenarioVo;
@@ -1829,8 +1815,6 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         // 将想定保存至MINIO，忽略模型库的文件夹
         List<String> libraryPaths = ScenarioCacheUtil.getCacheInfo(scenarioEditId).getLibraryPaths();
         Long fileId = MinioUtil.zipAndUploadScenarioIgnoreLib(new File(localPath), libraryPaths, scenarioModeConfig.isParallel());
-        // 将模型库也进行提交
-        ScenarioCacheUtil.commitLibraryToCacheDir(new File(localPath), libraryPaths);
 
         List<String> list = ScenarioUtil.readStartUpTxtListLocal(localPath);
         String startUpTxtJson = JSON.toJSONString(list);
@@ -1990,7 +1974,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             ZipUtil.zipFile(dir.toFile(), output, true);
 
             // 增加下载次数
-            scenarioIds.forEach(item -> downloadsCounterService.increase(DOWNLOADS_COUNTER_SCENARIO,item));
+            scenarioIds.forEach(item -> downloadsCounterService.increase(DOWNLOADS_COUNTER_SCENARIO, item));
         } catch (IOException e) {
             log.error("压缩想定失败");
             throw new ServiceException("压缩想定失败");
@@ -2228,10 +2212,6 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             List<ScenarioLibraryLink> libraryPaths = scenarioLibraryLinkMapper.getByScenarioId(oldScenario.getId());
             for (ScenarioLibraryLink link : libraryPaths) {
                 ModelLibrary library = libraryService.getById(link.getLibraryId());
-                ModelLibraryVersion version = modelLibraryVersionMapper.selectById(link.getLibraryVersionId());
-                String originRemoteName = ScenarioCacheUtil.genScenarioRemoteBranchName(oldScenario.getId(), version.getId());
-                String targetRemoteName = ScenarioCacheUtil.genScenarioRemoteBranchName(newScenario.getId(), version.getId());
-                vcsService.createRemoteBranch(library.getUniqueId(), originRemoteName, targetRemoteName);
             }
         }
 
@@ -2257,18 +2237,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             ScenarioLibraryLink oldLink = oldLinkMap.get(linkParam.getLibraryId());
             if (oldLink != null) {
                 lastPresentLinkList.add(oldLink);
-                boolean versionEq = Objects.equals(oldLink.getLibraryVersionId(), linkParam.getVersionId());
-                if (!versionEq) {
-                    //版本号变更
-                    ScenarioLibraryLink newLink = BeanUtil.copyProperties(oldLink, ScenarioLibraryLink.class);
-                    newLink.setLibraryVersionId(linkParam.getVersionId());
-                    //更新
-                    scenarioLibraryLinkMapper.updateById(newLink);
-                    newLinkList.add(newLink);
-                } else {
-                    //未发生改变
-                    newLinkList.add(oldLink);
-                }
+                newLinkList.add(oldLink);
                 continue;
             }
 
@@ -2281,7 +2250,6 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             ScenarioLibraryLink newLink = new ScenarioLibraryLink();
             newLink.setScenarioId(scenarioId);
             newLink.setLibraryId(linkParam.getLibraryId());
-            newLink.setLibraryVersionId(linkParam.getVersionId());
             newLink.setLibraryPath(newLibrary.getNameEn());
             //添加新增的记录
             scenarioLibraryLinkMapper.insert(newLink);
@@ -2524,369 +2492,6 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     @Override
     public List<Long> canViewScenarioIdCollection(Long userId) {
         return this.baseMapper.canViewScenarioIdCollection(userId);
-    }
-
-    @Override
-    public boolean startSyncingThrowing(Long scenarioId) {
-        Scenario scenario = getById(scenarioId);
-        if (SyncRemoteRepositoryStatusEnum.SYNCING.name().equals(scenario.getStatus())) {
-            String syncTime = scenario.getSyncTime();
-            DateTime parse = DateUtil.parse(syncTime, "yyyy-MM-dd HH:mm:ss");
-            if (parse.between(new Date(), DateUnit.SECOND) > 50 * 60) {
-                throw new ServiceException("当前想定正在同步远程想定，请稍后再试");
-            }
-        }
-        Scenario update = new Scenario();
-        update.setId(scenarioId);
-        update.setStatus(SyncRemoteRepositoryStatusEnum.SYNCING.name());
-        updateById(update);
-        return true;
-    }
-
-    @Override
-    public boolean startSyncing(Long scenarioId) {
-        Scenario scenario = getById(scenarioId);
-        if (Objects.isNull(scenario) || CommonConstants.TRUE.equals(scenario.getIsDelete())) {
-            return false;
-        }
-
-        if (SyncRemoteRepositoryStatusEnum.SYNCING.name().equals(scenario.getStatus())) {
-            String syncTime = scenario.getSyncTime();
-            DateTime parse = DateUtil.parse(syncTime, "yyyy-MM-dd HH:mm:ss");
-            if (parse.between(new Date(), DateUnit.SECOND) > 50 * 60) {
-                return false;
-            }
-        }
-
-        Scenario update = new Scenario();
-        update.setId(scenarioId);
-        update.setStatus(SyncRemoteRepositoryStatusEnum.SYNCING.name());
-        update.setSyncTime(DateUtil.format(new Date(), "yyyy-MM-dd HH:mm:ss"));
-        updateById(update);
-        return true;
-    }
-
-    @Override
-    public boolean endSyncing(Long scenarioId) {
-        Scenario update = new Scenario();
-        update.setId(scenarioId);
-        update.setStatus(SyncRemoteRepositoryStatusEnum.INIT.name());
-        updateById(update);
-        return true;
-    }
-
-    @Override
-    public void manualSyncRemote(Long scenarioId) {
-        Scenario scenario = getById(scenarioId);
-        if (Objects.isNull(scenario) || CommonConstants.TRUE.equals(scenario.getIsDelete())) {
-            throw new ServiceException("未找到想定");
-        }
-        if (CommonConstants.FALSE.equals(scenario.getIsRemote())) {
-            throw new ServiceException("非远程想定，不能进行同步操作");
-        }
-
-        SyncRemoteRepositoryManager.execLock(SyncRemoteRepositoryTypeEnum.SCENARIO.name(), scenarioId, this::startSyncingThrowing);
-        try {
-            IScenarioService bean = SpringContextUtils.getBean(IScenarioService.class);
-            bean.syncRemoteScenario(scenarioId);
-        } catch (Exception e) {
-            log.error("同步远程想定异常", e);
-            throw new ServiceException("同步远程想定失败");
-        } finally {
-            this.endSyncing(scenarioId);
-        }
-    }
-
-    /**
-     * 同步远程模型库
-     *
-     * @param scenarioId
-     */
-    @Transactional(rollbackFor = Exception.class)
-    @Override
-    public void syncRemoteScenario(Long scenarioId) {
-        Scenario scenario = getById(scenarioId);
-        if (Objects.isNull(scenario) || CommonConstants.TRUE.equals(scenario.getIsDelete())) {
-            throw new ServiceException("想定不存在");
-        }
-
-        // 执行克隆并拷贝至localPath
-        String subDir = scenario.getSubDir();
-        VcsService.RepositoryInfo info = vcsService.cloneShallowRemoteRepositoryToLocal(scenario.getRemoteUri(), scenario.getAccessToken(), scenario.getBranch(), subDir);
-        String zipDir = LocalCacheUtil.genModelCommonCacheRandomPath("SyncRemoteScenario");
-        try {
-            if (info.getCommitHash().equals(scenario.getLastSyncCommit())) {
-                // 相同不进行操作
-                LOGGER.debug("当前想定无任何更新, 不执行同步");
-                return;
-            }
-            String dirPath = info.getDir();
-            if (StringUtils.isNotBlank(subDir)) {
-                dirPath = Paths.get(dirPath, subDir).toString();
-            }
-            // fileId
-            if (scenario.getFileId() != null) {
-                Result<String> deleteScenario = minioFeignClient.delete(scenario.getFileId());
-                if (deleteScenario.isFail()) {
-                    LOGGER.warn("删除想定文件失败：{}", scenario.getFileId());
-                }
-            }
-
-            // 删除封面
-            if (StringUtils.isNotBlank(scenario.getCoverUrl())) {
-                Result<String> deleteCoverFile = minioFeignClient.deleteByFullPath(scenario.getCoverUrl());
-                if (deleteCoverFile.isFail()) {
-                    String coverUrl = scenario.getCoverUrl();
-                    LOGGER.warn("删除想定封面失败：{}", coverUrl);
-                }
-            }
-
-            // 进行压缩上传
-            StopWatch stopWatch = new StopWatch();
-            stopWatch.start();
-            LOGGER.debug("压缩想定文件夹, {}", dirPath);
-            // 删除word文件
-            FileUtil.walkFiles(new File(dirPath), file -> {
-                if (file.getName().endsWith("doc") || file.getName().endsWith("docx")) {
-                    FileUtil.del(file);
-                }
-            });
-            String zipFileStr = Paths.get(zipDir, "sync.zip").toAbsolutePath().toString();
-            ParallelUtil.zip(dirPath, zipFileStr, true);
-            stopWatch.stop();
-            LOGGER.debug("压缩想定文件夹, {}, 耗时:{}", dirPath, stopWatch.getTotalTimeSeconds());
-
-            long zipFileLength = new File(zipFileStr).length();
-
-            //rst描述文件信息
-            List<Map<String, Object>> rstInfoMapList = new ArrayList<>();
-            //启动文件信息
-            Map<String, String> startUpTxt = new HashMap<>();
-            //读取压缩包信息
-            ScenarioUtil.readScenarioZipFile(zipFileStr, rstInfoMapList, startUpTxt);
-            Set<String> startUpTxtFileNameSet = startUpTxt.keySet();
-            if (startUpTxtFileNameSet.isEmpty()) {
-                throw new ServiceException("解析不到启动文件");
-            }
-
-            Map<String, Object> scenarioInfo;
-            scenarioInfo = rstInfoMapList.stream().filter(m -> StringUtils.isNotEmpty((CharSequence) m.get("title"))).findFirst().orElseGet(() -> {
-                Map<String, Object> map = new HashMap<>();
-                //设置默认值
-                map.put("title", scenario.getScenarioName());
-                return map;
-            });
-
-            Scenario scenarioUpdate = new Scenario();
-
-            //上传minio获得文件id
-            MinioFileCommonVo uploadedScenarioFile = xMinioClient.upload(Constants.SCENARIO_FILE_BUCKET,
-                    scenario.getScenarioName(), zipFileLength, Files.newInputStream(Paths.get(zipFileStr))
-            );
-
-            // 想定封面
-            String coverName = (String) scenarioInfo.get(ScenarioUtil.COVER_NAME);
-            byte[] coverBytes = (byte[]) scenarioInfo.get(ScenarioUtil.COVER_BYTES);
-            String fullPath = null;
-            if (coverBytes != null) {
-                InputStreamMultipartFile coverFile = new InputStreamMultipartFile("file",
-                        new ByteArrayInputStream(coverBytes), coverName, coverBytes.length);
-                //上传封面，获取封面地址
-                MinioFileCommonVo uploadedCoverFile = xMinioClient.upload(Constants.SCENARIO_COVER_BUCKET, coverFile);
-                fullPath = uploadedCoverFile.getFullPath();
-            }
-
-            scenarioUpdate.setFileId(uploadedScenarioFile.getId());
-            scenarioUpdate.setCoverUrl(fullPath);
-
-            //按字母排序
-            List<String> list = new ArrayList<>(startUpTxtFileNameSet);
-            list.sort(String::compareTo);
-            String startUp = JSON.toJSONString(list);
-            scenarioUpdate.setStartUpTxt(startUp);
-            String defaultStartup = (String) scenarioInfo.get("startup");
-            if (StringUtils.isEmpty(defaultStartup) || !list.contains(defaultStartup)) {
-                //优先选择含有end_time的文件,其次使用第一个txt文件
-                defaultStartup = list.stream()
-                        .filter(name -> startUpTxt.get(name).contains("end_time"))
-                        .findFirst()
-                        .orElseGet(() -> list.get(0));
-            }
-            scenarioUpdate.setUsedStartTxt(defaultStartup);
-
-            //移除所有不需要的元素
-            Iterator<Map.Entry<String, Object>> iterator = scenarioInfo.entrySet().iterator();
-            while (iterator.hasNext()) {
-                Map.Entry<String, Object> entry = iterator.next();
-                String key = entry.getKey();
-                if (key.startsWith("__") && key.endsWith("__")) {
-                    iterator.remove();
-                }
-            }
-
-            //添加rst标签
-            String tags = scenarioInfo.getOrDefault("tags", "").toString();
-            ArrayList<String> tagList = new ArrayList<>();
-            if (!tags.equals("n/a")) {
-                //使用多种分隔符进行分隔
-                List<String> collect = Arrays.stream(tags.split(Constants.SCENARIO_RST_TAG_SPLIT))
-                        .filter(StringUtils::isNotBlank)
-                        .collect(Collectors.toList());
-                tagList.addAll(collect);
-            }
-            scenarioUpdate.setTags(JacksonUtil.toJsonStr(tagList));
-
-            scenarioUpdate.setId(scenarioId);
-            scenarioUpdate.setLastSyncCommit(info.getCommitHash());
-            updateById(scenarioUpdate);
-        } catch (Throwable e) {
-            LOGGER.error("同步远程想定异常", e);
-            throw new ServiceException(e.getMessage());
-        } finally {
-            try {
-                com.vire.code.scenario.scenario.utils.FileUtil.deleteDirectoryForce(Paths.get(info.getDir()));
-                com.vire.code.scenario.scenario.utils.FileUtil.deleteDirectoryForce(Paths.get(zipDir));
-            } catch (Exception ignore) {
-
-            }
-        }
-    }
-
-    @Transactional(rollbackFor = Exception.class)
-    @Override
-    public void syncRemoteScenario(Long scenarioId, String dirPath, String commitHash) {
-        Scenario scenario = getById(scenarioId);
-        if (Objects.isNull(scenario) || CommonConstants.TRUE.equals(scenario.getIsDelete())) {
-            throw new ServiceException("想定不存在");
-        }
-
-        // 执行克隆并拷贝至localPath
-        String zipDir = LocalCacheUtil.genModelCommonCacheRandomPath("SyncRemoteScenario");
-        try {
-            if (commitHash.equals(scenario.getLastSyncCommit())) {
-                // 相同不进行操作
-                LOGGER.debug("当前想定无任何更新, 不执行同步");
-                return;
-            }
-            // fileId
-            if (scenario.getFileId() != null) {
-                Result<String> deleteScenario = minioFeignClient.delete(scenario.getFileId());
-                if (deleteScenario.isFail()) {
-                    LOGGER.warn("删除想定文件失败：{}", scenario.getFileId());
-                }
-            }
-
-            // 删除封面
-            if (StringUtils.isNotBlank(scenario.getCoverUrl())) {
-                Result<String> deleteCoverFile = minioFeignClient.deleteByFullPath(scenario.getCoverUrl());
-                if (deleteCoverFile.isFail()) {
-                    String coverUrl = scenario.getCoverUrl();
-                    LOGGER.warn("删除想定封面失败：{}", coverUrl);
-                }
-            }
-
-            // 进行压缩上传
-            StopWatch stopWatch = new StopWatch();
-            stopWatch.start();
-            LOGGER.debug("压缩想定文件夹, {}", dirPath);
-            String zipFileStr = Paths.get(zipDir, "sync.zip").toAbsolutePath().toString();
-            ParallelUtil.zip(dirPath, zipFileStr, true);
-            stopWatch.stop();
-            LOGGER.debug("压缩想定文件夹, {}, 耗时:{}", dirPath, stopWatch.getTotalTimeSeconds());
-
-            long zipFileLength = new File(zipFileStr).length();
-
-            //rst描述文件信息
-            List<Map<String, Object>> rstInfoMapList = new ArrayList<>();
-            //启动文件信息
-            Map<String, String> startUpTxt = new HashMap<>();
-            //读取压缩包信息
-            ScenarioUtil.readScenarioZipFile(zipFileStr, rstInfoMapList, startUpTxt);
-            Set<String> startUpTxtFileNameSet = startUpTxt.keySet();
-            if (startUpTxtFileNameSet.isEmpty()) {
-                throw new ServiceException("解析不到启动文件");
-            }
-
-            Map<String, Object> scenarioInfo;
-            scenarioInfo = rstInfoMapList.stream().filter(m -> StringUtils.isNotEmpty((CharSequence) m.get("title"))).findFirst().orElseGet(() -> {
-                Map<String, Object> map = new HashMap<>();
-                //设置默认值
-                map.put("title", scenario.getScenarioName());
-                return map;
-            });
-
-            Scenario scenarioUpdate = new Scenario();
-
-            //上传minio获得文件id
-            MinioFileCommonVo uploadedScenarioFile = xMinioClient.upload(Constants.SCENARIO_FILE_BUCKET,
-                    scenario.getScenarioName(), zipFileLength, Files.newInputStream(Paths.get(zipFileStr))
-            );
-
-            // 想定封面
-            String coverName = (String) scenarioInfo.get(ScenarioUtil.COVER_NAME);
-            byte[] coverBytes = (byte[]) scenarioInfo.get(ScenarioUtil.COVER_BYTES);
-            String fullPath = null;
-            if (coverBytes != null) {
-                InputStreamMultipartFile coverFile = new InputStreamMultipartFile("file",
-                        new ByteArrayInputStream(coverBytes), coverName, coverBytes.length);
-                //上传封面，获取封面地址
-                MinioFileCommonVo uploadedCoverFile = xMinioClient.upload(Constants.SCENARIO_COVER_BUCKET, coverFile);
-                fullPath = uploadedCoverFile.getFullPath();
-            }
-
-            scenarioUpdate.setFileId(uploadedScenarioFile.getId());
-            scenarioUpdate.setCoverUrl(fullPath);
-
-            //按字母排序
-            List<String> list = new ArrayList<>(startUpTxtFileNameSet);
-            list.sort(String::compareTo);
-            String startUp = JSON.toJSONString(list);
-            scenarioUpdate.setStartUpTxt(startUp);
-            String defaultStartup = (String) scenarioInfo.get("startup");
-            if (StringUtils.isEmpty(defaultStartup) || !list.contains(defaultStartup)) {
-                //优先选择含有end_time的文件,其次使用第一个txt文件
-                defaultStartup = list.stream()
-                        .filter(name -> startUpTxt.get(name).contains("end_time"))
-                        .findFirst()
-                        .orElseGet(() -> list.get(0));
-            }
-            scenarioUpdate.setUsedStartTxt(defaultStartup);
-
-            //移除所有不需要的元素
-            Iterator<Map.Entry<String, Object>> iterator = scenarioInfo.entrySet().iterator();
-            while (iterator.hasNext()) {
-                Map.Entry<String, Object> entry = iterator.next();
-                String key = entry.getKey();
-                if (key.startsWith("__") && key.endsWith("__")) {
-                    iterator.remove();
-                }
-            }
-
-            //添加rst标签
-            String tags = scenarioInfo.getOrDefault("tags", "").toString();
-            ArrayList<String> tagList = new ArrayList<>();
-            if (!tags.equals("n/a")) {
-                //使用多种分隔符进行分隔
-                List<String> collect = Arrays.stream(tags.split(Constants.SCENARIO_RST_TAG_SPLIT))
-                        .filter(StringUtils::isNotBlank)
-                        .collect(Collectors.toList());
-                tagList.addAll(collect);
-            }
-            scenarioUpdate.setTags(JacksonUtil.toJsonStr(tagList));
-
-            scenarioUpdate.setId(scenarioId);
-            scenarioUpdate.setLastSyncCommit(commitHash);
-            updateById(scenarioUpdate);
-        } catch (Throwable e) {
-            LOGGER.error("同步远程想定异常", e);
-            throw new ServiceException(e.getMessage());
-        } finally {
-            try {
-                com.vire.code.scenario.scenario.utils.FileUtil.deleteDirectoryForce(Paths.get(dirPath));
-                com.vire.code.scenario.scenario.utils.FileUtil.deleteDirectoryForce(Paths.get(zipDir));
-            } catch (Exception ignore) {
-            }
-        }
     }
 
     /**

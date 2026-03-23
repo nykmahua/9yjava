@@ -9,7 +9,6 @@ import com.vire.code.scenario.module.entity.form.*;
 import com.vire.code.scenario.module.entity.form.para.ParaSaveModelLibrary;
 import com.vire.code.scenario.module.entity.vo.AntennaPatternVO;
 import com.vire.code.scenario.module.entity.vo.CategoryModelCount;
-import com.vire.code.scenario.module.entity.vo.ModelLibraryVersionAggVo;
 import com.vire.code.scenario.module.entity.vo.ModelLibraryVo;
 import com.vire.code.scenario.module.service.IModelLibraryService;
 import com.vire.code.scenario.scenario.entity.dto.ModelLibraryConfig;
@@ -37,6 +36,7 @@ import java.util.List;
 @Api(value = "模型库", tags = "模型库")
 @Validated
 public class LibraryController {
+
     @Autowired
     private IModelLibraryService modelLibraryService;
 
@@ -81,62 +81,12 @@ public class LibraryController {
         return Result.success("保存成功");
     }
 
-    @ApiOperation(value = "同步远程模型库")
-    @PostMapping("/syncRemote")
-    public Result<?> syncRemote(@RequestParam("libraryId") Long libraryId) {
-        modelLibraryService.manualSyncRemote(libraryId);
-        return Result.success();
-    }
-
+    // TODO: 待删除接口
+    @Deprecated
     @ApiOperation(value = "模型库版本历史")
     @GetMapping("/versionHistory")
-    public Result<ModelLibraryVersionAggVo> versionHistory(@RequestParam(value = "libraryId") Long libraryId) {
-        return Result.success(modelLibraryService.versionHistory(libraryId));
-    }
-
-
-    @ApiOperation(value = "模型版本历史(包含该模型)")
-    @GetMapping("/versionHistoryOfModel")
-    public Result<ModelLibraryVersionAggVo> versionHistoryOfModel(@RequestParam(value = "libraryId") Long libraryId,
-                                                                  @RequestParam(value = "modelId") Long modelId) {
-        return Result.success(modelLibraryService.versionHistoryOfModel(libraryId, modelId));
-    }
-
-    @ApiOperation(value = "发布版本")
-    @PostMapping("/release")
-    @Lock4j(name = CustomerLockExecutor.MODEL_LIBRARY_LOCK, keys = {"#addForm.libraryId"}, acquireTimeout = 2000L)
-    public Result<?> releaseVersion(@Validated @RequestBody ReleaseVersionAddForm addForm) {
-        modelLibraryService.releaseVersion(addForm);
-        return Result.success();
-    }
-
-    @ApiOperation(value = "版本回退")
-    @PostMapping("/reset")
-    @Lock4j(name = CustomerLockExecutor.MODEL_LIBRARY_LOCK, keys = {"#addForm.libraryId"}, acquireTimeout = 2000L)
-    public Result<?> resetVersion(@Validated @RequestBody ResetVersionAddForm addForm) {
-        modelLibraryService.resetVersion(addForm);
-        return Result.success();
-    }
-
-    @ApiOperation(value = "单个模型版本回退")
-    @PostMapping("/rollbackOfModel")
-    @Lock4j(name = CustomerLockExecutor.MODEL_LIBRARY_LOCK, keys = {"#request.libraryId"}, acquireTimeout = 2000L)
-    public Result<?> rollbackOfModel(@Validated @RequestBody ModelRollbackRequest request) {
-        modelLibraryService.rollbackOfModel(request);
-        return Result.success();
-    }
-
-    /**
-     * 基于模型库的一个版本进行创建一个新模型库
-     *
-     * @return
-     */
-    @ApiOperation(value = "版本复制")
-    @PostMapping(value = "/copy")
-    @Lock4j(name = CustomerLockExecutor.MODEL_LIBRARY_LOCK, keys = {"#addForm.originLibraryId"}, acquireTimeout = 2000L)
-    public Result<?> copy(@Validated @RequestBody CopyAddForm addForm) {
-        modelLibraryService.copy(addForm);
-        return Result.success();
+    public Result<Void> versionHistory(@RequestParam(value = "libraryId") Long libraryId) {
+        return Result.success(null);
     }
 
     /**

@@ -28,6 +28,7 @@ import com.vire.code.task.entity.vo.TaskVo;
 import com.vire.code.task.enums.TaskGroupEnum;
 import com.vire.code.task.init.HeartBeatTimeoutCheckInit;
 import com.vire.code.task.mapper.TaskMapper;
+import com.vire.code.task.provider.ITaskSessionProvider;
 import com.vire.code.task.service.INodeService;
 import com.vire.code.task.service.ITaskMService;
 import com.vire.code.task.service.ITaskService;
@@ -75,6 +76,9 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements IT
     private ITaskMService taskMService;
 
     @Autowired
+    private ITaskSessionProvider taskSessionProvider;
+
+    @Autowired
     private ScenarioFeignClient scenarioFeignClient;
 
     @Override
@@ -91,7 +95,7 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements IT
         String keyword = queryForm.getKeyword();
         if (StringUtils.isNotBlank(keyword)) {
             keyword = keyword.trim();
-            LambdaQueryWrapperUtil.likeIgnoreCase(taskLambdaQueryWrapper,"show_name",keyword);
+            LambdaQueryWrapperUtil.likeIgnoreCase(taskLambdaQueryWrapper, "show_name", keyword);
         }
 
         boolean filterByIds = queryForm.isFilterByIds();
@@ -279,6 +283,12 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements IT
                 }
                 updateById(task);
                 log.debug("任务通知, 更新任务, {}", JSON.toJSONString(task));
+
+                if (TaskTypeEnum.WAR_LOCK.getCode() == task.getType()
+                        && TaskStatusEnum.endStatus().contains(task.getStatus())) {
+                    task.setUuid(notifyForm.getTaskId());
+                    taskSessionProvider.remove(task);
+                }
             } else {
                 // 新增任务, 任务运行的节点可以为空
                 Long nodeId = null;
@@ -307,6 +317,11 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements IT
                 task.setNodeId(nodeId);
                 save(task);
                 log.debug("任务通知, 添加任务, {}", JSON.toJSONString(task));
+
+                Integer type = task.getType();
+                if (TaskTypeEnum.WAR_LOCK.getCode() == type) {
+                    taskSessionProvider.create(task);
+                }
             }
         });
     }

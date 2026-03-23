@@ -32,7 +32,6 @@ public class GlobalConfigController {
     @ApiOperation("获取配置")
     @NoLogin
     @GetMapping
-    @HasPermission(permission = PermissionConstants.GLOBAL_CONFIG)
     public Result<String> getConfig(@ApiParam(name = "key", value = "配置项", required = true)
                                     @RequestParam("key") String key,
                                     @ApiParam(name = "type", value = "配置类型", required = true)

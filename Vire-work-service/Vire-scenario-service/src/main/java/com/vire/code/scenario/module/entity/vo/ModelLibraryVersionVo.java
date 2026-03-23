@@ -1,6 +1,5 @@
 package com.vire.code.scenario.module.entity.vo;
 
-import com.vire.code.scenario.module.entity.model.ModelLibraryVersion;
 import io.swagger.annotations.ApiModel;
 import lombok.Data;
 
@@ -10,7 +9,11 @@ import lombok.Data;
  */
 @Data
 @ApiModel(value = "模型库版本历史")
-public class ModelLibraryVersionVo extends ModelLibraryVersion {
+public class ModelLibraryVersionVo {
+
+    private Long id;
+
+    private String name;
 
     private String createdName;
 

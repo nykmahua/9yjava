@@ -52,7 +52,7 @@ public class BehaviorNodeLink extends BaseEntity {
      */
     @ApiModelProperty("节点类型")
     @TableField("NODE_TYPE")
-    private Integer nodeType;
+    private String nodeType;
 
 
     /**

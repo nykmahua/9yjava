@@ -55,13 +55,13 @@ public interface IModelCategoryFormService extends IService<ModelCategoryForm> {
 
     Map<String, ModelCategoryForm> engineToShowMapNew2(Set<String> engineClassificationSet, Long libraryId);
 
-    void initModelCategory(Long libraryId, String libraryUniqueId, Long startCommitId);
+    void initModelCategory(Long libraryId, String libraryUniqueId);
 
     void saveModelCategoryList(List<ModelCategoryForm> categoryList);
 
-    Set<String> saveSystemCategory(Map<String, Object> categoryMap, Long libraryId, String libraryUniqueId, Long startCommitId);
+    Set<String> saveSystemCategory(Map<String, Object> categoryMap, Long libraryId, String libraryUniqueId);
 
-    Set<String> saveSystemCategoryWhenImport(Map<String, Object> categoryMap, Long libraryId, String libraryUniqueId, Long startCommitId);
+    Set<String> saveSystemCategoryWhenImport(Map<String, Object> categoryMap, Long libraryId, String libraryUniqueId);
 
     ModelCategoryForm findCategory(Long libraryId, String showClassification, String engineClassification, Long currentLevel);
 

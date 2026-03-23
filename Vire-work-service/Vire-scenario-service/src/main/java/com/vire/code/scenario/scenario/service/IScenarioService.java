@@ -167,20 +167,6 @@ public interface IScenarioService extends IService<Scenario> {
      */
     List<Long> canViewScenarioIdCollection(Long userId);
 
-    boolean startSyncingThrowing(Long scenarioId);
-
-    boolean startSyncing(Long scenarioId);
-
-    boolean endSyncing(Long scenarioId);
-
-    void manualSyncRemote(Long scenarioId);
-
-    @Transactional(rollbackFor = Exception.class)
-    void syncRemoteScenario(Long scenarioId);
-
-    @Transactional(rollbackFor = Exception.class)
-    void syncRemoteScenario(Long scenarioId, String dirPath, String commitHash);
-
     void setScenarioConfig(ScenarioConfigSetRequest request) throws IOException;
 
     ScenarioConfig getScenarioConfig(Long scenarioId, String scenarioEditId) throws IOException;

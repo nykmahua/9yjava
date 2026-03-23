@@ -2,6 +2,7 @@ package com.vire.code.user.service;
 
 import cn.hutool.core.collection.CollectionUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.constants.AuthErrorType;
 import com.vire.code.base.constants.LicenseConstants;
@@ -126,8 +127,23 @@ public class UserInfoService extends ServiceImpl<UserMapper, User> {
             return userInfoDto;
         }
 
-        User userInfo = getById(userId);
-        userInfoDto.setAdmin(UserUtil.isAdmin(userInfo.getUserName()));
+        UserRole userRole = userRoleMapper.selectOne(Wrappers.<UserRole>lambdaQuery().eq(UserRole::getUserId, userId));
+        if (userRole == null) {
+            userInfoDto.setAdmin(false);
+        } else {
+            Role role = roleMapper.selectById(userRole.getRoleId());
+            if (role == null) {
+                userInfoDto.setAdmin(false);
+            } else {
+                userInfoDto.setAdmin(org.apache.commons.lang3.StringUtils.equals(role.getName(), "超级管理员"));
+            }
+        }
+
+        if(!userInfoDto.isAdmin()) {
+            User userInfo = getById(userId);
+            userInfoDto.setAdmin(UserUtil.isAdmin(userInfo.getUserName()));
+        }
+
         return userInfoDto;
     }
 

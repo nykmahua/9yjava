@@ -46,9 +46,6 @@ public class ScenarioRecycleServiceImpl implements IScenarioRecycleService {
     @Autowired
     private MinioFeignClient minioFeignClient;
 
-    @Autowired
-    private IModelLibraryService modelLibraryService;
-
     /**
      * 从回收站恢复想定场景
      *
@@ -130,16 +127,6 @@ public class ScenarioRecycleServiceImpl implements IScenarioRecycleService {
                 if (deleteCoverFile.isFail()) {
                     String coverUrl = scenario.getCoverUrl();
                     log.warn("删除想定封面失败：{}", coverUrl);
-                }
-            }
-            // 删除想定关联的远程仓库
-            ScenarioLibraryLinkMapper linkMapper = ApplicationContext.getBean(ScenarioLibraryLinkMapper.class);
-            List<ScenarioLibraryLink> libraryLinkList = linkMapper.getByScenarioId(scenarioId);
-            for (ScenarioLibraryLink link : libraryLinkList) {
-                Long libraryId = link.getLibraryId();
-                ModelLibrary library = modelLibraryService.getById(libraryId);
-                if (Objects.nonNull(library)) {
-                    ScenarioCacheUtil.removeLibraryBranch(scenarioId, library);
                 }
             }
 

@@ -12,17 +12,18 @@ import java.util.List;
  */
 public interface ModelLibraryMapper  extends BaseMapper<ModelLibrary> {
 
-    ModelLibrary findLibrary(@Param("uniqueId") String libraryUniqueId, @Param("commitId") Long commitId);
-    List<ParaModule> findModel(@Param("libraryUniqueId") String libraryUniqueId, @Param("commitId") Long commitId);
-    List<ParaModuleJson> findModelJson(@Param("libraryUniqueId") String libraryUniqueId, @Param("commitId") Long commitId);
-    List<BehaviorProcessorMap> findBehaviorProcessorMap(@Param("libraryUniqueId") String libraryUniqueId, @Param("commitId") Long commitId);
-    List<BehaviorNode> findBehaviorNode(@Param("libraryUniqueId") String libraryUniqueId, @Param("commitId") Long commitId);
-    List<ModelCategoryForm> findModelCategoryForm(@Param("libraryUniqueId") String libraryUniqueId, @Param("commitId") Long commitId);
+    ModelLibrary findLibrary(@Param("uniqueId") String libraryUniqueId);
 
-    List<ModelLiteratureMap> findModelLiteratureMap(@Param("libraryUniqueId") String libraryUniqueId, @Param("commitId") Long commitId);
+    List<ParaModule> findModel(@Param("libraryUniqueId") String libraryUniqueId);
 
-    void updateAllEndCommitId(@Param("uniqueId") String libraryUniqueId, @Param("commitId") Long commitId);
+    List<ParaModuleJson> findModelJson(@Param("libraryUniqueId") String libraryUniqueId);
 
-    List<ModelLibraryVersion> findVersionWithModel(@Param("uniqueIds") List<String> uniqueIds);
+    List<BehaviorProcessorMap> findBehaviorProcessorMap(@Param("libraryUniqueId") String libraryUniqueId);
+
+    List<BehaviorNode> findBehaviorNode(@Param("libraryUniqueId") String libraryUniqueId);
+
+    List<ModelCategoryForm> findModelCategoryForm(@Param("libraryUniqueId") String libraryUniqueId);
+
+    List<ModelLiteratureMap> findModelLiteratureMap(@Param("libraryUniqueId") String libraryUniqueId);
 
 }

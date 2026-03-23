@@ -25,10 +25,6 @@ public class ModelLiteratureMap {
     @TableField(value = "LITERATURE_ID")
     private Long literatureId;
 
-    @TableField(value = "START_COMMIT_ID")
-    private Long startCommitId;
-    @TableField(value = "END_COMMIT_ID")
-    private Long endCommitId;
     @TableField(value = "MODEL_UNIQUE_ID")
     private String modelUniqueId;
     @TableField(value = "LIBRARY_UNIQUE_ID")

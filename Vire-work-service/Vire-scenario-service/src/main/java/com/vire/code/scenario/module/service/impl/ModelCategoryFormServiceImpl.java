@@ -20,7 +20,6 @@ import com.vire.code.scenario.module.entity.form.ModelCategoryAddForm;
 import com.vire.code.scenario.module.entity.form.ModelCategoryVisibilityForm;
 import com.vire.code.scenario.module.entity.form.ModelTreeForm;
 import com.vire.code.scenario.module.entity.model.ModelCategoryForm;
-import com.vire.code.scenario.module.entity.model.ModelLibraryCommit;
 import com.vire.code.scenario.module.entity.model.ParaModule;
 import com.vire.code.scenario.module.entity.vo.ModelCategoryFormTreeVo;
 import com.vire.code.scenario.module.entity.vo.ModelCategoryFormVo;
@@ -598,17 +597,15 @@ public class ModelCategoryFormServiceImpl extends ServiceImpl<ModelCategoryFormM
      *
      * @param libraryId       模型库ID
      * @param libraryUniqueId 模型库唯一标识
-     * @param startCommitId   生效commitId
      */
     @Override
-    public void initModelCategory(Long libraryId, String libraryUniqueId, Long startCommitId) {
+    public void initModelCategory(Long libraryId, String libraryUniqueId) {
         List<ModelCategoryForm> defaultCategoryList = list(new LambdaQueryWrapper<ModelCategoryForm>()
                 .isNull(ModelCategoryForm::getLibraryId)
                 .eq(ModelCategoryForm::getIsDeleted, CommonConstants.FALSE));
         for (ModelCategoryForm modelCategoryForm : defaultCategoryList) {
             modelCategoryForm.setLibraryId(libraryId);
             modelCategoryForm.setLibraryUniqueId(libraryUniqueId);
-            modelCategoryForm.setStartCommitId(startCommitId);
         }
         saveModelCategoryList(defaultCategoryList);
     }
@@ -653,11 +650,10 @@ public class ModelCategoryFormServiceImpl extends ServiceImpl<ModelCategoryFormM
      * @param categoryMap
      * @param libraryId
      * @param libraryUniqueId
-     * @param startCommitId
      * @return
      */
     @Override
-    public Set<String> saveSystemCategory(Map<String, Object> categoryMap, Long libraryId, String libraryUniqueId, Long startCommitId) {
+    public Set<String> saveSystemCategory(Map<String, Object> categoryMap, Long libraryId, String libraryUniqueId) {
         if (CollectionUtil.isEmpty(categoryMap)) {
             return Collections.emptySet();
         }
@@ -710,7 +706,6 @@ public class ModelCategoryFormServiceImpl extends ServiceImpl<ModelCategoryFormM
 
                 modelCategoryForm.setLibraryId(libraryId);
                 modelCategoryForm.setLibraryUniqueId(libraryUniqueId);
-                modelCategoryForm.setStartCommitId(startCommitId);
                 modelCategoryForm.setDescrip("");
                 tmpCategoryList.add(modelCategoryForm);
 
@@ -739,11 +734,10 @@ public class ModelCategoryFormServiceImpl extends ServiceImpl<ModelCategoryFormM
      * @param categoryMap
      * @param libraryId
      * @param libraryUniqueId
-     * @param startCommitId
      * @return
      */
     @Override
-    public Set<String> saveSystemCategoryWhenImport(Map<String, Object> categoryMap, Long libraryId, String libraryUniqueId, Long startCommitId) {
+    public Set<String> saveSystemCategoryWhenImport(Map<String, Object> categoryMap, Long libraryId, String libraryUniqueId) {
         if (CollectionUtil.isEmpty(categoryMap)) {
             return Collections.emptySet();
         }
@@ -808,7 +802,6 @@ public class ModelCategoryFormServiceImpl extends ServiceImpl<ModelCategoryFormM
 
                     modelCategoryForm.setLibraryId(libraryId);
                     modelCategoryForm.setLibraryUniqueId(libraryUniqueId);
-                    modelCategoryForm.setStartCommitId(startCommitId);
                     modelCategoryForm.setDescrip("");
                     save(modelCategoryForm);
                     db = modelCategoryForm;
@@ -876,11 +869,6 @@ public class ModelCategoryFormServiceImpl extends ServiceImpl<ModelCategoryFormM
             throw new ServiceException("同级分类名称重复");
         }
 
-        String libraryUniqueId = parentCategory.getLibraryUniqueId();
-        String msg = "添加分类";
-        ModelLibraryCommit modelLibraryCommit = modelLibraryService.addCommit(libraryUniqueId, msg);
-        Long startCommitId = modelLibraryCommit.getId();
-
         ModelCategoryForm modelCategoryForm = new ModelCategoryForm();
         modelCategoryForm.setCategoryName(categoryName);
         modelCategoryForm.setParentId(parentId);
@@ -892,7 +880,6 @@ public class ModelCategoryFormServiceImpl extends ServiceImpl<ModelCategoryFormM
         String enginePath = Long.valueOf(1L).equals(parentCategory.getCurrentCategory()) ? parentCategory.getEnginePath() + "." + categoryName : parentCategory.getEnginePath();
         modelCategoryForm.setEnginePath(enginePath);
 
-        modelCategoryForm.setStartCommitId(startCommitId);
         modelCategoryForm.setLibraryId(parentCategory.getLibraryId());
         modelCategoryForm.setLibraryUniqueId(parentCategory.getLibraryUniqueId());
 
@@ -924,15 +911,8 @@ public class ModelCategoryFormServiceImpl extends ServiceImpl<ModelCategoryFormM
             throw new ServiceException("当前分类及下属分类关联着平台, 不允许删除");
         }
 
-        Long lastCommitId = modelLibraryService.lastCommitId(categoryForm.getLibraryUniqueId());
-
-        // 删除操作也计入一次commit
-        String commitMsg = "删除分类【" + categoryForm.getCategoryName() + "】";
-        modelLibraryService.addCommit(categoryForm.getLibraryUniqueId(), commitMsg);
-
         ModelCategoryForm update = new ModelCategoryForm();
         update.setIsDeleted(CommonConstants.TRUE);
-        update.setEndCommitId(lastCommitId);
 
         update(update, new LambdaQueryWrapper<ModelCategoryForm>().eq(ModelCategoryForm::getIsDeleted, CommonConstants.FALSE)
                 .eq(ModelCategoryForm::getLibraryId, categoryForm.getLibraryId())
@@ -951,11 +931,6 @@ public class ModelCategoryFormServiceImpl extends ServiceImpl<ModelCategoryFormM
         if (categoryForm.getCategoryName().equals(categoryName)) {
             return;
         }
-
-        Long lastCommitId = modelLibraryService.lastCommitId(categoryForm.getLibraryUniqueId());
-
-        ModelLibraryCommit startCommit = modelLibraryService.addCommit(categoryForm.getLibraryUniqueId(), "修改分类名称");
-        Long startCommitId = startCommit.getId();
 
         String oldShowPath = categoryForm.getShowPath();
         String newShowPath = categoryForm.getShowPath().substring(0, categoryForm.getShowPath().length() - 1 - categoryForm.getCategoryName().length()) + "." + categoryName;
@@ -977,7 +952,6 @@ public class ModelCategoryFormServiceImpl extends ServiceImpl<ModelCategoryFormM
                 String newShowPathTmp = newShowPath + oldShowPathTmp.substring(oldShowPath.length());
                 update.setShowPath(newShowPathTmp);
             }
-            update.setStartCommitId(startCommitId);
             update.setCategoryId(a.getCategoryId());
             return update;
         }).collect(Collectors.toList());
@@ -987,7 +961,6 @@ public class ModelCategoryFormServiceImpl extends ServiceImpl<ModelCategoryFormM
         // 这里还有层级概念，需要修正parentId
         Map<Long, List<ModelCategoryForm>> parentIdMap = oldCategoryFormList.stream().collect(Collectors.groupingBy(ModelCategoryForm::getParentId));
         oldCategoryFormList.forEach(artifact -> {
-            artifact.setEndCommitId(lastCommitId);
             artifact.setIsDeleted(CommonConstants.TRUE);
         });
         saveCategoryListWithParent(Collections.singletonList(categoryForm), parentIdMap);
@@ -1015,14 +988,12 @@ public class ModelCategoryFormServiceImpl extends ServiceImpl<ModelCategoryFormM
                 String newClassification = newShowPath + classification.substring(oldShowPath.length());
                 updateModule.setClassification(newClassification);
             }
-            updateModule.setStartCommitId(startCommitId);
             updateModule.setId(a.getId());
             return updateModule;
         }).collect(Collectors.toList());
         paraModuleService.updateBatchById(updateList);
 
         oldList.forEach(a -> {
-            a.setEndCommitId(lastCommitId);
             a.setIsDeleted(ParaModuleIsDeletedEnum.YES.getCode());
         });
         paraModuleService.saveBatch(oldList);
@@ -1041,22 +1012,10 @@ public class ModelCategoryFormServiceImpl extends ServiceImpl<ModelCategoryFormM
             return;
         }
 
-        Long lastCommitId = modelLibraryService.lastCommitId(categoryForm.getLibraryUniqueId());
-        ModelLibraryCommit startCommit = modelLibraryService.addCommit(categoryForm.getLibraryUniqueId(), "修改分类可见性");
-        Long startCommitId = startCommit.getId();
-
         ModelCategoryForm update = new ModelCategoryForm();
         update.setVisibility(changedVisibility);
-        update.setStartCommitId(startCommitId);
         update.setCategoryId(categoryForm.getCategoryId());
         updateById(update);
-
-        // 归档旧分类
-        categoryForm.setCategoryId(null);
-        categoryForm.setEndCommitId(lastCommitId);
-        categoryForm.setIsDeleted(CommonConstants.TRUE);
-        save(categoryForm);
-
     }
 
     @Override

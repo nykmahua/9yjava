@@ -5,10 +5,8 @@ import com.vire.code.scenario.module.entity.excel.LibraryModelInfoImport;
 import com.vire.code.scenario.module.entity.form.*;
 import com.vire.code.scenario.module.entity.form.para.ParaSaveModelLibrary;
 import com.vire.code.scenario.module.entity.model.ModelLibrary;
-import com.vire.code.scenario.module.entity.model.ModelLibraryCommit;
 import com.vire.code.scenario.module.entity.vo.AntennaPatternVO;
 import com.vire.code.scenario.module.entity.vo.CategoryModelCount;
-import com.vire.code.scenario.module.entity.vo.ModelLibraryVersionAggVo;
 import com.vire.code.scenario.module.entity.vo.ModelLibraryVo;
 import com.vire.code.scenario.scenario.entity.dto.ModelLibraryConfig;
 import org.springframework.web.multipart.MultipartFile;
@@ -16,7 +14,6 @@ import org.springframework.web.multipart.MultipartFile;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
-import java.util.concurrent.ExecutionException;
 import java.util.function.Supplier;
 
 
@@ -30,9 +27,9 @@ public interface IModelLibraryService extends IService<ModelLibrary> {
 
     void importByFile(Long library, MultipartFile file, MultipartFile infoFile) throws Exception;
 
-    List<LibraryModelInfoImport> dealPlatformCategoryInfoAndDescriptionInModelLibraryDir(String modelLibraryDir, Long libraryId, String libraryUniqueId, Long startCommitId, Long previewId);
+    List<LibraryModelInfoImport> dealPlatformCategoryInfoAndDescriptionInModelLibraryDir(String modelLibraryDir, Long libraryId, String libraryUniqueId);
 
-    List<LibraryModelInfoImport> dealPlatformCategoryInfoAndDescriptionInModelLibraryDirWhenImport(String modelLibraryDir, Long libraryId, String libraryUniqueId, Long startCommitId);
+    List<LibraryModelInfoImport> dealPlatformCategoryInfoAndDescriptionInModelLibraryDirWhenImport(String modelLibraryDir, Long libraryId, String libraryUniqueId);
 
     List<String> dealPlatformCategoryInfoAndDescriptionInModelLibraryDirWhenExport(String modelLibraryDir, Long libraryId, List<Long> modelIds);
 
@@ -45,25 +42,9 @@ public interface IModelLibraryService extends IService<ModelLibrary> {
 
     ModelLibrary save(ParaSaveModelLibrary addModelLibrary);
 
-    void manualSyncRemote(Long libraryId);
-
-    ModelLibraryVersionAggVo versionHistory(Long libraryId);
-
-    ModelLibraryVersionAggVo versionHistoryOfModel(Long libraryId, Long modelId);
-
-    void releaseVersion(ReleaseVersionAddForm addForm);
-
-    void resetVersion(ResetVersionAddForm addForm);
-
-    void rollbackOfModel(ModelRollbackRequest request);
-
     void copy(CopyAddForm addForm);
 
     void del(Long id, Long userId);
-
-    ModelLibraryCommit lastCommit(String libraryUniqueId);
-
-    Long lastCommitId(String libraryUniqueId);
 
     /**
      * 恢复一个模型库
@@ -77,14 +58,6 @@ public interface IModelLibraryService extends IService<ModelLibrary> {
 
     void downloadLibrary(Long id, boolean encrypt, HttpServletResponse response);
 
-    void syncLocalToVcsServer(Long libraryId);
-
-    void syncLocalToVcsServer(Long libraryId, String commitMsg);
-
-    void syncLocalToVcsServer(Long libraryId, Long commitId, String commitMsg);
-
-    ModelLibraryCommit addCommit(String libraryUniqueId, String msg);
-
     String getModuleLibraryLocalPath(Long libraryId);
 
     void pullIntegrationModelCategory(Long libraryId);
@@ -92,17 +65,6 @@ public interface IModelLibraryService extends IService<ModelLibrary> {
     void clearIntegrationModel(Long libraryId);
 
     void clearIntegrationModelDir(Long libraryId);
-
-    boolean startSyncing(Long libraryId);
-
-    boolean endSyncing(Long libraryId);
-
-    /**
-     * 同步远程的模型库
-     *
-     * @param libraryId
-     */
-    void syncRemoteLibrary(Long libraryId) throws ExecutionException, InterruptedException;
 
     List<ModelLibraryVo> listAll();
 

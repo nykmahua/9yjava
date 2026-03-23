@@ -2,7 +2,6 @@ package com.vire.code.scenario.scenario.utils;
 
 import cn.hutool.cache.CacheUtil;
 import cn.hutool.cache.impl.TimedCache;
-import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.date.StopWatch;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.lang.UUID;
@@ -17,10 +16,7 @@ import com.vire.code.base.utils.ParallelUtil;
 import com.vire.code.base.utils.XZipUtil;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.module.entity.model.ModelLibrary;
-import com.vire.code.scenario.module.entity.model.ModelLibraryVersion;
-import com.vire.code.scenario.module.mapper.ModelLibraryVersionMapper;
 import com.vire.code.scenario.module.service.IModelLibraryService;
-import com.vire.code.scenario.module.service.VcsService;
 import com.vire.code.scenario.scenario.entity.model.Scenario;
 import com.vire.code.scenario.scenario.entity.model.ScenarioEditCache;
 import com.vire.code.scenario.scenario.entity.model.ScenarioLibraryLink;
@@ -393,7 +389,7 @@ public class ScenarioCacheUtil {
         for (ScenarioLibraryLink libraryLink : libraryLinkList) {
             Long libraryId = libraryLink.getLibraryId();
             if (libraryId != null) {
-                addLibraryToCacheDir(scenarioId, libraryId, libraryLink.getLibraryVersionId(),
+                addLibraryToCacheDir(scenarioId, libraryId,
                         libraryLink.getLibraryPath(), new File(targetPath), libraryPaths);
             }
         }
@@ -403,52 +399,23 @@ public class ScenarioCacheUtil {
     /**
      * 初始化想定模型库
      */
-    private static void addLibraryToCacheDir(Long scenarioId, Long libraryId, Long versionId, String libraryPath, File projectDir, List<String> libraryPaths) {
+    private static void addLibraryToCacheDir(Long scenarioId, Long libraryId, String libraryPath, File projectDir, List<String> libraryPaths) {
         StopWatch watch = new StopWatch();
         watch.start();
         log.info("添加模型库到想定中，想定目录：{}", projectDir);
+
         IModelLibraryService libraryService = ApplicationContext.getBean(IModelLibraryService.class);
         ModelLibrary library = libraryService.getById(libraryId);
         log.info("模型库信息：{}", library);
         if (Objects.isNull(library)) {
             throw new ServiceException("模型库不存在");
         }
-        ModelLibraryVersion libraryVersion;
-        if (versionId == null) {
-            libraryVersion = ModelLibraryCacheUtil.getLatestVersion(libraryId);
-        } else {
-            ModelLibraryVersionMapper versionMapper = ApplicationContext.getBean(ModelLibraryVersionMapper.class);
-            libraryVersion = versionMapper.selectById(versionId);
-            if (Objects.isNull(libraryVersion)) {
-                // 如果获取不到指定versionId的版本, 就获取当前模型库最新版本即可
-                libraryVersion = ModelLibraryCacheUtil.getLatestVersion(libraryId);
-            }
-        }
-        Path fullPath = projectDir.toPath().resolve(libraryPath);
 
-        //从仓库复制指定版本到文件夹
-        ModelLibraryCacheUtil.copyToTargetByVersion(scenarioId, libraryId, libraryVersion, fullPath.toString());
-        //记录仓库文件夹位置
+        ModelLibraryCacheUtil.copyToTarget(library.getLocalPath(), projectDir.toPath().resolve(libraryPath).toString());
         libraryPaths.add(libraryPath);
+
         watch.stop();
         log.info("添加模型库耗时到想定耗时：{} s", watch.getTotalTimeSeconds());
-    }
-
-    public static void commitLibraryToCacheDir(File projectDir, List<String> libraryPaths) {
-        if (CollectionUtil.isEmpty(libraryPaths)) {
-            return;
-        }
-        VcsService vcsService = ApplicationContext.getBean(VcsService.class);
-        for (String libraryPath : libraryPaths) {
-            String libraryFullPath = projectDir.toPath().resolve(libraryPath).toString();
-            vcsService.pullAndPush(libraryFullPath, "保存想定");
-        }
-    }
-
-    public static void removeLibraryBranch(Long scenarioId, ModelLibrary library) {
-        String deleteBranchPrefix = "Scenario" + "-" + scenarioId;
-        VcsService vcsService = ApplicationContext.getBean(VcsService.class);
-        vcsService.deleteRemoteBranch(library.getUniqueId(), deleteBranchPrefix);
     }
 
     /**
@@ -486,7 +453,7 @@ public class ScenarioCacheUtil {
         ScenarioLibraryLinkMapper linkMapper = ApplicationContext.getBean(ScenarioLibraryLinkMapper.class);
         List<ScenarioLibraryLink> libraryLinkList = linkMapper.getByScenarioId(info.getScenarioId());
         for (ScenarioLibraryLink link : libraryLinkList) {
-            addLibraryToCacheDir(info.getScenarioId(), link.getLibraryId(), link.getLibraryVersionId(),
+            addLibraryToCacheDir(info.getScenarioId(), link.getLibraryId(),
                     link.getLibraryPath(), localCacheFile, info.getLibraryPaths());
         }
     }

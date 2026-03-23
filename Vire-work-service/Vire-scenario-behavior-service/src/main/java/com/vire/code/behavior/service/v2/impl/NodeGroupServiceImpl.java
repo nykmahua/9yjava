@@ -44,7 +44,7 @@ public class NodeGroupServiceImpl extends ServiceImpl<NodeGroupMapper, NodeGroup
         // 1.查询节点组
         List<NodeGroup> list = selectListByNodeGroupType(searchRequest.getNodeType());
         // 2.查询节点
-        Map<Long,List<NodeLibraryVO>> nodeLibraryMap = nodeLibraryService.selectMapByNodeTypeAndKeyword(searchRequest.getNodeType(),searchRequest.getKeyword());
+        Map<Long,List<NodeLibrary>> nodeLibraryMap = nodeLibraryService.selectMapByNodeTypeAndKeyword(searchRequest.getNodeType(),searchRequest.getKeyword());
         return buildNodeGroupTree(list,nodeLibraryMap);
     }
 
@@ -69,13 +69,14 @@ public class NodeGroupServiceImpl extends ServiceImpl<NodeGroupMapper, NodeGroup
         removeById(id);
     }
 
-    private List<NodeGroupVO> buildNodeGroupTree(List<NodeGroup> list, Map<Long, List<NodeLibraryVO>> nodeLibraryMap) {
+    private List<NodeGroupVO> buildNodeGroupTree(List<NodeGroup> list, Map<Long, List<NodeLibrary>> nodeLibraryMap) {
         List<NodeGroupVO> nodeGroupVOList = BeanUtil.copyToList(list, NodeGroupVO.class);
         for (NodeGroupVO nodeGroupVO : nodeGroupVOList) {
             if (!nodeLibraryMap.containsKey(nodeGroupVO.getId())) {
                 continue;
             }
-            List<NodeLibraryVO> nodeLibraryVOList = nodeLibraryMap.get(nodeGroupVO.getId());
+            List<NodeLibrary> nodeLibraryList = nodeLibraryMap.get(nodeGroupVO.getId());
+            List<NodeLibraryVO> nodeLibraryVOList = BeanUtil.copyToList(nodeLibraryList, NodeLibraryVO.class);
             nodeGroupVO.setNodeLibraryVOList(nodeLibraryVOList);
         }
         return nodeGroupVOList;

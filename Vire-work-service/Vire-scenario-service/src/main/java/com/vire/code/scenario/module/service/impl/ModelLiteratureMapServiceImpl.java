@@ -15,7 +15,6 @@ import com.vire.code.scenario.module.entity.form.ModelLiteratureAddForm;
 import com.vire.code.scenario.module.entity.form.ModelLiteratureLinkAddForm;
 import com.vire.code.scenario.module.entity.form.ModelLiteratureRemoveLinkForm;
 import com.vire.code.scenario.module.entity.form.ResourceAddForm;
-import com.vire.code.scenario.module.entity.model.ModelLibraryCommit;
 import com.vire.code.scenario.module.entity.model.ModelLibrary;
 import com.vire.code.scenario.module.entity.model.ModelLiteratureMap;
 import com.vire.code.scenario.module.entity.model.ParaModule;
@@ -38,7 +37,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 /**
@@ -61,11 +59,6 @@ public class ModelLiteratureMapServiceImpl extends ServiceImpl<ModelLiteratureMa
 
     @Autowired
     private ModelLibraryMapper modelLibraryMapper;
-
-    /**
-     * 模型与文献的缓存
-     */
-    private static final Map<String, List<ModelLiteratureMap>> cache = new ConcurrentHashMap<>();
 
     @Override
     public List<ModelLiteratureMapVo> literaturesByModelId(Long modelId) {
@@ -135,12 +128,6 @@ public class ModelLiteratureMapServiceImpl extends ServiceImpl<ModelLiteratureMa
         Set<Long> literatureIdSet = list(wrapper).stream().map(ModelLiteratureMap::getLiteratureId).collect(Collectors.toSet());
         linkList = linkList.stream().filter(a -> !literatureIdSet.contains(a.getLiteratureId())).collect(Collectors.toList());
 
-        String commitMsg = "添加文献关联【" + paraModule.getModule() + "】";
-//        ModelLibraryCommit lastCommit = modelLibraryService.lastCommit(libraryUniqueId);
-        ModelLibraryCommit commit = modelLibraryService.addCommit(libraryUniqueId, commitMsg);
-        Long commitId = commit.getId();
-
-        linkList.forEach(a -> a.setStartCommitId(commitId));
         saveBatch(linkList);
         if (StringUtils.isNotBlank(resultDto.getDuplicateMessage())) {
             return "系统中已存在同名文件，请关联该文档或重命名后上传";
@@ -179,22 +166,14 @@ public class ModelLiteratureMapServiceImpl extends ServiceImpl<ModelLiteratureMa
             return modelLiteratureMap;
         }).collect(Collectors.toList());
 
-        String commitMsg = "更新模型关联的文献【" + paraModule.getModule() + "】";
-//        ModelLibraryCommit lastCommit = modelLibraryService.lastCommit(libraryUniqueId);
-        Long lastCommitId = modelLibraryService.lastCommitId(libraryUniqueId);
-        ModelLibraryCommit commit = modelLibraryService.addCommit(libraryUniqueId, commitMsg);
-        Long commitId = commit.getId();
 
         // 清除数据库已有的
         ModelLiteratureMap update = new ModelLiteratureMap();
-        update.setEndCommitId(lastCommitId);
         update.setIsDeleted(CommonConstants.TRUE);
         update(update, new LambdaQueryWrapper<ModelLiteratureMap>()
                 .eq(ModelLiteratureMap::getModelId, paraModule.getId())
                 .eq(ModelLiteratureMap::getIsDeleted, CommonConstants.FALSE));
 
-        // 落数据库
-        links.forEach(a -> a.setStartCommitId(commitId));
         saveBatch(links);
     }
 
@@ -211,15 +190,8 @@ public class ModelLiteratureMapServiceImpl extends ServiceImpl<ModelLiteratureMa
             return;
         }
 
-        String commitMsg = "移除模型库关联的文献【" + paraModule.getModule() + "】";
-//        ModelLibraryCommit lastCommit = modelLibraryService.lastCommit(libraryUniqueId);
-        Long lastCommitId = modelLibraryService.lastCommitId(libraryUniqueId);
-        // 创建一次模型库的提交
-        modelLibraryService.addCommit(libraryUniqueId, commitMsg);
-
         // 清除数据库已有的
         ModelLiteratureMap update = new ModelLiteratureMap();
-        update.setEndCommitId(lastCommitId);
         update.setIsDeleted(CommonConstants.TRUE);
         update(update, new LambdaQueryWrapper<ModelLiteratureMap>()
                 .eq(ModelLiteratureMap::getModelId, paraModule.getId())

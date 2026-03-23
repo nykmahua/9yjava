@@ -14,7 +14,6 @@ import com.vire.code.behavior.entity.form.v2.node.library.NodeLibraryImportReque
 import com.vire.code.behavior.entity.form.v2.node.library.NodeLibrarySaveRequest;
 import com.vire.code.behavior.entity.model.v2.NodeLibrary;
 import com.vire.code.behavior.entity.vo.v2.node.library.NodeLibraryInfoVO;
-import com.vire.code.behavior.entity.vo.v2.node.library.NodeLibraryVO;
 import com.vire.code.behavior.mapper.v2.NodeLibraryMapper;
 import com.vire.code.behavior.service.v2.INodeLibraryService;
 import com.vire.code.behavior.utils.AnalysisBehaviorFileUtil;
@@ -69,16 +68,10 @@ public class NodeLibraryServiceImpl extends ServiceImpl<NodeLibraryMapper, NodeL
     }
 
     @Override
-    public Map<Long, List<NodeLibraryVO>> selectMapByNodeTypeAndKeyword(String nodeType, String keyword) {
+    public Map<Long, List<NodeLibrary>> selectMapByNodeTypeAndKeyword(String nodeType, String keyword) {
         List<NodeLibrary> nodeLibraryList = selectListByNodeTypeAndKeyword(nodeType, keyword);
-        List<NodeLibraryVO> nodeLibraryVOList = buildNodeLibraryVO(nodeLibraryList);
-        return CollUtils.groupBy(nodeLibraryVOList,NodeLibraryVO::getGroupId);
+        return CollUtils.groupBy(nodeLibraryList,NodeLibrary::getGroupId);
     }
-
-    private List<NodeLibraryVO> buildNodeLibraryVO(List<NodeLibrary> nodeLibraryList) {
-        return BeanUtil.copyToList(nodeLibraryList, NodeLibraryVO.class);
-    }
-
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -93,7 +86,6 @@ public class NodeLibraryServiceImpl extends ServiceImpl<NodeLibraryMapper, NodeL
         request.setScript(content);
         create(request);
     }
-
 
     private List<NodeLibrary> selectListByNodeTypeAndKeyword(String nodeType,String keyword) {
         LambdaQueryWrapper<NodeLibrary> queryWrapper = Wrappers.lambdaQuery(NodeLibrary.class)

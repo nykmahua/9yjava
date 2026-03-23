@@ -16,25 +16,40 @@ import lombok.Data;
 @ApiModel(value = "NodeLibraryVO", description = "节点库VO类")
 public class NodeLibraryVO {
 
+    /**
+     * ID
+     */
     @ApiModelProperty("ID")
     private Long id;
 
+    /**
+     * 节点名称
+     */
     @ApiModelProperty("节点名称")
     private String nodeName;
 
+    /**
+     * 节点类型
+     */
     @ApiModelProperty("节点类型")
     private String nodeType;
 
+    /**
+     * 标签
+     */
     @ApiModelProperty("标签")
     private String tags;
 
-    @ApiModelProperty(value = "组ID")
-    private Long groupId;
+    /**
+     * 文件地址
+     */
+    @ApiModelProperty("文件地址")
+    private String fileUrl;
 
-    @ApiModelProperty(value = "参数")
-    private String variables;
-
-    @ApiModelProperty(value = "脚本")
-    private String script;
+    /**
+     * 逻辑删除
+     */
+    @ApiModelProperty("逻辑删除")
+    private String isDelete;
 
 }

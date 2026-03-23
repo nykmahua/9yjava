@@ -89,13 +89,6 @@ public class ScenarioController {
         return Result.success(scenarioService.saveScenario(scenarioAddForm, LoginUtil.currentUserId()));
     }
 
-    @ApiOperation(value = "同步远程模型库")
-    @PostMapping("/syncRemote")
-    public Result<?> syncRemote(@RequestParam("scenarioId") Long scenarioId) {
-        scenarioService.manualSyncRemote(scenarioId);
-        return Result.success();
-    }
-
     /**
      * 想定另存
      */

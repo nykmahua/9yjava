@@ -169,6 +169,7 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <configuration>
+                    <includeSystemScope>true</includeSystemScope>
                     <mainClass>com.vire.code.evaluate.EvaluateApplication</mainClass>
                 </configuration>
             </plugin>
