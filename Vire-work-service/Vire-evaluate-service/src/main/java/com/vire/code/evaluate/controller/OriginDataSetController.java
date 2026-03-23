@@ -3,6 +3,7 @@ package com.vire.code.evaluate.controller;
 import com.vire.code.base.common.ResultPage;
 import com.vire.code.base.entity.form.PageQuery;
 import com.vire.code.base.feign.MinioFeignClient;
+import com.vire.code.base.feign.entity.para.MinioFileInfoGetRequest;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
 import com.vire.code.base.utils.XResult;
 import com.vire.code.entity.vo.Result;
@@ -129,8 +130,12 @@ public class OriginDataSetController {
     @ApiOperation(value = "导入原始数据集")
     public void importMultiDataSets(@RequestBody MultiOriginDataSetImportRequest request) throws IOException {
         List<Long> fileIds = request.getFileIds();
+
+        MinioFileInfoGetRequest fileInfoGetRequest = new MinioFileInfoGetRequest();
+        fileInfoGetRequest.setIds(fileIds);
+
         List<MinioFileCommonVo> fileInfoList = XResult.unwrap(() ->
-                minioFeignClient.infos2(StringUtils.join(fileIds, ",")), "获取文件信息失败");
+                minioFeignClient.infos2(fileInfoGetRequest), "获取文件信息失败");
 
         for (MinioFileCommonVo fileInfo : fileInfoList) {
             String originalName = fileInfo.getOriginalName();

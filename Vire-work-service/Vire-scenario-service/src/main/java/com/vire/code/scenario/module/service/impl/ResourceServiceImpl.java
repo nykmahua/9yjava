@@ -15,6 +15,7 @@ import com.vire.code.base.entity.vo.ResultPage;
 import com.vire.code.base.feign.InnerUserFeign;
 import com.vire.code.base.feign.MinioFeignClient;
 import com.vire.code.base.feign.entity.form.UrlQueryRequest;
+import com.vire.code.base.feign.entity.para.MinioFileInfoGetRequest;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
 import com.vire.code.base.minio.XMinioClient;
 import com.vire.code.base.utils.*;
@@ -642,7 +643,11 @@ public class ResourceServiceImpl extends ServiceImpl<ResourceMapper, Resource>
         }
         try {
             Long fileId = resource.getFileId();
-            JsonNode resultJsonNode = ResultHandleUtil.handle(() -> minioFeignClient.infos(String.valueOf(fileId)), "获取文件信息失败");
+
+            MinioFileInfoGetRequest fileInfoGetRequest = new MinioFileInfoGetRequest();
+            fileInfoGetRequest.setIds(Collections.singletonList(fileId));
+
+            JsonNode resultJsonNode = ResultHandleUtil.handle(() -> minioFeignClient.infos(fileInfoGetRequest), "获取文件信息失败");
             ArrayNode array = (ArrayNode) resultJsonNode;
             if (array.isEmpty()) {
                 throw new ServiceException("获取文件异常");
@@ -669,7 +674,10 @@ public class ResourceServiceImpl extends ServiceImpl<ResourceMapper, Resource>
         }
         try {
             Long fileId = resource.getFileId();
-            JsonNode resultJsonNode = ResultHandleUtil.handle(() -> minioFeignClient.infos(fileId + ""), "获取文件信息失败");
+            MinioFileInfoGetRequest fileInfoGetRequest = new MinioFileInfoGetRequest();
+            fileInfoGetRequest.setIds(Collections.singletonList(fileId));
+
+            JsonNode resultJsonNode = ResultHandleUtil.handle(() -> minioFeignClient.infos(fileInfoGetRequest), "获取文件信息失败");
             ArrayNode array = (ArrayNode) resultJsonNode;
             if (array.isEmpty()) {
                 throw new ServiceException("获取文件异常");

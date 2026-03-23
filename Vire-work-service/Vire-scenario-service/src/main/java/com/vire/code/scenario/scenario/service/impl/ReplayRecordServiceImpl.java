@@ -25,6 +25,7 @@ import com.vire.code.base.feign.EvaluateFeignClient;
 import com.vire.code.base.feign.MinioFeignClient;
 import com.vire.code.base.feign.TaskFeignClient;
 import com.vire.code.base.feign.entity.form.MultiOriginDataSetImportRequest;
+import com.vire.code.base.feign.entity.para.MinioFileInfoGetRequest;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
 import com.vire.code.base.minio.XMinioClient;
 import com.vire.code.base.timelog.TimeLog;
@@ -771,8 +772,11 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
             return Collections.emptyMap();
         }
 
+        MinioFileInfoGetRequest fileInfoGetRequest = new MinioFileInfoGetRequest();
+        fileInfoGetRequest.setIds(new ArrayList<>(fileIds));
+
         List<MinioFileCommonVo> infos = ResultHandleUtil.
-                handle(() -> minioFeignClient.infos2(StringUtils.join(fileIds, ",")),
+                handle(() -> minioFeignClient.infos2(fileInfoGetRequest),
                         "获取文件信息失败");
 
         Map<Long, List<ReplayFileInfo>> fileInfoMap = new HashMap<>();
@@ -1077,9 +1081,13 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
         }
         List<Long> fileList = Arrays.stream(split).map(Long::parseLong).collect(Collectors.toList());
         Map<Long, String> fileOriginalNameMap = new HashMap<>();
-        JsonNode resultJsonNode = ResultHandleUtil.handle(() -> {
-            return minioFeignClient.infos(fileList.stream().map(String::valueOf).collect(Collectors.joining(",")));
-        }, "获取文件信息失败");
+
+        MinioFileInfoGetRequest fileInfoGetRequest = new MinioFileInfoGetRequest();
+        fileInfoGetRequest.setIds(fileList);
+
+        JsonNode resultJsonNode = ResultHandleUtil.handle(
+                () -> minioFeignClient.infos(fileInfoGetRequest), "获取文件信息失败"
+        );
         ArrayNode array = (ArrayNode) resultJsonNode;
         if (!array.isEmpty()) {
             for (JsonNode fileCommonNode : array) {

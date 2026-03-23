@@ -5,6 +5,7 @@ import com.vire.code.base.feign.MinioFeignClient;
 import com.vire.code.base.feign.entity.form.MinioFileCopyRequest;
 import com.vire.code.base.feign.entity.form.UrlQueryRequest;
 import com.vire.code.base.feign.entity.para.MinioFileCreateRequest;
+import com.vire.code.base.feign.entity.para.MinioFileInfoGetRequest;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
@@ -12,7 +13,6 @@ import feign.Response;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.multipart.MultipartFile;
 
-import javax.servlet.http.HttpServletResponse;
 import java.io.InputStream;
 import java.util.HashMap;
 import java.util.List;
@@ -104,12 +104,12 @@ public class MinioFeignClientCallback implements MinioFeignClient {
      * 批量id查询文件信息
      */
     @Override
-    public Result<JsonNode> infos(String ids) {
+    public Result<JsonNode> infos(MinioFileInfoGetRequest request) {
         throw new ServiceException("远程调用失败");
     }
 
     @Override
-    public Result<List<MinioFileCommonVo>> infos2(String ids) {
+    public Result<List<MinioFileCommonVo>> infos2(MinioFileInfoGetRequest request) {
         throw new ServiceException("远程调用失败");
     }
 

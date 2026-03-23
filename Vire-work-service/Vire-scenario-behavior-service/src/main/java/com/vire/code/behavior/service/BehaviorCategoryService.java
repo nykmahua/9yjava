@@ -18,12 +18,14 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.feign.MinioFeignClient;
+import com.vire.code.base.feign.entity.para.MinioFileInfoGetRequest;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
 import com.vire.code.base.minio.MinioConfig;
 import com.vire.code.base.utils.ParallelUtil;
 import com.vire.code.base.utils.ResultHandleUtil;
 import com.vire.code.behavior.constant.BehaviorCategoryConstant;
 import com.vire.code.behavior.constant.VireConstant;
+import com.vire.code.behavior.entity.dto.BehaviorCategoryDTO;
 import com.vire.code.behavior.entity.dto.ComponentInfo;
 import com.vire.code.behavior.entity.dto.ParaModuleInfo;
 import com.vire.code.behavior.entity.form.*;
@@ -32,7 +34,6 @@ import com.vire.code.behavior.entity.model.model.MAtomicActionDo;
 import com.vire.code.behavior.entity.model.model.MAtomicActionSchemeDo;
 import com.vire.code.behavior.entity.vo.BehaviorCategoryVo;
 import com.vire.code.behavior.entity.vo.BehaviorTree;
-import com.vire.code.behavior.entity.dto.BehaviorCategoryDTO;
 import com.vire.code.behavior.entity.vo.model.MAtomicActionParseVo;
 import com.vire.code.behavior.entity.vo.model.MAtomicActionVo;
 import com.vire.code.behavior.enums.BehaviorCategoryDataTypeEnum;
@@ -93,7 +94,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
     private MinioUtils minioUtils;
     @Autowired
     private MinioConfig minioConfig;
-//    @Autowired
+    //    @Autowired
 //    private MinioClient minioClient;
     @Autowired
     private MinioFeignClient minioFeignClient;
@@ -311,7 +312,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
         if (ObjectUtil.isNotNull(category)) {
             return category;
         }
-        BehaviorCategory behaviorCategory = BeanUtil.toBean(addForm,BehaviorCategory.class);
+        BehaviorCategory behaviorCategory = BeanUtil.toBean(addForm, BehaviorCategory.class);
         behaviorCategory.setAbsolutePath("");
         save(behaviorCategory);
         // 设置 absolutePath
@@ -479,7 +480,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
      * 上传行为树
      *
      * @param behaviorParentId 行为父 ID
-     * @param file 上传文件
+     * @param file             上传文件
      */
     @Transactional(rollbackFor = Exception.class)
     public void uploadBehaviorTree(Long behaviorParentId, String label, MultipartFile file) {
@@ -532,7 +533,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
         updateById(behaviorCategory);
 
         // 修改方案表
-        MAtomicActionSchemeDo mAtomicActionSchemeDo = mAtomicActionSchemeService.update(form.getId(),form.getName());
+        MAtomicActionSchemeDo mAtomicActionSchemeDo = mAtomicActionSchemeService.update(form.getId(), form.getName());
 
         MAtomicActionParseVo parseVo = BeanUtil.toBean(mAtomicActionSchemeDo, MAtomicActionParseVo.class);
         parseVo.setSchemeId(mAtomicActionSchemeDo.getId());
@@ -1029,7 +1030,10 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             Long fileId = schemeDo.getFileId();
             InputStream is = minioFeignClient.downloadFile(fileId);
 
-            JsonNode resultJsonNode = ResultHandleUtil.handle(() -> minioFeignClient.infos(fileId + ""), "获取文件信息失败");
+            MinioFileInfoGetRequest fileInfoGetRequest = new MinioFileInfoGetRequest();
+            fileInfoGetRequest.setIds(Collections.singletonList(fileId));
+
+            JsonNode resultJsonNode = ResultHandleUtil.handle(() -> minioFeignClient.infos(fileInfoGetRequest), "获取文件信息失败");
             ArrayNode array = (ArrayNode) resultJsonNode;
             if (array.isEmpty()) {
                 throw new ServiceException("获取文件异常");
@@ -1081,6 +1085,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
 
     /**
      * 获取行为 map
+     *
      * @param behaviorIdList 行为 ID
      * @return 行为 map； key : 行为 ID；value : 行为实体
      */
@@ -1095,7 +1100,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
             return Collections.emptyMap();
         }
         behaviorIdList = behaviorCategories.stream().map(BehaviorCategory::getId).collect(Collectors.toList());
-        Map<Long,MAtomicActionSchemeDo> actionSchemeMap = mAtomicActionSchemeService.selectMapByBehaviorIdList(behaviorIdList);
+        Map<Long, MAtomicActionSchemeDo> actionSchemeMap = mAtomicActionSchemeService.selectMapByBehaviorIdList(behaviorIdList);
         Map<Long, BehaviorCategoryDTO> resultMap = new HashMap<>();
         BehaviorCategoryDTO behaviorCategoryVO;
         for (BehaviorCategory behaviorCategory : behaviorCategories) {
@@ -1107,7 +1112,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
                 behaviorCategoryVO.setContent(content);
                 behaviorCategoryVO.setProcessorName(mAtomicActionSchemeDo.getName());
             }
-            resultMap.put(behaviorCategory.getId(),behaviorCategoryVO);
+            resultMap.put(behaviorCategory.getId(), behaviorCategoryVO);
         }
         return resultMap;
     }
@@ -1117,7 +1122,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
         List<String> fileNameList = Arrays.stream(files).map(MultipartFile::getOriginalFilename).collect(Collectors.toList());
         validateFile(fileNameList);
         for (MultipartFile multipartFile : files) {
-            uploadBehaviorTree(parentId,label,multipartFile);
+            uploadBehaviorTree(parentId, label, multipartFile);
         }
     }
 
@@ -1132,7 +1137,7 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
         }
     }
 
-    private BehaviorCategory validateNameExist(String type, Long parentId, String name,String nodeType) {
+    private BehaviorCategory validateNameExist(String type, Long parentId, String name, String nodeType) {
         LambdaQueryWrapper<BehaviorCategory> queryWrapper = Wrappers.lambdaQuery(BehaviorCategory.class)
                 .eq(BehaviorCategory::getType, type)
                 .eq(BehaviorCategory::getParentId, parentId)
@@ -1154,10 +1159,10 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
         if (parentId.equals(0L)) {
             return null;
         }
-        return validateExist(parentId,"父级节点不存在");
+        return validateExist(parentId, "父级节点不存在");
     }
 
-    private BehaviorCategory validateExist(Long id,String errorMessage) {
+    private BehaviorCategory validateExist(Long id, String errorMessage) {
         BehaviorCategory behaviorCategory = getById(id);
         if (ObjectUtil.isNull(behaviorCategory)) {
             throw new ServiceException(errorMessage);

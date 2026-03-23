@@ -13,6 +13,7 @@ import com.vire.code.base.config.FeignInterceptor;
 import com.vire.code.base.feign.entity.form.MinioFileCopyRequest;
 import com.vire.code.base.feign.entity.form.UrlQueryRequest;
 import com.vire.code.base.feign.entity.para.MinioFileCreateRequest;
+import com.vire.code.base.feign.entity.para.MinioFileInfoGetRequest;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
 import com.vire.code.base.utils.JacksonUtil;
 import com.vire.code.entity.vo.Result;
@@ -158,14 +159,14 @@ public interface MinioFeignClient {
     /**
      * 批量id查询文件信息
      */
-    @GetMapping(value = "/minio-file-common/infos")
-    Result<JsonNode> infos(@RequestParam String ids);
+    @GetMapping(value = "/minio-file-common/fileInfo")
+    Result<JsonNode> infos(@RequestBody MinioFileInfoGetRequest request);
 
     /**
      * 批量id查询文件信息
      */
-    @GetMapping(value = "/minio-file-common/infos")
-    Result<List<MinioFileCommonVo>> infos2(@RequestParam String ids);
+    @GetMapping(value = "/minio-file-common/fileInfo")
+    Result<List<MinioFileCommonVo>> infos2(@RequestBody MinioFileInfoGetRequest request);
 
     /**
      * 批量根据id获取url

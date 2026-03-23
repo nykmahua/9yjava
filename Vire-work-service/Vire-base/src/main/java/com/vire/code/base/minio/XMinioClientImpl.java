@@ -23,6 +23,7 @@ import cn.hutool.core.io.FileUtil;
 import com.vire.code.base.components.ApplicationContext;
 import com.vire.code.base.feign.MinioFeignClient;
 import com.vire.code.base.feign.entity.para.MinioFileCreateRequest;
+import com.vire.code.base.feign.entity.para.MinioFileInfoGetRequest;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
 import com.vire.code.base.utils.XResult;
 import com.vire.code.exception.ServiceException;
@@ -219,7 +220,11 @@ public class XMinioClientImpl implements XMinioClient {
             return new ArrayList<>();
         }
         MinioFeignClient feignClient = ApplicationContext.getBean(MinioFeignClient.class);
-        return XResult.unwrap(() -> feignClient.infos2(StringUtils.join(fileIds, ",")), "获取文件信息失败");
+
+        MinioFileInfoGetRequest fileInfoGetRequest = new MinioFileInfoGetRequest();
+        fileInfoGetRequest.setIds(fileIds);
+
+        return XResult.unwrap(() -> feignClient.infos2(fileInfoGetRequest), "获取文件信息失败");
     }
 
     @Override

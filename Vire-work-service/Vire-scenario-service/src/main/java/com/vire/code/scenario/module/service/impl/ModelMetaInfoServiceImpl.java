@@ -10,6 +10,7 @@ import com.google.common.collect.Lists;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.entity.vo.ResultPage;
 import com.vire.code.base.feign.MinioFeignClient;
+import com.vire.code.base.feign.entity.para.MinioFileInfoGetRequest;
 import com.vire.code.base.utils.ResultHandleUtil;
 import com.vire.code.scenario.module.entity.convert.IModelMetaInfoConvert;
 import com.vire.code.scenario.module.entity.form.ModelMetaInfoAddForm;
@@ -165,8 +166,10 @@ public class ModelMetaInfoServiceImpl extends ServiceImpl<ModelMetaInfoMapper, M
             List<List<Long>> partition = Lists.partition(new ArrayList<>(fileIds), 300);
             for (List<Long> splitFileIds : partition) {
                 // 获取三维模型的名称
-                String splitFileIdStr = splitFileIds.stream().map(String::valueOf).collect(Collectors.joining(","));
-                JsonNode resultJsonNode = ResultHandleUtil.handle(() -> minioFeignClient.infos(splitFileIdStr), "获取文件信息失败");
+                MinioFileInfoGetRequest fileInfoGetRequest = new MinioFileInfoGetRequest();
+                fileInfoGetRequest.setIds(splitFileIds);
+
+                JsonNode resultJsonNode = ResultHandleUtil.handle(() -> minioFeignClient.infos(fileInfoGetRequest), "获取文件信息失败");
                 ArrayNode array = (ArrayNode) resultJsonNode;
                 if (!array.isEmpty()) {
                     for (JsonNode fileCommonNode : array) {

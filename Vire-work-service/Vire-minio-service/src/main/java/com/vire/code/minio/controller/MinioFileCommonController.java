@@ -7,6 +7,7 @@ import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.minio.entity.form.MinioFileCopyRequest;
 import com.vire.code.minio.entity.form.MinioFileCreateRequest;
+import com.vire.code.minio.entity.form.MinioFileInfoGetRequest;
 import com.vire.code.minio.entity.form.UrlQueryRequest;
 import com.vire.code.minio.entity.model.MinioFileCommon;
 import com.vire.code.minio.entity.vo.MinioFileCommonVo;
@@ -15,6 +16,7 @@ import com.vire.code.utils.StringUtils;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
@@ -23,6 +25,7 @@ import org.springframework.web.multipart.MultipartFile;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -171,21 +174,52 @@ public class MinioFileCommonController {
     }
 
     /**
-     * 根据id批量查询文件信息
+     * 根据id批量查询文件信息(废弃)
      */
+    @Deprecated
     @ApiOperation(value = "查询文件信息")
     @GetMapping(value = "/infos")
     public Result<List<MinioFileCommonVo>> infos(@RequestParam String ids) {
-        String[] split = ids.split(",");
-        List<String> collect = Arrays.stream(split).collect(Collectors.toList());
-        List<MinioFileCommon> fileCommons = fileCommonService.listByIds(collect);
-        List<MinioFileCommonVo> commonVos = BeanUtil.copyToList(fileCommons, MinioFileCommonVo.class);
-        for (MinioFileCommonVo fileCommon : commonVos) {
-            String url = fileCommonService.getProxyUrl(fileCommon.getFullPath());
-            fileCommon.setFileUrl(url);
+        List<String> fileIdStrList = Arrays.stream(ids.split(",")).collect(Collectors.toList());
+        if (fileIdStrList.isEmpty()) {
+            Result.success(new ArrayList<>());
         }
+
+        List<Long> fileIdList = new ArrayList<>();
+        for (String fileIdStr : fileIdStrList) {
+            fileIdList.add(Long.parseLong(fileIdStr));
+        }
+
+        List<MinioFileCommonVo> commonVos = getFileInfo(fileIdList);
         return Result.success(commonVos);
     }
+
+    /**
+     * 根据id批量查询文件信息
+     */
+    @ApiOperation(value = "查询文件信息")
+    @PostMapping(value = "/fileInfo")
+    public Result<List<MinioFileCommonVo>> getFileInfo(@RequestBody MinioFileInfoGetRequest request) {
+        List<Long> ids = request.getIds();
+        List<MinioFileCommonVo> commonVos = getFileInfo(ids);
+        return Result.success(commonVos);
+    }
+
+    private List<MinioFileCommonVo> getFileInfo(List<Long> ids) {
+        if (CollectionUtils.isEmpty(ids)) {
+            return new ArrayList<>();
+        }
+
+        List<MinioFileCommon> fileInfoList = fileCommonService.listByIds(ids);
+        List<MinioFileCommonVo> fileInfoVoList = BeanUtil.copyToList(fileInfoList, MinioFileCommonVo.class);
+        for (MinioFileCommonVo fileInfoVo : fileInfoVoList) {
+            String url = fileCommonService.getProxyUrl(fileInfoVo.getFullPath());
+            fileInfoVo.setFileUrl(url);
+        }
+
+        return fileInfoVoList;
+    }
+
 
     /**
      * 根据id获取url

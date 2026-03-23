@@ -26,6 +26,7 @@ import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.entity.vo.ResultPage;
 import com.vire.code.base.feign.InnerUserFeign;
 import com.vire.code.base.feign.MinioFeignClient;
+import com.vire.code.base.feign.entity.para.MinioFileInfoGetRequest;
 import com.vire.code.base.utils.*;
 import com.vire.code.enums.SystemErrorType;
 import com.vire.code.exception.BaseException;
@@ -1387,8 +1388,10 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
             List<List<Long>> partition = Lists.partition(new ArrayList<>(fileIds), 300);
             for (List<Long> splitFileIds : partition) {
                 // 获取三维模型的名称
-                String splitFileIdStr = splitFileIds.stream().map(String::valueOf).collect(Collectors.joining(","));
-                JsonNode resultJsonNode = ResultHandleUtil.handle(() -> minioFeignClient.infos(splitFileIdStr), "获取文件信息失败");
+                MinioFileInfoGetRequest fileInfoGetRequest = new MinioFileInfoGetRequest();
+                fileInfoGetRequest.setIds(splitFileIds);
+
+                JsonNode resultJsonNode = ResultHandleUtil.handle(() -> minioFeignClient.infos(fileInfoGetRequest), "获取文件信息失败");
                 ArrayNode array = (ArrayNode) resultJsonNode;
                 if (!array.isEmpty()) {
                     for (JsonNode fileCommonNode : array) {
