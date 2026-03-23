@@ -308,6 +308,10 @@ public class EvtParseUtil {
     }
 
     public static double convertTimeToSeconds(String time) {
+        if (!StringUtils.contains(time, ":")) {
+            return Double.parseDouble(time);
+        }
+
         double hours = 0;
         double minutes = 0;
         double seconds = 0;

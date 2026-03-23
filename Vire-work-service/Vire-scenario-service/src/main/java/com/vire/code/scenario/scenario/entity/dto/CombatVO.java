@@ -3,7 +3,7 @@ package com.vire.code.scenario.scenario.entity.dto;
 import lombok.Data;
 
 @Data
-public class CombatStatisticsDTO {
+public class CombatVO {
 
     private String startTime;
 
@@ -24,4 +24,5 @@ public class CombatStatisticsDTO {
     private String result;
 
     private String extResult;
+
 }

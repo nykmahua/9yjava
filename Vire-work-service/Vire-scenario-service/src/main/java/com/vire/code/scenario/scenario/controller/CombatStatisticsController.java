@@ -1,7 +1,7 @@
 package com.vire.code.scenario.scenario.controller;
 
 import com.vire.code.entity.vo.Result;
-import com.vire.code.scenario.scenario.entity.dto.CombatStatisticsDTO;
+import com.vire.code.scenario.scenario.entity.dto.CombatVO;
 import com.vire.code.scenario.scenario.entity.dto.CombatStatisticsReqDTO;
 import com.vire.code.scenario.scenario.service.ICombatStatisticsService;
 import io.swagger.annotations.Api;
@@ -23,18 +23,9 @@ public class CombatStatisticsController {
     private ICombatStatisticsService iCombatStatisticsService;
 
     @PostMapping("/parseEvt")
-    private Result<List<CombatStatisticsDTO>> parseEvt(@RequestBody CombatStatisticsReqDTO reqDTO) {
-        List<CombatStatisticsDTO> combatStatisticsDTOS = null;
-        try {
-            combatStatisticsDTOS = iCombatStatisticsService.parseEvt(reqDTO);
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-        return Result.success(combatStatisticsDTOS);
+    private Result<List<CombatVO>> parseEvt(@RequestBody CombatStatisticsReqDTO reqDTO) {
+        List<CombatVO> combats = iCombatStatisticsService.getCombats(reqDTO);
+        return Result.success(combats);
     }
-
-
-
-
 
 }

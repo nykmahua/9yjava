@@ -42,31 +42,31 @@ public class EvtFileParesEventListener {
     private MinioFeignClient minioFeignClient;
 
     @EventListener
-    public void handleEvtFileParesEvent(EvtFileParesEvent event){
+    public void handleEvtFileParesEvent(EvtFileParesEvent event) {
         List<String> fileIds = event.getFileIds();
         for (String fileId : fileIds) {
-            log.info("正在读取minio的evt文件,fileId:{}",fileId);
+            log.info("正在读取minio的evt文件,fileId:{}", fileId);
             InputStream inputStream = minioFeignClient.downloadFile(Long.parseLong(fileId));
-            if(inputStream == null){
-                log.info("读取minio的evt文件失败,fileId:{}",fileId);
+            if (inputStream == null) {
+                log.info("读取minio的evt文件失败,fileId:{}", fileId);
                 continue;
             }
-            log.info("正在解析evt事件文件，fileId:{}",fileId);
+            log.info("正在解析evt事件文件，fileId:{}", fileId);
             List<EvtObjectVo> evtObjectVos = paresEvtFile(inputStream, fileId);
-            log.info("evt文件解析完毕正在入库，fileId:{}",fileId);
+            log.info("evt文件解析完毕正在入库，fileId:{}", fileId);
             //先上传 再解析，正常流程，文件信息一定在表里存着
             //查询当前evt事件的文件信息
             LambdaQueryWrapper<EvtResource> queryWrapper = new LambdaQueryWrapper<>();
-            queryWrapper.eq(EvtResource::getFileId,fileId);
+            queryWrapper.eq(EvtResource::getFileId, fileId);
             EvtResource evtResource = iEventService.getOne(queryWrapper);
-            if(evtResource == null){ //没存 说明系统异常
-                log.error("解析evt事件文件数据入库错误，文件id:{}",fileId);
+            if (evtResource == null) { //没存 说明系统异常
+                log.error("解析evt事件文件数据入库错误，文件id:{}", fileId);
                 continue;
             }
 
             //先删除已经解析好的事件内容表数据，再插入新的
             LambdaQueryWrapper<EvtParesContent> paresContentWrapper = new LambdaQueryWrapper<>();
-            paresContentWrapper.eq(EvtParesContent::getEvtId,evtResource.getId());
+            paresContentWrapper.eq(EvtParesContent::getEvtId, evtResource.getId());
             iEvtParesContentService.remove(paresContentWrapper);
             List<EvtParesContent> evtParesContentList = new ArrayList<>();
             for (EvtObjectVo evtObjectVo : evtObjectVos) {
@@ -80,24 +80,24 @@ public class EvtFileParesEventListener {
                 List<EvtRow> rows = evtObjectVo.getRows();
                 JSONArray jsonArray = new JSONArray();
 
-                if(evtObjectVo.getFieldList() != null && !evtObjectVo.getFieldList().isEmpty()){
+                if (evtObjectVo.getFieldList() != null && !evtObjectVo.getFieldList().isEmpty()) {
                     jsonArray.add(EvtReaderUtil.FIELD_LIST);
                     EvtRow row = new EvtRow();
-                    row.put(EvtReaderUtil.FIELD_LIST,evtObjectVo.getFieldList());
+                    row.put(EvtReaderUtil.FIELD_LIST, evtObjectVo.getFieldList());
                     rows.add(row);
                 }
 
-                if(evtObjectVo.getEvtObjectAttribute() != null && !evtObjectVo.getEvtObjectAttribute().isEmpty()){
+                if (evtObjectVo.getEvtObjectAttribute() != null && !evtObjectVo.getEvtObjectAttribute().isEmpty()) {
                     jsonArray.add(EvtReaderUtil.ATTRIBUTE);
                     EvtRow row = new EvtRow();
-                    row.put(EvtReaderUtil.ATTRIBUTE,evtObjectVo.getEvtObjectAttribute());
+                    row.put(EvtReaderUtil.ATTRIBUTE, evtObjectVo.getEvtObjectAttribute());
                     rows.add(row);
                 }
 
-                if(evtObjectVo.getRows() != null && !evtObjectVo.getRows().isEmpty()){
+                if (evtObjectVo.getRows() != null && !evtObjectVo.getRows().isEmpty()) {
                     evtParesContent.setEvtRows(JSONArray.toJSONString(evtObjectVo.getRows()));
                 }
-                if(!jsonArray.isEmpty()){
+                if (!jsonArray.isEmpty()) {
                     evtParesContent.setRowKey(jsonArray.toJSONString());
                 }
                 evtParesContent.setCreateTime(new Date());
@@ -111,9 +111,8 @@ public class EvtFileParesEventListener {
     }
 
 
-
-
-    public List<EvtObjectVo> paresEvtFile(InputStream inputStream, String fileId) {
+    public List<EvtObjectVo> paresEvtFile(InputStream inputStream, String fileId, String... eventNames) {
+        HashSet<String> filteredEventNames = new HashSet<>(Arrays.asList(eventNames));
 
         BufferedReader br = null;
         List<EvtObjectVo> evtObjectList = new ArrayList<>();
@@ -122,30 +121,32 @@ public class EvtFileParesEventListener {
             String line = null;
 
             //正则过滤evt文件，AI 人肉检索的，不做多解释
-            String regex= "(?:\\w[\\w_]*:)?(\\w[\\w_]*):\\s*((?:(?!\\s+\\w[\\w_]*:).)+)";  //
+            String regex = "(?:\\w[\\w_]*:)?(\\w[\\w_]*):\\s*((?:(?!\\s+\\w[\\w_]*:).)+)";  //
 
             Pattern pattern = Pattern.compile(regex);
             //一次事件是一个对象
             EvtObjectVo evtObject = null;
             //每行是个row 是个 json对象，
             int column = 0;
-            while ((line = br.readLine())!= null){
-                if(StringUtils.isEmpty(line)){
+            while ((line = br.readLine()) != null) {
+                if (StringUtils.isEmpty(line)) {
                     continue;
                 }
                 //确认是否是事件的开始
-                if(EvtReaderUtil.evtIsStart(line) && evtObject == null){ //判断是否开启新的事件，如果开启，首个事件不添加到事件list中
+                if (EvtReaderUtil.evtIsStart(line) && evtObject == null) { //判断是否开启新的事件，如果开启，首个事件不添加到事件list中
                     column = 0;
                     evtObject = new EvtObjectVo();
                     evtObject.setStatus(EvtReaderUtil.STATUS_1);
-                    column = EvtReaderUtil.headerLinePare(line, evtObject,column);
+                    column = EvtReaderUtil.headerLinePare(line, evtObject, column);
                     continue;
-                }else if(EvtReaderUtil.evtIsStart(line) && evtObject != null){ // 判断 是否开启新的事件，如果开启新的事件，将上一个事件添加到集合中，创建当前事件
+                } else if (EvtReaderUtil.evtIsStart(line) && evtObject != null) { // 判断 是否开启新的事件，如果开启新的事件，将上一个事件添加到集合中，创建当前事件
                     column = 0;
-                    evtObjectList.add(evtObject);
+                    if (eventNames.length == 0 || filteredEventNames.contains(evtObject.getPlatform())) {
+                        evtObjectList.add(evtObject);
+                    }
                     evtObject = new EvtObjectVo();
                     evtObject.setStatus(EvtReaderUtil.STATUS_1);
-                    column =   EvtReaderUtil.headerLinePare(line, evtObject,column);
+                    column = EvtReaderUtil.headerLinePare(line, evtObject, column);
                     continue;
                 }
 
@@ -154,13 +155,13 @@ public class EvtFileParesEventListener {
 
                 Pattern patternMark = Pattern.compile("^\\s*([^:\\s]+:)(\\s+)([^:\\s]+:)(\\s+)[^:\\s].*$");
                 Matcher matcherMark = patternMark.matcher(line);
-                if(matcherMark.find()){
+                if (matcherMark.find()) {
                     header = matcherMark.group(1);
-                    line =  line.substring(line.indexOf(header)+header.length());
-                    header = header.substring(0,header.length()-1)+"_"+column;
+                    line = line.substring(line.indexOf(header) + header.length());
+                    header = header.substring(0, header.length() - 1) + "_" + column;
                 }
 
-                if(evtObject == null){
+                if (evtObject == null) {
                     evtObject = new EvtObjectVo();
                 }
                 //取出事件集合
@@ -177,38 +178,38 @@ public class EvtFileParesEventListener {
 
                 //对事件进行匹配
                 Matcher matcher = pattern.matcher(line);
-                while (matcher.find()){
+                while (matcher.find()) {
                     ++column;
                     String key = matcher.group(1);
                     String value = matcher.group(2);
                     // 事件的value最后一行可能存在 \ ，过滤掉
-                    if(value.length() >0 && value.charAt(value.length() -1)=='\\'){
-                        value = value.substring(0,value.length()-1);
+                    if (value.length() > 0 && value.charAt(value.length() - 1) == '\\') {
+                        value = value.substring(0, value.length() - 1);
                     }
-                    value = EvtReaderUtil.seqNum(column) +value.trim()+ EvtReaderUtil.seqNum(column);
+                    value = EvtReaderUtil.seqNum(column) + value.trim() + EvtReaderUtil.seqNum(column);
                     //事件保存
-                    if( evtRowAtom.containsKey(key)){
-                        evtRowAtom.put(key+"_"+column,value);
-                    }else {
-                        evtRowAtom.put(key,value);
+                    if (evtRowAtom.containsKey(key)) {
+                        evtRowAtom.put(key + "_" + column, value);
+                    } else {
+                        evtRowAtom.put(key, value);
                     }
                 }
 
                 EvtReaderUtil.addEvtRow(header, rows, evtRowAtom);
             }
         } catch (Exception e) {
-            log.error("evt文件解析失败，失败原因：{}",e.getMessage());
+            log.error("evt文件解析失败，失败原因：{}", e.getMessage());
             e.printStackTrace();
-        }finally {
+        } finally {
             try {
-                if(br != null){
+                if (br != null) {
                     br.close();
                 }
             } catch (IOException e) {
                 e.printStackTrace();
             }
         }
-        log.info("解析evt事件文件成功,文件id:{}",fileId);
+        log.info("解析evt事件文件成功,文件id:{}", fileId);
         return evtObjectList;
     }
 }

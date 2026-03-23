@@ -14,8 +14,8 @@ import org.apache.commons.lang3.StringUtils;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.text.DecimalFormat;
-import java.util.List;
 import java.util.*;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -47,7 +47,7 @@ public class ReviewReportGenerator {
         private double endTimeSecs;
         @ApiModelProperty(value = "攻击者")
         private String attacker;
-        @ApiModelProperty(value = "目标")
+        @ApiModelProperty(value = "命中目标")
         private String hitTarget;
         @ApiModelProperty(value = "预定目标")
         private String target;
@@ -59,6 +59,8 @@ public class ReviewReportGenerator {
         private double missDistance;
         @ApiModelProperty(value = "结果")
         private String result;
+        @ApiModelProperty(value = "额外结果数据")
+        private String extResult;
     }
 
     @Data
@@ -395,6 +397,19 @@ public class ReviewReportGenerator {
         return report;
     }
 
+    public static List<Combat> generateCombatsData(InputStream is) {
+        EvtFileParesEventListener ev = new EvtFileParesEventListener();
+        List<EvtObjectVo> events = ev.paresEvtFile(is, "", ALL_EVENTS);
+
+        Map<String, Combat> combatMap = new LinkedHashMap<>();
+        events.forEach(e -> handleCombatEvent(e, combatMap));
+
+        List<Combat> combats = new ArrayList<>();
+        combatMap.forEach((s, combat) -> combats.add(combat));
+
+        return combats;
+    }
+
     private static final Pattern pattern = Pattern.compile("<\\d*?>(.*?)<\\d*?>");
 
     public static String getContent(String str) {
@@ -405,7 +420,12 @@ public class ReviewReportGenerator {
         return "";
     }
 
+    // TODO: 时间会有可能是时分秒吗？
     public static double convertTimeToSeconds(String time) {
+        if (!StringUtils.contains(time, ":")) {
+            return Double.parseDouble(time);
+        }
+
         double hours = 0;
         double minutes = 0;
         double seconds = 0;
@@ -430,7 +450,6 @@ public class ReviewReportGenerator {
         String attacker = e.getInteractor();
         String target = "";
         String weapon = "";
-        double missDistance = 0;
         List<EvtRow> rows = e.getRows();
         List<String> fieldList = e.getFieldList();
         if (fieldList != null) {
@@ -442,6 +461,7 @@ public class ReviewReportGenerator {
         Combat combat = combatMap.get(key);
         if (combat == null) {
             combat = new Combat();
+            combatMap.put(key, combat);
         }
 
         if (StringUtils.equalsAnyIgnoreCase(eventName, "WEAPON_FIRED")) {
@@ -449,6 +469,7 @@ public class ReviewReportGenerator {
             combat.setAttacker(attacker);
             combat.setTarget(target);
             combat.setWeapon(weapon);
+
             for (EvtRow row : rows) {
                 if (row.containsKey("Target_Track")) {
                     String targetTrack = row.getString("Target_Track");
@@ -460,25 +481,34 @@ public class ReviewReportGenerator {
             combat.setHitTarget(target);
             combat.setEndTimeSecs(convertTimeToSeconds(time));
 
-            EvtRow missDistanceRow = rows.get(6);
-            if (missDistanceRow != null) {
-                String missDistanceStr = missDistanceRow.getString("Miss_Distance");
-                missDistanceStr = getContent(missDistanceStr);
-                String[] missDistanceStrList = StringUtils.split(missDistanceStr, " ");
-                if (missDistanceStrList.length > 0) {
-                    missDistance = Double.parseDouble(missDistanceStrList[0]);
+            for (EvtRow row : rows) {
+                if (row.containsKey("Result")) {
+                    String resultStr = row.getString("Result");
+                    resultStr = getContent(resultStr);
+                    switch (resultStr) {
+                        case "MISSED":
+                            resultStr = "未命中";
+                            break;
+                        case "HIT":
+                            resultStr = "命中";
+                            break;
+                        default:
+                            resultStr = "未知";
+                    }
+                    combat.setResult(resultStr);
+                } else if (row.containsKey("Extended_Result")) {
+                    String extendedResultStr = row.getString("Extended_Result");
+                    combat.setExtResult(getContent(extendedResultStr));
+                } else if (row.containsKey("Miss_Distance")) {
+                    String missDistanceStr = row.getString("Miss_Distance");
+                    missDistanceStr = getContent(missDistanceStr);
+                    String[] missDistanceStrList = StringUtils.split(missDistanceStr, " ");
+                    if (missDistanceStrList.length > 0) {
+                        double missDistance = Double.parseDouble(missDistanceStrList[0]);
+                        combat.setMissDistance(missDistance);
+                    }
                 }
             }
-
-            if (missDistance < 1) {
-                combat.setResult("命中目标");
-            } else {
-                combat.setResult("空中爆炸，波及到目标");
-            }
-
-            combat.setMissDistance(missDistance);
         }
-
-        combatMap.put(key, combat);
     }
 }
