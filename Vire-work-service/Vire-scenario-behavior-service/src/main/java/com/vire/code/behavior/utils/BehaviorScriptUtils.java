@@ -1,5 +1,6 @@
 package com.vire.code.behavior.utils;
 
+import cn.hutool.core.bean.BeanUtil;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import com.alibaba.fastjson2.TypeReference;
@@ -20,9 +21,11 @@ import com.vire.code.behavior.service.v2.IBehaviorLibraryService;
 import com.vire.code.behavior.service.v2.IBehaviorNodeLinkService;
 import com.vire.code.behavior.service.v2.INodeLibraryService;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -58,12 +61,30 @@ public class BehaviorScriptUtils {
         behaviorScriptJSONVO.setBehaviorType(behaviorLibrary.getBehaviorType());
         behaviorScriptJSONVO.setOtherScript(behaviorLibrary.getOtherScript());
 
-        if (StrUtils.isNotBlank(behaviorLibrary.getVariables())) {
-            Object o = JSONObject.parseObject(behaviorLibrary.getVariables(), new TypeReference<List<BehaviorScriptJSONVO.BehaviorVariable>>() {
+        // 转换参数
+        List<BehaviorScriptJSONVO.BehaviorVariable> variables = convertVariables(behaviorLibrary.getVariables());
+        behaviorScriptJSONVO.setVariables(variables);
+
+        // 转换
+        List<BehaviorScriptJSONVO.BehaviorNodeLinkInfo> result = new ArrayList<>();
+        BehaviorScriptJSONVO.BehaviorNodeLinkInfo linkInfo;
+        for (BehaviorNodeLink link : behaviorNodeLinkList) {
+            linkInfo = new BehaviorScriptJSONVO.BehaviorNodeLinkInfo();
+            BeanUtils.copyProperties(link,linkInfo);
+            List<BehaviorScriptJSONVO.BehaviorVariable> variableList = convertVariables(link.getVariables());
+            linkInfo.setVariables(variableList);
+            result.add(linkInfo);
+        }
+        behaviorScriptJSONVO.setNodes(result);
+        return JSONObject.toJSONString(behaviorScriptJSONVO);
+    }
+
+    private List<BehaviorScriptJSONVO.BehaviorVariable> convertVariables(String variables) {
+        if (StrUtils.isNotBlank(variables)) {
+            return JSONObject.parseObject(variables, new TypeReference<List<BehaviorScriptJSONVO.BehaviorVariable>>() {
             });
         }
-//        behaviorScriptJSONVO.setVariables();
-        return null;
+        return Collections.emptyList();
     }
 
     private String buildBehaviorScript(String json) {
