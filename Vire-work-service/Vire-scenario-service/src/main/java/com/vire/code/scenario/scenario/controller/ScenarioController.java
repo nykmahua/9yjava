@@ -376,7 +376,7 @@ public class ScenarioController {
      */
     @ApiOperation(value = "查询想定信息", notes = "查询想定信息")
     @GetMapping("/info")
-    @NoLogin
+//    @NoLogin
     public Result<ScenarioVo> info(@RequestParam Long scenarioId) {
         ScenarioVo vo = scenarioService.info(scenarioId);
         return Result.success(vo);
