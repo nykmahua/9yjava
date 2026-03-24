@@ -42,21 +42,21 @@ public class ReviewReportGenerator {
     @Data
     public static class Combat {
         @ApiModelProperty(value = "时间(s)")
-        private double startTimeSecs;
+        private Double startTimeSecs;
         @ApiModelProperty(value = "结束时间(s)")
-        private double endTimeSecs;
+        private Double endTimeSecs;
         @ApiModelProperty(value = "攻击者")
         private String attacker;
         @ApiModelProperty(value = "命中目标")
-        private String hitTarget;
-        @ApiModelProperty(value = "预定目标")
         private String target;
+        @ApiModelProperty(value = "预定目标")
+        private String intendedTarget;
         @ApiModelProperty(value = "武器")
         private String weapon;
         @ApiModelProperty(value = "轨道ID")
         private String trackId;
         @ApiModelProperty(value = "失准距离(m)")
-        private double missDistance;
+        private Double missDistance;
         @ApiModelProperty(value = "结果")
         private String result;
         @ApiModelProperty(value = "额外结果数据")
@@ -189,7 +189,7 @@ public class ReviewReportGenerator {
             builder.write(ensureNotNull(combat.getAttacker()));
 
             builder.insertCell();
-            builder.write(ensureNotNull(combat.getHitTarget()));
+            builder.write(ensureNotNull(combat.getTarget()));
 
             builder.insertCell();
             builder.write(ensureNotNull(combat.getWeapon()));
@@ -476,14 +476,17 @@ public class ReviewReportGenerator {
             combat.setWeapon(weapon);
 
             for (EvtRow row : rows) {
-                if (row.containsKey("Target_Track")) {
-                    String targetTrack = row.getString("Target_Track");
-                    combat.setTrackId(getContent(targetTrack));
-                    break;
+                for (String rowKey : row.keySet()) {
+                    if (rowKey.equals("Target_Track")) {
+                        String targetTrack = row.getString(rowKey);
+                        combat.setTrackId(getContent(targetTrack));
+                    } else if (rowKey.contains("Target_Truth")) {
+                        String name = row.getString(rowKey);
+                        combat.setIntendedTarget(getContent(name));
+                    }
                 }
             }
         } else if (StringUtils.equalsAnyIgnoreCase(eventName, "WEAPON_TERMINATED")) {
-            combat.setHitTarget(target);
             combat.setEndTimeSecs(convertTimeToSeconds(time));
 
             for (EvtRow row : rows) {
@@ -494,8 +497,11 @@ public class ReviewReportGenerator {
                         case "MISSED":
                             resultStr = "未命中";
                             break;
-                        case "HIT":
-                            resultStr = "命中";
+                        case "DAMAGED":
+                            resultStr = "受损";
+                            break;
+                        case "KILLED":
+                            resultStr = "击杀";
                             break;
                         default:
                             resultStr = "未知";

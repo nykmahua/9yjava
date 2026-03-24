@@ -37,13 +37,13 @@ public class ICombatStatisticsServiceImpl implements ICombatStatisticsService {
         for (ReviewReportGenerator.Combat combat : combats) {
             CombatVO combatVo = new CombatVO();
             combatVo.setStartTime(String.valueOf(combat.getStartTimeSecs()));
-            combatVo.setEndTime(String.valueOf(combat.getEndTimeSecs()));
+            combatVo.setEndTime(combat.getEndTimeSecs() == null ? "" : String.valueOf(combat.getEndTimeSecs()));
             combatVo.setAttacker(combat.getAttacker());
-            combatVo.setIntendedTarget(combat.getTarget());
-            combatVo.setTarget(combat.getHitTarget());
+            combatVo.setIntendedTarget(combat.getIntendedTarget());
+            combatVo.setTarget(combat.getTarget());
             combatVo.setWeapon(combat.getWeapon());
             combatVo.setTrackId(combat.getTrackId());
-            combatVo.setInaccurateDistance(String.valueOf(combat.getMissDistance()));
+            combatVo.setInaccurateDistance(combat.getMissDistance() == null ? "" : String.valueOf(combat.getMissDistance()));
             combatVo.setResult(combat.getResult());
             combatVo.setExtResult(combat.getExtResult());
             combatVoList.add(combatVo);
