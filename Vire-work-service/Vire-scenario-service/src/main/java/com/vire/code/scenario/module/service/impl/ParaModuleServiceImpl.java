@@ -2375,7 +2375,10 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
         // TODO: 可以自定义导入逻辑，优化速度
         String platformDescriptionPath = Paths.get(libraryLocalPath, GlobalConst.DESCRIPTION_FILE_PATH).toAbsolutePath().toString();
         log.debug("platformDescriptionPath: {}", platformDescriptionPath);
-        files.put(GlobalConst.DESCRIPTION_FILE_PATH, FileUtils.readFileToByteArray(new File(platformDescriptionPath)));
+        if (FileUtil.exist(platformDescriptionPath)) {
+            files.put(GlobalConst.DESCRIPTION_FILE_PATH, FileUtils.readFileToByteArray(new File(platformDescriptionPath)));
+        }
+
 
         Map<String, String> dependencies = request.getDependencies();
         if (dependencies != null && !dependencies.isEmpty()) {
