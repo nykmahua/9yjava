@@ -353,7 +353,12 @@ public class ReviewReportGenerator {
 
     public static ReviewReport generateReportData(InputStream is) {
         EvtFileParesEventListener ev = new EvtFileParesEventListener();
-        List<EvtObjectVo> events = ev.paresEvtFile(is, "");
+        List<EvtObjectVo> events;
+        if (is != null) {
+            events = ev.paresEvtFile(is, "");
+        } else {
+            events = new ArrayList<>();
+        }
 
         ReviewReport report = new ReviewReport();
 
