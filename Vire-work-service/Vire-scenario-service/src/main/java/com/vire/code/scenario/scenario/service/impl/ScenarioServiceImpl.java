@@ -2242,37 +2242,48 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             throw new ServiceException("想定查找失败");
         }
 
-        List<ScenarioLibraryLink> oldLinkList = scenarioLibraryLinkMapper.getByScenarioId(scenarioId);
-        List<ScenarioLibraryLink> lastPresentLinkList = new ArrayList<>();
-        List<ScenarioLibraryLink> newLinkList = new ArrayList<>();
-        Map<Long, ScenarioLibraryLink> oldLinkMap = CommonUtil.toMap(oldLinkList, ScenarioLibraryLink::getLibraryId);
-        for (LinkModelLibraryOnEditReq.LinkParam linkParam : req.getLibraryLink()) {
-            ScenarioLibraryLink oldLink = oldLinkMap.get(linkParam.getLibraryId());
-            if (oldLink != null) {
-                lastPresentLinkList.add(oldLink);
-                newLinkList.add(oldLink);
+        List<ScenarioLibraryLink> originLinks = scenarioLibraryLinkMapper.getByScenarioId(scenarioId);
+        Map<Long, ScenarioLibraryLink> originLinkMap = CommonUtil.toMap(originLinks, ScenarioLibraryLink::getLibraryId);
+
+        List<ScenarioLibraryLink> toBeKeptLinks = new ArrayList<>();
+        List<ScenarioLibraryLink> toBeAddedLinks = new ArrayList<>();
+
+        HashSet<String> existLibraryDirNames = new HashSet<>();
+        for (LinkModelLibraryOnEditReq.LinkParam link : req.getLibraryLink()) {
+            ScenarioLibraryLink originLink = originLinkMap.get(link.getLibraryId());
+            if (originLink != null) {
+                toBeKeptLinks.add(originLink);
                 continue;
             }
 
-            ModelLibrary newLibrary = libraryService.getById(linkParam.getLibraryId());
-            if (newLibrary == null || Objects.equals(newLibrary.getIsDelete(), CommonConstants.TRUE)) {
+            ModelLibrary library = libraryService.getById(link.getLibraryId());
+            if (library == null || Objects.equals(library.getIsDelete(), CommonConstants.TRUE)) {
                 throw new ServiceException("关联的模型库不存在");
             }
 
-            //新增的
+            String libraryDirName = genLibraryDirName(existLibraryDirNames, library.getNameEn());
+            existLibraryDirNames.add(libraryDirName);
+
+            //添加新增的记录
             ScenarioLibraryLink newLink = new ScenarioLibraryLink();
             newLink.setScenarioId(scenarioId);
-            newLink.setLibraryId(linkParam.getLibraryId());
-            newLink.setLibraryPath(newLibrary.getNameEn());
-            //添加新增的记录
+            newLink.setLibraryId(link.getLibraryId());
+            newLink.setLibraryPath(libraryDirName);
             scenarioLibraryLinkMapper.insert(newLink);
-            newLinkList.add(newLink);
+            toBeAddedLinks.add(newLink);
         }
-        //删除没有匹配到的模型库记录
-        List<ScenarioLibraryLink> needRemoveLinkList = oldLinkList.stream().filter(e -> !lastPresentLinkList.contains(e)).collect(Collectors.toList());
-        List<Long> linkIds = needRemoveLinkList.stream().map(ScenarioLibraryLink::getLibraryLinkId).collect(Collectors.toList());
-        if (!linkIds.isEmpty()) {
-            scenarioLibraryLinkMapper.deleteBatchIds(linkIds);
+
+        List<ScenarioLibraryLink> allLinks = new ArrayList<>();
+        allLinks.addAll(toBeAddedLinks);
+        allLinks.addAll(toBeKeptLinks);
+
+        // 删除没有匹配到的模型库记录
+        List<Long> toBeRemovedLinkIds = originLinks.stream()
+                .filter(e -> !toBeKeptLinks.contains(e))
+                .map(ScenarioLibraryLink::getLibraryLinkId)
+                .collect(Collectors.toList());
+        if (!toBeRemovedLinkIds.isEmpty()) {
+            scenarioLibraryLinkMapper.deleteBatchIds(toBeRemovedLinkIds);
         }
 
         String localCache = ScenarioCacheUtil.getScenarioLocalCache(req.getScenarioEditId());
@@ -2283,11 +2294,10 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
         stopWatchAll.stop();
 
-
         //更新本地缓存文件
         stopWatchAll.start("更新本地缓存文件");
         File projectDir = new File(localCache);
-        Map<String, String> fileContentMap = updateLibraryLinkOnTxt(startFile, projectDir, newLinkList);
+        Map<String, String> fileContentMap = updateLibraryLinkOnTxt(startFile, projectDir, allLinks);
         stopWatchAll.stop();
 
         //如果内容不相同需要更新远端
@@ -2309,6 +2319,20 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         stopWatchAll.stop();
 
         LOGGER.info("关联模型库耗时统计：{}", stopWatchAll.prettyPrint(TimeUnit.MILLISECONDS));
+    }
+
+    private String genLibraryDirName(HashSet<String> existNames, String name) {
+        if (!existNames.contains(name)) {
+            return name;
+        } else {
+            for (int i = 1; i < 50; i++) {
+                String n = name + "_" + i;
+                if (!existNames.contains(n)) {
+                    return n;
+                }
+            }
+        }
+        throw new ServiceException("生成模型库目录名失败");
     }
 
     /**
@@ -3267,7 +3291,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         writeDataCollectSchemes(scenarioPath, startUpFilePath, schemes);
 
         String scenarioFullPath = Paths.get(scenarioPath, startUpFilePath).toAbsolutePath().toString();
-        ScenarioNativeUtil.getInstance().SetWorkPath(nativeId,scenarioName,scenarioFullPath);
+        ScenarioNativeUtil.getInstance().SetWorkPath(nativeId, scenarioName, scenarioFullPath);
 
         config.setDataCollectSchemes(schemes);
         ScenarioConfigSetRequest scenarioConfigSetRequest = new ScenarioConfigSetRequest();
@@ -3359,7 +3383,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             return exportVO;
         }).collect(Collectors.toList());
 
-        ResponseUtils.downloadResponseHeader("想定清单.xlsx",response);
+        ResponseUtils.downloadResponseHeader("想定清单.xlsx", response);
 
 
         EasyExcel.write(response.getOutputStream(), ScenarioExcelExportVO.class)
