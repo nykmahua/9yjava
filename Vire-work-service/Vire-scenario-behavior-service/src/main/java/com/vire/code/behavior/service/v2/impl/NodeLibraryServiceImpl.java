@@ -91,6 +91,7 @@ public class NodeLibraryServiceImpl extends ServiceImpl<NodeLibraryMapper, NodeL
         request.setNodeNameCn(behaviorScript.getChineseName());
         request.setGroupId(importRequest.getGroupId());
         request.setScript(content);
+        request.setVariables(behaviorScript.getVariables());
         create(request);
     }
 

@@ -40,4 +40,7 @@ public class NodeLibrarySaveRequest {
 
     @ApiModelProperty(value = "节点中文名")
     private String nodeNameCn;
+
+    @ApiModelProperty(value = "变量")
+    private String variables;
 }

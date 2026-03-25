@@ -182,6 +182,9 @@ public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMappe
     }
 
     private JSONArray buildBehaviorNodeJSON(List<BehaviorNodeLink> behaviorNodeLinkList) {
+        if (ObjectUtil.isNull(behaviorNodeLinkList)) {
+            return new JSONArray();
+        }
         JSONArray nodeArray = new JSONArray();
         JSONObject nodeJSON;
         for (BehaviorNodeLink behaviorNodeLink : behaviorNodeLinkList) {

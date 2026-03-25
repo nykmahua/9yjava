@@ -84,6 +84,7 @@ public class BehaviorCategoryServiceImpl extends ServiceImpl<BehaviorCategoryMap
     private void validateNameExist(String name,Long id) {
         LambdaQueryWrapper<BehaviorCategory> queryWrapper = Wrappers.lambdaQuery(BehaviorCategory.class);
         queryWrapper.eq(BehaviorCategory::getName,name)
+                .eq(BehaviorCategory::getNodeType,BehaviorCategoryNodeTypeEnum.DATA.name())
                 .ne(ObjectUtil.isNotNull(id),BehaviorCategory::getId,id);
         if (count(queryWrapper) > 0) {
             throw new ServiceException("名称已存在");

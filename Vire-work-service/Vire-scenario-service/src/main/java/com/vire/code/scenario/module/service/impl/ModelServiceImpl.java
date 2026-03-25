@@ -1,6 +1,7 @@
 package com.vire.code.scenario.module.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -32,6 +33,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.validation.constraints.NotBlank;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -177,12 +179,22 @@ public class ModelServiceImpl extends ServiceImpl<ModelMapper, Model>
     @Transactional(rollbackFor = Exception.class)
     @Override
     public long create(ModelCreateRequest request) {
+        validateNameExist(request.getName(),null);
         Model model = new Model();
         BeanUtils.copyProperties(request, model);
         model.setTemplateType(true);
         baseMapper.insert(model);
         createParams(request.getType(), request.getTemplate(), model.getId());
         return model.getId();
+    }
+
+    private void validateNameExist(@NotBlank(message = "名称不可为空") String name, Long id) {
+        LambdaQueryWrapper<Model> queryWrapper = Wrappers.lambdaQuery(Model.class)
+                .eq(Model::getName, name)
+                .ne(ObjectUtil.isNotNull(id), Model::getId, id);
+        if (count(queryWrapper) > 0) {
+            throw new ServiceException("名称重复");
+        }
     }
 
     private void createParams(String type, String template, long modelId) {
@@ -275,6 +287,7 @@ public class ModelServiceImpl extends ServiceImpl<ModelMapper, Model>
 
     @Override
     public void modify(Long id, ModelModifyRequest request) {
+        validateNameExist(request.getName(),id);
         Model model = baseMapper.selectById(id);
         if (model == null) {
             throw new ServiceException("模型不存在");
