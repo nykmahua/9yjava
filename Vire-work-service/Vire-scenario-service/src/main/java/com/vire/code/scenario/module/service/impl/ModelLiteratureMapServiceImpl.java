@@ -130,10 +130,9 @@ public class ModelLiteratureMapServiceImpl extends ServiceImpl<ModelLiteratureMa
 
         saveBatch(linkList);
         if (StringUtils.isNotBlank(resultDto.getDuplicateMessage())) {
-            return "系统中已存在同名文件，请关联该文档或重命名后上传";
-        } else {
-            return resultDto.getDuplicateMessage();
+            throw new ServiceException("系统中已存在同名文件，请关联该文档或重命名后上传");
         }
+        return resultDto.getDuplicateMessage();
     }
 
     /**
@@ -230,7 +229,8 @@ public class ModelLiteratureMapServiceImpl extends ServiceImpl<ModelLiteratureMa
 
     private List<ModelLiteratureMap> selectListByLiteratureId(List<Long> literatureIdList) {
         LambdaQueryWrapper<ModelLiteratureMap> queryWrapper = Wrappers.lambdaQuery(ModelLiteratureMap.class)
-                .in(ModelLiteratureMap::getLiteratureId, literatureIdList);
+                .in(ModelLiteratureMap::getLiteratureId, literatureIdList)
+                .eq(ModelLiteratureMap::getIsDeleted,CommonConstants.FALSE);
         return list(queryWrapper);
     }
 
