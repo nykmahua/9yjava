@@ -7,6 +7,7 @@ import cn.hutool.core.lang.func.LambdaUtil;
 import cn.hutool.core.util.TypeUtil;
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
@@ -144,6 +145,13 @@ public class ExperimentSimpleSetServiceImpl implements IExperimentSimpleSetServi
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
+
+    @Override
+    public void delete(Long designId) {
+        LambdaQueryWrapper<ExperimentSimpleSet> queryWrapper = Wrappers.lambdaQuery(ExperimentSimpleSet.class)
+                .eq(ExperimentSimpleSet::getDesignId, designId);
+        simpleSetProvider.remove(queryWrapper);
     }
 
     /**

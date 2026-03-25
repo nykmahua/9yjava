@@ -52,4 +52,6 @@ public interface IExperimentSimpleSetService {
     void deleteDesign(Long simpleSetId, Integer index);
 
     void updateDesign(Long simpleSetId);
+
+    void delete(Long designId);
 }
