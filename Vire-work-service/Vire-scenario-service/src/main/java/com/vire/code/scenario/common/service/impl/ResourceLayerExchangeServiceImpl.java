@@ -47,6 +47,8 @@ public class ResourceLayerExchangeServiceImpl implements IResourceLayerExchangeS
         saveAsJson(dir, "groups.json", groups);
         saveAsJson(dir, "layers.json", layers);
         export(dir, os);
+
+        FileUtils.deleteQuietly(dir.toFile());
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -57,6 +59,8 @@ public class ResourceLayerExchangeServiceImpl implements IResourceLayerExchangeS
 
         Map<Long, Long> groupIdMap = importGroups(dir);
         importLayers(dir, groupIdMap);
+
+        FileUtils.deleteQuietly(dir.toFile());
     }
 
     private Map<Long, Long> importGroups(Path dir) throws IOException {

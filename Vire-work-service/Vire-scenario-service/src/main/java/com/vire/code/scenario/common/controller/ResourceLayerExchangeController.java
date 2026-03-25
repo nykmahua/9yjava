@@ -5,6 +5,7 @@ import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.common.service.IResourceLayerExchangeService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -51,6 +52,9 @@ public class ResourceLayerExchangeController {
         Path dir = Files.createTempFile("resource-layer", "zip");
         file.transferTo(dir.toFile());
         resourceLayerExchangeService.importLayers(dir.toFile());
+        if (dir.toFile().exists()) {
+            FileUtils.deleteQuietly(dir.toFile());
+        }
         return Result.success();
     }
 
