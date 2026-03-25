@@ -139,7 +139,7 @@ public class UserInfoService extends ServiceImpl<UserMapper, User> {
             }
         }
 
-        if(!userInfoDto.isAdmin()) {
+        if (!userInfoDto.isAdmin()) {
             User userInfo = getById(userId);
             userInfoDto.setAdmin(UserUtil.isAdmin(userInfo.getUserName()));
         }
@@ -179,6 +179,8 @@ public class UserInfoService extends ServiceImpl<UserMapper, User> {
         User updateEntity = new User();
         updateEntity.setPassword(PwdUtil.md5Password(req.getNewPassword()));
         update(updateEntity, updateWrapper);
+
+        expireUser(userId);
     }
 
     private User getUserWithException(Long userId) {
@@ -306,12 +308,22 @@ public class UserInfoService extends ServiceImpl<UserMapper, User> {
             userRoleMapper.delete(new LambdaQueryWrapper<UserRole>().eq(UserRole::getUserId, userId));
             // 插入 用户与角色的关联
             insertUserRole(userId, role.getId(), role.getName());
+
+            expireUser(userId);
         }
     }
 
     private Long getRoleId(Long userId) {
         LambdaQueryWrapper<UserRole> wrapper = new LambdaQueryWrapper<UserRole>().eq(UserRole::getUserId, userId);
         return userRoleMapper.selectOne(wrapper).getRoleId();
+    }
+
+    private void expireUser(Long userId) {
+        // 强制登出
+        User user = new User();
+        user.setId(userId);
+        user.setExpireTime(userTokenConfig.getOneExpiredTime());
+        updateById(user);
     }
 
     /**
@@ -348,6 +360,8 @@ public class UserInfoService extends ServiceImpl<UserMapper, User> {
         User user = new User();
         user.setPassword(PwdUtil.md5Password(CommonConstants.DEFAULT_PASSWORD));
         update(user, new LambdaQueryWrapper<User>().eq(User::getId, userId));
+
+        expireUser(userId);
     }
 
     @Transactional(rollbackFor = Exception.class)

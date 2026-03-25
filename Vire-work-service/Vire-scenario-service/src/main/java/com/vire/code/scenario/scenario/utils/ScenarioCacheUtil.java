@@ -91,9 +91,10 @@ public class ScenarioCacheUtil {
     static {
         try {
             log.info("删除想定缓存文件夹");
-            Files.deleteIfExists(cacheCopyPath);
-            Files.deleteIfExists(SCENARIO_CACHE_PATH_PARENT);
-        } catch (Exception ignored) {
+            FileUtils.deleteQuietly(cacheCopyPath.toFile());
+            FileUtils.deleteQuietly(SCENARIO_CACHE_PATH_PARENT.toFile());
+        } catch (Exception e) {
+            log.info("删除想定缓存文件夹失败", e);
         }
     }
 
@@ -351,6 +352,7 @@ public class ScenarioCacheUtil {
         Path tmpFile;
         try {
             tmpFile = Files.createTempFile("scenario", "zip");
+            tmpFile.toFile().deleteOnExit();
         } catch (IOException e) {
             log.error("临时文件创建失败", e);
             throw new ServiceException("临时文件创建失败");
@@ -370,6 +372,8 @@ public class ScenarioCacheUtil {
         XZipUtil.unzip(tmpFile.toFile(), destDir);
         stopWatch.stop();
         log.info("想定解压耗时: {} ms", stopWatch.getTotalTimeMillis());
+
+        FileUtils.deleteQuietly(tmpFile.toFile());
 
         String[] list = destDir.list();
         assert list != null;

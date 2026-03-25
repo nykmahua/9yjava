@@ -53,6 +53,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.ss.usermodel.Cell;
@@ -649,6 +650,7 @@ public class DataSetInfoServiceImpl extends ServiceImpl<DataSetInfoMapper, DataS
         ExcelDatasetUploadResponse response = new ExcelDatasetUploadResponse();
         response.setFileId(minioFile.getId());
         response.setItems(items);
+        FileUtils.deleteQuietly(filePath.toFile());
         return response;
     }
 

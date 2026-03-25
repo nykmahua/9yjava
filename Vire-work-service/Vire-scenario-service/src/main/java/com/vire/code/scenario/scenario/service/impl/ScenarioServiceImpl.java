@@ -758,6 +758,8 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             minioFeignClient.updateFile(scenarioFileId, multipartFile);
         } catch (IOException e) {
             throw new RuntimeException(e);
+        } finally {
+            FileUtils.deleteQuietly(dir.toFile());
         }
     }
 
@@ -1554,16 +1556,24 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             throw new ServiceException("想定不存在");
         }
 
-        String scenarioEditId;
+        String scenarioEditId = null;
 
+        boolean cacheExists = false;
         // 获取是否已存在打开的该想定缓存
         ScenarioEditCache scenarioEditCache = ScenarioCacheUtil.getCacheByScenarioId(scenarioId, startUpFile);
         if (Objects.nonNull(scenarioEditCache)) {
             // 如果该想定已经被打开，直接获取该想定打开的缓存ID，页面后续直接使用该ID来进行交互
             scenarioEditId = scenarioEditCache.getScenarioEditId();
             ScenarioCacheUtil.OpenScenarioInfo cacheInfo = ScenarioCacheUtil.getCacheInfo(scenarioEditId);
-            cacheInfo.addUser(LoginUtil.currentUserId());
-        } else {
+            String localPath = cacheInfo.getLocalPath();
+            File cacheDir = new File(localPath);
+            if (cacheDir.exists()) {
+                cacheInfo.addUser(LoginUtil.currentUserId());
+                cacheExists = true;
+            }
+        }
+
+        if (!cacheExists) {
             if (StringUtils.isBlank(startUpFile)) {
                 startUpFile = scenario.getUsedStartTxt();
                 LOGGER.info("启动文件为空，使用想定设置启动文件{}", startUpFile);
@@ -2817,10 +2827,12 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             return;
         }
 
+        File tmpFile = null;
         try {
             ActivationCodeUtil.verify(activationCode, serialNumber);
 
-            File tmpFile = Files.createTempFile("scenario", "zip").toFile();
+            tmpFile = Files.createTempFile("scenario", "zip").toFile();
+            tmpFile.deleteOnExit();
             Long fileId = scenario.getFileId();
             if (fileId == null) {
                 return;
@@ -2841,6 +2853,10 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         } catch (Exception e) {
             log.error("想定激活失败,", e);
             throw new ServiceException("激活码错误");
+        } finally {
+            if (tmpFile != null) {
+                FileUtils.deleteQuietly(tmpFile);
+            }
         }
     }
 

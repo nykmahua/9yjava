@@ -296,6 +296,7 @@ public class ScriptGenerator {
         Path dir;
         try {
             dir = Files.createTempDirectory("vire-");
+            dir.toFile().deleteOnExit();
         } catch (IOException e) {
             log.error("临时目录创建失败", e);
             throw new ServiceException("临时目录创建失败");

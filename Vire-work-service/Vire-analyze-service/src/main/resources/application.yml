@@ -2,6 +2,7 @@ server:
   port: 30012
 
 sidecar:
+  ip: 127.0.0.1
   port: 9099
   health-uri: http://localhost:${sidecar.port}/v1/Keep_Alive
 

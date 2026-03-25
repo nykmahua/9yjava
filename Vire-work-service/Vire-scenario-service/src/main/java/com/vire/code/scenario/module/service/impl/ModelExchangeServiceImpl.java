@@ -72,6 +72,7 @@ public class ModelExchangeServiceImpl implements IModelExchangeService {
         exportPlatformCategories(dir);
         exportPlatformTypes(dir);
         export(dir, os);
+        FileUtils.deleteQuietly(dir.toFile());
     }
 
     @Override
@@ -79,6 +80,7 @@ public class ModelExchangeServiceImpl implements IModelExchangeService {
         Path dir = Files.createTempDirectory("vire-");
         exportComponentGroups(dir, filterIds);
         export(dir, os);
+        FileUtils.deleteQuietly(dir.toFile());
     }
 
     private void exportComponentGroups(Path dir, Long... filterIds) throws IOException {
@@ -91,6 +93,7 @@ public class ModelExchangeServiceImpl implements IModelExchangeService {
         Path dir = Files.createTempDirectory("vire-");
         exportComponents(dir, filterIds);
         export(dir, os);
+        FileUtils.deleteQuietly(dir.toFile());
     }
 
     private void exportComponents(Path dir, Long... filterIds) throws IOException {
@@ -105,6 +108,7 @@ public class ModelExchangeServiceImpl implements IModelExchangeService {
         Path dir = Files.createTempDirectory("vire-");
         exportPlatformCategories(dir, filterIds);
         export(dir, os);
+        FileUtils.deleteQuietly(dir.toFile());
     }
 
     private void exportPlatformCategories(Path dir, Long... filterIds) throws IOException {
@@ -117,6 +121,7 @@ public class ModelExchangeServiceImpl implements IModelExchangeService {
         Path dir = Files.createTempDirectory("vire-");
         exportPlatformTypes(dir, filterIds);
         export(dir, os);
+        FileUtils.deleteQuietly(dir.toFile());
     }
 
     private void exportPlatformTypes(Path dir, Long... filterIds) throws IOException {
@@ -175,6 +180,8 @@ public class ModelExchangeServiceImpl implements IModelExchangeService {
 
         Map<Long, Long> platformTypeIdMap = new HashMap<>();
         importPlatformTypes(dir, platformCategoryIdMap, componentIdMap, platformTypeIdMap);
+
+        FileUtils.deleteQuietly(dir.toFile());
     }
 
     private void importComponentGroups(Path dir, Map<Long, Long> idMap) {
@@ -724,7 +731,7 @@ public class ModelExchangeServiceImpl implements IModelExchangeService {
         FileUtils.deleteDirectory(dir.toFile());
     }
 
-    private void importFromZip(Path dir, InputStream is) throws IOException {
+    private void importFromZip(Path dir, InputStream is) {
         ZipUtil.unzip(is, dir.toFile());
     }
 
