@@ -473,7 +473,7 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
 
     @Override
     public void exportWord(Integer recordId,MultipartFile[] files, HttpServletResponse response) throws Exception {
-        if (ObjectUtil.isNull(files) || files.length != 3) {
+        if (ObjectUtil.isNull(files) || files.length != 4) {
             throw new ServiceException("文件参数错误");
         }
         Map<String, Object> paramMap = buildParamMap(recordId);
@@ -529,6 +529,9 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
 
         tempFilePath = FileUtils.uploadTemp(files[2]);
         captionImageMap.put("能力灵敏度分析",tempFilePath);
+
+        tempFilePath = FileUtils.uploadTemp(files[3]);
+        captionImageMap.put("任务结构视图",tempFilePath);
         return captionImageMap;
     }
 

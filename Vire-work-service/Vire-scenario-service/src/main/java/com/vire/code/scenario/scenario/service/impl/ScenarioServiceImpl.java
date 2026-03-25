@@ -3240,7 +3240,9 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         String scenarioEditId = request.getScenarioEditId();
 
         String scenarioPath = ScenarioCacheUtil.getScenarioLocalCache(scenarioEditId);
+        String scenarioName = ScenarioCacheUtil.getScenarioName(scenarioEditId);
         String startUpFilePath = ScenarioCacheUtil.getStartUpCache(scenarioEditId);
+        int nativeId = ScenarioCacheUtil.getNativeId(scenarioEditId);
 
         com.vire.code.scenario.scenario.entity.dto.ScenarioConfig config = getScenarioConfigInCache(scenarioEditId);
 
@@ -3263,6 +3265,9 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             scheme.setStartupFilePath(startUpFilePath);
         }
         writeDataCollectSchemes(scenarioPath, startUpFilePath, schemes);
+
+        String scenarioFullPath = Paths.get(scenarioPath, startUpFilePath).toAbsolutePath().toString();
+        ScenarioNativeUtil.getInstance().SetWorkPath(nativeId,scenarioName,scenarioFullPath);
 
         config.setDataCollectSchemes(schemes);
         ScenarioConfigSetRequest scenarioConfigSetRequest = new ScenarioConfigSetRequest();
@@ -3354,7 +3359,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             return exportVO;
         }).collect(Collectors.toList());
 
-        ExcelUtil.setResponse(response, "想定文件");
+        ResponseUtils.downloadResponseHeader("想定清单.xlsx",response);
 
 
         EasyExcel.write(response.getOutputStream(), ScenarioExcelExportVO.class)
@@ -3525,9 +3530,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
         File startupFile = Paths.get(scenarioPath, startUpFilePath).toFile();
         StringBuilder startupFileContent = new StringBuilder(FileUtils.readFileToString(startupFile, StandardCharsets.UTF_8));
-        if (!startupFileContent.toString().endsWith("\n") && !startupFileContent.toString().endsWith("\r\n")) {
-            startupFileContent.append("\n");
-        }
+        startupFileContent.append(System.lineSeparator());
 
         for (int i = 0; i < startupSchemes.size(); i++) {
             com.vire.code.scenario.scenario.entity.dto.ScenarioConfig.DataCollectScheme scheme = startupSchemes.get(i);
@@ -3535,7 +3538,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
             startupFileContent.append("include_once ").append(fileName);
             if (i != startupSchemes.size() - 1) {
-                startupFileContent.append('\n');
+                startupFileContent.append(System.lineSeparator());
             }
 
             File scriptFile = Paths.get(scenarioPath, fileName).toFile();
