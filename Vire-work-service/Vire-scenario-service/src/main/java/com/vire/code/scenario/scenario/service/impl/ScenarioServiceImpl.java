@@ -3224,7 +3224,9 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         String scenarioEditId = request.getScenarioEditId();
 
         String scenarioPath = ScenarioCacheUtil.getScenarioLocalCache(scenarioEditId);
+        String scenarioName = ScenarioCacheUtil.getScenarioName(scenarioEditId);
         String startUpFilePath = ScenarioCacheUtil.getStartUpCache(scenarioEditId);
+        int nativeId = ScenarioCacheUtil.getNativeId(scenarioEditId);
 
         com.vire.code.scenario.scenario.entity.dto.ScenarioConfig config = getScenarioConfigInCache(scenarioEditId);
 
@@ -3247,6 +3249,9 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             scheme.setStartupFilePath(startUpFilePath);
         }
         writeDataCollectSchemes(scenarioPath, startUpFilePath, schemes);
+
+        String scenarioFullPath = Paths.get(scenarioPath, startUpFilePath).toAbsolutePath().toString();
+        ScenarioNativeUtil.getInstance().SetWorkPath(nativeId,scenarioName,scenarioFullPath);
 
         config.setDataCollectSchemes(schemes);
         ScenarioConfigSetRequest scenarioConfigSetRequest = new ScenarioConfigSetRequest();
