@@ -41,7 +41,7 @@ public class XZipUtil {
             throw new ServiceException("文件不存在");
         }
 
-        ZipFile zipFile = null;
+        ZipFile zipFile;
         try {
             zipFile = new ZipFile(target, "UTF-8");
         } catch (IOException e) {
@@ -49,7 +49,7 @@ public class XZipUtil {
             try {
                 zipFile = new ZipFile(source, "GBK");
             } catch (IOException ex) {
-                log.error("使用GBK编码解压失败", e);
+                log.error("使用GBK编码解压失败", ex);
                 throw new ServiceException("解压失败");
             }
         }
@@ -58,22 +58,19 @@ public class XZipUtil {
             Enumeration<ZipArchiveEntry> entries = zf.getEntries();
             while (entries.hasMoreElements()) {
                 ZipArchiveEntry entry = entries.nextElement();
+                String entryName = entry.getName();
 
-                File outFile = new File(target, entry.getName());
+                File outFile = new File(target, entryName);
                 if (entry.isDirectory()) {
-                    outFile.mkdirs();
+                    FileUtils.forceMkdir(outFile);
                     continue;
                 }
 
-                outFile.getParentFile().mkdirs();
+                FileUtils.forceMkdirParent(outFile);
 
-                try (InputStream is = zf.getInputStream(entry);
-                     OutputStream os = Files.newOutputStream(outFile.toPath())) {
-                    byte[] buffer = new byte[8192];
-                    int len;
-                    while ((len = is.read()) != -1) {
-                        os.write(buffer, 0, len);
-                    }
+                try (InputStream is = new BufferedInputStream(zf.getInputStream(entry));
+                     OutputStream os = new BufferedOutputStream(Files.newOutputStream(outFile.toPath()))) {
+                    IOUtils.copy(is, os);
                 } catch (IOException e) {
                     log.error("解压失败", e);
                     throw new ServiceException("解压失败");
