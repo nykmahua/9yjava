@@ -21,21 +21,64 @@ package com.vire.code.base.utils;
 
 import com.vire.code.exception.ServiceException;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.compress.archivers.ArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipArchiveInputStream;
+import org.apache.commons.compress.archivers.zip.ZipFile;
+import org.apache.commons.io.FileUtils;
+import org.apache.commons.io.IOUtils;
 import org.springframework.core.io.Resource;
 
 import java.io.*;
 import java.nio.file.Files;
+import java.util.Enumeration;
 import java.util.function.BiConsumer;
 
 @Slf4j
 public class XZipUtil {
 
     public static void unzip(File source, File target) {
-        try (InputStream sourceInput = Files.newInputStream(source.toPath())) {
-            unzip(sourceInput, target);
+        if (!source.exists()) {
+            throw new ServiceException("文件不存在");
+        }
+
+        ZipFile zipFile = null;
+        try {
+            zipFile = new ZipFile(target, "UTF-8");
+        } catch (IOException e) {
+            log.info("使用UTF-8编码解压失败，尝试使用GBK", e);
+            try {
+                zipFile = new ZipFile(source, "GBK");
+            } catch (IOException ex) {
+                log.error("使用GBK编码解压失败", e);
+                throw new ServiceException("解压失败");
+            }
+        }
+
+        try (ZipFile zf = zipFile) {
+            Enumeration<ZipArchiveEntry> entries = zf.getEntries();
+            while (entries.hasMoreElements()) {
+                ZipArchiveEntry entry = entries.nextElement();
+
+                File outFile = new File(target, entry.getName());
+                if (entry.isDirectory()) {
+                    outFile.mkdirs();
+                    continue;
+                }
+
+                outFile.getParentFile().mkdirs();
+
+                try (InputStream is = zf.getInputStream(entry);
+                     OutputStream os = Files.newOutputStream(outFile.toPath())) {
+                    byte[] buffer = new byte[8192];
+                    int len;
+                    while ((len = is.read()) != -1) {
+                        os.write(buffer, 0, len);
+                    }
+                } catch (IOException e) {
+                    log.error("解压失败", e);
+                    throw new ServiceException("解压失败");
+                }
+            }
         } catch (IOException e) {
             log.error("解压失败", e);
             throw new ServiceException("解压失败");
@@ -43,38 +86,28 @@ public class XZipUtil {
     }
 
     public static void unzip(InputStream source, File target) {
-        if (!target.isDirectory()) {
-            throw new ServiceException("解压目录为文件");
-        }
-        if (!target.exists()) {
-            boolean ok = target.mkdirs();
-            if (!ok) {
-                throw new ServiceException("创建解压目录失败");
+        File temp = null;
+        try {
+            temp = File.createTempFile("", ".zip");
+            temp.deleteOnExit();
+
+            try (InputStream is = new BufferedInputStream(source);
+                 OutputStream os = new BufferedOutputStream(Files.newOutputStream(temp.toPath()))) {
+                IOUtils.copy(is, os);
+                os.flush();
+            } catch (IOException e) {
+                log.error("临时文件写入失败", e);
+                throw new ServiceException("临时文件写入失败");
             }
-        }
-        try (ZipArchiveInputStream zis = new ZipArchiveInputStream(new BufferedInputStream(source, 1 << 20))) {
-            ArchiveEntry entry;
-            byte[] buf = new byte[1 << 20];
-            while ((entry = zis.getNextEntry()) != null) {
-                File file = new File(target.getPath() + "/" + entry.getName());
-                if (file.exists()) {
-                    continue;
-                }
-                if (entry.isDirectory() && !file.exists()) {
-                    Files.createDirectories(file.toPath());
-                } else {
-                    Files.createDirectories(file.toPath().getParent());
-                    try (OutputStream os = new BufferedOutputStream(Files.newOutputStream(file.toPath()), 1 << 20)) {
-                        int len;
-                        while ((len = zis.read(buf)) != -1) {
-                            os.write(buf, 0, len);
-                        }
-                    }
-                }
-            }
+
+            unzip(temp, target);
         } catch (IOException e) {
             log.error("解压失败", e);
             throw new ServiceException("解压失败");
+        } finally {
+            if (temp != null) {
+                FileUtils.deleteQuietly(temp);
+            }
         }
     }
 

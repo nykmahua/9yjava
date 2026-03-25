@@ -724,7 +724,7 @@ public class ModelExchangeServiceImpl implements IModelExchangeService {
         FileUtils.deleteDirectory(dir.toFile());
     }
 
-    private void importFromZip(Path dir, InputStream is) throws IOException {
+    private void importFromZip(Path dir, InputStream is) {
         ZipUtil.unzip(is, dir.toFile());
     }
 
