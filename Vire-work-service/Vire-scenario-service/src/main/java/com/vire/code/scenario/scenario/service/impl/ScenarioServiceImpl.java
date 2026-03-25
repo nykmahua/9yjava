@@ -2212,22 +2212,6 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         // 复制模型库关联信息
         scenarioLibraryLinkMapper.copyLibraryLink(oldScenario.getId(), newScenario.getId());
 
-        if (req.isEdit()) {
-            String localPath = ScenarioCacheUtil.getScenarioLocalCache(req.getScenarioEditId());
-            // 将编辑中的文件提交至远程分支
-            List<String> libraryPaths = ScenarioCacheUtil.getCacheInfo(req.getScenarioEditId()).getLibraryPaths();
-            for (String str : libraryPaths) {
-                String libraryDir = Paths.get(localPath, str).toAbsolutePath().toString();
-                vcsService.createRemoteBranch(libraryDir, newScenario.getId());
-            }
-        } else {
-            // 直接基于当前分支创建新分支
-            List<ScenarioLibraryLink> libraryPaths = scenarioLibraryLinkMapper.getByScenarioId(oldScenario.getId());
-            for (ScenarioLibraryLink link : libraryPaths) {
-                ModelLibrary library = libraryService.getById(link.getLibraryId());
-            }
-        }
-
         return BeanUtil.copyProperties(newScenario, ScenarioVo.class);
     }
 
