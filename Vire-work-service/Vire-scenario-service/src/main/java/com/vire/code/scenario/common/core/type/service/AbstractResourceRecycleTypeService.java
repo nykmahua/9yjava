@@ -58,7 +58,7 @@ public abstract class AbstractResourceRecycleTypeService extends AbstractRecycle
         int resourceType;
         if (RecycleEnum.THREE_DIMENSION_MODEL.getCode() == TYPE) {
             resourceType = ResourceTypeEnum.THREE_DIMENSION_MODEL.getCode();
-        } else if (ResourceTypeEnum.TWO_DIMENSION_IMAGE.getCode() == TYPE) {
+        } else if (RecycleEnum.TWO_DIMENSION_PIC.getCode() == TYPE) {
             resourceType = ResourceTypeEnum.TWO_DIMENSION_IMAGE.getCode();
         } else {
             resourceType = ResourceTypeEnum.LITERATURE.getCode();
