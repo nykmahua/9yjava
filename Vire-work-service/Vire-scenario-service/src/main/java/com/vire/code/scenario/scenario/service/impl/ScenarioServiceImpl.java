@@ -3338,7 +3338,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             return exportVO;
         }).collect(Collectors.toList());
 
-        ExcelUtil.setResponse(response, "想定文件");
+        ResponseUtils.downloadResponseHeader("想定清单.xlsx",response);
 
 
         EasyExcel.write(response.getOutputStream(), ScenarioExcelExportVO.class)
