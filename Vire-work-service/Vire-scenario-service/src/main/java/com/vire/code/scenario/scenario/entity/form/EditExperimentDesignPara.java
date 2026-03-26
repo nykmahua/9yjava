@@ -5,6 +5,7 @@ import lombok.Data;
 
 import javax.validation.constraints.NotEmpty;
 import javax.validation.constraints.NotNull;
+import javax.validation.constraints.Size;
 
 /**
  * @author limeijin@vire.cn
@@ -24,11 +25,13 @@ public class EditExperimentDesignPara {
      */
     @NotEmpty
     @ApiModelProperty(value = "方案名称", required = true)
+    @Size(max = 50)
     private String name;
 
     /**
      * 描述
      */
     @ApiModelProperty("描述")
+    @Size(max = 300)
     private String description;
 }
