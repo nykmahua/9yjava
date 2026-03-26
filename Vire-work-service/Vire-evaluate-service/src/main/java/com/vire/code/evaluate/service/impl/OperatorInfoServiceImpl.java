@@ -1,7 +1,9 @@
 package com.vire.code.evaluate.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.evaluate.consts.OperatorType;
 import com.vire.code.evaluate.entity.form.OperatorInfoModifyForm;
@@ -34,10 +36,17 @@ public class OperatorInfoServiceImpl extends ServiceImpl<OperatorInfoMapper, Ope
 
     @Override
     public OperatorInfo addOperator(OperatorInfoAddForm para) {
+        validateNameExist(para.getName(),null);
         OperatorInfo info = new OperatorInfo();
         BeanUtil.copyProperties(para, info);
         save(info);
         return info;
+    }
+
+    private void validateNameExist(String name, Integer id) {
+        Wrappers.lambdaQuery(OperatorInfo.class)
+                .eq(OperatorInfo::getName,name)
+                .ne(ObjectUtil.isNotNull(id),OperatorInfo::getId,id);
     }
 
     @Override
@@ -46,6 +55,7 @@ public class OperatorInfoServiceImpl extends ServiceImpl<OperatorInfoMapper, Ope
         if (Objects.isNull(operatorInfo)) {
             throw new ServiceException("算子不存在");
         }
+        validateNameExist(para.getName(),id);
         BeanUtils.copyProperties(para, operatorInfo);
         operatorInfo.setId(id);
         updateById(operatorInfo);
