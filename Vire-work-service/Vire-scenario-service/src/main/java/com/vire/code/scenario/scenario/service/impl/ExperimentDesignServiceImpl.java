@@ -1,6 +1,7 @@
 package com.vire.code.scenario.scenario.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.utils.LoginUtil;
@@ -12,6 +13,8 @@ import com.vire.code.scenario.scenario.entity.model.ExperimentFactorDesign;
 import com.vire.code.scenario.scenario.entity.vo.ExperimentDesignVo;
 import com.vire.code.scenario.scenario.entity.vo.ExperimentDesignVoToLc;
 import com.vire.code.scenario.scenario.service.IExperimentDesignService;
+import com.vire.code.scenario.scenario.service.IExperimentFactorService;
+import com.vire.code.scenario.scenario.service.IExperimentSimpleSetService;
 import com.vire.code.scenario.scenario.service.provider.ExperimentDesignProvider;
 import com.vire.code.scenario.scenario.service.provider.ExperimentFactorDesignProvider;
 import com.vire.code.scenario.scenario.service.provider.ExperimentFactorProvider;
@@ -38,6 +41,12 @@ public class ExperimentDesignServiceImpl implements IExperimentDesignService {
     private ExperimentFactorProvider factorProvider;
     @Autowired
     private ExperimentFactorDesignProvider factorDesignProvider;
+
+    @Autowired
+    private IExperimentFactorService experimentFactorService;
+
+    @Autowired
+    private IExperimentSimpleSetService experimentSimpleSetService;
 
     @Override
     public List<ExperimentDesignVo> list(long scenarioId, String startupFile, String searchKey) {
@@ -172,6 +181,11 @@ public class ExperimentDesignServiceImpl implements IExperimentDesignService {
 
     @Override
     public void editDesignToLc(EditExperimentDesignParaToLc para) {
+        ExperimentDesign provider = designProvider.getById(para.getId());
+        if (ObjectUtil.isNull(provider)) {
+            throw new ServiceException("实验不存在");
+        }
+
         designProvider.lambdaUpdate()
                 .set(ExperimentDesign::getName, para.getName())
                 .set(ExperimentDesign::getDescription, para.getDescription())
@@ -180,6 +194,12 @@ public class ExperimentDesignServiceImpl implements IExperimentDesignService {
                 .set(ExperimentDesign::getStartupFile, para.getStartupFile())
                 .eq(ExperimentDesign::getId, para.getId())
                 .update();
+
+        // 更换想定时清空所有数据
+        if (!para.getScenarioId().equals(provider.getScenarioId())) {
+            experimentFactorService.delete(para.getId());
+            experimentSimpleSetService.delete(para.getId());
+        }
     }
 
     @Override

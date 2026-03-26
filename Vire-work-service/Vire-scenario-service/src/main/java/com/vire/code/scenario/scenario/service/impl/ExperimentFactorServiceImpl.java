@@ -5,7 +5,9 @@ import cn.hutool.core.bean.copier.CopyOptions;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.lang.func.LambdaUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.vire.code.base.constants.CommonConstants;
+import com.vire.code.base.utils.CollUtils;
 import com.vire.code.base.utils.CommonUtil;
 import com.vire.code.base.utils.JacksonUtil;
 import com.vire.code.base.utils.TreeUtil;
@@ -579,6 +581,25 @@ public class ExperimentFactorServiceImpl implements IExperimentFactorService {
         String values = JacksonUtil.toJsonStr(para.getData());
         factorDesign.setData(values);
         factorDesignProvider.update(factorDesign, new LambdaQueryWrapper<ExperimentFactorDesign>().eq(ExperimentFactorDesign::getFactorId, para.getFactorId()));
+    }
+
+    @Override
+    public void delete(Long id) {
+        List<ExperimentFactor> experimentFactors = selectListByDesignId(id);
+        if (CollUtils.isEmpty(experimentFactors)) {
+            return;
+        }
+        LambdaQueryWrapper<ExperimentFactor> queryWrapper = Wrappers.lambdaQuery(ExperimentFactor.class)
+                .eq(ExperimentFactor::getDesignId, id);
+        factorProvider.remove(queryWrapper);
+        List<Long> factorId = CollUtils.mapToList(experimentFactors, ExperimentFactor::getId);
+        factorDesignProvider.removeByIds(factorId);
+    }
+
+    private List<ExperimentFactor> selectListByDesignId(Long designId) {
+        LambdaQueryWrapper<ExperimentFactor> queryWrapper = Wrappers.lambdaQuery(ExperimentFactor.class)
+                .eq(ExperimentFactor::getDesignId, designId);
+        return factorProvider.list(queryWrapper);
     }
 
 

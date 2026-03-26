@@ -60,4 +60,10 @@ public interface IExperimentFactorService {
     List<TreeUtil.Node<Object>> getParamTreeToLc();
 
     void updateFactorDesignByData(GenerateUpdateDataPara para);
+
+    /**
+     * 删除环境参数
+     * @param id 实现设计 ID
+     */
+    void delete(Long id);
 }
