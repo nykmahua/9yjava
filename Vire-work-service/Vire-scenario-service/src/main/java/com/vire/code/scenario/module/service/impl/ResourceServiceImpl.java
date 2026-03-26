@@ -2,6 +2,7 @@ package com.vire.code.scenario.module.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
+import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -146,7 +147,7 @@ public class ResourceServiceImpl extends ServiceImpl<ResourceMapper, Resource>
             return;
         }
         // 做名称校验
-        Resource resourceExist = checkDuplicateName(resourceName, resourceType, addForm.getRandomId());
+        Resource resourceExist = checkDuplicateName(resourceName, resourceType, addForm.getRandomId(),addForm.getBusinessId());
         if (Objects.nonNull(resourceExist)) {
             // 如果数据库已存在
             duplicateResourceName.add(resourceName);
@@ -315,11 +316,12 @@ public class ResourceServiceImpl extends ServiceImpl<ResourceMapper, Resource>
         return count(eq) > 0;
     }
 
-    private Resource checkDuplicateName(String name, Integer type, String randomId) {
+    private Resource checkDuplicateName(String name, Integer type, String randomId,Long businessId) {
         LambdaQueryWrapper<Resource> eq = new LambdaQueryWrapper<Resource>()
                 .eq(Resource::getName, name)
                 .eq(Resource::getType, type)
-                .eq(Resource::getIsDelete, CommonConstants.FALSE);
+                .eq(Resource::getIsDelete, CommonConstants.FALSE)
+                .eq(ObjectUtil.isNotNull(businessId),Resource::getBusinessId,businessId);
         if (StringUtils.isNotBlank(randomId)) {
             eq.and(a -> a.eq(Resource::getRandomId, randomId).or().isNull(Resource::getRandomId));
         } else {

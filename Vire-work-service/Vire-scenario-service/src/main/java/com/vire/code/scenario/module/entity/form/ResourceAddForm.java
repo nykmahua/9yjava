@@ -54,6 +54,8 @@ public class ResourceAddForm {
     @ApiModelProperty(value = "文献分类,1平台，2组件")
     private Integer classify = 1;
 
+    private Long businessId;
+
     /**
      * 检查业务逻辑上是否合理
      */

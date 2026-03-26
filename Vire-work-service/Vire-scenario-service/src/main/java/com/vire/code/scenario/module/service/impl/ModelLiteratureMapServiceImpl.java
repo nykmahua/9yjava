@@ -101,6 +101,7 @@ public class ModelLiteratureMapServiceImpl extends ServiceImpl<ModelLiteratureMa
         resourceAddForm.setFile(files.toArray(new MultipartFile[]{}));
         resourceAddForm.setLevel(addForm.getLevel());
         resourceAddForm.setClassify(addForm.getClassify());
+        resourceAddForm.setBusinessId(modelId);
         ResourceBatchAddResultDto resultDto = resourceService.addResource(resourceAddForm, LoginUtil.currentUserId());
         List<ResourceBatchAddResultDto.ResourceAddResultInfoVo> addList = resultDto.getAddList();
 
