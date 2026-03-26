@@ -3378,6 +3378,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     private List<Scenario> selectListByScenarioTagStatisticsForm(ScenarioTagStatisticsForm scenarioTagStatisticsForm) {
         LambdaQueryWrapper<Scenario> queryWrapper = Wrappers.lambdaQuery(Scenario.class)
                 .eq(Scenario::getIsCase, scenarioTagStatisticsForm.getIsCase())
+                .eq(Scenario::getIsDelete,CommonConstants.FALSE)
                 .like(StringUtils.isNotBlank(scenarioTagStatisticsForm.getKeyword()), Scenario::getTags, scenarioTagStatisticsForm.getKeyword());
         if (ObjectUtil.isNotNull(scenarioTagStatisticsForm.getGroupId())) {
             queryWrapper.eq(Scenario::getGroupId, scenarioTagStatisticsForm.getGroupId());

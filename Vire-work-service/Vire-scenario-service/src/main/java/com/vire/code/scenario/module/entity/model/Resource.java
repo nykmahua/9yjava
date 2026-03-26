@@ -97,4 +97,8 @@ public class Resource {
     @ApiModelProperty(value = "封面")
     @TableField("COVER_URL")
     private String coverUrl;
+
+    @ApiModelProperty(value = "业务ID")
+    @TableField("BUSINESS_ID")
+    private Long businessId;
 }
