@@ -1,0 +1,1 @@
+alter table "MODEL_RESOURCE_LIBRARY" add column("BUSINESS_ID" BIGINT);
