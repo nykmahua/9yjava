@@ -2,7 +2,6 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.vire.code.scenario.scenario.mapper.ScenarioMapper">
 
-
     <select id="listInGroup" resultType="com.vire.code.scenario.scenario.entity.model.Scenario">
         select *
         from SXD_SCENARIO
@@ -53,6 +52,12 @@
                       from SXD_GROUP g left join SXD_GROUP_MEMBER mem on g.id = mem.GROUP_ID
                       where g.CREATE_BY = #{userId} or g.IS_CASE = 1 or mem.USER_ID = #{userId})
     </select>
+
+    <update id="increaseViewCount">
+        UPDATE SXD_SCENARIO sc
+        SET sc.VIEW_COUNT = sc.VIEW_COUNT + 1
+        WHERE sc.ID = #{scenarioId}
+    </update>
 
 
 </mapper>

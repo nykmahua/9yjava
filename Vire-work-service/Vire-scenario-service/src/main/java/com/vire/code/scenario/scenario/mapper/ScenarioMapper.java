@@ -28,4 +28,7 @@ public interface ScenarioMapper extends BaseMapper<Scenario> {
 
 
     List<Long> canViewScenarioIdCollection(@Param("userId") Long userId);
+
+    void increaseViewCount(@Param("scenarioId") Long scenarioId);
+
 }

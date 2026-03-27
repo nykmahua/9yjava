@@ -108,6 +108,9 @@ public class ScenarioVo extends BaseQueryVo {
     @ApiModelProperty(value = "是否激活")
     private Boolean activated;
 
+    @ApiModelProperty(value = "浏览次数")
+    private long viewCount;
+
     public String getTags() {
         return JSONUtil.isTypeJSON(tags) ? tags : "[]";
     }

@@ -138,4 +138,10 @@ public class Scenario implements Serializable {
     @TableField(value = "ACTIVATION_CODE")
     private String activationCode;
 
+    /**
+     * 浏览次数
+     */
+    @TableField(value = "VIEW_COUNT")
+    private long viewCount;
+
 }
