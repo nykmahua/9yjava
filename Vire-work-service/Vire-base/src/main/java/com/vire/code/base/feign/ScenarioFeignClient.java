@@ -43,7 +43,7 @@ public interface ScenarioFeignClient {
      * 查询想定信息
      */
     @ApiOperation(value = "查询想定信息", notes = "查询想定信息")
-    @GetMapping("/scenario/info")
+    @GetMapping("/scenario/info-inner")
     Result<JsonNode> info(@RequestParam Long scenarioId);
 
     /**

@@ -390,6 +390,17 @@ public class ScenarioController {
     }
 
     /**
+     * 查询想定信息(内部接口)
+     */
+    @ApiOperation(value = "查询想定信息", notes = "查询想定信息")
+    @GetMapping("/info-inner")
+    @NoLogin
+    public Result<ScenarioVo> infoInner(@RequestParam Long scenarioId) {
+        ScenarioVo vo = scenarioService.info(scenarioId);
+        return Result.success(vo);
+    }
+
+    /**
      * 查询想定启动文件列表
      */
     @ApiOperation(value = "查询想定启动文件列表", notes = "查询想定启动文件列表")
