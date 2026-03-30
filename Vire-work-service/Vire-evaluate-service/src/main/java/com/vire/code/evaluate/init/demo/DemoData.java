@@ -35,6 +35,8 @@ public class DemoData {
     @JsonProperty(value = "metric_systems")
     private List<MetricSystem> metricSystems;
 
+    private List<Task> tasks;
+
     private List<Converter> converters;
 
 }

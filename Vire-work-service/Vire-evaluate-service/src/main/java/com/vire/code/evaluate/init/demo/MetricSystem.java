@@ -35,7 +35,15 @@ public class MetricSystem {
     @Data
     public static class Node {
 
+        private Integer id;
+
+        private Integer parentId;
+
         private String name;
+
+        private Double weight;
+
+        private Integer weightType;
 
         private List<Node> children;
 

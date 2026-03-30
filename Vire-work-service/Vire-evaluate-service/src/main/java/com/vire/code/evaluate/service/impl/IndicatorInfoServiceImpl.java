@@ -11,15 +11,12 @@ import com.vire.code.evaluate.consts.IndicatorLevel;
 import com.vire.code.evaluate.consts.OperatorType;
 import com.vire.code.evaluate.entity.form.IndicatorInfoAddForm;
 import com.vire.code.evaluate.entity.form.IndicatorInfoEditForm;
-import com.vire.code.evaluate.entity.model.IndicatorInfo;
-import com.vire.code.evaluate.entity.model.IndicatorSystem;
-import com.vire.code.evaluate.entity.model.IndicatorSystemNode;
-import com.vire.code.evaluate.entity.model.OperatorInfo;
+import com.vire.code.evaluate.entity.model.*;
 import com.vire.code.evaluate.entity.vo.IndicatorInfoVo;
 import com.vire.code.evaluate.entity.vo.OperatorInfoVo;
 import com.vire.code.evaluate.exceptionhandler.EeServiceException;
+import com.vire.code.evaluate.mapper.DataItemInfoMapper;
 import com.vire.code.evaluate.mapper.IndicatorInfoMapper;
-import com.vire.code.evaluate.mapper.OperatorInfoMapper;
 import com.vire.code.evaluate.service.IIndicatorInfoService;
 import com.vire.code.evaluate.service.IIndicatorSystemNodeService;
 import com.vire.code.evaluate.service.IIndicatorSystemService;
@@ -50,9 +47,6 @@ import java.util.Objects;
 public class IndicatorInfoServiceImpl extends ServiceImpl<IndicatorInfoMapper, IndicatorInfo> implements IIndicatorInfoService {
 
     @Autowired
-    private ConfigValue configValue;
-
-    @Autowired
     private IOperatorInfoService operatorInfoService;
 
     @Autowired
@@ -62,7 +56,7 @@ public class IndicatorInfoServiceImpl extends ServiceImpl<IndicatorInfoMapper, I
     private IIndicatorSystemNodeService nodeService;
 
     @Autowired
-    private OperatorInfoMapper operatorInfoMapper;
+    private DataItemInfoMapper dataItemInfoMapper;
 
     @Override
     public List<IndicatorInfoVo> getAll(Integer level, String key) {
@@ -269,6 +263,18 @@ public class IndicatorInfoServiceImpl extends ServiceImpl<IndicatorInfoMapper, I
         if (oldOperator != null) {
             OperatorInfoVo operatorInfoVo = BeanUtil.copyProperties(oldOperator, OperatorInfoVo.class);
             indicatorInfoVo.setIndicatorOperator(operatorInfoVo);
+        }
+
+        IndicatorInfo.DataBinding dataBinding = indicatorInfoVo.getDataBinding();
+        if (dataBinding != null) {
+            List<IndicatorInfo.DataBinding.Binding> bindings = dataBinding.getBindings();
+            if (bindings != null && !bindings.isEmpty()) {
+                for (IndicatorInfo.DataBinding.Binding binding : bindings) {
+                    int dataItemId = binding.getDataItemId();
+                    DataItemInfo dataItemInfo = dataItemInfoMapper.selectById(dataItemId);
+                    binding.setName(dataItemInfo.getName());
+                }
+            }
         }
 
         return indicatorInfoVo;

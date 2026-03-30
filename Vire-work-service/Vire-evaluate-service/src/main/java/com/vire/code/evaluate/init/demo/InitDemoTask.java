@@ -21,7 +21,6 @@ package com.vire.code.evaluate.init.demo;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.vire.code.base.automigration.SchemaHistoryManager;
@@ -31,16 +30,20 @@ import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.base.utils.XZipUtil;
 import com.vire.code.evaluate.consts.IndicatorLevel;
 import com.vire.code.evaluate.consts.enums.DataItemTypeEnum;
+import com.vire.code.evaluate.entity.dto.WeightItemDto;
 import com.vire.code.evaluate.entity.form.*;
 import com.vire.code.evaluate.entity.model.DataItemInfo;
 import com.vire.code.evaluate.entity.model.IndicatorInfo;
 import com.vire.code.evaluate.entity.model.IndicatorSystemClassification;
 import com.vire.code.evaluate.entity.model.IndicatorSystemNode;
+import com.vire.code.evaluate.entity.vo.IndicatorInfoVo;
 import com.vire.code.evaluate.entity.vo.OperatorInfoVo;
 import com.vire.code.evaluate.service.*;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.io.IOUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -48,8 +51,10 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
@@ -88,6 +93,18 @@ public class InitDemoTask implements ApplicationRunner {
     @Autowired
     private IIndicatorSystemDataSetConfigService configService;
 
+    @Autowired
+    private IWeightAllocationService weightAllocationService;
+
+    @Autowired
+    private IDataSetInfoService dataSetInfoService;
+
+    private static final ObjectMapper mapper = new ObjectMapper();
+
+    static {
+        mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+    }
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void run(ApplicationArguments args) {
@@ -122,6 +139,7 @@ public class InitDemoTask implements ApplicationRunner {
 
         AtomicReference<DemoData> demoDataAtomic = new AtomicReference<>();
         Map<String, String> scriptMap = new HashMap<>();
+        Map<String, byte[]> datasetMap = new HashMap<>();
 
         XZipUtil.read(resource, (stream, entry) -> {
             try {
@@ -138,6 +156,8 @@ public class InitDemoTask implements ApplicationRunner {
                 } else if (name.startsWith("scripts")) {
                     String script = new String(data, StandardCharsets.UTF_8);
                     scriptMap.put(name, script);
+                } else if (name.startsWith("data")) {
+                    datasetMap.put(name, data);
                 }
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
@@ -154,11 +174,21 @@ public class InitDemoTask implements ApplicationRunner {
         importConverters(demoData.getConverters(), scriptMap);
 
         Map<String, Long> metricItemsIdMap = importMetricItems(demoData.getMetricItems());
-        Map<String, Integer> metricsIdMap = importMetrics(demoData.getMetrics(), metricItemsIdMap, operatorMap);
-        importMetricSystems(demoData.getMetricSystems(), metricsIdMap);
+        for (DataItemInfo item : dataItemInfoService.list()) {
+            metricItemsIdMap.put(item.getName(), Long.valueOf(item.getId()));
+        }
 
-        createDataSet();
-        createEvaluateTask();
+        Map<String, Integer> metricsIdMap = importMetrics(demoData.getMetrics(), metricItemsIdMap, operatorMap);
+        List<IndicatorInfo> indicators = indicatorInfoService.list();
+        for (IndicatorInfo indicator : indicators) {
+            metricsIdMap.put(indicator.getName(), indicator.getId());
+        }
+
+        Map<String, Integer> systemsIdMap = new HashMap<>();
+        importMetricSystems(demoData.getMetricSystems(), metricsIdMap, systemsIdMap);
+
+        convertOriginDataSet();
+        createEvaluateTask(demoData.getTasks(), systemsIdMap, datasetMap);
     }
 
     private Map<String, Long> importMetricItems(List<MetricItem> items) {
@@ -234,6 +264,7 @@ public class InitDemoTask implements ApplicationRunner {
                 String metricItemName = binding.getMetricItem();
 
                 IndicatorInfo.DataBinding.Binding iBinding = new IndicatorInfo.DataBinding.Binding();
+                iBinding.setName(binding.getMetricItem());
                 iBinding.setArgName(argName);
                 iBinding.setDataItemId(Math.toIntExact(metricItemsIdMap.get(metricItemName)));
                 iBindings.add(iBinding);
@@ -241,29 +272,10 @@ public class InitDemoTask implements ApplicationRunner {
         }
         iDataBinding.setBindings(iBindings);
 
-        // 更新graph
-        JsonNode graph = dataBinding.getGraph();
-        Iterator<JsonNode> elements = graph.elements();
-        while (elements.hasNext()) {
-            JsonNode element = elements.next();
-            String shape = element.get("shape").asText();
-            ObjectNode dataNode = (ObjectNode) element.get("data");
-            if (shape.equals("operator")) { // 操作符
-                String opName = dataNode.get("name").asText();
-                operator = operatorMap.get(opName);
-                dataNode.put("id", operator.getId());
-            } else if (shape.equals("metadata")) { // 元数据
-                String metricItemName = dataNode.get("name").asText();
-                Long metricItemId = metricItemsIdMap.get(metricItemName);
-                dataNode.put("id", metricItemId);
-            }
-        }
-        iDataBinding.setGraph(graph.toString());
-
         form.setDataBinding(iDataBinding);
     }
 
-    private void importMetricSystems(List<MetricSystem> metricSystems, Map<String, Integer> metricsIdMap) {
+    private void importMetricSystems(List<MetricSystem> metricSystems, Map<String, Integer> metricsIdMap, Map<String, Integer> systemsIdMap) {
         if (CollectionUtils.isEmpty(metricSystems)) {
             return;
         }
@@ -295,6 +307,12 @@ public class InitDemoTask implements ApplicationRunner {
             for (MetricSystem.Node node : nodes) {
                 recursivelyCreateSystemNode(systemId, metricsIdMap, node, null);
             }
+
+            for (MetricSystem.Node node : nodes) {
+                recursivelyAssignWeight(node, node.getWeightType());
+            }
+
+            systemsIdMap.put(name, systemId);
         }
     }
 
@@ -306,6 +324,9 @@ public class InitDemoTask implements ApplicationRunner {
         nodeSaveForm.setParentId(parentId);
         IndicatorSystemNode addedNode = indicatorSystemNodeService.saveTreeNode(nodeSaveForm);
 
+        node.setId(addedNode.getId());
+        node.setParentId(parentId);
+
         List<MetricSystem.Node> children = node.getChildren();
         if (CollectionUtils.isEmpty(children)) {
             return;
@@ -313,6 +334,29 @@ public class InitDemoTask implements ApplicationRunner {
 
         for (MetricSystem.Node child : children) {
             recursivelyCreateSystemNode(systemId, metricsIdMap, child, addedNode.getId());
+        }
+    }
+
+    private void recursivelyAssignWeight(MetricSystem.Node node, Integer weightType) {
+        List<MetricSystem.Node> children = node.getChildren();
+        if (CollectionUtils.isNotEmpty(children)) {
+            List<WeightItemDto> weightNodes = new ArrayList<>();
+
+            for (MetricSystem.Node child : children) {
+                recursivelyAssignWeight(child, node.getWeightType());
+
+                WeightItemDto item = new WeightItemDto();
+                item.setNodeId(child.getId());
+                item.setWeight(BigDecimal.valueOf(child.getWeight()));
+                weightNodes.add(item);
+            }
+
+            WeightAllocationSaveForm form = new WeightAllocationSaveForm();
+            form.setIndicatorSystemNodeId(node.getId());
+            form.setData(weightNodes);
+            form.setType(weightType);
+
+            weightAllocationService.setWeightByNodeId(form);
         }
     }
 
@@ -345,7 +389,7 @@ public class InitDemoTask implements ApplicationRunner {
         return operatorMap;
     }
 
-    private void createDataSet() {
+    private void convertOriginDataSet() {
         com.vire.code.evaluate.entity.model.Converter converter = converterService.getOne(
                 Wrappers.<com.vire.code.evaluate.entity.model.Converter>lambdaQuery()
                         .eq(com.vire.code.evaluate.entity.model.Converter::getName, "发现率转换器")
@@ -363,17 +407,59 @@ public class InitDemoTask implements ApplicationRunner {
         originDataSetService.convert(request);
     }
 
-    private void createEvaluateTask() {
+    private void createEvaluateTask(List<Task> tasks, Map<String, Integer> systemIdMap, Map<String, byte[]> datasetMap) throws IOException {
         // 目测写死数据应该是没问题的，有问题再改
-        IndicatorSystemDataSetConfigSaveForm form = new IndicatorSystemDataSetConfigSaveForm();
-        form.setItemMap("{\"FoundPlatformCount\":11,\"AllPlatformCount\":12}");
-        form.setIndicatorSystemId(1);
-        form.setDataSetId(1);
-        form.setDataSource(0);
-        form.setConfigType(0);
-        form.setTaskName("目标侦察能力评估任务");
+        IndicatorSystemDataSetConfigSaveForm t = new IndicatorSystemDataSetConfigSaveForm();
+        t.setItemMap("{\"FoundPlatformCount\":11,\"AllPlatformCount\":12}");
+        t.setIndicatorSystemId(1);
+        t.setDataSetId(1);
+        t.setDataSource(0);
+        t.setConfigType(0);
+        t.setTaskName("目标侦察能力评估任务");
+        configService.saveConfig(t);
 
-        configService.saveConfig(form);
+        for (Task task : tasks) {
+            Integer systemId = systemIdMap.get(task.getSystem());
+
+            ObjectNode itemMapNode = mapper.createObjectNode();
+            if (systemId == null) continue;
+
+            List<IndicatorSystemNode> metricItems = indicatorSystemNodeService.getIndicatorSystemNodes(systemId);
+            for (IndicatorSystemNode metricItem : metricItems) {
+                IndicatorInfoVo indicatorInfo = indicatorInfoService.detailById(metricItem.getIndicatorId());
+                if (indicatorInfo == null) continue;
+
+                IndicatorInfo.DataBinding dataBinding = indicatorInfo.getDataBinding();
+                if (dataBinding == null) continue;
+
+                List<IndicatorInfo.DataBinding.Binding> bindings = dataBinding.getBindings();
+                if (bindings == null) continue;
+
+                for (IndicatorInfo.DataBinding.Binding binding : bindings) {
+                    int dataItemId = binding.getDataItemId();
+                    String name = binding.getName();
+                    itemMapNode.put(name, dataItemId);
+                }
+            }
+
+            String datasetFile = task.getDatasetFile();
+            String fileName = FilenameUtils.getBaseName(task.getDatasetFile());
+            byte[] data = datasetMap.get(datasetFile);
+            if (data == null) continue;
+
+            ExcelDatasetUploadResponse datasetUploadResp = dataSetInfoService.
+                    uploadExcelDataset(new ByteArrayInputStream(data), fileName);
+            Long fileId = datasetUploadResp.getFileId();
+
+            IndicatorSystemDataSetConfigSaveForm config = new IndicatorSystemDataSetConfigSaveForm();
+            config.setItemMap(itemMapNode.toString());
+            config.setIndicatorSystemId(systemId);
+            config.setFileId(fileId);
+            config.setDataSource(StringUtils.isNotBlank(datasetFile) ? 1 : 0);
+            config.setConfigType(0);
+            config.setTaskName(task.getName());
+            configService.saveConfig(config);
+        }
     }
 
 }

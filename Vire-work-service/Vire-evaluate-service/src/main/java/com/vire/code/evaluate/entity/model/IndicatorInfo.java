@@ -82,6 +82,7 @@ public class IndicatorInfo {
 
         @Data
         public static class Binding {
+            private String name;
             private String argName;
             private int dataItemId;
         }
