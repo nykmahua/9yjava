@@ -85,7 +85,7 @@ public class XZipUtil {
     public static void unzip(InputStream source, File target) {
         File temp = null;
         try {
-            temp = File.createTempFile("", ".zip");
+            temp = File.createTempFile("temp-prefix-", ".zip");
             temp.deleteOnExit();
 
             try (InputStream is = new BufferedInputStream(source);
