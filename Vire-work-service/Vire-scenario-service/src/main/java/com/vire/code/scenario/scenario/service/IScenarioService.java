@@ -208,6 +208,7 @@ public interface IScenarioService extends IService<Scenario> {
 
     /**
      * 查询想定 TAG 统计数据
+     *
      * @param scenarioTagStatisticsForm 查询条件
      * @return 统计数据
      */
@@ -215,8 +216,10 @@ public interface IScenarioService extends IService<Scenario> {
 
     /**
      * 导出 Excel
+     *
      * @param scenarioTagStatisticsForm 导出条件
-     * @param response 响应数据
+     * @param response                  响应数据
      */
     void exportExcel(ScenarioTagStatisticsForm scenarioTagStatisticsForm, HttpServletResponse response) throws Exception;
+
 }

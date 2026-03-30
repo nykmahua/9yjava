@@ -17,6 +17,7 @@ import com.vire.code.scenario.scenario.entity.model.Scenario;
 import com.vire.code.scenario.scenario.entity.vo.*;
 import com.vire.code.scenario.scenario.service.IScenarioCreateService;
 import com.vire.code.scenario.scenario.service.IScenarioService;
+import com.vire.code.scenario.scenario.service.IScenarioViewService;
 import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
 import com.vire.code.scenario.scenario.ws.ScenarioEditWs;
 import com.vire.code.user_auth_starter.annotation.HasPermission;
@@ -65,6 +66,9 @@ public class ScenarioController {
 
     @Autowired
     private IScenarioCreateService scenarioCreateService;
+
+    @Autowired
+    private IScenarioViewService scenarioViewService;
 
     /**
      * 多个id查询想定
@@ -192,6 +196,9 @@ public class ScenarioController {
                                @RequestParam(required = false) String editorServerInstanceId,
                                HttpServletResponse response) {
         String scenarioEditId = scenarioService.open(scenarioId, startUpFile, editorServerInstanceId);
+
+        scenarioViewService.increaseViewCount(scenarioId);
+
         response.setHeader(GlobalConst.ROUTE_RANDOM_ID, scenarioEditId);
         return Result.success(scenarioEditId);
     }

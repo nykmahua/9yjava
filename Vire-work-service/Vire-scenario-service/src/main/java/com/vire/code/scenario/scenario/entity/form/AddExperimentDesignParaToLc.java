@@ -7,6 +7,7 @@ import lombok.Data;
 
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
+import javax.validation.constraints.Size;
 
 /**
  * @author limeijin@vire.cn
@@ -19,6 +20,7 @@ public class AddExperimentDesignParaToLc {
      * 方案名称
      */
     @NotBlank(message = "方案名称不能为空")
+    @Size(max = 50)
     @ApiModelProperty(value = "方案名称", required = true)
     private String name;
     /**
@@ -31,6 +33,7 @@ public class AddExperimentDesignParaToLc {
      * 描述
      */
     @ApiModelProperty("描述")
+    @Size(max = 300)
     private String description;
 
     /**
