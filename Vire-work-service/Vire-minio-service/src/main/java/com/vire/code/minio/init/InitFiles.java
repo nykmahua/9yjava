@@ -70,7 +70,7 @@ public class InitFiles {
     }
 
     private void uploadFiles() throws IOException {
-        ExecutorService executor = Executors.newFixedThreadPool(16);
+        ExecutorService executor = Executors.newFixedThreadPool(8);
 
         try (ZipFile zipFile = new ZipFile(initFilesArchive)) {
             Enumeration<ZipArchiveEntry> entries = zipFile.getEntries();
