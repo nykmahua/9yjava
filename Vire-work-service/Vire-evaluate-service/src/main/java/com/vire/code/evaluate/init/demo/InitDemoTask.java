@@ -19,13 +19,17 @@
 
 package com.vire.code.evaluate.init.demo;
 
+import cn.hutool.http.HttpUtil;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.vire.code.base.automigration.SchemaHistoryManager;
 import com.vire.code.base.automigration.entity.SchemaHistory;
+import com.vire.code.base.components.ApplicationContext;
 import com.vire.code.base.constants.CommonConstants;
+import com.vire.code.base.utils.JacksonUtil;
 import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.base.utils.XZipUtil;
 import com.vire.code.evaluate.consts.IndicatorLevel;
@@ -39,6 +43,7 @@ import com.vire.code.evaluate.entity.model.IndicatorSystemNode;
 import com.vire.code.evaluate.entity.vo.IndicatorInfoVo;
 import com.vire.code.evaluate.entity.vo.OperatorInfoVo;
 import com.vire.code.evaluate.service.*;
+import com.vire.code.exception.ServiceException;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.io.FilenameUtils;
@@ -47,14 +52,11 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.cloud.client.ServiceInstance;
+import org.springframework.cloud.client.discovery.DiscoveryClient;
+import org.springframework.cloud.client.loadbalancer.LoadBalancerClient;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionDefinition;
-import org.springframework.transaction.TransactionStatus;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.DefaultTransactionDefinition;
-import org.springframework.transaction.support.TransactionTemplate;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -104,9 +106,6 @@ public class InitDemoTask implements ApplicationRunner {
     @Autowired
     private IDataSetInfoService dataSetInfoService;
 
-    @Autowired
-    private PlatformTransactionManager transactionManager;
-
     private static final ObjectMapper mapper = new ObjectMapper();
 
     static {
@@ -114,7 +113,6 @@ public class InitDemoTask implements ApplicationRunner {
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public void run(ApplicationArguments args) {
         log.info("导入效能评估案例数据...");
 
@@ -126,31 +124,50 @@ public class InitDemoTask implements ApplicationRunner {
         history.setInstalledBy("system");
         history.setScript("效能评估案例数据");
 
+        waitMinioServiceUp();
+
         historyManager.checkScriptThenRunAndSaveHistory(history, () -> {
-            Exception exception = null;
-            int count = 0;
-            while (count < 10) {
-                DefaultTransactionDefinition def = new  DefaultTransactionDefinition();
-                def.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRED);
-                TransactionStatus status = transactionManager.getTransaction(def);
-                try {
-                    exception = null;
-                    importData();
-                    transactionManager.commit(status);
-                    break;
-                } catch (Exception e) {
-                    exception = e;
-                    count++;
-                    transactionManager.rollback(status);
-                }
-            }
-            if (exception != null) {
-                log.error("效能评估案例数据导入失败", exception);
-                throw new RuntimeException(exception);
+            try {
+                importData();
+            } catch (Exception e) {
+                log.error("效能评估案例数据导入失败", e);
             }
             log.info("效能评估案例数据导入成功!");
         });
+    }
 
+    private void waitMinioServiceUp() {
+        LoadBalancerClient client = ApplicationContext.getBean(LoadBalancerClient.class);
+        DiscoveryClient discoveryClient = ApplicationContext.getBean(DiscoveryClient.class);
+        ServiceInstance instance = null;
+        int max = 600;
+        int count = 0;
+        while (instance == null && count < max) {
+            count++;
+            discoveryClient.getInstances("minio-service");
+            instance = client.choose("minio-service");
+            if (instance == null) {
+                log.info("minio服务未启动，等待1s");
+                try {
+                    Thread.sleep(1000);
+                } catch (InterruptedException e) {
+                    throw new RuntimeException(e);
+                }
+            } else {
+                try {
+                    String s = HttpUtil.get(instance.getUri().toString() + "/actuator/health", 1000);
+                    JsonNode node = JacksonUtil.readValue(s, JsonNode.class);
+                    boolean up = node.get("status").asText().equals("UP");
+                    if (up) {
+                        break;
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+        }
+        if (instance == null) {
+            throw new ServiceException("启动失败：minio服务尚未启动，初始化导入想定案例失败");
+        }
     }
 
     public void importData() throws Exception {
