@@ -49,6 +49,7 @@ import java.nio.channels.Channels;
 import java.nio.channels.ReadableByteChannel;
 import java.nio.channels.WritableByteChannel;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import java.util.zip.Deflater;
 
@@ -64,6 +65,8 @@ public class MinioFileCommonServiceImpl extends ServiceImpl<MinioFileCommonMappe
     private static final Logger logger = LoggerFactory.getLogger(MinioFileCommonServiceImpl.class);
 
     public static MinioClient minioClient = MinioConfig.minioClient();
+
+    private final Map<String, Boolean> BUCKET_MAP = new ConcurrentHashMap<>();
 
     @Override
     public MinioFileCommonVo add(String bucket, String customerFileName, MultipartFile file) {        //校验参数
@@ -125,10 +128,11 @@ public class MinioFileCommonServiceImpl extends ServiceImpl<MinioFileCommonMappe
         }
 
         RegexUtils.checkMinioBucketName(bucket);
-        boolean exists = MinioUtils.bucketExists(bucket);
-        if (!exists) {
-            synchronized (this) {
+        synchronized (this) {
+            if (!BUCKET_MAP.getOrDefault(bucket, false) &&
+                    !MinioUtils.bucketExists(bucket)) {
                 MinioUtils.createBucket(bucket);
+                BUCKET_MAP.put(bucket, true);
             }
         }
 

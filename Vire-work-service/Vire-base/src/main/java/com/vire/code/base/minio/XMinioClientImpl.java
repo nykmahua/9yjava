@@ -273,8 +273,8 @@ public class XMinioClientImpl implements XMinioClient {
         try {
             BucketExistsArgs bucketExistsArgs = BucketExistsArgs.builder().bucket(bucket).build();
             synchronized (this) {
-                if (BUCKET_MAP.getOrDefault(bucket, false)
-                        || !minioClient.bucketExists(bucketExistsArgs)) {
+                if (!BUCKET_MAP.getOrDefault(bucket, false)
+                        && !minioClient.bucketExists(bucketExistsArgs)) {
                     minioClient.makeBucket(MakeBucketArgs.builder().bucket(bucket).build());
                     BUCKET_MAP.put(bucket, true);
                 }
