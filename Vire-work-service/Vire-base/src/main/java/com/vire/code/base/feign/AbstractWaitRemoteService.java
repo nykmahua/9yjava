@@ -24,6 +24,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationPreparedEvent;
 import org.springframework.cloud.client.discovery.DiscoveryClient;
+import org.springframework.cloud.client.loadbalancer.LoadBalancerClient;
 import org.springframework.context.ApplicationListener;
 import org.springframework.core.Ordered;
 
@@ -36,8 +37,11 @@ public abstract class AbstractWaitRemoteService implements ApplicationListener<A
 
     private final DiscoveryClient discoveryClient;
 
-    public AbstractWaitRemoteService(DiscoveryClient discoveryClient) {
+    private final LoadBalancerClient client;
+
+    public AbstractWaitRemoteService(DiscoveryClient discoveryClient, LoadBalancerClient loadBalancerClient) {
         this.discoveryClient = discoveryClient;
+        this.client = loadBalancerClient;
     }
 
     @Override
@@ -54,7 +58,8 @@ public abstract class AbstractWaitRemoteService implements ApplicationListener<A
         Date timeoutTime = new Date(now.getTime() + timeoutSeconds * 1000);
 
         for (String dependency : dependencies) {
-            while (discoveryClient.getInstances(dependency).isEmpty()) {
+            while (discoveryClient.getInstances(dependency).isEmpty()
+                    || client.choose(dependency) == null) {
                 try {
                     logger.info("Waiting for instance {}...", dependency);
                     Thread.sleep(1000);

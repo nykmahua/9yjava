@@ -21,13 +21,14 @@ package com.vire.code.behavior.init;
 
 import com.vire.code.base.feign.AbstractWaitRemoteService;
 import org.springframework.cloud.client.discovery.DiscoveryClient;
+import org.springframework.cloud.client.loadbalancer.LoadBalancerClient;
 import org.springframework.stereotype.Component;
 
 @Component
 public class WaitRemoteService extends AbstractWaitRemoteService {
 
-    public WaitRemoteService(DiscoveryClient discoveryClient) {
-        super(discoveryClient);
+    public WaitRemoteService(DiscoveryClient discoveryClient, LoadBalancerClient loadBalancerClient) {
+        super(discoveryClient, loadBalancerClient);
     }
 
     @Override

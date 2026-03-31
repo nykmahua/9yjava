@@ -49,7 +49,12 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.DefaultTransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -99,6 +104,9 @@ public class InitDemoTask implements ApplicationRunner {
     @Autowired
     private IDataSetInfoService dataSetInfoService;
 
+    @Autowired
+    private PlatformTransactionManager transactionManager;
+
     private static final ObjectMapper mapper = new ObjectMapper();
 
     static {
@@ -120,13 +128,24 @@ public class InitDemoTask implements ApplicationRunner {
 
         historyManager.checkScriptThenRunAndSaveHistory(history, () -> {
             Exception exception = null;
-            try {
-                importData();
-            } catch (Exception e) {
-                log.error("效能评估案例数据导入失败", e);
-                exception = e;
+            int count = 0;
+            while (count < 10) {
+                DefaultTransactionDefinition def = new  DefaultTransactionDefinition();
+                def.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRED);
+                TransactionStatus status = transactionManager.getTransaction(def);
+                try {
+                    exception = null;
+                    importData();
+                    transactionManager.commit(status);
+                    break;
+                } catch (Exception e) {
+                    exception = e;
+                    count++;
+                    transactionManager.rollback(status);
+                }
             }
             if (exception != null) {
+                log.error("效能评估案例数据导入失败", exception);
                 throw new RuntimeException(exception);
             }
             log.info("效能评估案例数据导入成功!");
