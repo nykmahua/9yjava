@@ -129,10 +129,11 @@ public class MinioFileCommonServiceImpl extends ServiceImpl<MinioFileCommonMappe
 
         RegexUtils.checkMinioBucketName(bucket);
         synchronized (this) {
-            if (!BUCKET_MAP.getOrDefault(bucket, false) &&
-                    !MinioUtils.bucketExists(bucket)) {
-                MinioUtils.createBucket(bucket);
-                BUCKET_MAP.put(bucket, true);
+            if (!BUCKET_MAP.getOrDefault(bucket, false)) {
+                if (!MinioUtils.bucketExists(bucket)) {
+                    MinioUtils.createBucket(bucket);
+                    BUCKET_MAP.put(bucket, true);
+                }
             }
         }
 
