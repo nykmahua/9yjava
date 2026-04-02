@@ -32,3 +32,8 @@ vcs:
   local: true
   # 远程服务存放项目的根目录
   dir: ../git-repository
+
+minio:
+  endpoint: http://minio:9000
+  access-key: ewxminioadmin
+  secret-key: ewxminioadmin
