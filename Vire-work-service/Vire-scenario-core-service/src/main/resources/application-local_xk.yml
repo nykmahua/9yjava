@@ -106,3 +106,5 @@ minio:
   endpoint: http://127.0.0.1:39000
   access-key: ewxminioadmin
   secret-key: ewxminioadmin
+http:
+  api-key-dify: app-z7KwZ0NRxts1Fqfqh6jelYNs

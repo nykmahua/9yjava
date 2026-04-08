@@ -1,5 +1,8 @@
 package com.vire.code.base.utils;
 
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONArray;
+import com.alibaba.fastjson2.JSONObject;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.DeserializationFeature;
@@ -10,6 +13,7 @@ import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 
 import java.io.InputStream;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
@@ -89,4 +93,43 @@ public class JacksonUtil {
         }
     }
 
+    /**
+     * 入口方法：传入 JSON 字符串，自动清理所有 "null" 字符串 → null
+     */
+    public static String cleanNullString(String jsonStr) {
+        Object jsonObj = JSON.parse(jsonStr);
+        cleanNull(jsonObj);
+        return JSON.toJSONString(jsonObj);
+    }
+
+    /**
+     * 递归清理：支持 JSONObject / JSONArray
+     */
+    private static void cleanNull(Object obj) {
+        if (obj instanceof JSONObject) {
+            JSONObject json = (JSONObject) obj;
+
+            for (Map.Entry<String, Object> entry : json.entrySet()) {
+                Object val = entry.getValue();
+
+                if ("null".equals(val)) {
+                    entry.setValue(null); // 字符串"null" → 真正null
+                } else if (val instanceof JSONObject || val instanceof JSONArray) {
+                    cleanNull(val);
+                }
+            }
+        }
+        // 处理数组
+        else if (obj instanceof JSONArray) {
+            JSONArray array = (JSONArray) obj;
+            for (int i = 0; i < array.size(); i++) {
+                Object val = array.get(i);
+                if ("null".equals(val)) {
+                    array.set(i, null);
+                } else if (val instanceof JSONObject || val instanceof JSONArray) {
+                    cleanNull(val);
+                }
+            }
+        }
+    }
 }

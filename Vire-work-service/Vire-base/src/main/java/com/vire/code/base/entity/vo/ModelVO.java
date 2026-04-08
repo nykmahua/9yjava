@@ -76,5 +76,8 @@ public class ModelVO implements Serializable {
 
         @ApiModelProperty(value = "内链组件名称")
         private List<String> internalLinkComponentName;
+
+        @ApiModelProperty(value = "文件名称(主要用于处理生成模型库时未被平台引用的组件)")
+        private String fileName;
     }
 }

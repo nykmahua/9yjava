@@ -213,6 +213,9 @@ public class ScenarioSimulationParameterConfigServiceImpl extends ServiceImpl<Sc
         generalSetting.setStartEpochDay(Integer.valueOf(date[2]));
 
         defaultValue = getGeneralSettingDefaultValue(jsonObject, GeneralSettingFieldEnum.START_TIME);
+        if (defaultValue.contains("T")) {
+            defaultValue = defaultValue.replace("T", "");
+        }
         generalSetting.setStartTime(defaultValue);
 
         // 仿真步长
@@ -310,11 +313,11 @@ public class ScenarioSimulationParameterConfigServiceImpl extends ServiceImpl<Sc
         for (EventEnum.ConfigFieldEnum field : EventEnum.ConfigFieldEnum.values()) {
             Boolean value = field.getValue(config);
             if (Boolean.TRUE.equals(value)) {
-                jsonObject.put(field.getCommand(),true);
+                jsonObject.put(field.getCommand(), true);
             }
         }
         if (StrUtils.isNotBlank(config.getFile()) && !"NULL".equals(config.getFile())) {
-            jsonObject.put(EventEnum.EventOutputEnum.FILE.getCommand(),"output/review.evt");
+            jsonObject.put(EventEnum.EventOutputEnum.FILE.getCommand(), "output/review.evt");
         }
         if (StrUtils.isNotBlank(config.getLatLonFormat())) {
             jsonObject.put(EventEnum.EventOutputEnum.LAT_LON_FORMAT.getCommand(), config.getLatLonFormat());

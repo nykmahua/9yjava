@@ -45,4 +45,11 @@ public interface IScenarioGroupService extends IService<ScenarioGroup> {
      * @param id 想定组 ID
      */
     void delete(Long id);
+
+    /**
+     * 获取默认组
+     * @param userId 用户
+     * @return 组ID
+     */
+    Long getDefaultGroup(Long userId);
 }

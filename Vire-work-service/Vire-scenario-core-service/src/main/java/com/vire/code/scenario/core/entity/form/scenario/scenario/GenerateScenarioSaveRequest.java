@@ -445,6 +445,9 @@ public class GenerateScenarioSaveRequest {
 
         @ApiModelProperty(value = "结束时间")
         private String endTime;
+
+        @ApiModelProperty(value = "结束时间单位")
+        private String endTimeUnit;
     }
 
     @Data

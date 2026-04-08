@@ -16,6 +16,7 @@ public enum GeneralSettingFieldEnum {
     START_TIME("startTime","开始时间-时分秒","12:00:00"),
     FRAME_TIME("frameTime","仿真步长",""),
     END_TIME("endTime","仿真时长","1 hours"),
+    END_TIME_UNIT("endTimeUnit","仿真时长","minute"),
     MULTI_THREAD("multiThread","是否启用仿真线程",Boolean.FALSE),
     NUMBER_OF_THREADS("numberOfThreads","线程数量",4),
     MULTI_THREAD_UPDATE_INTERVAL("mutiThreadUpdateInterval","多线程更新时间","0 seconds"),

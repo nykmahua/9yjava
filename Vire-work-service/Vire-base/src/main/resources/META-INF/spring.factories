@@ -6,4 +6,5 @@ org.springframework.boot.autoconfigure.EnableAutoConfiguration=\
   com.vire.code.base.config.ProjectManagerAutoConfigure, \
   com.vire.code.base.config.TimeLogAutoConfigure,\
   com.vire.code.base.config.DefaultMetaObjectHandler,\
-  com.vire.code.base.config.MinioAutoConfigure
+  com.vire.code.base.config.MinioAutoConfigure,\
+  com.vire.code.base.config.HttpUtilConfig

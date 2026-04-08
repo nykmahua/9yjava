@@ -5,6 +5,7 @@ import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.base.utils.CollUtils;
 import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.core.constans.CommConstants;
@@ -69,16 +70,30 @@ public class ScenarioGroupServiceImpl extends ServiceImpl<ScenarioGroupMapper, S
         removeById(id);
     }
 
-    private void initialCurrentUserScenarioGroup(Long userId) {
+    @Override
+    public Long getDefaultGroup(Long userId) {
+        LambdaQueryWrapper<ScenarioGroup> queryWrapper = Wrappers.lambdaQuery(ScenarioGroup.class)
+                .eq(ScenarioGroup::getCreatedBy, userId)
+                .eq(ScenarioGroup::getScenarioGroupName,"我的项目");
+        ScenarioGroup scenarioGroup = getOne(queryWrapper);
+
+        if (ObjectUtil.isNotNull(scenarioGroup)) {
+            return scenarioGroup.getId();
+        }
+        return initialCurrentUserScenarioGroup(userId);
+    }
+
+    private Long initialCurrentUserScenarioGroup(Long userId) {
         LambdaQueryWrapper<ScenarioGroup> queryWrapper = buildLambdaQueryWrapper(COMMON_SCENARIO_NAME, CommConstants.IS_CASE_NO, userId);
         if (count(queryWrapper) > 0) {
-            return;
+            return 0L;
         }
         ScenarioGroup scenarioGroup = new ScenarioGroup();
         scenarioGroup.setScenarioGroupName(COMMON_SCENARIO_NAME);
         scenarioGroup.setCreatedBy(userId.toString());
         scenarioGroup.setIsCaseLibrary(CommConstants.IS_CASE_NO);
         save(scenarioGroup);
+        return scenarioGroup.getId();
     }
 
 

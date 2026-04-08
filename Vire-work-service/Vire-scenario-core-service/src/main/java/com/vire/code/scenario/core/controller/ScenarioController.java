@@ -121,4 +121,11 @@ public class ScenarioController {
     public Result<ScenarioInfoVO> saveCompleteScenario(@Valid @RequestBody GenerateScenarioSaveRequest scenarioSaveRequest) {
         return Result.success(scenarioFacade.saveCompleteScenario(scenarioSaveRequest));
     }
+
+    @PostMapping("/dify-analysis")
+    @ApiOperation(value = "生成想定")
+    public Result<ScenarioInfoVO> analysisDocsDIFY(@Valid @RequestBody AnalysisDIFYRequestForm analysisDIFYRequestForm) {
+//        return Result.success(1111);
+        return Result.success(scenarioFacade.analysisDocsDIFY(analysisDIFYRequestForm));
+    }
 }
