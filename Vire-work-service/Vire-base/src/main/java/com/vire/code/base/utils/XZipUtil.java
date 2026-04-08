@@ -43,7 +43,7 @@ public class XZipUtil {
 
         ZipFile zipFile;
         try {
-            zipFile = new ZipFile(target, "UTF-8");
+            zipFile = new ZipFile(source, "UTF-8");
         } catch (IOException e) {
             log.info("使用UTF-8编码解压失败，尝试使用GBK", e);
             try {

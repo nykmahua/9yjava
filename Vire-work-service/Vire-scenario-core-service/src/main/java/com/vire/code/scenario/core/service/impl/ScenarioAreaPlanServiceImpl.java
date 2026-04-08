@@ -6,6 +6,7 @@ import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.base.utils.Point3D;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.core.constans.CommConstants;
 import com.vire.code.scenario.core.entity.form.scenario.area.*;
@@ -22,7 +23,6 @@ import com.vire.code.base.utils.EarthPositionCalculateUtil;
 import com.vire.code.scenario.core.utils.NumberUtils;
 import com.vire.code.base.utils.StrUtils;
 import com.vire.code.scenario.core.utils.cache.ScenarioCache;
-import javafx.geometry.Point3D;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

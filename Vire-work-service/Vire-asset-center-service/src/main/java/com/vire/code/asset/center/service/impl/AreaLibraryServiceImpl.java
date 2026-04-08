@@ -19,7 +19,6 @@ import com.vire.code.asset.center.entity.vo.area.AreaLibraryVO;
 import com.vire.code.asset.center.mapper.AreaLibraryMapper;
 import com.vire.code.asset.center.service.IAreaLibraryBoundaryPointService;
 import com.vire.code.asset.center.service.IAreaLibraryService;
-import javafx.geometry.Point3D;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

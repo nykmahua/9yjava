@@ -15,3 +15,8 @@ auto-migration:
 
 python:
   bin: python3
+
+minio:
+  endpoint: http://minio:9000
+  access-key: minioadmin
+  secret-key: minioadmin

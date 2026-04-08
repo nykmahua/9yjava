@@ -1,7 +1,6 @@
 package com.vire.code.base.utils;
 
 import cn.hutool.core.date.StopWatch;
-import javafx.geometry.Point3D;
 import org.jetbrains.annotations.NotNull;
 import org.locationtech.proj4j.*;
 import org.slf4j.Logger;

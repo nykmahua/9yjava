@@ -1411,25 +1411,8 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
     @Override
     public String getFileContent(String scenarioEditId, String path) {
-        String localDir = ScenarioCacheUtil.getScenarioLocalCache(scenarioEditId);
-        if (StringUtils.isEmpty(localDir)) {
-            throw new ServiceException("路径错误");
-        }
-
-        File file = Paths.get(localDir).resolve(path).toFile();
-        if (!file.exists()) {
-            throw new ServiceException("文件不存在");
-        }
-        if (file.isDirectory()) {
-            throw new ServiceException("文件为目录");
-        }
-
-        try {
-            return FileUtils.readFileToString(file, "UTF-8");
-        } catch (IOException e) {
-            log.error("文件读取异常: {}", file.getAbsoluteFile(), e);
-            throw new ServiceException("文件读取异常");
-        }
+        String res = ScenarioNativeUtil.getInstance().GetFilePath(ScenarioCacheUtil.getNativeId(scenarioEditId), path);
+        return LibResultUtil.handleStr(res);
     }
 
     /**
