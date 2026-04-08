@@ -34,6 +34,12 @@ public class CoordinateUtils {
     }
 
     public static String[] getCoordinate(BigDecimal latitude,BigDecimal longitude) {
+        if (latitude == null) {
+            latitude = new BigDecimal(0);
+        }
+        if (longitude == null) {
+            longitude = new BigDecimal(0);
+        }
         String latitudeUnit = "N ";
         String longitudeUnit = "E ";
         if (!NumberUtils.compareToZero(latitude)) {
