@@ -35,5 +35,5 @@ vcs:
 
 minio:
   endpoint: http://minio:9000
-  access-key: ewxminioadmin
-  secret-key: ewxminioadmin
+  access-key: minioadmin
+  secret-key: minioadmin
