@@ -1814,6 +1814,88 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
         }
     }
 
+    @Override
+    public ModelArchiveImportResponse importModelArchive(Long libraryId, Path path) {
+        ModelArchiveImportResponse response = new ModelArchiveImportResponse();
+
+        ModelLibrary library = modelLibraryService.getById(libraryId);
+        String libraryUniqueId = library.getUniqueId();
+
+        Map<Long, String> userInfoMap = ResultHandleUtil.handle(() -> userFeign.userNameMap(Collections.singletonList(LoginUtil.currentUserId())), "获取用户信息失败");
+        String userName = userInfoMap.get(LoginUtil.currentUserId());
+
+        File modelImportTempDir = new File(LocalCacheUtil.genModelCommonCacheRandomPath("ModelImport"));
+        modelImportTempDir.deleteOnExit();
+        try {
+            XZipUtil.unzip(path.toFile(), modelImportTempDir);
+
+            Collection<File> files = FileUtils.listFiles(modelImportTempDir, null, true);
+            File setupFile = null;
+            for (File file : files) {
+                if (file.getName().endsWith("setup.txt")) {
+                    setupFile = file;
+                    break;
+                }
+            }
+            if (setupFile == null) {
+                throw new ServiceException("setup.txt文件不存在");
+            }
+
+            String modelBaseDir = setupFile.getParent();
+            Path modelBaseDirPath = Paths.get(modelBaseDir);
+            Set<String> sourceFiles = new LinkedHashSet<>();
+            for (File file : files) {
+                Path relativePath = modelBaseDirPath.relativize(file.toPath());
+                String sourceFilePath = org.apache.commons.lang3.StringUtils.replaceChars(
+                        relativePath.toString(), '\\', '/'
+                );
+                sourceFiles.add(sourceFilePath);
+            }
+
+            String libraryLocalPath = modelLibraryService.getModuleLibraryLocalPath(libraryId);
+
+            ConcurrentHashSet<String> writeFileSet = new ConcurrentHashSet<>();
+            ConcurrentHashSet<String> writeModelFileSet = new ConcurrentHashSet<>();
+            ConcurrentHashSet<String> conflictFilePaths =
+                    conflictFileCheck(libraryId, modelBaseDir, libraryLocalPath, sourceFiles, new ArrayList<>(sourceFiles), writeFileSet, writeModelFileSet);
+            response.setConflictPaths(conflictFilePaths);
+
+            if (CollectionUtil.isEmpty(writeFileSet)) {
+                return response;
+            }
+
+            String jsonFilePath = null;
+            try {
+                List<LibraryModelInfoImport> descriptionList = modelLibraryService.dealPlatformCategoryInfoAndDescriptionInModelLibraryDirWhenImport(modelBaseDir, libraryId, libraryUniqueId);
+                Map<String, LibraryModelInfoImport> descriptionMap = descriptionList.stream()
+                        .collect(Collectors.toMap(LibraryModelInfoImport::getModule, a -> a, (a1, a2) -> a2));
+
+                jsonFilePath = ModelLibraryImportUtil.getModelLibraryJsonFile(modelBaseDir);
+                ModelLibraryAnalyseUtil.getModels(jsonFilePath, consumerComponentInfoWhenImport(writeFileSet, libraryId, libraryUniqueId, descriptionMap, userName, libraryLocalPath),
+                        behaviorNode -> {
+                        });
+            } catch (Exception e) {
+                log.error("导入模型失败", e);
+            } finally {
+                if (jsonFilePath != null) {
+                    FileUtils.deleteQuietly(new File(jsonFilePath));
+                }
+            }
+
+            for (String sourceFile : writeModelFileSet) {
+                ModelLibraryUtil.addPlatToSetUpFile(libraryLocalPath, sourceFile);
+            }
+
+            for (String sourceFile : writeFileSet) {
+                FileUtil.copy(Paths.get(modelBaseDir, sourceFile).toFile(), Paths.get(libraryLocalPath, sourceFile).toFile(), true);
+            }
+        } finally {
+            FileUtils.deleteQuietly(modelImportTempDir);
+        }
+
+        return response;
+    }
+
     /**
      * 根据setup.txt解析出依赖的文件列表
      *
@@ -1852,15 +1934,16 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
      * @param paths                      需要导入的文件列表
      * @param writeFileSet
      * @param writeModelFileSet
+     * @return
      */
-    private static void conflictFileCheck(Long libraryId,
-                                          String modelCommonCacheRandomPath, String moduleLibraryLocalPath,
-                                          Set<String> sourceFiles, List<String> paths,
-                                          ConcurrentHashSet<String> writeFileSet, ConcurrentHashSet<String> writeModelFileSet) {
+    private static ConcurrentHashSet<String> conflictFileCheck(Long libraryId,
+                                                               String modelCommonCacheRandomPath, String moduleLibraryLocalPath,
+                                                               Set<String> sourceFiles, List<String> paths,
+                                                               ConcurrentHashSet<String> writeFileSet, ConcurrentHashSet<String> writeModelFileSet) {
         log.debug("模型导入, 文件冲突检查, libraryId:{}, libraryPath:{}, 待导入模型缓存目录:{}, 待导入模型列表:{}",
                 libraryId, moduleLibraryLocalPath, modelCommonCacheRandomPath, JSON.toJSONString(sourceFiles));
         List<Future<?>> futures = new ArrayList<>();
-//        ConcurrentHashSet<String> conflictSet = new ConcurrentHashSet<>();
+        ConcurrentHashSet<String> conflictSet = new ConcurrentHashSet<>();
         // 需要新写入的文件
         for (String relativePath : paths) {
             futures.add(MODEL_PARSE_EXECUTOR_SERVICE.submit(() -> {
@@ -1874,7 +1957,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                             log.warn("存在冲突文件[{}]", relativePath);
 
                             // version: v1
-                            // conflictSet.add(relativePath);
+                            conflictSet.add(relativePath);
                         }
                     } else {
                         if (sourceFiles.contains(relativePath)) {
@@ -1896,10 +1979,8 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                 throw new ServiceException("模型导入，多线程对比文件异常");
             }
         }
-//        if (!conflictSet.isEmpty()) {
-//            String next = conflictSet.stream().iterator().next();
-//            throw new ServiceException(String.format("存在冲突文件%s，不进行合并", next));
-//        }
+
+        return conflictSet;
     }
 
     @Override
@@ -2191,7 +2272,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
             }
 
             if (Objects.nonNull(oldModule)) {
-                 ParaModuleJson update = new ParaModuleJson();
+                ParaModuleJson update = new ParaModuleJson();
                 update.setId(oldModuleJson.getId());
                 update.setModuleId(moduleId);
                 update.setDetail(moduleJson.getDetail());

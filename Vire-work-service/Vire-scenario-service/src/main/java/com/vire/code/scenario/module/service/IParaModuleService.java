@@ -18,6 +18,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -62,13 +63,15 @@ public interface IParaModuleService extends IService<ParaModule> {
 
     List<ParaModule> findPlatformsWithSameSourceFile(String sourceFile, Long libraryId);
 
-    void deleteModels( Long libraryId, List<ParaModule> models);
+    void deleteModels(Long libraryId, List<ParaModule> models);
 
     void deleteIntegrationNativeInModelLibraryLocalDir(Long libraryId, List<ModelCategoryForm> integrationCategories);
 
     List<ParaModuleVo> fillInfo(List<ParaModule> paraModules);
 
     void dealDisplay(ParaModuleJsonVo vo, Long libraryId);
+
+    ModelArchiveImportResponse importModelArchive(Long libraryId, Path path);
 
     Consumer<ComponentInfo> consumerComponentInfoWhenUpload(Set<String> keys, Long libraryId, String libraryUniqueId, String libraryDir,
                                                             Map<String, LibraryModelInfoImport> descriptionMap, String authorName);

@@ -5,6 +5,8 @@ import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.date.StopWatch;
 import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.io.IoUtil;
+import cn.hutool.core.io.LineHandler;
 import cn.hutool.core.lang.UUID;
 import cn.hutool.core.util.ObjectUtil;
 import com.alibaba.fastjson.JSON;
@@ -32,13 +34,11 @@ import com.vire.code.scenario.module.entity.excel.LibraryModelInfoImport;
 import com.vire.code.scenario.module.entity.form.AntennaPatternAddForm;
 import com.vire.code.scenario.module.entity.form.CopyAddForm;
 import com.vire.code.scenario.module.entity.form.ModelTreeForm;
+import com.vire.code.scenario.module.entity.form.ResourceAddForm;
 import com.vire.code.scenario.module.entity.form.para.ParaSaveModelLibrary;
 import com.vire.code.scenario.module.entity.model.*;
 import com.vire.code.scenario.module.entity.vo.*;
-import com.vire.code.scenario.module.enums.ModelCategoryEnum;
-import com.vire.code.scenario.module.enums.ParaModuleIsDeletedEnum;
-import com.vire.code.scenario.module.enums.SideTypeEnum;
-import com.vire.code.scenario.module.enums.StateEnum;
+import com.vire.code.scenario.module.enums.*;
 import com.vire.code.scenario.module.feign.IntegrateFeignClient;
 import com.vire.code.scenario.module.feign.IntegrateModelCategoryFeign;
 import com.vire.code.scenario.module.feign.IntegrationModelExportReq;
@@ -51,16 +51,19 @@ import com.vire.code.scenario.scenario.entity.dto.ModelLibraryConfig;
 import com.vire.code.scenario.scenario.mapper.ScenarioLibraryLinkMapper;
 import com.vire.code.scenario.scenario.utils.LibraryEncryptor;
 import com.vire.code.utils.BaseUtils;
+import com.vire.code.utils.RegexUtils;
 import feign.Response;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.compress.utils.IOUtils;
 import org.apache.commons.io.FileUtils;
+import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.DependsOn;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -77,6 +80,7 @@ import java.util.*;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 import java.util.function.Supplier;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -143,6 +147,9 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
     private ParaModuleJsonMapper paraModuleJsonMapper;
 
     private static final String ANTENNA_PATTERN = "antenna_pattern";
+
+    @Autowired
+    private IResourceService resourceService;
 
     @Override
     @Lock4j(name = CustomerLockExecutor.MODEL_LIBRARY_LOCK, keys = {"#libraryId"}, acquireTimeout = 2000L)
@@ -468,32 +475,117 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
         // 处理平台描述文件
         String platformDescriptionFilePath = Paths.get(modelLibraryDir, GlobalConst.DESCRIPTION_FILE_PATH).toAbsolutePath().toString();
         if (!FileUtil.exist(platformDescriptionFilePath)) {
+            return getPlatformDescriptionInfoListFromRst(modelLibraryDir, libraryId);
+        }
 
+        byte[] bytes = null;
+        try {
+            bytes = IOUtils.toByteArray(Files.newInputStream(Paths.get(platformDescriptionFilePath)));
+        } catch (IOException e) {
+            log.error("解析平台描述文件异常", e);
+            throw new ServiceException("解析平台描述文件异常");
+        }
+        // 解析出来的模型基本信息列表
+        List<LibraryModelInfoImport> infoList = ModelLibraryImportUtil.parseFromDescriptionExcel(new ByteArrayInputStream(bytes));
+        if (CollectionUtil.isEmpty(infoList)) {
+            return Collections.emptyList();
         } else {
-            byte[] bytes = null;
-            try {
-                bytes = IOUtils.toByteArray(Files.newInputStream(Paths.get(platformDescriptionFilePath)));
-            } catch (IOException e) {
-                log.error("解析平台描述文件异常", e);
-                throw new ServiceException("解析平台描述文件异常");
+            for (LibraryModelInfoImport info : infoList) {
+                String platformEnginePath = ModelCategoryEnum.ENTITY.getMsg() + "." + ModelCategoryEnum.MODEL.getMsg();
+                // 复制classification
+                info.setClassification(dealClassification(info, modelCategoryFormService.getShowClassification(platformEnginePath, libraryId)));
             }
-            // 解析出来的模型基本信息列表
-            List<LibraryModelInfoImport> infoList = ModelLibraryImportUtil.parseFromDescriptionExcel(new ByteArrayInputStream(bytes));
-            if (CollectionUtil.isEmpty(infoList)) {
-                return Collections.emptyList();
-            } else {
-                for (LibraryModelInfoImport info : infoList) {
-                    String platformEnginePath = ModelCategoryEnum.ENTITY.getMsg() + "." + ModelCategoryEnum.MODEL.getMsg();
-                    // 复制classification
-                    info.setClassification(dealClassification(info, modelCategoryFormService.getShowClassification(platformEnginePath, libraryId)));
+            return infoList;
+        }
+    }
+
+    public List<LibraryModelInfoImport> getPlatformDescriptionInfoListFromRst(String modelLibraryDir, Long libraryId) {
+        List<LibraryModelInfoImport> infoList = new ArrayList<>();
+
+        Collection<File> files = FileUtils.listFiles(new File(modelLibraryDir), null, true);
+        for (File file : files) {
+            if (!file.getPath().endsWith(".rst")) {
+                continue;
+            }
+
+            try {
+                Map<String, String> map = readToMap(Files.newInputStream(file.toPath()));
+                if (!map.containsKey("一级分类")) {
+                    continue;
                 }
-                return infoList;
+
+                LibraryModelInfoImport info = new LibraryModelInfoImport();
+                info.setModelClassification(map.getOrDefault("一级分类", ""));
+                info.setModelTypeFir(map.getOrDefault("二级分类", ""));
+                info.setModelTypeSec(map.getOrDefault("三级分类", ""));
+                info.setDescribed(map.getOrDefault("模型描述", ""));
+                info.setSimilarityTotal(map.getOrDefault("模型可信度", ""));
+                info.setState(map.getOrDefault("国别", ""));
+                info.setModule(map.getOrDefault("模型名称", ""));
+                info.setSymbol("");
+
+                String imageDirStr = map.get("图片目录");
+                if (imageDirStr != null) {
+                    Path imageDirPath = file.getParentFile().toPath().resolve(imageDirStr);
+                    Collection<File> imageFiles = FileUtils.
+                            listFiles(imageDirPath.toFile(), new String[]{"png", "jpg", "jpeg", "gif"}, true);
+                    if (CollectionUtil.isNotEmpty(imageFiles)) {
+                        imageFiles.stream().findFirst().ifPresent(image -> {
+                            String name = uploadImage(info.getModelClassification(), image);
+                            info.setImage(name);
+                        });
+                    }
+                }
+
+                String platformEnginePath = ModelCategoryEnum.ENTITY.getMsg() + "." + ModelCategoryEnum.MODEL.getMsg();
+                info.setClassification(dealClassification(info,
+                        modelCategoryFormService.getShowClassification(platformEnginePath, libraryId)
+                ));
+
+                infoList.add(info);
+            } catch (IOException e) {
+                throw new RuntimeException(e);
             }
         }
 
-        return Collections.emptyList();
+        return infoList;
     }
 
+    public static final String LINE_REGEX = "^\\.\\.\\s+\\|([^\\|]+)\\|\\s+replace::\\s+([^\\r\\n]+)$";
+
+    public static Map<String, String> readToMap(InputStream is) {
+        HashMap<String, String> map = new HashMap<>();
+        Pattern pattern = Pattern.compile(LINE_REGEX);
+        IoUtil.readUtf8Lines(is, (LineHandler) line -> {
+            List<String> allGroups = RegexUtils.getAllGroups(pattern, line);
+            if (allGroups.size() == 3) {
+                map.put(allGroups.get(1), allGroups.get(2));
+            }
+        });
+        return map;
+    }
+
+    private String uploadImage(String category, File imageFile) {
+        ResourceAddForm addForm = new ResourceAddForm();
+
+        try (InputStream input = Files.newInputStream(imageFile.toPath())) {
+            MultipartFile multipartFile = new MockMultipartFile("files",
+                    FilenameUtils.getName(imageFile.getName()),
+                    "application/zip", input);
+
+            addForm.setType(ResourceTypeEnum.TWO_DIMENSION_IMAGE.getCode());
+            addForm.setCategory("实体模型.平台模型." + category);
+            addForm.setFile(new MultipartFile[]{multipartFile});
+            Resource resource = resourceService.addSingleResource(addForm, LoginUtil.currentUserId());
+
+            return resource.getName();
+        } catch (Exception e) {
+            if (e instanceof ServiceException && StringUtils.contains(e.getMessage(), "资源重复")) {
+                return FilenameUtils.getBaseName(imageFile.getName());
+            }
+            throw new RuntimeException(e);
+        }
+    }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
