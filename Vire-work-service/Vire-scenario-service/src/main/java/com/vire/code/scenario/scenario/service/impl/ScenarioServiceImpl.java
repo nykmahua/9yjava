@@ -1087,6 +1087,8 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         stopWatch.stop();
         log.info("保存想定临时文件耗时: {} ms", stopWatch.getTotalTimeMillis());
 
+        ScenarioFormatTransferUtil.normalizeZipFile(tmpPath);
+
         // 转换后再说
         Path targetPath = ScenarioFormatTransferUtil.importTo(tmpPath, type);
         if (targetPath != tmpPath) {

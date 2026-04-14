@@ -11,7 +11,6 @@ import org.apache.commons.compress.archivers.zip.ZipArchiveInputStream;
 import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
 import org.apache.commons.compress.archivers.zip.ZipFile;
 import org.apache.commons.compress.utils.IOUtils;
-import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.io.File;
@@ -199,13 +198,31 @@ public class ScenarioFormatTransferUtil {
         }
     }
 
-    // TODO: 优化后再使用，主要是为了支持没有嵌套一层目录的情况
     public static void normalizeZipFile(Path srcZipPath) throws IOException {
+        File source = srcZipPath.toFile();
+        if (!source.exists()) {
+            throw new ServiceException("文件不存在");
+        }
+
+        ZipFile zipFile;
+        try {
+            zipFile = new ZipFile(source, "UTF-8");
+        } catch (IOException e) {
+            log.info("使用UTF-8编码解压失败，尝试使用GBK", e);
+            try {
+                zipFile = new ZipFile(source, "GBK");
+            } catch (IOException ex) {
+                log.error("使用GBK编码解压失败", ex);
+                throw new ServiceException("解压失败");
+            }
+        }
+
         boolean hasMultipleFiles = false;
-        try (ZipArchiveInputStream zIn = new ZipArchiveInputStream(Files.newInputStream(srcZipPath))) {
-            Map<String, Boolean> dirMap = new HashMap<>();
-            ZipArchiveEntry entry;
-            while ((entry = zIn.getNextZipEntry()) != null) {
+        Map<String, Boolean> dirMap = new HashMap<>();
+        try (ZipFile zf = zipFile) {
+            Enumeration<ZipArchiveEntry> entries = zf.getEntries();
+            while (entries.hasMoreElements()) {
+                ZipArchiveEntry entry = entries.nextElement();
                 String name = entry.getName();
                 String[] splits = StringUtils.split(name, "/");
                 if (splits.length > 0) {
@@ -217,14 +234,14 @@ public class ScenarioFormatTransferUtil {
                     dirMap.put(dir, true);
                 }
             }
+        } catch (IOException e) {
+            log.error("解压失败", e);
+            throw new ServiceException("解压失败");
         }
 
         if (!hasMultipleFiles) {
             return;
         }
-
-        String zipPath = srcZipPath.toString();
-        String dirName = FilenameUtils.getBaseName(zipPath);
 
         Path outputPath = srcZipPath.getParent().resolve(UUID.randomUUID() + ".zip");
         try (ZipArchiveInputStream zIn = new ZipArchiveInputStream(Files.newInputStream(srcZipPath));
@@ -232,7 +249,7 @@ public class ScenarioFormatTransferUtil {
             ZipArchiveEntry entry;
             while ((entry = zIn.getNextZipEntry()) != null) {
                 String name = entry.getName();
-                ZipArchiveEntry newEntry = new ZipArchiveEntry(dirName + "/" + name);
+                ZipArchiveEntry newEntry = new ZipArchiveEntry("project/" + name);
                 zOut.putArchiveEntry(newEntry);
                 IOUtils.copy(zIn, zOut);
                 zOut.closeArchiveEntry();
