@@ -40,7 +40,7 @@ public class TutorialCenterServiceImpl implements ITutorialCenterService {
         String fileName = TutorialCenterEnum.getFileName(keyword);
 
         // 2. 读取资源文件流
-        ClassPathResource resource = new ClassPathResource(FILE_PATH + fileName);
+        ClassPathResource resource = new ClassPathResource(FILE_PATH + "/" + fileName);
         InputStream inputStream = resource.getInputStream();
 
         // 3. 设置响应流
