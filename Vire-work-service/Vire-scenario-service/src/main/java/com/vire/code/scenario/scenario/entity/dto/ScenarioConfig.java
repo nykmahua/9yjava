@@ -29,6 +29,9 @@ public class ScenarioConfig {
     @ApiModelProperty(value = "数据采集方案")
     private List<DataCollectScheme> dataCollectSchemes;
 
+    @ApiModelProperty(value = "兵力编成")
+    private List<FormationAndEntity> forceGroups;
+
     @Data
     public static class DisplayConfig {
 
