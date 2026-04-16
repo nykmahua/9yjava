@@ -2237,7 +2237,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             ScenarioLibraryLink newLink = new ScenarioLibraryLink();
             newLink.setScenarioId(scenarioId);
             newLink.setLibraryId(link.getLibraryId());
-            newLink.setLibraryPath(libraryDirName);
+            newLink.setLibraryPath(library.getLocalPath());
             scenarioLibraryLinkMapper.insert(newLink);
             toBeAddedLinks.add(newLink);
         }
