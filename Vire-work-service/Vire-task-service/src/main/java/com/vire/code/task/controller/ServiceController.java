@@ -12,10 +12,7 @@ import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -38,6 +35,12 @@ public class ServiceController {
     public Result<List<ServiceListVo>> list() {
         List<ServiceListVo> list = serviceManage.list();
         return Result.success(list);
+    }
+
+    @ApiOperation(value = "引擎服务状态")
+    @GetMapping("/engine-status")
+    public Result<ServiceListVo> status() {
+        return Result.success(serviceManage.getEngineStatus());
     }
 
     @ApiOperation(value = "带插件重新启动服务启动", notes = "带插件重新启动服务启动")

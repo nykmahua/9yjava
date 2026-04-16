@@ -33,10 +33,7 @@ import org.springframework.stereotype.Service;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -95,6 +92,50 @@ public class ServiceManageImpl implements IServiceManage {
         }
 
         return convertServiceListVo(allInstances);
+    }
+
+    @Override
+    public ServiceListVo getEngineStatus() {
+        InetUtils.HostInfo hostInfo = inetUtils.findFirstNonLoopbackHostInfo();
+        String ipAddress = hostInfo.getIpAddress();
+
+        int processPort = 0;
+        HashMap<String, String> missionMetaData = new HashMap<>();
+        boolean healthy = false;
+
+        //增加mission的状态
+        try {
+            ServiceManageConfig.Info missionService = serviceManageConfig.getRunnerService();
+            File file = Paths.get(missionService.getWorkDir()).toAbsolutePath().normalize().toFile();
+            Process process = RuntimeUtil.exec(null, file, "cmd", "/c", missionService.getStatusCmd());
+            String missionResult = RuntimeUtil.getResult(process);
+            String missionPid = getProcessPid(missionResult);
+            processPort = getProcessPort(missionPid);
+            int exitValue = process.exitValue();
+            healthy = exitValue == 0;
+        } catch (Exception e) {
+            log.info("仿真运行找不到");
+            missionMetaData.put("healthy", "false");
+        }
+
+        if (healthy) {
+            missionMetaData.put("healthy", "true");
+        } else {
+            missionMetaData.put("healthy", "false");
+        }
+
+        MyDefaultServiceInstance mission = new MyDefaultServiceInstance("",
+                serviceManageConfig.getRunnerService().getServiceName(), ipAddress, processPort, false, missionMetaData);
+
+        List<ServiceListVo> servicesStatus = convertServiceListVo(Collections.singletonList(mission));
+
+        ServiceListVo status = servicesStatus.get(0);
+        if (!healthy) {
+            status.setUri("");
+            status.setPort(0);
+        }
+
+        return status;
     }
 
 

@@ -14,6 +14,8 @@ import java.util.List;
 public interface IServiceManage {
     List<ServiceListVo> list();
 
+    ServiceListVo getEngineStatus();
+
     void restartDefaultWithPlugin(RestartDefaultWithPluginReq req);
 
     void stopServiceInstance(ServiceInstanceControlReq req);
