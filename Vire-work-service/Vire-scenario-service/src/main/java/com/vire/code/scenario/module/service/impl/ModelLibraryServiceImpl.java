@@ -82,6 +82,7 @@ import java.util.concurrent.Future;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * @author limeijin@vire.cn
@@ -253,17 +254,18 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
             if (Objects.isNull(list)) {
                 throw new ServiceException("上传的压缩包至少包含一个文件夹");
             }
-            if (list.length > 1) {
-                throw new ServiceException("上传的压缩包只能包含一个文件夹");
-            }
-            // 临时模型库根目录
-            dirPath = outFile.getAbsolutePath() + "/" + list[0];
-            // 校验根目录下是否存在setup.txt
-            if (!Files.exists(Paths.get(dirPath, ModelLibraryUtil.SET_UP_FILE_NAME).toAbsolutePath())) {
-                throw new ServiceException("模型库根目录下不存在setup.txt文件");
+
+            try (Stream<Path> stream = Files.walk(outFile.toPath())) {
+                Optional<Path> setupFile = stream.filter(Files::isRegularFile)
+                        .filter(p -> p.getFileName().toString().equalsIgnoreCase(ModelLibraryUtil.SET_UP_FILE_NAME))
+                        .min(Comparator.comparingInt(p -> outFile.toPath().relativize(p).getNameCount()));
+                if (!setupFile.isPresent()) {
+                    throw new ServiceException("模型库根目录下不存在setup.txt文件");
+                }
+                dirPath = setupFile.get().getParent().toAbsolutePath().normalize().toFile().getAbsolutePath();
             }
 
-            FileUtil.copyContent(FileUtil.file(dirPath), FileUtil.file(localPath), true);
+            FileUtils.copyDirectory(new File(dirPath), new File(localPath));
         } finally {
             try {
                 FileUtil.del(compressTmpDir);
@@ -302,7 +304,7 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
         } finally {
             LOGGER.info("删除所有临时目录");
             try {
-                FileUtil.del(outputDir);
+                FileUtils.deleteQuietly(new File(outputDir));
             } catch (Exception ignore) {
             }
         }
