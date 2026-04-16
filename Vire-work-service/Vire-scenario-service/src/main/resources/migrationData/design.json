@@ -1,0 +1,36 @@
+[
+  {
+    "name": "案例实验",
+    "description": "案例实验",
+    "method": "RANDOM_MULTI_SIMPLE",
+    "scenario": "传感器与主航迹",
+    "group": "新手案例",
+    "startup": "floridistan.txt",
+    "factors": [
+      {
+        "name": "bomber_1.latitude",
+        "pathName": "bomber_1.latitude",
+        "pathNameZh": "bomber_1.纬度",
+        "type": "NORMAL",
+        "design": {
+          "count": "5",
+          "min": "-90",
+          "max": "90",
+          "method": "UNIFORM_INTERVAL_DESIGN"
+        }
+      },
+      {
+        "name": "bomber_1.longitude",
+        "pathName": "bomber_1.longitude",
+        "pathNameZh": "bomber_1.经度",
+        "type": "NORMAL",
+        "design": {
+          "count": "5",
+          "min": "-180",
+          "max": "180",
+          "method": "UNIFORM_INTERVAL_DESIGN"
+        }
+      }
+    ]
+  }
+]
