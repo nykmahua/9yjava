@@ -170,7 +170,7 @@ public class ModelCategoryFormServiceImpl extends ServiceImpl<ModelCategoryFormM
         if (categoryFormTreeVo.getName().toLowerCase().contains(StrUtils.isNotBlank(platformSelect) ? platformSelect.toLowerCase() : platformSelect)) {
             return cloneTree(categoryFormTreeVo);
         }
-        ModelCategoryFormTreeVo newCategoryFormTreeVo = BeanUtil.copyProperties(categoryFormTreeVo, ModelCategoryFormTreeVo.class);
+        ModelCategoryFormTreeVo newCategoryFormTreeVo = modelCategoryFormConvert.copyFormTree(categoryFormTreeVo);
         newCategoryFormTreeVo.setChildren(null);
 
         ArrayList<ModelCategoryFormTreeVo> children = categoryFormTreeVo.getChildren();

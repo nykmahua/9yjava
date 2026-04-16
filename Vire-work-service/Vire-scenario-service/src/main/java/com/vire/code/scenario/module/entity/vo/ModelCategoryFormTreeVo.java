@@ -1,7 +1,7 @@
 package com.vire.code.scenario.module.entity.vo;
 
 
-import com.baomidou.mybatisplus.annotation.TableField;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.google.common.collect.Lists;
 import com.vire.code.utils.BaseUtils;
 import io.swagger.annotations.ApiModel;
@@ -17,6 +17,7 @@ import java.util.ArrayList;
  */
 @Data
 @ApiModel(value = "模型分类树节点")
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class ModelCategoryFormTreeVo {
     @ApiModelProperty("id")
     private Long id;
