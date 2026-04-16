@@ -301,12 +301,6 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
         } catch (Exception e) {
             log.error("模型库导入失败", e);
             throw e;
-        } finally {
-            LOGGER.info("删除所有临时目录");
-            try {
-                FileUtils.deleteQuietly(new File(outputDir));
-            } catch (Exception ignore) {
-            }
         }
     }
 
