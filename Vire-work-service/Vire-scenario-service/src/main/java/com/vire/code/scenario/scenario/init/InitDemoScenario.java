@@ -104,7 +104,7 @@ public class InitDemoScenario implements ApplicationRunner {
                 GroupListInfoVo groupVo = map.get(dirName);
                 if (groupVo == null) {
                     log.info("找不到相关想定分组,忽略文件：{}", f);
-                    return;
+                    continue;
                 }
                 Runnable[] task = new Runnable[1];
                 task[0] = () -> {
