@@ -4,17 +4,13 @@ import com.vire.code.entity.vo.Result;
 import com.vire.code.scenario.common.entity.form.MultiDimRatingSaveRequest;
 import com.vire.code.scenario.plugin.entity.form.PluginArtifactInfoModifyRequest;
 import com.vire.code.scenario.plugin.entity.form.PluginArtifactUploadRequest;
-import com.vire.code.scenario.plugin.entity.vo.PluginArtifactReadmeGetResponse;
-import com.vire.code.scenario.plugin.entity.vo.PluginArtifactUploadResponse;
-import com.vire.code.scenario.plugin.entity.vo.PluginArtifactVo;
-import com.vire.code.scenario.plugin.entity.vo.PluginArtifactWithGroupGetResponse;
+import com.vire.code.scenario.plugin.entity.vo.*;
 import com.vire.code.scenario.plugin.service.IPluginArtifactService;
 import com.vire.code.user_auth_starter.annotation.HasPermission;
 import com.vire.code.user_auth_starter.annotation.NoLogin;
 import com.vire.code.user_auth_starter.constants.PermissionConstants;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
-import org.apache.commons.compress.utils.IOUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -119,4 +115,19 @@ public class PluginArtifactController {
         pluginArtifactService.uninstall(id);
         return Result.success();
     }
+
+    @ApiOperation(value = "查看引擎插件文件(wsf_plugins)")
+    @GetMapping("/plugin-files")
+    public Result<PluginFilesGetResponse> getPluginFiles() {
+        PluginFilesGetResponse resp = pluginArtifactService.getPluginFiles();
+        return Result.success(resp);
+    }
+
+    @ApiOperation(value = "重启引擎")
+    @GetMapping("/restart-engine")
+    public Result<Void> restartEngine() {
+        pluginArtifactService.restartEngine();
+        return Result.success();
+    }
+
 }

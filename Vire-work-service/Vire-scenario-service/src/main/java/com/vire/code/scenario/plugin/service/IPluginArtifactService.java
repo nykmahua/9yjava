@@ -5,10 +5,7 @@ import com.vire.code.scenario.plugin.entity.form.PluginArtifactInfoModifyRequest
 import com.vire.code.scenario.plugin.entity.form.PluginArtifactUploadRequest;
 import com.vire.code.scenario.plugin.entity.model.PluginArtifact;
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.vire.code.scenario.plugin.entity.vo.PluginArtifactReadmeGetResponse;
-import com.vire.code.scenario.plugin.entity.vo.PluginArtifactVo;
-import com.vire.code.scenario.plugin.entity.vo.PluginArtifactWithGroupGetResponse;
-import com.vire.code.scenario.plugin.entity.vo.PluginArtifactUploadResponse;
+import com.vire.code.scenario.plugin.entity.vo.*;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -36,5 +33,9 @@ public interface IPluginArtifactService extends IService<PluginArtifact> {
     void install(long id, Long versionId);
 
     void uninstall(long id);
+
+    PluginFilesGetResponse getPluginFiles();
+
+    void restartEngine();
 
 }

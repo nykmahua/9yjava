@@ -43,6 +43,8 @@ import com.vire.code.scenario.version.service.VersionService;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipArchiveInputStream;
+import org.apache.commons.io.FileUtils;
+import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
@@ -54,6 +56,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.io.*;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.regex.Matcher;
@@ -569,6 +573,33 @@ public class PluginArtifactServiceImpl extends ServiceImpl<PluginArtifactMapper,
         wrapper.eq("ID", id);
         wrapper.set("INSTALLED_VERSION_ID", null);
         update(wrapper);
+    }
+
+    @Override
+    public void restartEngine() {
+        PluginManager manager = new PluginManager(new DefaultEngineManager(ewxDir, taskFeignClient));
+        manager.stopEngine();
+        manager.startEngine();
+    }
+
+    @Override
+    public PluginFilesGetResponse getPluginFiles() {
+        Path pluginDir = Paths.get(ewxDir, "wsf_plugins");
+        Collection<File> files = FileUtils.listFiles(pluginDir.toFile(), new String[]{"dll"}, true);
+
+        PluginFilesGetResponse resp = new PluginFilesGetResponse();
+
+        List<PluginFilesGetResponse.File> respFiles = new ArrayList<>();
+        for (File file : files) {
+            PluginFilesGetResponse.File f = new PluginFilesGetResponse.File();
+            f.setName(FilenameUtils.getName(file.getName()));
+            f.setDir(file.isDirectory());
+            respFiles.add(f);
+        }
+
+        resp.setFiles(respFiles);
+
+        return resp;
     }
 
 }
