@@ -54,6 +54,10 @@ public class PluginManager {
     public InstallResult install(InputStream input, String pluginId) throws IOException {
         stopEngine();
         InstallResult result = savePlugin(input, pluginId);
+        try {
+            Thread.sleep(5000);
+        } catch (InterruptedException ignored) {
+        }
         startEngine();
         return result;
     }
@@ -171,6 +175,10 @@ public class PluginManager {
                 }
             }
             deletedFiles.add(pathStr);
+        }
+        try {
+            Thread.sleep(5000);
+        } catch (InterruptedException ignored) {
         }
         startEngine();
         return deletedFiles;

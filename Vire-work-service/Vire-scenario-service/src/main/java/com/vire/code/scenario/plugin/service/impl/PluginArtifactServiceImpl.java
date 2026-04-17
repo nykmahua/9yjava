@@ -591,6 +591,10 @@ public class PluginArtifactServiceImpl extends ServiceImpl<PluginArtifactMapper,
     public void restartEngine() {
         PluginManager manager = new PluginManager(new DefaultEngineManager(ewxDir, taskFeignClient));
         manager.stopEngine();
+        try {
+            Thread.sleep(5000);
+        } catch (Exception ignored) {
+        }
         manager.startEngine();
     }
 
