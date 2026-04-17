@@ -50,3 +50,5 @@ feign:
         # feign连接超时时间30s
         connect-timeout: 3600000
         read-timeout: 3600000
+
+static-resource: "./static/"

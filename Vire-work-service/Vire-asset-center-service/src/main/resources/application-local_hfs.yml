@@ -50,3 +50,5 @@ mybatis-plus:
   #configuration:
      #开启控制台sql日志打印
     #log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+static-resource: "D:/WorkdirHDD/Products/dasim_cloud_product/services/server/asset-center/static"
