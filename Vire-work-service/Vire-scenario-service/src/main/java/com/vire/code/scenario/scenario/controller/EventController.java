@@ -6,6 +6,7 @@ import com.vire.code.scenario.scenario.entity.form.SetEventCsvItemReq;
 import com.vire.code.scenario.scenario.entity.form.SetEventItemReq;
 import com.vire.code.scenario.scenario.entity.vo.EventListVo;
 import com.vire.code.scenario.scenario.entity.vo.EventSettingVo;
+import com.vire.code.scenario.scenario.entity.vo.GetEventCsvItemResp;
 import com.vire.code.scenario.scenario.utils.LibResultUtil;
 import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
 import com.vire.code.scenario.scenario.utils.ScenarioNativeUtil;
@@ -53,7 +54,15 @@ public class EventController {
         return Result.success("成功");
     }
 
-    @ApiOperation("事件输出类型设置")
+    @ApiOperation("获取事件输出类型")
+    @GetMapping("/getEventCsvItem")
+    public Result<GetEventCsvItemResp> getEventCsvItem(@RequestParam String scenarioEditId) {
+        String res = ScenarioNativeUtil.getInstance().GetEventCSVItem(ScenarioCacheUtil.getNativeId(scenarioEditId));
+        GetEventCsvItemResp resp = LibResultUtil.handleObject(res, GetEventCsvItemResp.class);
+        return Result.success(resp);
+    }
+
+    @ApiOperation("设置事件输出类型")
     @PostMapping("/setEventCsvItem")
     public Result<String> setEventCsvItem(@Validated @RequestBody SetEventCsvItemReq req) {
         String jsonStr = JacksonUtil.toJsonStr(req);
