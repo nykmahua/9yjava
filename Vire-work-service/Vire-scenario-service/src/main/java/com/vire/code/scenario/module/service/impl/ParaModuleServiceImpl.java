@@ -1883,10 +1883,16 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
             }
 
             for (String sourceFile : writeModelFileSet) {
+                if (!sourceFile.endsWith(".txt") || sourceFile.equals("setup.txt")) {
+                    continue;
+                }
                 ModelLibraryUtil.addPlatToSetUpFile(libraryLocalPath, sourceFile);
             }
 
             for (String sourceFile : writeFileSet) {
+                if (!sourceFile.endsWith(".txt") || sourceFile.equals("setup.txt")) {
+                    continue;
+                }
                 FileUtil.copy(Paths.get(modelBaseDir, sourceFile).toFile(), Paths.get(libraryLocalPath, sourceFile).toFile(), true);
             }
         } finally {
