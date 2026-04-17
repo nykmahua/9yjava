@@ -53,6 +53,10 @@ public class PluginManager {
 
     public InstallResult install(InputStream input, String pluginId) throws IOException {
         stopEngine();
+        try {
+            Thread.sleep(5000);
+        } catch (InterruptedException ignored) {
+        }
         InstallResult result = savePlugin(input, pluginId);
         try {
             Thread.sleep(5000);
@@ -157,6 +161,11 @@ public class PluginManager {
 
     public List<String> uninstall(List<String> paths, boolean removeEmptyDir) throws IOException {
         stopEngine();
+        try {
+            Thread.sleep(5000);
+        } catch (InterruptedException ignored) {
+        }
+
         paths.sort((p1, p2) -> p2.length() - p1.length());
         List<String> deletedFiles = new ArrayList<>();
         for (String pathStr : paths) {

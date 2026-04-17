@@ -494,12 +494,13 @@ public class PluginArtifactServiceImpl extends ServiceImpl<PluginArtifactMapper,
         }
 
         List<ModelLibraryVo> libraries = modelLibraryService.listAll();
-        if (types == null || types.isEmpty()) return;
-        for (String type : types.keySet()) {
-            String enginePath = types.get(type);
-            createCategory(type, null, null, enginePath);
-            for (ModelLibraryVo library : libraries) {
-                createCategory(type, library.getId(), library.getUniqueId(), enginePath);
+        if (types != null && !types.isEmpty()) {
+            for (String type : types.keySet()) {
+                String enginePath = types.get(type);
+                createCategory(type, null, null, enginePath);
+                for (ModelLibraryVo library : libraries) {
+                    createCategory(type, library.getId(), library.getUniqueId(), enginePath);
+                }
             }
         }
 
