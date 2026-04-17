@@ -2,10 +2,12 @@ package com.vire.code.scenario.scenario.controller;
 
 import com.vire.code.base.utils.JacksonUtil;
 import com.vire.code.entity.vo.Result;
+import com.vire.code.scenario.scenario.entity.form.SetAerItemReq;
 import com.vire.code.scenario.scenario.entity.form.SetEventCsvItemReq;
 import com.vire.code.scenario.scenario.entity.form.SetEventItemReq;
 import com.vire.code.scenario.scenario.entity.vo.EventListVo;
 import com.vire.code.scenario.scenario.entity.vo.EventSettingVo;
+import com.vire.code.scenario.scenario.entity.vo.GetAerItemResp;
 import com.vire.code.scenario.scenario.entity.vo.GetEventCsvItemResp;
 import com.vire.code.scenario.scenario.utils.LibResultUtil;
 import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
@@ -67,6 +69,23 @@ public class EventController {
     public Result<String> setEventCsvItem(@Validated @RequestBody SetEventCsvItemReq req) {
         String jsonStr = JacksonUtil.toJsonStr(req);
         String res = ScenarioNativeUtil.getInstance().SetEventCSVItem(ScenarioCacheUtil.getNativeId(req.getScenarioEditId()), jsonStr);
+        LibResultUtil.validate(res);
+        return Result.success("成功");
+    }
+
+    @ApiOperation("获取回放配置")
+    @GetMapping("/getAerItem")
+    public Result<GetAerItemResp> getAerItem(@RequestParam String scenarioEditId) {
+        String res = ScenarioNativeUtil.getInstance().GetAerItem(ScenarioCacheUtil.getNativeId(scenarioEditId));
+        GetAerItemResp resp = LibResultUtil.handleObject(res, GetAerItemResp.class);
+        return Result.success(resp);
+    }
+
+    @ApiOperation("设置回放配置")
+    @PostMapping("/setAerItem")
+    public Result<String> setAerItem(@Validated @RequestBody SetAerItemReq req) {
+        String jsonStr = JacksonUtil.toJsonStr(req);
+        String res = ScenarioNativeUtil.getInstance().SetAerItem(ScenarioCacheUtil.getNativeId(req.getScenarioEditId()), jsonStr);
         LibResultUtil.validate(res);
         return Result.success("成功");
     }

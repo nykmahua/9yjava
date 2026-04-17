@@ -582,4 +582,8 @@ public interface IScenarioNative extends RemoteLibrary {
 
     String SetEventCSVItem(int nativeId, String jsonStr);
 
+    String GetAerItem(int nativeId);
+
+    String SetAerItem(int nativeId, String jsonStr);
+
 }
