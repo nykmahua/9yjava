@@ -141,11 +141,21 @@ public class PluginArtifactServiceImpl extends ServiceImpl<PluginArtifactMapper,
         }
 
         List<PluginArtifact> eArtifacts = baseMapper.selectList(query);
-        List<Long> installedVersionIds = eArtifacts.stream()
-                .map(PluginArtifact::getVersionId)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toList());
-        Map<Long, VersionVo> installedVersions = versionService.getVersions(installedVersionIds, TYPE_PLUGIN_ARTIFACT);
+
+        HashSet<Long> versionIds = new HashSet<>();
+        for (PluginArtifact a : eArtifacts) {
+            Long versionId = a.getVersionId();
+            Long installedVersionId = a.getInstalledVersionId();
+
+            if (versionId != null) {
+                versionIds.add(a.getVersionId());
+            }
+
+            if (installedVersionId != null) {
+                versionIds.add(a.getInstalledVersionId());
+            }
+        }
+        Map<Long, VersionVo> versions = versionService.getVersions(new ArrayList<>(versionIds), TYPE_PLUGIN_ARTIFACT);
 
         List<PluginArtifactWithGroupGetResponse.Artifact> artifactVoList = eArtifacts.stream().map(eArtifact -> {
             PluginArtifactWithGroupGetResponse.Artifact artifact = new PluginArtifactWithGroupGetResponse.Artifact();
@@ -153,9 +163,11 @@ public class PluginArtifactServiceImpl extends ServiceImpl<PluginArtifactMapper,
             Long installedVersionId = eArtifact.getInstalledVersionId();
             if (eArtifact.getInstalledVersionId() != null) {
                 artifact.setInstalled(true);
-                VersionVo installedVersion = installedVersions.get(installedVersionId);
+                VersionVo installedVersion = versions.get(installedVersionId);
                 artifact.setInstalledVersionNumber(installedVersion.getVersionNumber());
+                artifact.setInstalledVersion(installedVersion);
             }
+            artifact.setLatestVersion(versions.get(artifact.getVersionId()));
             return artifact;
         }).collect(Collectors.toList());
 

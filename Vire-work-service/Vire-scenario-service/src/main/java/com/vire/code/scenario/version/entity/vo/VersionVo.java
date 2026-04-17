@@ -21,6 +21,9 @@ public class VersionVo {
     @ApiModelProperty(value = "发布者")
     private String publisher;
 
+    @ApiModelProperty(value = "制品文件大小(KB)")
+    private long artifactSize;
+
     @ApiModelProperty(value = "发布时间")
     @JsonFormat(pattern = "yyyy/MM/dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime publishTime;

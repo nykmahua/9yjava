@@ -26,6 +26,8 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.File;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.List;
+import java.util.Map;
 
 public interface XMinioClient {
 
@@ -40,6 +42,8 @@ public interface XMinioClient {
     MinioFileCommonVo upload(String bucket, MultipartFile file);
 
     MinioFileCommonVo getFileInfo(Long fileId);
+
+    Map<Long, MinioFileCommonVo> getMultiFileInfoAsMap(List<Long> fileIds);
 
     MinioFileCommonVo upload(String bucket, File file);
 

@@ -7,6 +7,7 @@ import com.vire.code.base.feign.InnerUserFeign;
 import com.vire.code.base.feign.MinioFeignClient;
 import com.vire.code.base.feign.entity.form.MinioFileCopyRequest;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
+import com.vire.code.base.minio.XMinioClient;
 import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.base.utils.ResultHandleUtil;
 import com.vire.code.exception.ServiceException;
@@ -43,6 +44,9 @@ public class VersionServiceImpl extends ServiceImpl<VersionMapper, Version> impl
     private MinioFeignClient minioFeignClient;
 
     @Autowired
+    private XMinioClient minioClient;
+
+    @Autowired
     private InnerUserFeign userFeign;
 
     public List<VersionVo> getVersions(long businessId, int type, Long currentVersionId) {
@@ -60,6 +64,11 @@ public class VersionServiceImpl extends ServiceImpl<VersionMapper, Version> impl
         Map<Long, String> userNameMap =
                 ResultHandleUtil.handle(() -> userFeign.userNameMap(userIds), "获取用户信息失败");
 
+        List<Long> fileIds = versions.stream().map(Version::getArtifactFileId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toList());
+        Map<Long, MinioFileCommonVo> fileInfoMap = minioClient.getMultiFileInfoAsMap(fileIds);
+
         return versions.stream().map(r -> {
             VersionVo vo = new VersionVo();
             vo.setId(r.getId());
@@ -74,6 +83,11 @@ public class VersionServiceImpl extends ServiceImpl<VersionMapper, Version> impl
             }
             vo.setCurrentVersion(currentVersionId != null && currentVersionId == r.getId());
             vo.setLatestVersion(versions.indexOf(r) == 0);
+
+            MinioFileCommonVo fileInfo = fileInfoMap.get(r.getArtifactFileId());
+            if (fileInfo != null) {
+                vo.setArtifactSize(fileInfo.getSize());
+            }
             return vo;
         }).collect(Collectors.toList());
     }
@@ -95,6 +109,11 @@ public class VersionServiceImpl extends ServiceImpl<VersionMapper, Version> impl
         Map<Long, String> userNameMap =
                 ResultHandleUtil.handle(() -> userFeign.userNameMap(userIds), "获取用户信息失败");
 
+        List<Long> fileIds = versions.stream().map(Version::getArtifactFileId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toList());
+        Map<Long, MinioFileCommonVo> fileInfoMap = minioClient.getMultiFileInfoAsMap(fileIds);
+
         Map<Long, VersionVo> versionMap = new HashMap<>();
         versions.forEach(v -> {
             VersionVo vo = new VersionVo();
@@ -106,6 +125,12 @@ public class VersionServiceImpl extends ServiceImpl<VersionMapper, Version> impl
             if (StringUtils.isEmpty(v.getPublisher())) {
                 vo.setPublisher(userNameMap.get(v.getPublisherId()));
             }
+
+            MinioFileCommonVo fileInfo = fileInfoMap.get(v.getArtifactFileId());
+            if (fileInfo != null) {
+                vo.setArtifactSize(fileInfo.getSize() / 1024);
+            }
+
             versionMap.put(v.getId(), vo);
         });
 

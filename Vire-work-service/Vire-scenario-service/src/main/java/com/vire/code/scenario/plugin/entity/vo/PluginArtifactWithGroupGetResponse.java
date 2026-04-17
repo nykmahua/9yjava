@@ -1,5 +1,6 @@
 package com.vire.code.scenario.plugin.entity.vo;
 
+import com.vire.code.scenario.version.entity.vo.VersionVo;
 import lombok.Data;
 
 import java.util.List;
@@ -20,6 +21,8 @@ public class PluginArtifactWithGroupGetResponse {
         private Long groupId;
         private boolean installed;
         private String installedVersionNumber;
+        private VersionVo installedVersion;
+        private VersionVo latestVersion;
     }
 
     @Data

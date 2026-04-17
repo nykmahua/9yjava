@@ -45,10 +45,7 @@ import java.nio.channels.Channels;
 import java.nio.channels.ReadableByteChannel;
 import java.nio.channels.WritableByteChannel;
 import java.nio.file.Files;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -225,6 +222,21 @@ public class XMinioClientImpl implements XMinioClient {
         fileInfoGetRequest.setIds(fileIds);
 
         return XResult.unwrap(() -> feignClient.infos2(fileInfoGetRequest), "获取文件信息失败");
+    }
+
+    @Override
+    public Map<Long, MinioFileCommonVo> getMultiFileInfoAsMap(List<Long> fileIds) {
+        List<MinioFileCommonVo> infoList = getMultiFileInfo(fileIds);
+        if (infoList == null || infoList.isEmpty()) {
+            return new HashMap<>();
+        }
+
+        Map<Long, MinioFileCommonVo> map = new HashMap<>();
+        for (MinioFileCommonVo info : infoList) {
+            map.put(info.getId(), info);
+        }
+
+        return map;
     }
 
     @Override
