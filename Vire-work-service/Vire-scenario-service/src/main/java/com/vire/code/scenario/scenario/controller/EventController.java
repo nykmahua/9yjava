@@ -2,6 +2,7 @@ package com.vire.code.scenario.scenario.controller;
 
 import com.vire.code.base.utils.JacksonUtil;
 import com.vire.code.entity.vo.Result;
+import com.vire.code.scenario.scenario.entity.form.SetEventCsvItemReq;
 import com.vire.code.scenario.scenario.entity.form.SetEventItemReq;
 import com.vire.code.scenario.scenario.entity.vo.EventListVo;
 import com.vire.code.scenario.scenario.entity.vo.EventSettingVo;
@@ -52,5 +53,13 @@ public class EventController {
         return Result.success("成功");
     }
 
+    @ApiOperation("事件输出类型设置")
+    @PostMapping("/setEventCsvItem")
+    public Result<String> setEventCsvItem(@Validated @RequestBody SetEventCsvItemReq req) {
+        String jsonStr = JacksonUtil.toJsonStr(req);
+        String res = ScenarioNativeUtil.getInstance().SetEventCSVItem(ScenarioCacheUtil.getNativeId(req.getScenarioEditId()), jsonStr);
+        LibResultUtil.validate(res);
+        return Result.success("成功");
+    }
 
 }

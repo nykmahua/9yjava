@@ -578,4 +578,6 @@ public interface IScenarioNative extends RemoteLibrary {
 
     String GetPowerCoverageMap(int nativeId, String jsonStr);
 
+    String SetEventCSVItem(int nativeId, String jsonStr);
+
 }
