@@ -17,6 +17,7 @@ import com.vire.code.scenario.module.utils.JsonObjectUtil;
 import com.vire.code.scenario.module.utils.script.PlatformType;
 import com.vire.code.scenario.module.utils.script.ScriptGenerator;
 import com.vire.code.scenario.module.utils.script.WsfScript;
+import com.vire.code.scenario.scenario.consts.Constants;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.ScenarioLibraryLink;
 import com.vire.code.scenario.scenario.entity.vo.PlatformDetailVo;
@@ -34,13 +35,16 @@ import org.apache.commons.io.FileUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardOpenOption;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * <p>
@@ -89,6 +93,56 @@ public class PlatformServiceImpl implements IPlatformService {
         String s = ScenarioNativeUtil.getInstance().AddPlatform(ScenarioCacheUtil.getNativeId(data.getScenarioEditId()), jsonString);
 
         LibResultUtil.validate(s);
+    }
+
+    @Override
+    public void savePlatformFromLibrary(PlatformAddForm data) {
+        //如果没有名称，自动生成一个
+        String platType = data.getPlatType();
+        if (StringUtils.isBlank(data.getName())) {
+            List<PlatformVo> platformVos = platformList(data.getScenarioEditId(), null);
+            Set<String> platformNames = platformVos.stream().map(PlatformVo::getName).collect(Collectors.toSet());
+            String platName = getGenName(platformNames, platType);
+            data.setName(platName);
+        }
+
+        String sourcePath = data.getSourcePath();
+        if (StringUtils.isBlank(sourcePath)) {
+            throw new ServiceException("平台脚本路径不可为空");
+        }
+
+        includePlatformType(data.getScenarioEditId(), sourcePath);
+
+        String jsonString = JSON.toJSONString(data);
+        String s = ScenarioNativeUtil.getInstance().AddPlatform(ScenarioCacheUtil.getNativeId(data.getScenarioEditId()), jsonString);
+
+        LibResultUtil.validate(s);
+    }
+
+    public void includePlatformType(String scenarioEditId, String sourcePath) {
+        File projectDir = new File(ScenarioCacheUtil.getScenarioLocalCache(scenarioEditId));
+
+        File libraryIncludeFile = new File(projectDir, Constants.SCENARIO_LINK_LIB_DIR_NAME);
+        if (!libraryIncludeFile.exists()) {
+            return;
+        }
+
+        String newInclude = "include_once " + sourcePath;
+        try (Stream<String> stream = Files.lines(
+                libraryIncludeFile.toPath(),
+                StandardCharsets.UTF_8
+        )) {
+            boolean exists = stream.anyMatch(line -> line.contains(newInclude));
+            if (!exists) {
+                Files.write(libraryIncludeFile.toPath(),
+                        Collections.singleton(newInclude),
+                        StandardCharsets.UTF_8,
+                        StandardOpenOption.APPEND
+                );
+            }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     private void generatePlatformType(String platType, String scenarioEditId) throws IOException {

@@ -70,6 +70,16 @@ public class PlatformController {
     }
 
     /**
+     * 新增平台(从模型库)
+     */
+    @ApiOperation(value = "新增平台(从模型库)", notes = "新增平台(从模型库)")
+    @PostMapping("/add-from-library")
+    public Result<String> addFromLibrary(@Validated @RequestBody PlatformAddForm data) {
+        platformService.savePlatformFromLibrary(data);
+        return Result.success("新增成功");
+    }
+
+    /**
      * 复制平台
      */
     @ApiOperation(value = "复制平台", notes = "复制平台")

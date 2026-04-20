@@ -26,6 +26,8 @@ public interface IPlatformService {
      */
     void savePlatform(PlatformAddForm data);
 
+    void savePlatformFromLibrary(PlatformAddForm data);
+
     /**
      * 批量添加平台
      */

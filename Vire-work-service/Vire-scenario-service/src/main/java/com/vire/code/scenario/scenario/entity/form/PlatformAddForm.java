@@ -74,4 +74,10 @@ public class PlatformAddForm implements Serializable {
      */
     @ApiModelProperty(value = "高度参考", required = false)
     private String altitudeReference;
+
+    /**
+     * 脚本路径
+     * */
+    @ApiModelProperty(value = "脚本路径", required = false)
+    private String sourcePath;
 }
