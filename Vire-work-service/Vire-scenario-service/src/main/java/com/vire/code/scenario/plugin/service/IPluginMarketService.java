@@ -1,10 +1,7 @@
 package com.vire.code.scenario.plugin.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.vire.code.scenario.plugin.entity.form.market.PluginMarketAddForm;
-import com.vire.code.scenario.plugin.entity.form.market.PluginMarketEditForm;
-import com.vire.code.scenario.plugin.entity.form.market.PluginMarketEditVisibleForm;
-import com.vire.code.scenario.plugin.entity.form.market.PluginMarketSearchForm;
+import com.vire.code.scenario.plugin.entity.form.market.*;
 import com.vire.code.scenario.plugin.entity.model.PluginMarket;
 import com.vire.code.scenario.plugin.entity.vo.market.PluginMarketTreeVO;
 import com.vire.code.scenario.plugin.entity.vo.market.PluginMarketVO;
@@ -68,4 +65,10 @@ public interface IPluginMarketService extends IService<PluginMarket> {
      * @param path 文件名
      */
     void getImage(String path, HttpServletResponse response);
+
+    /**
+     * 删除插件
+     * @param pluginMarketDeleteRequest 删除请求
+     */
+    void delete(PluginMarketDeleteRequest pluginMarketDeleteRequest);
 }

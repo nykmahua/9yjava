@@ -78,7 +78,7 @@ scenario:
   clean-cache: false
 
 ewx:
-  bin-path: E:\xk_work\test_version\DasimCloud_2026R1_20260316\services\server\engine\EWX\bin
+  bin-path: E:\xk_work\test_version\DasimCloud_2026R1_20260331\services\server\engine\EWX\bin
 
 vcs:
   # 模式，远程/本地 remote/local

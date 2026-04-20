@@ -14,10 +14,7 @@ import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
 import com.vire.code.base.utils.CollUtils;
 import com.vire.code.base.utils.FeignUtils;
 import com.vire.code.exception.ServiceException;
-import com.vire.code.scenario.plugin.entity.form.market.PluginMarketAddForm;
-import com.vire.code.scenario.plugin.entity.form.market.PluginMarketEditForm;
-import com.vire.code.scenario.plugin.entity.form.market.PluginMarketEditVisibleForm;
-import com.vire.code.scenario.plugin.entity.form.market.PluginMarketSearchForm;
+import com.vire.code.scenario.plugin.entity.form.market.*;
 import com.vire.code.scenario.plugin.entity.model.PluginMarket;
 import com.vire.code.scenario.plugin.entity.vo.market.PluginMarketTreeVO;
 import com.vire.code.scenario.plugin.entity.vo.market.PluginMarketVO;
@@ -145,6 +142,11 @@ public class PluginMarketServiceImpl extends ServiceImpl<PluginMarketMapper, Plu
         }
     }
 
+    @Override
+    public void delete(PluginMarketDeleteRequest pluginMarketDeleteRequest) {
+        removeById(pluginMarketDeleteRequest.getId());
+    }
+
     @Transactional(rollbackFor = Exception.class)
     public void convertAndSave(List<PluginMarketAddForm.PluginMarketAddInfoForm> pluginMarketAddInfoFormList) {
         List<PluginMarket> pluginMarkets = BeanUtil.copyToList(pluginMarketAddInfoFormList, PluginMarket.class);
@@ -164,6 +166,7 @@ public class PluginMarketServiceImpl extends ServiceImpl<PluginMarketMapper, Plu
             pluginMarketVO.setLabel(pluginMarket.getName());
             pluginMarketVO.setValue(pluginMarket.getSign());
             pluginMarketVO.setIsVisible(pluginMarket.getIsVisible());
+            pluginMarketVO.setIsVisibleUnInstall(PluginMarketTypeEnum.isVisibleUnInstall(pluginMarket.getPluginType()));
             result.add(pluginMarketVO);
         }
         return result;
