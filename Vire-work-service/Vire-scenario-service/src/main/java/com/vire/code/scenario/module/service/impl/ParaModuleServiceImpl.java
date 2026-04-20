@@ -1759,7 +1759,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                     FileUtil.copy(setupFile, targetSetupFilePath, true);
 
                     // 平台的描述信息
-                    List<LibraryModelInfoImport> descriptionList = modelLibraryService.dealPlatformCategoryInfoAndDescriptionInModelLibraryDirWhenImport(modelCommonCacheRandomPath, libraryId, libraryUniqueId);
+                    List<LibraryModelInfoImport> descriptionList = modelLibraryService.dealPlatformCategoryInfoAndDescriptionInModelLibraryDirWhenImport(modelCommonCacheRandomPath, libraryId, libraryUniqueId, null);
                     Map<String, LibraryModelInfoImport> descriptionMap = descriptionList.stream()
                             .collect(Collectors.toMap(LibraryModelInfoImport::getModule, a -> a, (a1, a2) -> a2));
 
@@ -1865,10 +1865,13 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
             }
 
             String jsonFilePath = null;
+            StringBuilder warnMsg = new StringBuilder();
             try {
-                List<LibraryModelInfoImport> descriptionList = modelLibraryService.dealPlatformCategoryInfoAndDescriptionInModelLibraryDirWhenImport(modelBaseDir, libraryId, libraryUniqueId);
+                List<LibraryModelInfoImport> descriptionList = modelLibraryService.dealPlatformCategoryInfoAndDescriptionInModelLibraryDirWhenImport(modelBaseDir, libraryId, libraryUniqueId, warnMsg);
                 Map<String, LibraryModelInfoImport> descriptionMap = descriptionList.stream()
                         .collect(Collectors.toMap(LibraryModelInfoImport::getModule, a -> a, (a1, a2) -> a2));
+
+                response.setMessage(warnMsg.toString());
 
                 jsonFilePath = ModelLibraryImportUtil.getModelLibraryJsonFile(modelBaseDir);
                 ModelLibraryAnalyseUtil.getModels(jsonFilePath, consumerComponentInfoWhenImport(writeFileSet, libraryId, libraryUniqueId, descriptionMap, userName, libraryLocalPath),

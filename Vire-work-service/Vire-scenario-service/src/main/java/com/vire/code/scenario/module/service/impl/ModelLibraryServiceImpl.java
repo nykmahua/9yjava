@@ -359,12 +359,12 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
             modelCategoryFormService.saveSystemCategory(categoryDescriptionMap, libraryId, libraryUniqueId);
         }
 
-        return getPlatformDescriptionInfoList(modelLibraryDir, libraryId);
+        return getPlatformDescriptionInfoList(modelLibraryDir, libraryId, null);
     }
 
     @Transactional(rollbackFor = Exception.class)
     @Override
-    public List<LibraryModelInfoImport> dealPlatformCategoryInfoAndDescriptionInModelLibraryDirWhenImport(String modelLibraryDir, Long libraryId, String libraryUniqueId) {
+    public List<LibraryModelInfoImport> dealPlatformCategoryInfoAndDescriptionInModelLibraryDirWhenImport(String modelLibraryDir, Long libraryId, String libraryUniqueId, StringBuilder warnMsg) {
         // 处理体系文件
         String systemFilePath = Paths.get(modelLibraryDir, GlobalConst.SYSTEM_FILE_PATH).toAbsolutePath().toString();
         if (!FileUtil.exist(systemFilePath)) {
@@ -375,7 +375,7 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
             modelCategoryFormService.saveSystemCategoryWhenImport(categoryDescriptionMap, libraryId, libraryUniqueId);
         }
 
-        return getPlatformDescriptionInfoList(modelLibraryDir, libraryId);
+        return getPlatformDescriptionInfoList(modelLibraryDir, libraryId, warnMsg);
     }
 
 
@@ -467,11 +467,11 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
         }
     }
 
-    public List<LibraryModelInfoImport> getPlatformDescriptionInfoList(String modelLibraryDir, Long libraryId) {
+    public List<LibraryModelInfoImport> getPlatformDescriptionInfoList(String modelLibraryDir, Long libraryId, StringBuilder warnMsg) {
         // 处理平台描述文件
         String platformDescriptionFilePath = Paths.get(modelLibraryDir, GlobalConst.DESCRIPTION_FILE_PATH).toAbsolutePath().toString();
         if (!FileUtil.exist(platformDescriptionFilePath)) {
-            return getPlatformDescriptionInfoListFromRst(modelLibraryDir, libraryId);
+            return getPlatformDescriptionInfoListFromRst(modelLibraryDir, libraryId, warnMsg);
         }
 
         byte[] bytes = null;
@@ -495,7 +495,7 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
         }
     }
 
-    public List<LibraryModelInfoImport> getPlatformDescriptionInfoListFromRst(String modelLibraryDir, Long libraryId) {
+    public List<LibraryModelInfoImport> getPlatformDescriptionInfoListFromRst(String modelLibraryDir, Long libraryId, StringBuilder warnMsg) {
         List<LibraryModelInfoImport> infoList = new ArrayList<>();
 
         Collection<File> files = FileUtils.listFiles(new File(modelLibraryDir), null, true);
@@ -527,7 +527,7 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
                             listFiles(imageDirPath.toFile(), new String[]{"png", "jpg", "jpeg", "gif"}, true);
                     if (CollectionUtil.isNotEmpty(imageFiles)) {
                         imageFiles.stream().findFirst().ifPresent(image -> {
-                            String name = uploadImage(info.getModelClassification(), image);
+                            String name = uploadImage(info.getModelClassification(), image, warnMsg);
                             info.setImage(name);
                         });
                     }
@@ -561,7 +561,7 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
         return map;
     }
 
-    private String uploadImage(String category, File imageFile) {
+    private String uploadImage(String category, File imageFile, StringBuilder warnMsg) {
         ResourceAddForm addForm = new ResourceAddForm();
 
         try (InputStream input = Files.newInputStream(imageFile.toPath())) {
@@ -577,6 +577,9 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
             return resource.getName();
         } catch (Exception e) {
             if (e instanceof ServiceException && StringUtils.contains(e.getMessage(), "资源重复")) {
+                if (warnMsg != null) {
+                    warnMsg.append("模型图片（").append(FilenameUtils.getBaseName(imageFile.getName())).append("）重名，使用图片库中的图片");
+                }
                 return FilenameUtils.getBaseName(imageFile.getName());
             }
             throw new RuntimeException(e);

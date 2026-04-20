@@ -28,4 +28,6 @@ public class ModelArchiveImportResponse {
 
     private Set<String> conflictPaths;
 
+    private String message;
+
 }
