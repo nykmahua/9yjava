@@ -26,6 +26,8 @@ import java.util.Set;
 @Data
 public class ModelArchiveImportResponse {
 
+    private Long id;
+
     private Set<String> conflictPaths;
 
     private String message;

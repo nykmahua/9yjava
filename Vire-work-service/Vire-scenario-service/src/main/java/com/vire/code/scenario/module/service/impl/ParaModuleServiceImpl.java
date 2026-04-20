@@ -1765,7 +1765,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
 
                     // 调用模型导入EXE进行解析
                     jsonFilePath = ModelLibraryImportUtil.getModelLibraryJsonFile(modelCommonCacheRandomPath);
-                    ModelLibraryAnalyseUtil.getModels(jsonFilePath, consumerComponentInfoWhenImport(writeFileSet, libraryId, libraryUniqueId, descriptionMap, userName, moduleLibraryLocalPath),
+                    ModelLibraryAnalyseUtil.getModels(jsonFilePath, consumerComponentInfoWhenImport(writeFileSet, libraryId, libraryUniqueId, descriptionMap, userName, moduleLibraryLocalPath, null),
                             behaviorNode -> {
                             });
                 } catch (Exception e) {
@@ -1866,6 +1866,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
 
             String jsonFilePath = null;
             StringBuilder warnMsg = new StringBuilder();
+            Long[] newPlatIdList = new Long[1];
             try {
                 List<LibraryModelInfoImport> descriptionList = modelLibraryService.dealPlatformCategoryInfoAndDescriptionInModelLibraryDirWhenImport(modelBaseDir, libraryId, libraryUniqueId, warnMsg);
                 Map<String, LibraryModelInfoImport> descriptionMap = descriptionList.stream()
@@ -1874,9 +1875,11 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                 response.setMessage(warnMsg.toString());
 
                 jsonFilePath = ModelLibraryImportUtil.getModelLibraryJsonFile(modelBaseDir);
-                ModelLibraryAnalyseUtil.getModels(jsonFilePath, consumerComponentInfoWhenImport(writeFileSet, libraryId, libraryUniqueId, descriptionMap, userName, libraryLocalPath),
+                ModelLibraryAnalyseUtil.getModels(jsonFilePath, consumerComponentInfoWhenImport(writeFileSet, libraryId, libraryUniqueId, descriptionMap, userName, libraryLocalPath, newPlatIdList),
                         behaviorNode -> {
                         });
+
+                response.setId(newPlatIdList[0]);
             } catch (Exception e) {
                 log.error("导入模型失败", e);
             } finally {
@@ -2155,10 +2158,11 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
      * @param libraryId
      * @param libraryUniqueId
      * @param descriptionMap
+     * @param newPlatIdList
      * @return
      */
     private Consumer<ComponentInfo> consumerComponentInfoWhenImport(Set<String> keys, Long libraryId, String libraryUniqueId,
-                                                                    Map<String, LibraryModelInfoImport> descriptionMap, String authorName, String moduleLibraryLocalPath) {
+                                                                    Map<String, LibraryModelInfoImport> descriptionMap, String authorName, String moduleLibraryLocalPath, Long[] newPlatIdList) {
         return model -> {
             ParaModuleInfo modelParaModuleInfo = model.getParaModule();
             String module = modelParaModuleInfo.getModule();
@@ -2265,6 +2269,10 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                             }
                         }
                     }
+                }
+
+                if (newPlatIdList != null) {
+                    newPlatIdList[0] = moduleId;
                 }
             }
 
