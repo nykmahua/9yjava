@@ -7,6 +7,9 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 
+import com.vire.code.base.automigration.SchemaHistoryManager;
+import com.vire.code.base.automigration.constant.SchemaType;
+import com.vire.code.base.automigration.entity.SchemaHistory;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.constants.ErrorConstants;
 import com.vire.code.base.feign.MinioFeignClient;
@@ -29,11 +32,10 @@ import javax.annotation.Resource;
 import javax.servlet.http.HttpServletResponse;
 import java.io.InputStream;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
+
+import static com.vire.code.scenario.plugin.init.InitPlugins.PLUGIN_SCRIPT;
 
 
 /**
@@ -49,6 +51,9 @@ public class PluginMarketServiceImpl extends ServiceImpl<PluginMarketMapper, Plu
 
     @Resource
     private MinioFeignClient minioFeignClient;
+
+    @Resource
+    private SchemaHistoryManager schemaHistoryManager;
 
     @Override
     public List<PluginMarketVO> list(PluginMarketSearchForm pluginMarketSearchForm) {
@@ -93,6 +98,13 @@ public class PluginMarketServiceImpl extends ServiceImpl<PluginMarketMapper, Plu
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void create(PluginMarketAddForm pluginMarketAddForm) {
+        // 未初始化前,该接口不做处理
+        List<SchemaHistory> taskHistory = schemaHistoryManager.getAllSuccessByType(SchemaType.TASK);
+        boolean match = taskHistory.stream().anyMatch(e -> Objects.equals(e.getScript(), PLUGIN_SCRIPT));
+        if (!match) {
+            return;
+        }
+
         List<PluginMarketAddForm.PluginMarketAddInfoForm> pluginMarketAddInfoFormList = pluginMarketAddForm.getPluginMarketAddInfoFormList();
 
         // 取名称

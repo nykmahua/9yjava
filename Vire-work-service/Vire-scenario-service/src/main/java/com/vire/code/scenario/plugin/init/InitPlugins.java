@@ -60,6 +60,8 @@ public class InitPlugins implements ApplicationRunner {
     @Autowired
     private IPluginMarketService pluginMarketService;
 
+    public static final String PLUGIN_SCRIPT = "插件市场数据";
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void run(ApplicationArguments args) throws Exception {
@@ -71,7 +73,7 @@ public class InitPlugins implements ApplicationRunner {
 
         history.setDescription("导入插件市场数据");
         history.setInstalledBy("system");
-        history.setScript("插件市场数据");
+        history.setScript(PLUGIN_SCRIPT);
 
         historyManager.checkScriptThenRunAndSaveHistory(history, () -> {
             Exception exception = null;
