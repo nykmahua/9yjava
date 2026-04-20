@@ -257,10 +257,12 @@ public class RmiUtil implements ApplicationRunner {
         }
 
         public synchronized void stop() {
+            serverState = ServerState.STOPPED;
             destroyProcessForcibly(process);
         }
 
         public synchronized void restart() {
+            serverState = ServerState.STOPPED;
             destroyProcessForcibly(process);
             ServerInfo serverInfo = RmiUtil.runServer(registryPort, serverName);
             BeanUtil.copyProperties(serverInfo, this);
