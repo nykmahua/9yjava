@@ -144,4 +144,6 @@ public class Scenario implements Serializable {
     @TableField(value = "VIEW_COUNT")
     private long viewCount;
 
+    @TableField(value = "SCENARIO_IMAGE")
+    private String scenarioImage;
 }

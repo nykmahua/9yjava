@@ -118,4 +118,6 @@ public class ScenarioAddForm implements Serializable {
     @JsonIgnore
     private String serialNumber;
 
+    private String scenarioImage;
+
 }

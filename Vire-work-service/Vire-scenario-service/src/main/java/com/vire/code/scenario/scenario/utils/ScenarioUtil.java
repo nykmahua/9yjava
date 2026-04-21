@@ -6,6 +6,7 @@ import cn.hutool.core.io.LineHandler;
 import cn.hutool.core.lang.Assert;
 import com.vire.code.base.utils.CharsetUtil;
 import com.vire.code.exception.ServiceException;
+import com.vire.code.scenario.scenario.consts.Constants;
 import com.vire.code.utils.RegexUtils;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
@@ -67,6 +68,8 @@ public class ScenarioUtil {
      * 想定封面二进制数据KEY
      */
     public static final String COVER_NAME = "__coverName__";
+
+    public static final String IMAGE_MAP_NAME = "__imageMap__";
 
     /**
      * txt文件后缀
@@ -131,23 +134,40 @@ public class ScenarioUtil {
                 LOGGER.info("找到一个rst文件：{}，解析内容：{}", name, map);
 
                 //封面图
-                String imagePath = (String) map.get("image");
-
-                if (imagePath != null) {
-                    //封面名称
-                    String coverName = imagePath.substring(imagePath.lastIndexOf('/') + 1);
-                    map.put(COVER_NAME, coverName);
-                    //读取图片
-                    String rstDir = name.substring(0, name.lastIndexOf("/"));
-                    String splitCh = !rstDir.endsWith("/") && !rstDir.startsWith("/") ? "/" : "";
-                    ZipArchiveEntry coverImageEntry = zipFile.getEntry(rstDir + splitCh + imagePath);
-                    InputStream coverImageIs = zipFile.getInputStream(coverImageEntry);
-                    map.put(COVER_BYTES, IOUtils.toByteArray(coverImageIs));
-                }
+                handlerImage(map,name,zipFile);
             } catch (IOException e) {
                 throw new RuntimeException(e);
             }
         }
+    }
+
+    private static void handlerImage(Map<String, Object> map,String name,ZipFile zipFile) throws IOException {
+        String imageStr;
+        if (!map.containsKey("image") || (imageStr = map.get("image").toString()) == null) {
+            return;
+        }
+        String[] images = imageStr.split(Constants.SCENARIO_RST_TAG_SPLIT);
+
+        Map<String,byte[]> imageMap = new HashMap<>();
+        for (int i = 0; i < images.length; i++) {
+            // 第一个默认为封面
+            String imagePath = images[i];
+            String coverName = imagePath.substring(imagePath.lastIndexOf('/') + 1);
+            //读取图片
+            String rstDir = name.substring(0, name.lastIndexOf("/"));
+            String splitCh = !rstDir.endsWith("/") && !rstDir.startsWith("/") ? "/" : "";
+            ZipArchiveEntry coverImageEntry = zipFile.getEntry(rstDir + splitCh + imagePath);
+            InputStream coverImageIs = zipFile.getInputStream(coverImageEntry);
+            byte[] imageByte = IOUtils.toByteArray(coverImageIs);
+
+            if (i == 0) {
+                map.put(COVER_NAME, coverName);
+                map.put(COVER_BYTES, imageByte);
+            } else {
+                imageMap.put(coverName,imageByte);
+            }
+        }
+        map.put(IMAGE_MAP_NAME,imageMap);
     }
 
     private static void readStartUpTxt(Map<String, String> startUpTxtMap, ZipArchiveEntry element, ZipFile zipFile, String name) {

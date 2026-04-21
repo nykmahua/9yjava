@@ -1017,6 +1017,12 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
                 inner.setCoverUrl(proxyUrl + inner.getCoverUrl());
             }
 
+            if (StringUtils.isNotBlank(inner.getScenarioImage())) {
+                List<String> imageList = JSON.parseArray(inner.getScenarioImage(), String.class);
+                List<String> proxyImageList = imageList.stream().map(item -> proxyUrl + item).collect(Collectors.toList());
+                inner.setImagePath(proxyImageList);
+            }
+
             Integer downloads = downloadsMap.get(inner.getId());
             inner.setDownloads(downloads == null ? 0 : downloads);
 
@@ -1160,6 +1166,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             log.info("持久化想定文件耗时: {} ms", stopWatch.getTotalTimeMillis());
 
             // 想定封面
+            handlerScenarioImage(scenarioInfo,addForm);
             String coverName = (String) scenarioInfo.get(ScenarioUtil.COVER_NAME);
             byte[] coverBytes = (byte[]) scenarioInfo.get(ScenarioUtil.COVER_BYTES);
             String fullPath = null;
@@ -1241,6 +1248,31 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         } finally {
             FileUtil.del(tmpPath);
         }
+    }
+
+    @SuppressWarnings("unchecked")
+    private void handlerScenarioImage(Map<String, Object> scenarioInfo, ScenarioAddForm addForm) {
+        if (!scenarioInfo.containsKey(ScenarioUtil.IMAGE_MAP_NAME)) {
+            return;
+        }
+
+        Map<String,byte[]> imageMap = (Map<String, byte[]>) scenarioInfo.get(ScenarioUtil.IMAGE_MAP_NAME);
+        List<String> scenarioImageList = new ArrayList<>();
+        for (Map.Entry<String, byte[]> entry : imageMap.entrySet()) {
+            String imageName = entry.getKey();
+            byte[] imageByte = entry.getValue();
+            if (imageByte == null) {
+                continue;
+            }
+            InputStreamMultipartFile coverFile = new InputStreamMultipartFile("file",
+                    new ByteArrayInputStream(imageByte), imageName, imageByte.length);
+            //上传封面，获取封面地址
+            MinioFileCommonVo uploadedCoverFile = xMinioClient.upload(Constants.SCENARIO_COVER_BUCKET, coverFile);
+            String fullPath = uploadedCoverFile.getFullPath();
+            scenarioImageList.add(fullPath);
+        }
+        String scenarioImage = JSON.toJSONString(scenarioImageList);
+        addForm.setScenarioImage(scenarioImage);
     }
 
     private long createVersion(long scenarioId) {
