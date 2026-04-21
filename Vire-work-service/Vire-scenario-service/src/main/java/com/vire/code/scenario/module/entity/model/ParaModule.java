@@ -1,14 +1,18 @@
 package com.vire.code.scenario.module.entity.model;
 
+import com.alibaba.fastjson.JSON;
 import com.baomidou.mybatisplus.annotation.*;
 import com.vire.code.scenario.module.entity.excel.LibraryModelInfoImport;
 import com.vire.code.scenario.module.entity.vo.ModelMetaInfoVo;
 import com.vire.code.scenario.module.utils.ModelLibraryUtil;
+import com.vire.code.scenario.scenario.consts.Constants;
 import com.vire.code.utils.StringUtils;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 
 import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -153,6 +157,9 @@ public class ParaModule implements Serializable {
     private String libraryUniqueId;
     @TableField(value = "UNIQUE_ID")
     private String uniqueId;
+
+    @TableField(value = "RESOURCE_EXTRA_2D")
+    private String resourceExtra2d;
 
     public void read(ModelMetaInfoVo modelMetaInfoVo) {
         if (!ModelLibraryUtil.isPlat(getType())) {
@@ -310,7 +317,18 @@ public class ParaModule implements Serializable {
         // 封面资源
         String imageResource = libraryModelInfoImport.getImage();
         if (StringUtils.isNotBlank(imageResource)) {
-            setResources2d(imageResource);
+            String[] images = imageResource.split(Constants.SCENARIO_RST_TAG_SPLIT);
+
+            List<String> resourceExtraList = new ArrayList<>();
+            for (int i = 0; i < images.length; i++) {
+                String image = images[i];
+                if (i == 0) {
+                    setResources2d(images[i]);
+                } else {
+                    resourceExtraList.add(images[i]);
+                }
+            }
+            setResourceExtra2d(JSON.toJSONString(resourceExtraList));
         }
     }
 }
