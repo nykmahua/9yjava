@@ -151,6 +151,12 @@ public class ScenarioFormatTransferUtil {
      * @return
      */
     public static String exportTo(String srcPath, String type, String startupFileName, List<String> linkList) {
+        if (!linkList.isEmpty()) {
+            for (String libraryPath : linkList) {
+                Path path = Paths.get(srcPath, libraryPath, ".git");
+                com.vire.code.scenario.scenario.utils.FileUtil.deleteDirectoryForce(path);
+            }
+        }
         if (!type.equals("txt")) {
             File tmpModelLibraryDir = ScenarioCacheUtil.getScenarioCacheUuidPath();
             try {
