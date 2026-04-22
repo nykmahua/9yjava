@@ -11,6 +11,7 @@ import org.apache.commons.compress.archivers.zip.ZipArchiveInputStream;
 import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
 import org.apache.commons.compress.archivers.zip.ZipFile;
 import org.apache.commons.compress.utils.IOUtils;
+import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.io.File;
@@ -154,7 +155,7 @@ public class ScenarioFormatTransferUtil {
         if (!linkList.isEmpty()) {
             for (String libraryPath : linkList) {
                 Path path = Paths.get(srcPath, libraryPath, ".git");
-                com.vire.code.scenario.scenario.utils.FileUtil.deleteDirectoryForce(path);
+                FileUtils.deleteQuietly(path.toFile());
             }
         }
         if (!type.equals("txt")) {

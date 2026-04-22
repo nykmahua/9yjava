@@ -519,7 +519,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         //压缩文件并上传
         if (startUpFile != null) {
             File projectDir = startUpFile.getParentFile();
-            Long fileId = MinioUtil.zipAndUploadScenarioIgnoreLib(projectDir, null);
+            Long fileId = MinioUtil.zipAndUploadScenario(projectDir, null);
 
             Scenario scenarioPara = new Scenario();
             scenarioPara.setId(scenario.getId());
@@ -1166,7 +1166,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             log.info("持久化想定文件耗时: {} ms", stopWatch.getTotalTimeMillis());
 
             // 想定封面
-            handlerScenarioImage(scenarioInfo,addForm);
+            handlerScenarioImage(scenarioInfo, addForm);
             String coverName = (String) scenarioInfo.get(ScenarioUtil.COVER_NAME);
             byte[] coverBytes = (byte[]) scenarioInfo.get(ScenarioUtil.COVER_BYTES);
             String fullPath = null;
@@ -1256,7 +1256,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             return;
         }
 
-        Map<String,byte[]> imageMap = (Map<String, byte[]>) scenarioInfo.get(ScenarioUtil.IMAGE_MAP_NAME);
+        Map<String, byte[]> imageMap = (Map<String, byte[]>) scenarioInfo.get(ScenarioUtil.IMAGE_MAP_NAME);
         List<String> scenarioImageList = new ArrayList<>();
         for (Map.Entry<String, byte[]> entry : imageMap.entrySet()) {
             String imageName = entry.getKey();
@@ -1407,12 +1407,11 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         // 过滤
         BaseTreeUtil.filterTreeNodeList(roots, FileTreeVo::getChildren, vo -> !vo.getName().startsWith("."));
 
-        roots = FileSearchUtils.search(rootDir,roots,searchKey);
+        roots = FileSearchUtils.search(rootDir, roots, searchKey);
 
 //        BaseTreeUtil.filterTreeList(roots, FileTreeVo::getChildren,
 //                vo -> StringUtils.isEmpty(searchKey) || vo.getName().toLowerCase().contains(searchKey.toLowerCase()),
 //                true);
-
 
 
         sortFileVoList(roots);
@@ -1850,7 +1849,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
         // 将想定保存至MINIO，忽略模型库的文件夹
         List<String> libraryPaths = ScenarioCacheUtil.getCacheInfo(scenarioEditId).getLibraryPaths();
-        Long fileId = MinioUtil.zipAndUploadScenarioIgnoreLib(new File(localPath), libraryPaths, scenarioModeConfig.isParallel());
+        Long fileId = MinioUtil.zipAndUploadScenario(new File(localPath), libraryPaths, scenarioModeConfig.isParallel());
 
         List<String> list = ScenarioUtil.readStartUpTxtListLocal(localPath);
         String startUpTxtJson = JSON.toJSONString(list);
@@ -2371,6 +2370,22 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             String p1 = basePath.relativize(startUpFile.toPath()).toString();
             fileContentMap.put(p1, startupContent);
         }
+
+        File libraryIncludeFile = new File(projectDir, Constants.SCENARIO_LINK_LIB_DIR_NAME);
+        List<String> writeLines = new ArrayList<>();
+        if (libraryIncludeFile.exists()) {
+            try (InputStream input = Files.newInputStream(libraryIncludeFile.toPath())) {
+                List<String> lines = IOUtils.readLines(input, StandardCharsets.UTF_8);
+                for (String line : lines) {
+                    if (StringUtils.contains(line, "include_once")) {
+                        writeLines.add(line);
+                    }
+                }
+            } catch (IOException e) {
+                log.error("读取文件失败", e);
+            }
+        }
+
         StringBuilder libraryTplALl = new StringBuilder();
         libraryTplALl.append(getModelLibraryComment()).append("\n");
         allLinkList.sort(Comparator.comparing(ScenarioLibraryLink::getScenarioId));
@@ -2378,30 +2393,24 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             String libraryTpl = getModelLibraryTpl(link.getLibraryPath());
             libraryTplALl.append(libraryTpl).append("\n");
         }
-        File libraryIncludeFile = new File(projectDir, Constants.SCENARIO_LINK_LIB_DIR_NAME);
-        if (!allLinkList.isEmpty()) {
-            String libraryTplALlOld = "";
-            if (libraryIncludeFile.exists()) {
-                libraryTplALlOld = FileUtil.readUtf8String(libraryIncludeFile);
-            }
-            String libraryTplALlNew = libraryTplALl.toString();
-            //对比导入模型库的差异
-            if (!Objects.equals(libraryTplALlOld, libraryTplALlNew)) {
-                //写入文件
-                FileUtil.writeString(libraryTplALlNew, libraryIncludeFile, StandardCharsets.UTF_8);
 
-                String p2 = basePath.relativize(libraryIncludeFile.toPath()).toString();
-                fileContentMap.put(p2, libraryTplALlNew);
-            }
-        } else {
-            //删除文件
-            FileUtil.del(libraryIncludeFile);
-
-            String p2 = basePath.relativize(libraryIncludeFile.toPath()).toString();
-            //使用null表示删除
-            fileContentMap.put(p2, null);
+        for (String line : writeLines) {
+            libraryTplALl.append(line).append("\n");
         }
 
+        String libraryTplALlOld = "";
+        if (libraryIncludeFile.exists()) {
+            libraryTplALlOld = FileUtil.readUtf8String(libraryIncludeFile);
+        }
+        String libraryTplALlNew = libraryTplALl.toString();
+        //对比导入模型库的差异
+        if (!Objects.equals(libraryTplALlOld, libraryTplALlNew)) {
+            //写入文件
+            FileUtil.writeString(libraryTplALlNew, libraryIncludeFile, StandardCharsets.UTF_8);
+
+            String p2 = basePath.relativize(libraryIncludeFile.toPath()).toString();
+            fileContentMap.put(p2, libraryTplALlNew);
+        }
 
         return fileContentMap;
     }

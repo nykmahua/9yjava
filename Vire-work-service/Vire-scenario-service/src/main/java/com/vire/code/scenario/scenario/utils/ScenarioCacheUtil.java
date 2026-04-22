@@ -335,11 +335,6 @@ public class ScenarioCacheUtil {
 
         targetPath = copyScenario(scenario.getFileId());
 
-        org.springframework.util.StopWatch stopWatch = new org.springframework.util.StopWatch();
-        stopWatch.start();
-        linkModelLibrary(scenarioId, targetPath, libraryPaths);
-        stopWatch.stop();
-        log.info("关联模型库耗时: {} ms", stopWatch.getTotalTimeMillis());
         return targetPath;
     }
 
@@ -415,7 +410,16 @@ public class ScenarioCacheUtil {
             throw new ServiceException("模型库不存在");
         }
 
-        ModelLibraryCacheUtil.copyToTarget(library.getLocalPath(), projectDir.toPath().resolve(libraryPath).toString());
+        Path dir = projectDir.toPath().resolve(libraryPath);
+        if (!Files.exists(dir)) {
+            try {
+                FileUtils.forceMkdir(dir.toFile());
+            } catch (IOException e) {
+                log.info("创建目录失败", e);
+            }
+        }
+
+//        ModelLibraryCacheUtil.copyToTarget(library.getLocalPath(), projectDir.toPath().resolve(libraryPath).toString());
         libraryPaths.add(libraryPath);
 
         watch.stop();
