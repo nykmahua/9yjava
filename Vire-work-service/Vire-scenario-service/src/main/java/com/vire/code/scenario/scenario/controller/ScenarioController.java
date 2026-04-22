@@ -126,6 +126,7 @@ public class ScenarioController {
     public void downloadCase(@RequestParam Long scenarioId, HttpServletResponse response,
                              @RequestParam(required = false) String scenarioEditId,
                              @RequestParam(required = false, defaultValue = "txt") String type) throws IOException {
+        scenarioEditId = StringUtils.strip(scenarioEditId, ",");
         boolean aCase = isCase(scenarioId);
         if (!aCase) {
             throw new ServiceException("非案例，禁止使用该接口进行下载");
