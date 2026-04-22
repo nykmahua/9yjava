@@ -47,7 +47,7 @@ public class PluginMarket extends BaseEntity {
     /**
      * 是否启用
      */
-    @ApiModelProperty("是否启用;0:未启用;1:已启用")
+    @ApiModelProperty("是否启用;0:未启用;1:已启用;2:隐藏启用按钮")
     @TableField("ENABLE")
     private String enable;
 

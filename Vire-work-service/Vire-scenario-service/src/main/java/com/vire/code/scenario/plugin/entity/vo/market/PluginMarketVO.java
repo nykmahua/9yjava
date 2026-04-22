@@ -30,4 +30,7 @@ public class PluginMarketVO {
 
     @ApiModelProperty(value = "是否显示")
     private String isVisible;
+
+    @ApiModelProperty(value = "是否显示卸载按钮")
+    private Boolean isVisibleUnInstall = Boolean.FALSE;
 }

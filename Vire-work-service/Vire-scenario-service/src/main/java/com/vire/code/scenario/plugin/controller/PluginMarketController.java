@@ -3,10 +3,7 @@ package com.vire.code.scenario.plugin.controller;
 
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
-import com.vire.code.scenario.plugin.entity.form.market.PluginMarketAddForm;
-import com.vire.code.scenario.plugin.entity.form.market.PluginMarketEditForm;
-import com.vire.code.scenario.plugin.entity.form.market.PluginMarketEditVisibleForm;
-import com.vire.code.scenario.plugin.entity.form.market.PluginMarketSearchForm;
+import com.vire.code.scenario.plugin.entity.form.market.*;
 import com.vire.code.scenario.plugin.entity.vo.market.PluginMarketTreeVO;
 import com.vire.code.scenario.plugin.entity.vo.market.PluginMarketVO;
 import com.vire.code.scenario.plugin.service.IPluginMarketService;
@@ -66,6 +63,13 @@ public class PluginMarketController {
     @ApiOperation(value = "修改插件")
     public Result<?> update(@Valid @RequestBody PluginMarketEditForm pluginMarketEditForm) {
         pluginMarketService.update(pluginMarketEditForm);
+        return Result.success();
+    }
+
+    @DeleteMapping
+    @ApiOperation(value = "删除插件")
+    public Result<?> delete(@Valid @RequestBody PluginMarketDeleteRequest pluginMarketDeleteRequest) {
+        pluginMarketService.delete(pluginMarketDeleteRequest);
         return Result.success();
     }
 

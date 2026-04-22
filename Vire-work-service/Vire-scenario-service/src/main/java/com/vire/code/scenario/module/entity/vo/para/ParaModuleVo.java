@@ -160,6 +160,10 @@ public class ParaModuleVo {
 
     private List<JSONObject> trees;
 
+    private String resourceExtra2d;
+
+    private List<String> resourceExtra2dPath;
+
     public void initModelMetaValue() {
         setClassification("");
         setModuleCustomName("");

@@ -1343,6 +1343,12 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
             vo.dealResourceInfo(metaInfoMap.get(vo.getId()));
 
             vo.dealSimilarity();
+
+            String resourceExtra2d = vo.getResourceExtra2d();
+            if (StringUtils.isNotBlank(resourceExtra2d)) {
+                List<String> resourceExtraList = JSON.parseArray(resourceExtra2d, String.class);
+                vo.setResourceExtra2dPath(resourceExtraList);
+            }
         }
         return paraModuleVos;
     }

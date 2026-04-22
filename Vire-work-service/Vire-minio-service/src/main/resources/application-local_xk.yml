@@ -73,4 +73,4 @@ minio:
     address: /minioFile
   directReadBuckets: model-resource,scenario-image,vire-model,plugin-artifact
 
-init_files_archive: E:\xk_work\test_version\DasimCloud_2026R1\services\server\minio\init_files.zip
+init_files_archive: E:\xk_work\test_version\DasimCloud_2026R1_20260331\services\server\minio\init_files.zip

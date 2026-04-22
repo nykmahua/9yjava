@@ -9,6 +9,7 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * @author liaojc
@@ -109,5 +110,11 @@ public class ScenarioListInfoVo {
 
     @ApiModelProperty(value = "是否激活")
     private Boolean activated;
+
+    @ApiModelProperty(value = "想定图片")
+    private String scenarioImage;
+
+    @ApiModelProperty(value = "图片访问地址")
+    private List<String> imagePath;
 
 }
