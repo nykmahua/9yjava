@@ -366,6 +366,7 @@ public class ModelCategoryFormServiceImpl extends ServiceImpl<ModelCategoryFormM
             }
             nodeVo.setState(paraModule.getState());
             nodeVo.setImage(paraModule.getImage());
+            nodeVo.setModel3d(paraModule.getResources3d() == null ? "" : paraModule.getResources3d());
             nodeVo.setSide(paraModule.getSide());
             nodeVo.setIsLastNode(true);
             nodeVo.setDescribed(paraModule.getDescribed());

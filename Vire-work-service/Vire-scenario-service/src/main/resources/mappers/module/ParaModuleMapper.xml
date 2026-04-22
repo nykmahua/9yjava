@@ -118,7 +118,8 @@
         select m.ID, m.MODULE, m.TYPE,
                category.show_path as classification,
                m.STATE as state,
-               m.side as side
+               m.side as side,
+               m."3D" as resources3d
         from ep_para_module m
         left join model_category_form category on m.classification = category.show_path and category.IS_DELETED = 0 and category.LIBRARY_ID = #{libraryId}
         where m.IS_CUR_USE_VERSION = 1

@@ -53,6 +53,8 @@ public interface IParaModuleService extends IService<ParaModule> {
 
     void exportModels(HttpServletResponse response, ExportModelReq req);
 
+    void exportPlatformType(HttpServletResponse response, Long id);
+
     ModelParseAggVo parseModels(List<MultipartFile> files);
 
     void importModels(ModelImportAggVo aggVo);

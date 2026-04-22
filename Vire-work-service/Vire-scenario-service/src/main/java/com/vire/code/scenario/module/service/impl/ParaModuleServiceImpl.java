@@ -15,6 +15,7 @@ import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -27,6 +28,7 @@ import com.vire.code.base.entity.vo.ResultPage;
 import com.vire.code.base.feign.InnerUserFeign;
 import com.vire.code.base.feign.MinioFeignClient;
 import com.vire.code.base.feign.entity.para.MinioFileInfoGetRequest;
+import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
 import com.vire.code.base.utils.*;
 import com.vire.code.enums.SystemErrorType;
 import com.vire.code.exception.BaseException;
@@ -83,6 +85,7 @@ import java.text.SimpleDateFormat;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -1604,6 +1607,151 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
             } catch (Exception ignore) {
 
             }
+        }
+    }
+
+    @Override
+    public void exportPlatformType(HttpServletResponse response, Long id) {
+        ParaModule paraModule = this.getById(id);
+        if (Objects.isNull(paraModule) || ParaModuleIsDeletedEnum.YES.getCode().equals(paraModule.getIsDeleted())) {
+            throw new ServiceException("未找到模型");
+        }
+
+        if (!paraModule.getType().equals("platform")) {
+            throw new ServiceException("仅支持平台模型");
+        }
+
+        ModelLibrary library = modelLibraryService.getOne(
+                Wrappers.<ModelLibrary>lambdaQuery()
+                        .eq(ModelLibrary::getUniqueId, paraModule.getLibraryUniqueId())
+                        .eq(ModelLibrary::getIsDelete, CommonConstants.FALSE)
+        );
+        if (Objects.isNull(library)) {
+            throw new ServiceException("模型库不存在");
+        }
+
+        ModelJniInvokeManager.setCurrentUsedModelLibraryId(library.getId());
+
+        List<Long> modelIds = Collections.singletonList(id);
+        String setUpFile = genSetUpFile(modelIds);
+        if (Objects.isNull(setUpFile)) {
+            throw new ServiceException("模型为空");
+        }
+        String cacheDir = new File(setUpFile).getParentFile().getAbsolutePath();
+        String moduleLibraryLocalPath = modelLibraryService.getModuleLibraryLocalPath(library.getId());
+        String mainName = FileUtil.mainName(moduleLibraryLocalPath);
+
+        try {
+            List<String> path = new ArrayList<>();
+            List<InputStream> inputStreams = new ArrayList<>();
+
+            writePlatDoc(path, inputStreams, mainName, paraModule);
+            writePlatImage(path, inputStreams, mainName, paraModule.getResources2d());
+
+            List<String> dependencyFileList = getDependencyFileList(setUpFile, moduleLibraryLocalPath, cacheDir);
+            for (String fileRelativePath : dependencyFileList) {
+                inputStreams.add(FileUtil.getInputStream(Paths.get(moduleLibraryLocalPath, fileRelativePath)));
+                path.add(mainName + "/" + fileRelativePath);
+            }
+
+            path.add(mainName + "/" + "setup.txt");
+            inputStreams.add(FileUtil.getInputStream(setUpFile));
+            log.debug("模型导出, 依赖列表:{}", JSON.toJSONString(path));
+
+            try {
+                ServletOutputStream os = response.getOutputStream();
+                CommonUtil.setHeaderFileName(response, paraModule.getModule() + ".zip");
+                ZipUtil.zip(os, path.toArray(new String[]{}), inputStreams.toArray(new InputStream[]{}));
+            } catch (Exception e) {
+                log.error("输入流写入异常", e);
+                throw new ServiceException("输出流写入异常");
+            }
+        } finally {
+            try {
+                FileUtils.deleteQuietly(new File(cacheDir));
+            } catch (Exception ignore) {
+            }
+        }
+    }
+
+    private void writePlatImage(
+            List<String> path,
+            List<InputStream> inputStreams,
+            String mainName,
+            String resourceName
+    ) {
+        try {
+            getResourceStream(resourceName, (name, stream) -> {
+                path.add(mainName + "/doc/images/" + name);
+                inputStreams.add(stream);
+            });
+        } catch (Exception e) {
+            log.info("写入文件失败", e);
+        }
+    }
+
+    private void getResourceStream(String name, BiConsumer<String, InputStream> consumer) {
+        LambdaQueryWrapper<Resource> query = Wrappers.<Resource>lambdaQuery()
+                .eq(Resource::getType, ResourceTypeEnum.TWO_DIMENSION_IMAGE.getCode())
+                .eq(Resource::getIsDelete, CommonConstants.FALSE)
+                .eq(Resource::getName, name)
+                .last("limit 1");
+
+        Resource resource = resourceService.getOne(query);
+        if (Objects.isNull(resource)) {
+            throw new ServiceException("资源不存在");
+        }
+
+        MinioFileCommonVo file = ResultHandleUtil.handle(() -> minioFeignClient.get(resource.getFileId()), "获取文件信息失败");
+        if (file == null) {
+            throw new ServiceException("获取文件异常");
+        }
+
+        consumer.accept(file.getOriginalName(), minioFeignClient.downloadFile(resource.getFileId()));
+    }
+
+    private void writePlatDoc(List<String> path,
+                              List<InputStream> inputStreams,
+                              String mainName,
+                              ParaModule paraModule) {
+        ClassPathResource resource = new ClassPathResource("templates/platform_type_template.rst");
+        try {
+            InputStream tplStream = resource.getInputStream();
+            String template = IOUtils.toString(tplStream, StandardCharsets.UTF_8);
+
+            String classification = paraModule.getClassification();
+            String[] classifications = org.apache.commons.lang3.StringUtils.split(classification, ".");
+
+            String pc = "";
+            String sc = "";
+            String tc = "";
+            if (classifications.length > 2) {
+                pc = classifications[2];
+            }
+            if (classifications.length > 3) {
+                sc = classifications[3];
+            }
+            if (classifications.length > 4) {
+                tc = classifications[4];
+            }
+
+            template = template.replace("${PC}", pc);
+            template = template.replace("${SC}", sc);
+            template = template.replace("${TC}", tc);
+            template = template.replace("${DESCRIPTION}", paraModule.getDescribed());
+            template = template.replace("${CREDIBILITY}", paraModule.getSimilarityTotal());
+            template = template.replace("${COUNTRY}", paraModule.getState());
+            template = template.replace("${NAME}", paraModule.getModule());
+            template = template.replace("${IMAGE_DIR}", "images");
+            template = template.replace("${SYMBOL}", paraModule.getSymbol());
+            template = template.replace("${3D_MODEL}", paraModule.getResources3d());
+
+            InputStream stream = IOUtils.toInputStream(template, StandardCharsets.UTF_8);
+
+            path.add(mainName + "/doc/" + paraModule.getModule() + ".rst");
+            inputStreams.add(stream);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
         }
     }
 

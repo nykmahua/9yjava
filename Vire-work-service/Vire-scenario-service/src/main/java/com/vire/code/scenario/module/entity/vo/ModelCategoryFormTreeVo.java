@@ -61,6 +61,9 @@ public class ModelCategoryFormTreeVo {
 
     private Integer isIntegration = 0;
 
+    @ApiModelProperty("三维模型")
+    private String model3d;
+
     /**
      * 在引擎内部实际使用的分类
      */

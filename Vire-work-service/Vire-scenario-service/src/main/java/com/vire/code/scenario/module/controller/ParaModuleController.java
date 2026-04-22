@@ -305,6 +305,12 @@ public class ParaModuleController {
         paraModuleService.exportModels(response, exportModelReq);
     }
 
+    @ApiOperation(value = "平台类型导出")
+    @GetMapping(value = "/{id}/exportPlatformType")
+    public void exportPlatformType(HttpServletResponse response, @PathVariable Long id) {
+        paraModuleService.exportPlatformType(response, id);
+    }
+
     /**
      * 从上传的文件夹中解析出包含的平台模型列表
      */
