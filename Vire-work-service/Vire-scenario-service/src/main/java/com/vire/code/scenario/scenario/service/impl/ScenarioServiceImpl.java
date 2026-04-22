@@ -1406,9 +1406,15 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
                 .collect(Collectors.toList());
         // 过滤
         BaseTreeUtil.filterTreeNodeList(roots, FileTreeVo::getChildren, vo -> !vo.getName().startsWith("."));
-        BaseTreeUtil.filterTreeList(roots, FileTreeVo::getChildren,
-                vo -> StringUtils.isEmpty(searchKey) || vo.getName().toLowerCase().contains(searchKey.toLowerCase()),
-                true);
+
+        roots = FileSearchUtils.search(rootDir,roots,searchKey);
+
+//        BaseTreeUtil.filterTreeList(roots, FileTreeVo::getChildren,
+//                vo -> StringUtils.isEmpty(searchKey) || vo.getName().toLowerCase().contains(searchKey.toLowerCase()),
+//                true);
+
+
+
         sortFileVoList(roots);
         return roots;
     }
