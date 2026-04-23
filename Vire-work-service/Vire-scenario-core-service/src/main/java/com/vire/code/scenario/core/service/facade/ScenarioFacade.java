@@ -738,11 +738,13 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
 
             String headingStr = ExcelUtil.getStringCellValue(row, 6, evaluator);
             BigDecimal heading = BigDecimal.ZERO;
+            String headUnit = null;
             if (StringUtils.isNotBlank(headingStr)) {
                 String[] split = StrUtils.splitValidate(headingStr, " ", 2);
                 heading = new BigDecimal(split[0]);
+                headUnit = split[1];
             }
-            addForm = convertPlatformAddForm(platformName, platformType, camp, latitude, longitude, altitude, "m", null, heading, null, null, null, null, null, platformTypeId, scenarioId);
+            addForm = convertPlatformAddForm(platformName, platformType, camp, latitude, longitude, altitude, "m", null, heading, headUnit, null, null, null, null, platformTypeId, scenarioId);
             Long platformId = platformService.saveScenarioPlatform(addForm);
             platformIdList.add(platformId);
         }

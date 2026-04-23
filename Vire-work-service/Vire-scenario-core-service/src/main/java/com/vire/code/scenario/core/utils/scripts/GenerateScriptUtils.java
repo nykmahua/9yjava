@@ -289,10 +289,10 @@ public class GenerateScriptUtils {
                 for (ModelVO.PlatformTypeComponent component : components) {
                     String componentFileName = UUID.fastUUID().toString();
 
-                    if (!componentFileNameMap.containsKey(component.getId())) {
+                    if (!componentFileNameMap.containsKey(component.getModelComponentId())) {
                         componentFileNameMap.put(component.getModelComponentId(), componentFileName);
                     } else {
-                        componentFileName = componentFileNameMap.get(component.getId());
+                        componentFileName = componentFileNameMap.get(component.getModelComponentId());
                     }
 
                     String componentTypeName = component.getComponentType();
