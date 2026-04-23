@@ -127,4 +127,10 @@ public class ScenarioVo extends BaseQueryVo {
         return super.getUpdatedTime();
     }
 
+    @ApiModelProperty(value = "想定图片")
+    private String scenarioImage;
+
+    @ApiModelProperty(value = "图片访问地址")
+    private List<String> imagePath;
+
 }

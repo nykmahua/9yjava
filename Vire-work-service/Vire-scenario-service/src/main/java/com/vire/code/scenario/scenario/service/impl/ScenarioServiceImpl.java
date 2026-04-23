@@ -1346,6 +1346,12 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         // ******************************************************
         scenarioVo.setLinkLibraryList(linkVoList);
 
+        if (StringUtils.isNotBlank(scenarioVo.getScenarioImage())) {
+            List<String> imageList = JSON.parseArray(scenarioVo.getScenarioImage(), String.class);
+            List<String> proxyImageList = imageList.stream().map(item -> proxyUrl + item).collect(Collectors.toList());
+            scenarioVo.setImagePath(proxyImageList);
+        }
+
         return scenarioVo;
     }
 
