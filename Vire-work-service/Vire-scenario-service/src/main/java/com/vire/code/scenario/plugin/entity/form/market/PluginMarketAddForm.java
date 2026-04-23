@@ -26,11 +26,11 @@ public class PluginMarketAddForm {
         private String name;
 
         @ApiModelProperty(value = "标识符")
-        @NotBlank(message = "标识符不能为空")
+//        @NotBlank(message = "标识符不能为空")
         private String sign;
 
         @ApiModelProperty(value = "图标")
-        @NotBlank(message = "图标不能为空")
+//        @NotBlank(message = "图标不能为空")
         private String icon;
 
         @ApiModelProperty(value = "描述")
