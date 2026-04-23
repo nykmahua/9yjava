@@ -131,7 +131,7 @@ public class GenerateScriptUtils {
 
         Path path = generateTempRootPath();
         writeFile(scriptList, path);
-        Long fileId = MinioUtil.zipAndUploadScenarioIgnoreLib(path.toFile(), null, true);
+        Long fileId = MinioUtil.zipAndUploadScenario(path.toFile(), null, true);
         scenarioService.updateScenario(scenarioId, fileId, STARTUP_FILE_NAME);
 
         stopWatch.stop();

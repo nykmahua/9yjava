@@ -122,15 +122,15 @@ public class MinioUtil {
     }
 
     @SneakyThrows
-    public static Long zipAndUploadScenarioIgnoreLib(File srcFile, List<String> libraryPaths) {
-        return zipAndUploadScenarioIgnoreLib(srcFile, libraryPaths, true);
+    public static Long zipAndUploadScenario(File srcFile, List<String> libraryPaths) {
+        return zipAndUploadScenario(srcFile, libraryPaths, true);
     }
 
     @SneakyThrows
-    public static Long zipAndUploadScenarioIgnoreLib(File srcFile, List<String> libraryPaths, boolean parallel) {
+    public static Long zipAndUploadScenario(File srcFile, List<String> libraryPaths, boolean parallel) {
         //根据是否关联模型库，忽略相关文件夹
         String[] pathsArray = libraryPaths == null ? new String[0] : libraryPaths.toArray(new String[0]);
-        return zipAndUploadFile(srcFile, SCENARIO_FILE_BUCKET, parallel, pathsArray);
+        return zipAndUploadFile(srcFile, SCENARIO_FILE_BUCKET, parallel);
     }
 
     @SneakyThrows

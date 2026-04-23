@@ -11,6 +11,7 @@ import org.apache.commons.compress.archivers.zip.ZipArchiveInputStream;
 import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
 import org.apache.commons.compress.archivers.zip.ZipFile;
 import org.apache.commons.compress.utils.IOUtils;
+import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.io.File;
@@ -151,6 +152,12 @@ public class ScenarioFormatTransferUtil {
      * @return
      */
     public static String exportTo(String srcPath, String type, String startupFileName, List<String> linkList) {
+        if (!linkList.isEmpty()) {
+            for (String libraryPath : linkList) {
+                Path path = Paths.get(srcPath, libraryPath, ".git");
+                FileUtils.deleteQuietly(path.toFile());
+            }
+        }
         if (!type.equals("txt")) {
             File tmpModelLibraryDir = ScenarioCacheUtil.getScenarioCacheUuidPath();
             try {

@@ -335,11 +335,6 @@ public class ScenarioCacheUtil {
 
         targetPath = copyScenario(scenario.getFileId());
 
-        org.springframework.util.StopWatch stopWatch = new org.springframework.util.StopWatch();
-        stopWatch.start();
-        linkModelLibrary(scenarioId, targetPath, libraryPaths);
-        stopWatch.stop();
-        log.info("关联模型库耗时: {} ms", stopWatch.getTotalTimeMillis());
         return targetPath;
     }
 
@@ -408,6 +403,23 @@ public class ScenarioCacheUtil {
         watch.start();
         log.info("添加模型库到想定中，想定目录：{}", projectDir);
 
+        IModelLibraryService libraryService = ApplicationContext.getBean(IModelLibraryService.class);
+        ModelLibrary library = libraryService.getById(libraryId);
+        log.info("模型库信息：{}", library);
+        if (Objects.isNull(library)) {
+            throw new ServiceException("模型库不存在");
+        }
+
+        Path dir = projectDir.toPath().resolve(libraryPath);
+        if (!Files.exists(dir)) {
+            try {
+                FileUtils.forceMkdir(dir.toFile());
+            } catch (IOException e) {
+                log.info("创建目录失败", e);
+            }
+        }
+
+//        ModelLibraryCacheUtil.copyToTarget(library.getLocalPath(), projectDir.toPath().resolve(libraryPath).toString());
         libraryPaths.add(libraryPath);
 
         watch.stop();
@@ -445,7 +457,7 @@ public class ScenarioCacheUtil {
     public static void reLinkLibrary(String scenarioEditId) {
         OpenScenarioInfo info = scenarioInfoCache.get(scenarioEditId);
         File localCacheFile = new File(info.getLocalPath());
-//        delLibraryFromCache(scenarioEditId);
+        delLibraryFromCache(scenarioEditId);
         ScenarioLibraryLinkMapper linkMapper = ApplicationContext.getBean(ScenarioLibraryLinkMapper.class);
         List<ScenarioLibraryLink> libraryLinkList = linkMapper.getByScenarioId(info.getScenarioId());
         for (ScenarioLibraryLink link : libraryLinkList) {

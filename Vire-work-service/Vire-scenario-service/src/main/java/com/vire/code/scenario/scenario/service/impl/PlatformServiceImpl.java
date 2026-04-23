@@ -1,5 +1,7 @@
 package com.vire.code.scenario.scenario.service.impl;
 
+import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.io.LineHandler;
 import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -10,10 +12,13 @@ import com.vire.code.base.utils.TreeUtil;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.module.entity.model.ParaModule;
 import com.vire.code.scenario.module.enums.ParaModuleIsDeletedEnum;
+import com.vire.code.scenario.module.service.IModelLibraryService;
 import com.vire.code.scenario.module.service.IParaModuleService;
 import com.vire.code.scenario.module.service.IPlatTypeService;
 import com.vire.code.scenario.module.service.IScriptGenerateService;
 import com.vire.code.scenario.module.utils.JsonObjectUtil;
+import com.vire.code.scenario.module.utils.LocalCacheUtil;
+import com.vire.code.scenario.module.utils.ModelImportUtil;
 import com.vire.code.scenario.module.utils.script.PlatformType;
 import com.vire.code.scenario.module.utils.script.ScriptGenerator;
 import com.vire.code.scenario.module.utils.script.WsfScript;
@@ -31,6 +36,7 @@ import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
 import com.vire.code.scenario.scenario.utils.ScenarioNativeUtil;
 import com.vire.code.utils.StringUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.io.FileUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -45,6 +51,8 @@ import java.nio.file.StandardOpenOption;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+
+import static com.vire.code.scenario.module.service.impl.ParaModuleServiceImpl.MODEL_PARSE_PREFIX;
 
 /**
  * <p>
@@ -69,6 +77,8 @@ public class PlatformServiceImpl implements IPlatformService {
 
     @Autowired
     private IScriptGenerateService scriptGenerateService;
+    @Autowired
+    private IModelLibraryService modelLibraryService;
 
     @Override
     public void savePlatform(PlatformAddForm data) {
@@ -97,26 +107,126 @@ public class PlatformServiceImpl implements IPlatformService {
 
     @Override
     public void savePlatformFromLibrary(PlatformAddForm data) {
+        String scenarioEditId = data.getScenarioEditId();
+        Long modelId = data.getModelId();
+
         //如果没有名称，自动生成一个
         String platType = data.getPlatType();
         if (StringUtils.isBlank(data.getName())) {
-            List<PlatformVo> platformVos = platformList(data.getScenarioEditId(), null);
+            List<PlatformVo> platformVos = platformList(scenarioEditId, null);
             Set<String> platformNames = platformVos.stream().map(PlatformVo::getName).collect(Collectors.toSet());
             String platName = getGenName(platformNames, platType);
             data.setName(platName);
         }
 
-        String sourcePath = data.getSourcePath();
-        if (StringUtils.isBlank(sourcePath)) {
-            throw new ServiceException("平台脚本路径不可为空");
+        if (!platformTypeExists(scenarioEditId, platType)) {
+            ParaModule module = paraModuleService.getById(modelId);
+            if (module == null) {
+                throw new ServiceException("模型不存在");
+            }
+            Long libraryId = module.getLibraryId();
+
+            String sourceFile = paraModuleService.getEntryFile(modelId);
+            if (StringUtils.isBlank(sourceFile)) {
+                throw new ServiceException("平台脚本路径不可为空");
+            }
+
+            Long scenarioId = ScenarioCacheUtil.getScenarioId(scenarioEditId);
+
+            copyModelToScenario(scenarioId, scenarioEditId, libraryId, sourceFile);
+            includePlatformType(scenarioEditId, sourceFile);
         }
 
-        includePlatformType(data.getScenarioEditId(), sourcePath);
-
         String jsonString = JSON.toJSONString(data);
-        String s = ScenarioNativeUtil.getInstance().AddPlatform(ScenarioCacheUtil.getNativeId(data.getScenarioEditId()), jsonString);
+        String s = ScenarioNativeUtil.getInstance().AddPlatform(ScenarioCacheUtil.getNativeId(scenarioEditId), jsonString);
 
         LibResultUtil.validate(s);
+    }
+
+
+    private boolean platformTypeExists(String scenarioEditId, String platformTypeName) {
+        String res = ScenarioNativeUtil.getInstance().GetPlatformTypes(ScenarioCacheUtil.getNativeId(scenarioEditId));
+        List<PlatformTypeVo> platformTypes = LibResultUtil.handleList(res, PlatformTypeVo.class);
+        return platformTypeExistsInternal(platformTypes, platformTypeName);
+    }
+
+    private boolean platformTypeExistsInternal(List<PlatformTypeVo> platformTypes, String platformTypeName) {
+        for (PlatformTypeVo platformType : platformTypes) {
+            if (org.apache.commons.lang3.StringUtils.equals(platformType.getName(), platformTypeName)) {
+                return true;
+            }
+            return platformTypeExistsInternal(platformType.getChildren(), platformTypeName);
+        }
+        return false;
+    }
+
+    private void copyModelToScenario(Long scenarioId, String scenarioEditId, Long libraryId, String sourcePath) {
+        String moduleLibraryLocalPath = modelLibraryService.getModuleLibraryLocalPath(libraryId);
+
+        // 获取依赖文件
+        List<String> deps = null;
+        String cacheDirStr = LocalCacheUtil.genModelCommonCacheRandomPath(MODEL_PARSE_PREFIX);
+        try {
+            File setupFile = Paths.get(cacheDirStr, "setup.txt").toAbsolutePath().toFile();
+            FileUtils.writeStringToFile(setupFile, "include_once " + sourcePath, StandardCharsets.UTF_8);
+
+            deps = getDependencyFileList(setupFile.toString(), moduleLibraryLocalPath, cacheDirStr);
+        } catch (IOException e) {
+            log.error("文件写入错误", e);
+            throw new ServiceException("文件写入错误");
+        } finally {
+            FileUtils.deleteQuietly(new File(cacheDirStr));
+        }
+
+        if (CollectionUtils.isEmpty(deps)) {
+            return;
+        }
+
+        // 获取想定link
+        List<ScenarioLibraryLink> links = scenarioLibraryLinkMapper.getByScenarioId(scenarioId);
+        ScenarioLibraryLink scenarioLibraryLink = null;
+        if (CollectionUtils.isNotEmpty(links)) {
+            scenarioLibraryLink = links.stream()
+                    .filter(link -> link.getLibraryId().equals(libraryId))
+                    .findFirst()
+                    .orElse(null);
+        }
+        if (scenarioLibraryLink == null) {
+            throw new ServiceException("未关联该模型库");
+        }
+
+        // 拷贝依赖文件
+        String scenarioLocalCache = ScenarioCacheUtil.getScenarioLocalCache(scenarioEditId);
+        for (String dep : deps) {
+            Path sourceFile = Paths.get(moduleLibraryLocalPath, dep);
+            Path targetFile = Paths.get(scenarioLocalCache, scenarioLibraryLink.getLibraryPath(), dep);
+            try {
+                FileUtils.copyFile(sourceFile.toFile(), targetFile.toFile());
+            } catch (IOException e) {
+                log.error("文件拷贝失败", e);
+                throw new ServiceException("文件拷贝失败");
+            }
+        }
+    }
+
+    private static List<String> getDependencyFileList(String setupFile, String modelCommonCacheRandomPath, String importModelsCache) {
+        List<String> paths = new ArrayList<>();
+        String outputFile = Paths.get(importModelsCache, "output.txt").toAbsolutePath().toString();
+        try {
+            ModelImportUtil.parseDependencies(modelCommonCacheRandomPath, setupFile, outputFile);
+            FileUtil.readLines(new File(outputFile), StandardCharsets.UTF_8, (LineHandler) line -> {
+                String tmp = modelCommonCacheRandomPath.replace("\\", "/");
+                if (line.startsWith(tmp)) {
+                    paths.add(line.substring(tmp.length() + 1));
+                }
+            });
+            return paths;
+        } finally {
+            try {
+                FileUtil.del(outputFile);
+            } catch (Exception ignore) {
+            }
+        }
     }
 
     public void includePlatformType(String scenarioEditId, String sourcePath) {
