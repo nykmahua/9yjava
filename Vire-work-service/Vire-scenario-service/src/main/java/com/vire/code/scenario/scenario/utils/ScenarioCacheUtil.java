@@ -178,7 +178,7 @@ public class ScenarioCacheUtil {
      * @param startUpFile
      * @param userId
      */
-    public static void putInfoCache(String scenarioEditId, Long scenarioId, String scenarioName, String localPath, String startUpFile, List<String> libraryPaths, Long userId) {
+    public static void putInfoCache(String scenarioEditId, Long scenarioId, String scenarioName, String localPath, String startUpFile, List<String> libraryPaths, Long userId, boolean alreadyOpened) {
         OpenScenarioInfo openScenarioInfo = getCacheInfo(scenarioEditId);
         if (openScenarioInfo == null) {
             openScenarioInfo = new OpenScenarioInfo();
@@ -191,7 +191,9 @@ public class ScenarioCacheUtil {
         openScenarioInfo.setNativeId(counter.getAndAdd(1));
         openScenarioInfo.setLibraryPaths(libraryPaths);
         openScenarioInfo.setSavedFileMd5(genFilesMds(localPath));
-        openScenarioInfo.addUser(userId);
+        if (!alreadyOpened) {
+            openScenarioInfo.addUser(userId);
+        }
         scenarioInfoCache.put(scenarioEditId, openScenarioInfo);
 
         // 将缓存记录至数据库, 存在即更新

@@ -1459,7 +1459,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
      *
      * @param libraryPaths 模型库路径，重新加载已经有缓存时，可以传null
      */
-    public void openLocalScenario(String scenarioEditId, Long scenarioId, String startUpFile, String localPath, List<String> libraryPaths) {
+    public void openLocalScenario(String scenarioEditId, Long scenarioId, String startUpFile, String localPath, List<String> libraryPaths, boolean alreadyOpened) {
         StopWatch stopWatch = new StopWatch();
         stopWatch.start();
         String startFileFullPath = Paths.get(localPath, startUpFile).toString();
@@ -1478,7 +1478,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
 
         // 重新加入缓存
-        ScenarioCacheUtil.putInfoCache(scenarioEditId, scenarioId, scenario.getScenarioName(), localPath, startUpFile, libraryPaths, userId);
+        ScenarioCacheUtil.putInfoCache(scenarioEditId, scenarioId, scenario.getScenarioName(), localPath, startUpFile, libraryPaths, userId, alreadyOpened);
         try {
             int nativeId = ScenarioCacheUtil.getNativeId(scenarioEditId);
             try {
@@ -1547,7 +1547,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
                 //重新加载新的数据
                 String localPath = ScenarioCacheUtil.getScenarioLocalCache(scenarioEditId);
                 LOGGER.info("启动文件已修改({})，重新加载缓存的想定工程:{}", para.getStartUpTxt(), localPath);
-                openLocalScenario(scenarioEditId, para.getScenarioId(), para.getStartUpTxt(), localPath, null);
+                openLocalScenario(scenarioEditId, para.getScenarioId(), para.getStartUpTxt(), localPath, null, para.getEditCache());
 
             }
         } finally {
@@ -1612,7 +1612,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             String localPath = ScenarioCacheUtil.copyScenarioToWorkingDir(scenarioId, libraryPaths);
             stopWatch.stop();
             LOGGER.info("打开想定,准备本地文件耗时：{} s", stopWatch.getTotalTimeSeconds());
-            openLocalScenario(scenarioEditId, scenarioId, startUpFile, localPath, libraryPaths);
+            openLocalScenario(scenarioEditId, scenarioId, startUpFile, localPath, libraryPaths, false);
             ScenarioNativeUtil.putEditorIdWithInstanceId(scenarioEditId, editorServerInstanceId);
         }
 
@@ -2321,7 +2321,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         stopWatchAll.start("重新打开想定");
         //重新加载新的数据
         LOGGER.info("重新加载缓存的想定工程:{}", localCache);
-        openLocalScenario(req.getScenarioEditId(), scenarioId, startupFile, localCache, null);
+        openLocalScenario(req.getScenarioEditId(), scenarioId, startupFile, localCache, null, true);
         stopWatchAll.stop();
 
         LOGGER.info("关联模型库耗时统计：{}", stopWatchAll.prettyPrint(TimeUnit.MILLISECONDS));
