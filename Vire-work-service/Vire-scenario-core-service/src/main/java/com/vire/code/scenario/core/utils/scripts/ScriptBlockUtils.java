@@ -64,6 +64,8 @@ public class ScriptBlockUtils {
 
     public static final String COMPONENT_PATH = "components";
 
+    public static final String COMPONENT_FILE_NAME = "components.txt";
+
     /** 模型库 */
     public static final String MODEL_LIBRARY = "modelLibrary";
 
@@ -492,7 +494,7 @@ public class ScriptBlockUtils {
         Behavior behavior = behaviorMap.get(scenarioTaskAllocation.getBehaviorId());
         DSLBlock processorBlock = new DSLBlock();
         processorBlock.setAddPrefix(true);
-        processorBlock.setName("processor " + behavior.getName() + " " + behavior.getProcessorName());
+        processorBlock.setName("processor " + behavior.getName().toLowerCase() + " " + behavior.getName());
         platformBlock.addSubBlock(processorBlock);
 
         // 开始时间不为空,结束时间一定不为空

@@ -96,11 +96,6 @@
             <version>5.4.2</version>
             <scope>compile</scope>
         </dependency>
-        <dependency>
-            <groupId>com.twelvemonkeys.imageio</groupId>
-            <artifactId>imageio-tiff</artifactId>
-            <version>3.10.1</version>
-        </dependency>
     </dependencies>
 
     <build>
