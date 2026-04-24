@@ -70,8 +70,6 @@ public class ScenarioAssistant {
 
     private final IGenerateScriptService generateScriptService;
 
-    private final IScenarioPlatformBehaviorService scenarioPlatformBehaviorService;
-
     private final PlatformTypeFeign platformTypeFeign;
 
     private final HTTPUtils httpUtils;
@@ -81,7 +79,7 @@ public class ScenarioAssistant {
     @Value("${model_library_name}")
     private String modelLibraryName;
 
-    public ScenarioAssistant(IScenarioService scenarioService, ScenarioCache scenarioCache, IScenarioGroupService scenarioGroupService, IScenarioPlatformService platformService, IScenarioPlatformComponentService scenarioPlatformComponentService, IScenarioEnvironmentalService environmentalService, IScenarioRoutePlanService routePlanService, IScenarioAreaPlanService areaPlanService, IScenarioCommandChainService commandChainService, IScenarioTaskAllocationService scenarioTaskAllocationService, BehaviorFeign behaviorFeign, InnerModelFeign innerModelFeign, ScenarioCalculationFeign scenarioCalculationFeign, IScenarioSimulationParameterConfigService scenarioSimulationParameterConfigService, IScenarioPlatformInternalLinkService scenarioPlatformInternalLinkService, IScenarioPlatformExternalLinkService scenarioPlatformExternalLinkService, IScenarioNetworkConfigService scenarioNetworkConfigService, IGenerateScriptService generateScriptService, IScenarioPlatformBehaviorService scenarioPlatformBehaviorService, PlatformTypeFeign platformTypeFeign, HTTPUtils httpUtils, ScenarioFacade scenarioFacade) {
+    public ScenarioAssistant(IScenarioService scenarioService, ScenarioCache scenarioCache, IScenarioGroupService scenarioGroupService, IScenarioPlatformService platformService, IScenarioPlatformComponentService scenarioPlatformComponentService, IScenarioEnvironmentalService environmentalService, IScenarioRoutePlanService routePlanService, IScenarioAreaPlanService areaPlanService, IScenarioCommandChainService commandChainService, IScenarioTaskAllocationService scenarioTaskAllocationService, BehaviorFeign behaviorFeign, InnerModelFeign innerModelFeign, ScenarioCalculationFeign scenarioCalculationFeign, IScenarioSimulationParameterConfigService scenarioSimulationParameterConfigService, IScenarioPlatformInternalLinkService scenarioPlatformInternalLinkService, IScenarioPlatformExternalLinkService scenarioPlatformExternalLinkService, IScenarioNetworkConfigService scenarioNetworkConfigService, IGenerateScriptService generateScriptService, PlatformTypeFeign platformTypeFeign, HTTPUtils httpUtils, ScenarioFacade scenarioFacade) {
         this.scenarioService = scenarioService;
         this.scenarioCache = scenarioCache;
         this.scenarioGroupService = scenarioGroupService;
@@ -100,7 +98,6 @@ public class ScenarioAssistant {
         this.scenarioPlatformExternalLinkService = scenarioPlatformExternalLinkService;
         this.scenarioNetworkConfigService = scenarioNetworkConfigService;
         this.generateScriptService = generateScriptService;
-        this.scenarioPlatformBehaviorService = scenarioPlatformBehaviorService;
         this.platformTypeFeign = platformTypeFeign;
         this.httpUtils = httpUtils;
         this.scenarioFacade = scenarioFacade;
