@@ -150,7 +150,7 @@ public class BehaviorCategoryController {
 
     @ApiOperation(value = "获取行为详情")
     @GetMapping("/get-by-name")
-    public Result<BehaviorCategory> getByName(@RequestParam(value = "name")String name) {
+    public Result<BehaviorCategoryDTO> getByName(@RequestParam(value = "name")String name) throws IOException {
         return Result.success(behaviorCategoryService.getByName(name));
     }
 }

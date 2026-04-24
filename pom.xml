@@ -96,6 +96,18 @@
                 <artifactId>protobuf-java-util</artifactId>
                 <version>3.17.3</version>
             </dependency>
+            <!-- Source: https://mvnrepository.com/artifact/edu.ucar/cdm-core -->
+            <dependency>
+                <groupId>edu.ucar</groupId>
+                <artifactId>cdm-core</artifactId>
+                <version>5.4.2</version>
+                <scope>compile</scope>
+            </dependency>
+            <dependency>
+                <groupId>com.twelvemonkeys.imageio</groupId>
+                <artifactId>imageio-tiff</artifactId>
+                <version>3.10.1</version>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 
@@ -111,6 +123,14 @@
             <url>http://192.168.1.125:8081/artifactory/MavenEnv</url>
         </snapshotRepository>
     </distributionManagement>
+
+    <repositories>
+        <repository>
+            <id>unidata-all</id>
+            <name>Unidata All</name>
+            <url>https://artifacts.unidata.ucar.edu/repository/unidata-all/</url>
+        </repository>
+    </repositories>
 
     <profiles>
         <profile>

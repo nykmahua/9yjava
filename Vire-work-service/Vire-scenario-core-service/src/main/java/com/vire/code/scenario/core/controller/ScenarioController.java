@@ -8,10 +8,12 @@ import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioInfoVO;
 import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioPlatformTypeVO;
 import com.vire.code.scenario.core.entity.vo.scenario.scenario.ScenarioVO;
 import com.vire.code.scenario.core.service.IScenarioService;
+import com.vire.code.scenario.core.service.facade.ScenarioAssistant;
 import com.vire.code.scenario.core.service.facade.ScenarioFacade;
 import com.vire.code.user_auth_starter.annotation.NoLogin;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -20,6 +22,7 @@ import javax.annotation.Resource;
 import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
 import java.io.IOException;
+import java.io.PrintWriter;
 import java.util.List;
 import java.util.Map;
 
@@ -35,6 +38,7 @@ import java.util.Map;
 @Api(tags = "仿真想定表服务", value = "仿真想定表服务")
 @RequestMapping("/scenario")
 @Validated
+@Slf4j
 public class ScenarioController {
 
     @Resource
@@ -42,6 +46,9 @@ public class ScenarioController {
 
     @Resource
     private ScenarioFacade scenarioFacade;
+
+    @Resource
+    private ScenarioAssistant scenarioAssistant;
 
     @GetMapping
     @ApiOperation(value = "想定列表")
@@ -72,7 +79,7 @@ public class ScenarioController {
 
     @DeleteMapping
     @ApiOperation(value = "删除想定")
-    public Result<?> delete(@RequestParam(value = "id")Long scenarioId) {
+    public Result<?> delete(@RequestParam(value = "id") Long scenarioId) {
         scenarioService.deleteScenario(scenarioId);
         return Result.success();
     }
@@ -99,33 +106,65 @@ public class ScenarioController {
 
     @GetMapping("/get-component-list")
     @ApiOperation(value = "获取想定组件列表")
-    public Result<Map<String,List<ScenarioComponentVO>>> getComponentList(ScenarioGeneralSearchForm scenarioGeneralSearchForm) {
+    public Result<Map<String, List<ScenarioComponentVO>>> getComponentList(ScenarioGeneralSearchForm scenarioGeneralSearchForm) {
         return Result.success(scenarioService.getComponentList(scenarioGeneralSearchForm));
     }
 
     @PostMapping("/import-excel")
     @ApiOperation(value = "导入想定")
-    public Result<ScenarioInfoVO> importExcel(@RequestParam(value = "groupId") Long groupId,@RequestParam(value = "file") MultipartFile file) throws IOException {
-        return Result.success(scenarioFacade.importExcel(file,groupId));
+    public Result<ScenarioInfoVO> importExcel(@RequestParam(value = "groupId") Long groupId, @RequestParam(value = "file") MultipartFile file) throws IOException {
+        return Result.success(scenarioFacade.importExcel(file, groupId));
     }
 
     @GetMapping("/download")
     @ApiOperation(value = "下载想定")
     @NoLogin
-    public void download(@RequestParam(value = "scenarioId")Long scenarioId, HttpServletResponse response) throws IOException {
-        scenarioService.download(scenarioId,response);
+    public void download(@RequestParam(value = "scenarioId") Long scenarioId, HttpServletResponse response) throws IOException {
+        scenarioService.download(scenarioId, response);
     }
 
     @PostMapping("/save-complete-scenario")
     @ApiOperation(value = "保存完整想定")
-    public Result<ScenarioInfoVO> saveCompleteScenario(@Valid @RequestBody GenerateScenarioSaveRequest scenarioSaveRequest) {
+    public Result<ScenarioInfoVO> saveCompleteScenario(@Valid @RequestBody GenerateScenarioSaveRequest scenarioSaveRequest) throws Exception {
         return Result.success(scenarioFacade.saveCompleteScenario(scenarioSaveRequest));
     }
 
     @PostMapping("/dify-analysis")
     @ApiOperation(value = "生成想定")
-    public Result<ScenarioInfoVO> analysisDocsDIFY(@Valid @RequestBody AnalysisDIFYRequestForm analysisDIFYRequestForm) {
+    public Result<ScenarioInfoVO> analysisDocsDIFY(@Valid @RequestBody AnalysisDIFYRequestForm analysisDIFYRequestForm,HttpServletResponse response) throws Exception {
 //        return Result.success(1111);
-        return Result.success(scenarioFacade.analysisDocsDIFY(analysisDIFYRequestForm));
+        scenarioFacade.analysisDocsDIFYFlow(analysisDIFYRequestForm,response);
+        return Result.success();
     }
+
+    @PostMapping(value = "/dify-analysis-stream", produces = "text/event-stream;charset=UTF-8")
+    @ApiOperation(value = "生成想定(流式)")
+    public void analysisDocsDIFYStream(@Valid @RequestBody AnalysisDIFYRequestForm analysisDIFYRequestForm, HttpServletResponse response) {
+        response.setCharacterEncoding("UTF-8");
+        response.setContentType("text/event-stream;charset=UTF-8");
+        response.setHeader("Cache-Control", "no-cache");
+        response.setHeader("Connection", "keep-alive");
+        response.setHeader("X-Accel-Buffering", "no"); // 禁用Nginx缓冲（关键）
+
+        try {
+            scenarioFacade.analysisDocsDIFYFlow(analysisDIFYRequestForm, response);
+        } catch (Exception e) {
+            if (e.getMessage() != null && !e.getMessage().contains("client disconnected")) {
+                log.error("流式接口异常", e);
+                sendErrorSse(response, e.getMessage());
+            }
+        }
+    }
+
+
+    private void sendErrorSse(HttpServletResponse response, String msg) {
+        try {
+            PrintWriter writer = response.getWriter();
+            writer.write("data: {\"event\":\"error\",\"msg\":\"" + msg.replace("\"", "'") + "\"}\n\n");
+            writer.write("data: [DONE]\n\n");
+            writer.flush();
+        } catch (Exception ignored) {
+        }
+    }
+
 }

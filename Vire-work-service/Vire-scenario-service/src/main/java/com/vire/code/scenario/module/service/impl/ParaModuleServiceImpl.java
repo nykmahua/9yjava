@@ -1913,13 +1913,13 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                     FileUtil.copy(setupFile, targetSetupFilePath, true);
 
                     // 平台的描述信息
-                    List<LibraryModelInfoImport> descriptionList = modelLibraryService.dealPlatformCategoryInfoAndDescriptionInModelLibraryDirWhenImport(modelCommonCacheRandomPath, libraryId, libraryUniqueId, null);
+                    List<LibraryModelInfoImport> descriptionList = modelLibraryService.dealPlatformCategoryInfoAndDescriptionInModelLibraryDirWhenImport(modelCommonCacheRandomPath, libraryId, libraryUniqueId,null);
                     Map<String, LibraryModelInfoImport> descriptionMap = descriptionList.stream()
                             .collect(Collectors.toMap(LibraryModelInfoImport::getModule, a -> a, (a1, a2) -> a2));
 
                     // 调用模型导入EXE进行解析
                     jsonFilePath = ModelLibraryImportUtil.getModelLibraryJsonFile(modelCommonCacheRandomPath);
-                    ModelLibraryAnalyseUtil.getModels(jsonFilePath, consumerComponentInfoWhenImport(writeFileSet, libraryId, libraryUniqueId, descriptionMap, userName, moduleLibraryLocalPath, null),
+                    ModelLibraryAnalyseUtil.getModels(jsonFilePath, consumerComponentInfoWhenImport(writeFileSet, libraryId, libraryUniqueId, descriptionMap, userName, moduleLibraryLocalPath,null),
                             behaviorNode -> {
                             });
                 } catch (Exception e) {
@@ -2100,12 +2100,11 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
      * @param paths                      需要导入的文件列表
      * @param writeFileSet
      * @param writeModelFileSet
-     * @return
      */
     private static ConcurrentHashSet<String> conflictFileCheck(Long libraryId,
-                                                               String modelCommonCacheRandomPath, String moduleLibraryLocalPath,
-                                                               Set<String> sourceFiles, List<String> paths,
-                                                               ConcurrentHashSet<String> writeFileSet, ConcurrentHashSet<String> writeModelFileSet) {
+                                          String modelCommonCacheRandomPath, String moduleLibraryLocalPath,
+                                          Set<String> sourceFiles, List<String> paths,
+                                          ConcurrentHashSet<String> writeFileSet, ConcurrentHashSet<String> writeModelFileSet) {
         log.debug("模型导入, 文件冲突检查, libraryId:{}, libraryPath:{}, 待导入模型缓存目录:{}, 待导入模型列表:{}",
                 libraryId, moduleLibraryLocalPath, modelCommonCacheRandomPath, JSON.toJSONString(sourceFiles));
         List<Future<?>> futures = new ArrayList<>();
@@ -2123,7 +2122,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                             log.warn("存在冲突文件[{}]", relativePath);
 
                             // version: v1
-                            conflictSet.add(relativePath);
+                             conflictSet.add(relativePath);
                         }
                     } else {
                         if (sourceFiles.contains(relativePath)) {
@@ -2145,7 +2144,6 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                 throw new ServiceException("模型导入，多线程对比文件异常");
             }
         }
-
         return conflictSet;
     }
 
@@ -2312,7 +2310,6 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
      * @param libraryId
      * @param libraryUniqueId
      * @param descriptionMap
-     * @param newPlatIdList
      * @return
      */
     private Consumer<ComponentInfo> consumerComponentInfoWhenImport(Set<String> keys, Long libraryId, String libraryUniqueId,
@@ -2424,7 +2421,6 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                         }
                     }
                 }
-
                 if (newPlatIdList != null) {
                     newPlatIdList[0] = moduleId;
                 }
@@ -2698,6 +2694,26 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
         return getEntryFile(moduleJson.getDetail());
     }
 
+    @Override
+    public String getEntryFileByName(String libraryName, String name) {
+        ModelLibrary library = modelLibraryService.getModuleLibraryByName(libraryName);
+        if (library == null) {
+            throw new ServiceException("模型库[" + libraryName + "]不存在");
+        }
+
+        LambdaQueryWrapper<ParaModule> moduleQuery = new LambdaQueryWrapper<ParaModule>()
+                .eq(ParaModule::getLibraryId, library.getId())
+                .eq(ParaModule::getModule, name)
+                .eq(ParaModule::getIsDeleted, ParaModuleIsDeletedEnum.NO.getCode())
+                .last("limit 1");
+        ParaModule paraModule = baseMapper.selectOne(moduleQuery);
+        if (paraModule == null) {
+            throw new ServiceException("模型[" + name + "]不存在");
+        }
+
+        return getEntryFile(paraModule.getId());
+    }
+
     private String getEntryFile(String jsonDetail) {
         try {
             ObjectMapper objectMapper = new ObjectMapper();
@@ -2865,6 +2881,14 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
         }
 
         return paramMap.get(type);
+    }
+
+    @Override
+    public List<ParaModule> selectListByLibraryId(Long libraryId) {
+        LambdaQueryWrapper<ParaModule> queryWrapper = Wrappers.lambdaQuery(ParaModule.class)
+                .eq(ParaModule::getLibraryId, libraryId)
+                .eq(ParaModule::getIsDeleted, "2");
+        return list(queryWrapper);
     }
 
 }

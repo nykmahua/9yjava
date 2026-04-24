@@ -3,34 +3,41 @@ package com.vire.code.base.utils;
 import cn.hutool.http.HttpRequest;
 import cn.hutool.http.HttpResponse;
 import com.alibaba.fastjson.JSONArray;
-import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.vire.code.base.config.HTTPProperties;
+import com.vire.code.base.entity.vo.ScenarioMessageVO;
 import com.vire.code.base.entity.vo.hg.HGPoiVO;
 import com.vire.code.exception.ServiceException;
-import org.apache.commons.io.IOUtils;
+import lombok.extern.slf4j.Slf4j;
+import okhttp3.*;
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.net.URL;
-import java.nio.ByteBuffer;
+import java.io.*;
 import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.CompletableFuture;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.*;
+import java.util.concurrent.TimeUnit;
+import java.util.function.BiConsumer;
+import java.util.function.BiFunction;
 
 /**
  * HTTP 请求调用工具类
  */
+@Slf4j
 public class HTTPUtils {
 
     private final HTTPProperties httpProperties;
+
+    private static final ObjectMapper mapper = new ObjectMapper();
+
+    static {
+        mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+    }
 
     public HTTPUtils(HTTPProperties httpProperties) {
         this.httpProperties = httpProperties;
@@ -118,57 +125,282 @@ public class HTTPUtils {
         return null;
     }
 
+    public enum DifyMode {
+        NORMAL,
+        RECORD,
+        REPLAY
+    }
+
     /**
-     * Dify ChatFlow 流式调用 + 自动合并最终结果
-     * 适配 所有 Hutool 版本（无executeAsync参数问题）
+     * 主入口
      */
-    public String invokeDifyChatFlowFinal(String query, Long userId) {
+    public String invokeDifyChatFlowFinal(
+            String query,
+            Long userId,
+            BiConsumer<String, String> onUpdate,
+            BiFunction<String, JsonNode, ScenarioMessageVO> function,
+            String requestId,
+            DifyMode mode) {
+
+        Map<String, Long> nodeStartTimeMap = new HashMap<>();
+
+        if (mode == DifyMode.REPLAY) {
+            return replay(requestId, onUpdate, function, nodeStartTimeMap);
+        }
+
         String url = httpProperties.getHost_dify() + "/v1/chat-messages";
 
-        // 1. 构建请求参数（Fastjson2）
+        OkHttpClient client = new OkHttpClient.Builder()
+                .callTimeout(30, TimeUnit.MINUTES)
+                .readTimeout(30, TimeUnit.MINUTES)
+                .writeTimeout(30, TimeUnit.MINUTES)
+                .build();
+
         JSONObject body = new JSONObject();
         body.put("query", query);
-        body.put("response_mode", "streaming"); // 流式，不卡死
+        body.put("response_mode", "streaming");
         body.put("user", String.valueOf(userId));
         body.put("inputs", new JSONObject());
 
+        Request request = new Request.Builder()
+                .url(url)
+                .addHeader("Authorization", "Bearer " + httpProperties.getApi_key_dify())
+                .post(RequestBody.create(MediaType.parse("application/json"), body.toJSONString()))
+                .build();
+
+        Call call = client.newCall(request);
         StringBuilder fullAnswer = new StringBuilder();
+
+        List<String> recordList = mode == DifyMode.RECORD ? new ArrayList<>() : null;
+
+        try (Response response = call.execute();
+             BufferedReader reader = new BufferedReader(
+                     new InputStreamReader(response.body().byteStream(), StandardCharsets.UTF_8))) {
+
+            String line;
+            while ((line = reader.readLine()) != null) {
+
+                if (line.isEmpty() || !line.startsWith("data:")) {
+                    continue;
+                }
+
+                String data = line.substring(5).trim();
+
+                if (mode == DifyMode.RECORD) {
+                    recordList.add(data);
+                }
+
+                processLine(data, onUpdate, function, requestId, fullAnswer, nodeStartTimeMap);
+            }
+
+        } catch (Exception e) {
+            log.info("Dify调用异常/客户端断开", e);
+            call.cancel();
+            return fullAnswer.toString();
+        }
+
+        if (mode == DifyMode.RECORD) {
+            writeRecord(requestId, recordList);
+        }
+
+        return fullAnswer.toString();
+    }
+
+    private void processLine(
+            String data,
+            BiConsumer<String, String> onUpdate,
+            BiFunction<String, JsonNode, ScenarioMessageVO> function,
+            String requestId,
+            StringBuilder fullAnswer,
+            Map<String, Long> nodeStartTimeMap
+    ) {
+
+        System.out.println("RAW >>> " + data);
+
+        if ("[DONE]".equals(data)) {
+            onUpdate.accept("done", "[DONE]");
+            return;
+        }
+
+        try {
+            JsonNode node = mapper.readTree(data);
+            String event = node.path("event").asText();
+
+            JsonNode dataNode = node.path("data");
+            String nodeId = dataNode.path("node_id").asText();
+            String nodeName = dataNode.path("title").asText("");
+
+            ObjectNode obj = mapper.createObjectNode();
+
+            switch (event) {
+
+                case "message":
+                    if (node.hasNonNull("answer")) {
+                        String chunk = node.path("answer").asText();
+                        fullAnswer.append(chunk);
+//                        onUpdate.accept("message", chunk);
+                    }
+                    break;
+
+                case "node_started":
+                    nodeStartTimeMap.put(nodeId, System.currentTimeMillis());
+
+                    obj.put("event", "node_started");
+                    obj.put("name", nodeName);
+                    obj.put("nodeId", nodeId);
+
+                    onUpdate.accept("node_started", obj.toString());
+                    break;
+
+                case "node_finished":
+                    Long startTime = nodeStartTimeMap.get(nodeId);
+                    long cost = 0;
+
+                    if (startTime != null) {
+                        cost = System.currentTimeMillis() - startTime;
+                        nodeStartTimeMap.remove(nodeId);
+                    }
+
+                    handlerScenarioData(node, function, requestId, onUpdate);
+
+                    obj.put("event", "node_finished");
+                    obj.put("name", nodeName);
+                    obj.put("nodeId", nodeId);
+                    obj.put("cost", cost);
+
+                    onUpdate.accept("node_finished", obj.toString());
+
+                    log.info("节点执行完成: name={}, nodeId={}, cost={}ms", nodeName, nodeId, cost);
+
+                    break;
+            }
+
+        } catch (Exception e) {
+            log.error("解析 Dify 流数据失败, data={}", data, e);
+        }
+    }
+
+    /**
+     * 回放模式
+     */
+    private String replay(
+            String requestId,
+            BiConsumer<String, String> onUpdate,
+            BiFunction<String, JsonNode, ScenarioMessageVO> function, Map<String, Long> nodeStartTimeMap) {
+
+        List<String> records = readRecord(requestId);
+        StringBuilder fullAnswer = new StringBuilder();
+
+        for (String data : records) {
+
+            processLine(data, onUpdate, function, requestId, fullAnswer, nodeStartTimeMap);
+
+            try {
+                Thread.sleep(1); // 模拟流
+            } catch (InterruptedException ignored) {
+            }
+        }
+
+        return fullAnswer.toString();
+    }
+
+    /**
+     * 写文件
+     */
+    private void writeRecord(String requestId, List<String> list) {
+        try {
+            Path path = Paths.get("dify-" + requestId + ".log");
+            Files.write(path, list, StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            throw new RuntimeException("写文件失败", e);
+        }
+    }
+
+    /**
+     * 读文件
+     */
+    private List<String> readRecord(String requestId) {
+        try {
+            Path path = Paths.get("dify-" + requestId + ".log");
+            return Files.readAllLines(path, StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            throw new RuntimeException("读取回放文件失败", e);
+        }
+    }
+
+    private void handlerScenarioData(JsonNode node, BiFunction<String, JsonNode, ScenarioMessageVO> function, String requestId, BiConsumer<String, String> onUpdate) {
+        if (!node.has("data") || !node.path("data").has("outputs")) {
+            return;
+        }
+        JsonNode inputs = node.get("data").get("outputs");
+
+        Iterator<Map.Entry<String, JsonNode>> fields = inputs.fields();
+
+        while (fields.hasNext()) {
+            Map.Entry<String, JsonNode> entry = fields.next();
+
+            JsonNode valueNode = entry.getValue();
+
+            if (valueNode.isTextual()) {
+                String text = valueNode.asText();
+
+                if (text.startsWith("{") && text.endsWith("}")) {
+                    try {
+                        ObjectMapper mapper = new ObjectMapper();
+                        JsonNode innerJson = mapper.readTree(text);
+                        ScenarioMessageVO result = function.apply(requestId, innerJson);
+                        onUpdate.accept(result.getMessage(), JSONObject.toJSONString(result));
+                    } catch (Exception e) {
+                        // 不是合法 JSON，忽略
+                    }
+                }
+            }
+        }
+    }
+
+
+    public String invokeDifyChatFlow0(String query, Long userId) {
+        // 接口地址
+        String url = httpProperties.getHost_dify() + "/v1/chat-messages";
+
+        // 1. 构造请求参数
+        JSONObject body = new JSONObject();
+        body.put("query", query);
+        body.put("response_mode", "stream"); // 同步执行
+        body.put("user", userId.toString());
+
+        body.put("inputs", new JSONObject());
 
         try (HttpResponse response = HttpRequest.post(url)
                 .header("Authorization", "Bearer " + httpProperties.getApi_key_dify())
                 .header("Content-Type", "application/json")
-                .body(body.toJSONString())
-                .timeout(120000)
-                .execute()) {
+                .body(body.toString())
+                .timeout(6000000)  // 超时设长一点，避免工作流没跑完就断
+                .executeAsync()) {
 
-            // 2. 读取流式数据流（最稳、最兼容、老Hutool必用）
-            BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(response.bodyStream(), StandardCharsets.UTF_8)
-            );
+            BufferedReader reader = new BufferedReader(new InputStreamReader(response.bodyStream()));
 
             String line;
             while ((line = reader.readLine()) != null) {
-                if (!line.startsWith("data: ")) continue;
 
-                String data = line.substring(6).trim();
-                if ("[DONE]".equals(data)) break;
+                if (line.startsWith("data: ")) {
+                    String json = line.substring(6);
 
-                try {
-                    JSONObject jsonObject = JSON.parseObject(data);
-                    String answer = jsonObject.getString("answer");
-                    if (answer != null) {
-                        fullAnswer.append(answer);
+                    // 如果结束
+                    if ("[DONE]".equals(json)) {
+                        System.out.println("=== 全部节点执行完毕 ===");
+                        break;
                     }
-                } catch (Exception ignored) {
+
+                    // ==========================================
+                    // ✅ ✅ ✅ 这里就是：每个节点返回的数据！！！
+                    // ==========================================
+                    System.out.println("收到节点返回：" + json);
                 }
             }
-
         } catch (Exception e) {
             e.printStackTrace();
-            return "调用出错：" + e.getMessage();
         }
-
-        // 3. 返回【完整合并后的最终结果】
-        return fullAnswer.toString();
+        return null;
     }
 }

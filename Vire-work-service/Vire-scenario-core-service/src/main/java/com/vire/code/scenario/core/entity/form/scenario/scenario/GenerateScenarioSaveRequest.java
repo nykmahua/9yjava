@@ -1,5 +1,6 @@
 package com.vire.code.scenario.core.entity.form.scenario.scenario;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.vire.code.scenario.core.entity.vo.scenario.Point;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
@@ -10,6 +11,7 @@ import java.util.List;
 
 @Data
 @ApiModel(value = "保存想定模型")
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class GenerateScenarioSaveRequest {
 
     @ApiModelProperty(value = "想定数据")
@@ -38,6 +40,7 @@ public class GenerateScenarioSaveRequest {
 
     @Data
     @ApiModel(value = "想定模型")
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class ScenarioModel {
 
         @ApiModelProperty(value = "想定名称")
@@ -52,6 +55,7 @@ public class GenerateScenarioSaveRequest {
 
     @Data
     @ApiModel(value = "平台模型")
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class PlatformModel {
 
         @ApiModelProperty(value = "平台名称")
@@ -113,10 +117,14 @@ public class GenerateScenarioSaveRequest {
 
         @ApiModelProperty(value = "平台路径规划")
         private List<RouteModel> routeList;
+
+        @ApiModelProperty(value = "行为")
+        private List<Behavior> behaviorList;
     }
 
     @Data
     @ApiModel(value = "平台组件模型")
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class PlatformComponentModel {
 
         @ApiModelProperty(value = "组件分类")
@@ -131,6 +139,7 @@ public class GenerateScenarioSaveRequest {
 
     @Data
     @ApiModel(value = "组件内部总线模型")
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class ComponentInternalLinkModel {
 
         @ApiModelProperty(value = "链接组件名称")
@@ -142,6 +151,7 @@ public class GenerateScenarioSaveRequest {
 
     @Data
     @ApiModel(value = "组件外部链接模型")
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class ComponentExternalLinkModel {
 
         @ApiModelProperty(value = "发送到指挥链")
@@ -159,6 +169,7 @@ public class GenerateScenarioSaveRequest {
 
     @Data
     @ApiModel(value = "路径规划模型")
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class RouteModel {
 
         @ApiModelProperty(value = "路径名称")
@@ -170,6 +181,7 @@ public class GenerateScenarioSaveRequest {
 
     @Data
     @ApiModel(value = "路径规划航点模型")
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class WaypointModel {
 
         @ApiModelProperty(value = "航点名称")
@@ -196,6 +208,7 @@ public class GenerateScenarioSaveRequest {
 
     @Data
     @ApiModel(value = "区域模型")
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class AreaModel {
 
         @ApiModelProperty(value = "区域名称")
@@ -276,6 +289,7 @@ public class GenerateScenarioSaveRequest {
 
     @Data
     @ApiModel(value = "环境模型")
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class EnvironmentModel {
 
         @ApiModelProperty("地表覆盖")
@@ -311,6 +325,7 @@ public class GenerateScenarioSaveRequest {
 
     @Data
     @ApiModel(value = "指挥链模型")
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class CommandChainModel {
 
         @ApiModelProperty(value = "指挥链名称")
@@ -322,6 +337,7 @@ public class GenerateScenarioSaveRequest {
 
     @Data
     @ApiModel(value = "指挥链平台关系模型")
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class CommandChainPlatformModel {
 
         @ApiModelProperty(value = "指挥官(平台名称)")
@@ -333,6 +349,7 @@ public class GenerateScenarioSaveRequest {
 
     @Data
     @ApiModel(value = "网络模型")
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class NetworkModel {
 
         @ApiModelProperty(value = "网络名称")
@@ -348,6 +365,7 @@ public class GenerateScenarioSaveRequest {
 
     @Data
     @ApiModel(value = "网络下通信设备模型")
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class NetworkCommModel {
 
         @ApiModelProperty(value = "平台名称")
@@ -360,6 +378,7 @@ public class GenerateScenarioSaveRequest {
 
     @Data
     @ApiModel(value = "外部链接发送到指挥链模型")
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class ExternalLinkCommandChainModel {
 
         @ApiModelProperty(value = "处理器")
@@ -380,6 +399,7 @@ public class GenerateScenarioSaveRequest {
 
     @Data
     @ApiModel(value = "外部链接发送到平台模型")
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class ExternalLinkPlatformModel {
 
         @ApiModelProperty(value = "处理器")
@@ -397,6 +417,7 @@ public class GenerateScenarioSaveRequest {
 
     @Data
     @ApiModel(value = "外部链接发送到指定IP模型")
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class ExternalLinkAssignIPModel {
 
         @ApiModelProperty(value = "处理器")
@@ -411,6 +432,7 @@ public class GenerateScenarioSaveRequest {
 
     @Data
     @ApiModel(value = "发送到组模型")
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class ExternalLinkGroupModel {
 
         @ApiModelProperty(value = "处理器")
@@ -425,6 +447,7 @@ public class GenerateScenarioSaveRequest {
 
     @Data
     @ApiModel(value = "事件模型")
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class EventModel {
 
         @ApiModelProperty(value = "通用参数配置")
@@ -435,6 +458,7 @@ public class GenerateScenarioSaveRequest {
     }
 
     @Data
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class GeneralConfigModel {
 
         @ApiModelProperty(value = "开始日期")
@@ -451,6 +475,7 @@ public class GenerateScenarioSaveRequest {
     }
 
     @Data
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class ConfigModel {
 
         @ApiModelProperty(value = "打印单行每事件")
@@ -488,6 +513,18 @@ public class GenerateScenarioSaveRequest {
 
         @ApiModelProperty(value = "时间格式")
         private String timeFormat;
+    }
+
+    @Data
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class Behavior {
+
+        @ApiModelProperty(value = "行为树名称")
+        private String behaviorType;
+
+        @ApiModelProperty(value = "行为树类型;行为树")
+        private String behaviorForm;
+
     }
 
 }

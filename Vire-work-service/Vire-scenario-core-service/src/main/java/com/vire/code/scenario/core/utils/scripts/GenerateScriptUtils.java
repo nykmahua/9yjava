@@ -43,7 +43,7 @@ import static com.vire.code.scenario.core.utils.scripts.ScriptBlockUtils.*;
  * @date 2025-12-16 15:22:06
  */
 @Slf4j
-@Component
+@Component(value = "generateScriptUtils")
 public class GenerateScriptUtils {
 
     private final IScenarioService scenarioService;
@@ -131,7 +131,7 @@ public class GenerateScriptUtils {
 
         Path path = generateTempRootPath();
         writeFile(scriptList, path);
-        Long fileId = MinioUtil.zipAndUploadScenario(path.toFile(), null, true);
+        Long fileId = MinioUtil.zipAndUploadScenarioIgnoreLib(path.toFile(), null, true);
         scenarioService.updateScenario(scenarioId, fileId, STARTUP_FILE_NAME);
 
         stopWatch.stop();
