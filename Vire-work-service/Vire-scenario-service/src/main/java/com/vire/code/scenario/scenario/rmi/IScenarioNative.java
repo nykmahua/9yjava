@@ -347,6 +347,11 @@ public interface IScenarioNative extends RemoteLibrary {
     String GetMulitSampleParam(int scenarioId);
 
     /**
+     * 获取想定参数
+     * */
+    String GetMulitSampleScenarioParam(int scenarioId);
+
+    /**
      * 编辑大样本参数
      */
     String SetMulitSampleParam(String startupFileFullPath, String jsonStr);

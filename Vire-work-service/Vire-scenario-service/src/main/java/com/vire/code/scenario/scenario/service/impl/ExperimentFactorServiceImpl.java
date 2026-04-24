@@ -6,6 +6,7 @@ import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.lang.func.LambdaUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.utils.CollUtils;
 import com.vire.code.base.utils.CommonUtil;
@@ -356,6 +357,12 @@ public class ExperimentFactorServiceImpl implements IExperimentFactorService {
             factorVos.add(vo);
         }
         return factorVos;
+    }
+
+    @Override
+    public JsonNode getMulitSampleScenarioParam(String scenarioEditId) {
+        String res = ScenarioNativeUtil.getInstance().GetMulitSampleScenarioParam(ScenarioCacheUtil.getNativeId(scenarioEditId));
+        return LibResultUtil.handleObject(res, JsonNode.class);
     }
 
     @Override

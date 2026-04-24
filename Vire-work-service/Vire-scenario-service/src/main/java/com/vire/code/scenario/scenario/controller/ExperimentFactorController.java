@@ -2,6 +2,7 @@ package com.vire.code.scenario.scenario.controller;
 
 import cn.hutool.core.lang.TypeReference;
 import cn.hutool.core.map.MapUtil;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.vire.code.base.utils.TreeUtil;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.scenario.scenario.entity.form.*;
@@ -80,7 +81,8 @@ public class ExperimentFactorController {
     @ApiOperation(value = "删除因子")
     @PostMapping("/deleteFactorFromDesign")
     public Result<String> deleteFactorFromDesign(@RequestBody Map<String, Object> paraMap) {
-        List<Long> factorIds = MapUtil.getQuietly(paraMap, "factorIds", new TypeReference<List<Long>>() {}, new ArrayList<>());
+        List<Long> factorIds = MapUtil.getQuietly(paraMap, "factorIds", new TypeReference<List<Long>>() {
+        }, new ArrayList<>());
         factorService.deleteFactorFromDesign(factorIds);
         return Result.success("删除成功");
     }
@@ -129,6 +131,13 @@ public class ExperimentFactorController {
     public Result<String> updateFactorDesignByData(@Validated @RequestBody GenerateUpdateDataPara para) {
         factorService.updateFactorDesignByData(para);
         return Result.success("成功");
+    }
+
+
+    @ApiOperation(value = "获取想定参数")
+    @GetMapping("/getMulitSampleScenarioParam")
+    public Result<JsonNode> GetMulitSampleScenarioParam(@RequestParam String scenarioEditId) {
+        return Result.success(factorService.getMulitSampleScenarioParam(scenarioEditId));
     }
 
 }

@@ -1,5 +1,6 @@
 package com.vire.code.scenario.scenario.service;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.vire.code.base.utils.TreeUtil;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.enums.experiment.ExperimentFactorMethod;
@@ -43,6 +44,8 @@ public interface IExperimentFactorService {
      * 获取实验方案的所有因子信息
      */
     List<ExperimentParamListVo> getParamListFromPlatform(String scenarioEditId, String startupFile, String platformName);
+
+    JsonNode getMulitSampleScenarioParam(String scenarioEditId);
 
     List<ExperimentParamListVo> getMacroParamList(String scenarioEditId, String startupFile);
 
