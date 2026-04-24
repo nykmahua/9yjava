@@ -88,6 +88,14 @@
             <artifactId>proj4j</artifactId>
             <version>1.1.5</version>
         </dependency>
+        <!-- Source: https://mvnrepository.com/artifact/edu.ucar/netcdf -->
+        <!-- Source: https://mvnrepository.com/artifact/edu.ucar/cdm-core -->
+        <dependency>
+            <groupId>edu.ucar</groupId>
+            <artifactId>cdm-core</artifactId>
+            <version>5.4.2</version>
+            <scope>compile</scope>
+        </dependency>
     </dependencies>
 
     <build>

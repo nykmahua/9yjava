@@ -63,3 +63,5 @@ minio:
   endpoint: http://127.0.0.1:39000
   access-key: ewxminioadmin
   secret-key: ewxminioadmin
+
+model_library_name: ''

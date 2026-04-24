@@ -35,7 +35,6 @@ import com.vire.code.user_auth_starter.annotation.NoLogin;
 import com.vire.code.user_auth_starter.constants.PermissionConstants;
 import com.vire.code.utils.StringUtils;
 import io.swagger.annotations.*;
-import org.apache.commons.io.FileUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -45,8 +44,6 @@ import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
 import javax.validation.constraints.NotNull;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -305,12 +302,6 @@ public class ParaModuleController {
         paraModuleService.exportModels(response, exportModelReq);
     }
 
-    @ApiOperation(value = "平台类型导出")
-    @GetMapping(value = "/{id}/exportPlatformType")
-    public void exportPlatformType(HttpServletResponse response, @PathVariable Long id) {
-        paraModuleService.exportPlatformType(response, id);
-    }
-
     /**
      * 从上传的文件夹中解析出包含的平台模型列表
      */
@@ -330,36 +321,6 @@ public class ParaModuleController {
     public Result<?> importModels(@RequestBody @Validated ModelImportAggVo aggVo) {
         paraModuleService.importModels(aggVo);
         return Result.success();
-    }
-
-    @ApiOperation(value = "模型导入(压缩包)")
-    @PostMapping("/importModelArchive")
-    @Lock4j(name = CustomerLockExecutor.MODEL_LIBRARY_LOCK, keys = {"#request.libraryId"}, acquireTimeout = 2000L)
-    public Result<ModelArchiveImportResponse> importModelArchive(ModelArchiveImportRequest request) throws IOException {
-        Long libraryId = request.getLibraryId();
-        if (libraryId == null) {
-            throw new ServiceException("模型库ID不可为空");
-        }
-
-        MultipartFile file = request.getFile();
-        if (file == null || file.isEmpty()) {
-            throw new ServiceException("当前传入文件为空");
-        }
-
-        String originalFilename = file.getOriginalFilename();
-        if (originalFilename == null || !originalFilename.endsWith(".zip")) {
-            throw new ServiceException("文件名后缀需要为zip");
-        }
-
-        Path path = Files.createTempFile("vire-model-archive", ".zip");
-        path.toFile().deleteOnExit();
-        try {
-            file.transferTo(path);
-            ModelArchiveImportResponse resp = paraModuleService.importModelArchive(libraryId, path);
-            return Result.success(resp);
-        } finally {
-            FileUtils.deleteQuietly(path.toFile());
-        }
     }
 
     @ApiOperation(value = "获取模型文件树")
@@ -389,6 +350,13 @@ public class ParaModuleController {
     public Result<String> getEntryFile(@ApiParam(name = "id", value = "模型ID", required = true) @RequestParam Long id) {
         String entryFile = paraModuleService.getEntryFile(id);
         return Result.success(entryFile);
+    }
+
+    @ApiOperation(value = "获取模型入口文件(通过名称)")
+    @GetMapping("/entry-file-by-name")
+    public Result<String> getEntryFileByName(@RequestParam String libraryName, @RequestParam String name) {
+        String path = paraModuleService.getEntryFileByName(libraryName, name);
+        return Result.success(path);
     }
 
     @ApiOperation(value = "获取定义位置")

@@ -1742,6 +1742,18 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
         return objectMapper.readValue(path.toFile(), AntennaPatternVO.class);
     }
 
+    @Override
+    public ModelLibrary getModuleLibraryByName(String modelName) {
+        LambdaQueryWrapper<ModelLibrary> queryWrapper = Wrappers.lambdaQuery(ModelLibrary.class)
+                .eq(ModelLibrary::getName, modelName)
+                .eq(ModelLibrary::getIsDelete, CommonConstants.FALSE);
+        ModelLibrary modelLibrary = getOne(queryWrapper);
+        if (ObjectUtil.isNull(modelLibrary)) {
+            throw new ServiceException("模型库不存在");
+        }
+        return modelLibrary;
+    }
+
     private String buildAntennaPatternFileName(String platformType, String componentName) {
         return platformType + "_" + componentName + ".json";
     }

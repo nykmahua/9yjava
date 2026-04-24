@@ -1170,13 +1170,19 @@ public class BehaviorCategoryService extends ServiceImpl<BehaviorCategoryMapper,
         return behaviorCategory;
     }
 
-    public BehaviorCategory getByName(String name) {
+    public BehaviorCategoryDTO getByName(String name) throws IOException {
         LambdaQueryWrapper<BehaviorCategory> queryWrapper = Wrappers.lambdaQuery(BehaviorCategory.class)
                 .eq(BehaviorCategory::getName, name);
         BehaviorCategory behaviorCategory = getOne(queryWrapper);
         if (ObjectUtil.isNull(behaviorCategory)) {
             throw new ServiceException("该行为不存在:" + name);
         }
-        return behaviorCategory;
+        BehaviorCategoryDTO behaviorCategoryDTO = BeanUtil.toBean(behaviorCategory, BehaviorCategoryDTO.class);
+        MAtomicActionSchemeDo actionSchemeDo = mAtomicActionSchemeService.getById(behaviorCategory.getId());
+        InputStream inputStream = minioUtils.getFileInputStream(actionSchemeDo.getFileUrl());
+        String content = IOUtils.toString(inputStream, StandardCharsets.UTF_8);
+        behaviorCategoryDTO.setContent(content);
+        behaviorCategoryDTO.setProcessorName(actionSchemeDo.getName());
+        return behaviorCategoryDTO;
     }
 }

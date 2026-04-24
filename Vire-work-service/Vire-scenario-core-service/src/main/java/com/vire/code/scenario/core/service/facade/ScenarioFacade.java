@@ -2,18 +2,23 @@ package com.vire.code.scenario.core.service.facade;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.date.DatePattern;
+import cn.hutool.core.lang.UUID;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.vire.code.base.entity.vo.ScenarioMessageVO;
 import com.vire.code.base.entity.vo.ModelVO;
 import com.vire.code.base.enums.AreaPlanTypeEnum;
 import com.vire.code.base.utils.*;
-import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.core.constans.CommConstants;
 import com.vire.code.base.constants.ErrorConstants;
+import com.vire.code.scenario.core.context.ScenarioContext;
+import com.vire.code.scenario.core.context.ScenarioContextManager;
 import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioAreaPlanAddForm;
 import com.vire.code.scenario.core.entity.form.scenario.area.ScenarioAreaPlanAddGridForm;
 import com.vire.code.scenario.core.entity.form.scenario.platform.ScenarioPlatformAddForm;
@@ -38,20 +43,25 @@ import com.vire.code.scenario.core.service.*;
 import com.vire.code.scenario.core.service.AbstractVersionServiceImpl;
 import com.vire.code.scenario.core.utils.DateUtils;
 import com.vire.code.scenario.core.utils.cache.ScenarioCache;
-import com.vire.code.utils.JsonUtils;
+import com.vire.code.scenario.core.utils.scripts.GenerateScriptV2Utils;
 import com.vire.code.utils.TimeUtils;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang.StringUtils;
 import org.apache.poi.ss.usermodel.*;
 import org.jetbrains.annotations.NotNull;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import javax.annotation.Resource;
+import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
 import java.io.IOException;
+import java.io.PrintWriter;
 import java.math.BigDecimal;
 import java.util.*;
+import java.util.function.BiFunction;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -68,6 +78,7 @@ import static com.vire.code.scenario.core.utils.scripts.ScriptBlockUtils.COMMON_
  */
 
 @Service
+@Slf4j
 public class ScenarioFacade extends AbstractVersionServiceImpl {
 
     private final IScenarioService scenarioService;
@@ -109,6 +120,12 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
     private final PlatformTypeFeign platformTypeFeign;
 
     private final HTTPUtils httpUtils;
+
+    private ObjectMapper objectMapper = new ObjectMapper();
+
+    @Autowired
+    private ScenarioAssistant scenarioAssistant;
+    private GenerateScriptV2Utils generateScriptV2Utils;
 
     public ScenarioFacade(IScenarioService scenarioService, IScenarioGroupService scenarioGroupService, ScenarioCache scenarioCache, IScenarioGroupService scenarioGroupService1, IScenarioPlatformService platformService, IScenarioPlatformComponentService scenarioPlatformComponentService, IScenarioEnvironmentalService environmentalService, IScenarioRoutePlanService routePlanService, IScenarioAreaPlanService areaPlanService, IScenarioCommandChainService commandChainService, IScenarioTaskAllocationService scenarioTaskAllocationService, BehaviorFeign behaviorFeign, InnerModelFeign innerModelFeign, ScenarioCalculationFeign scenarioCalculationFeign, IScenarioSimulationParameterConfigService scenarioSimulationParameterConfigService, IScenarioPlatformInternalLinkService scenarioPlatformInternalLinkService, IScenarioPlatformExternalLinkService scenarioPlatformExternalLinkService, IScenarioNetworkConfigService scenarioNetworkConfigService, IGenerateScriptService generateScriptService, PlatformTypeFeign platformTypeFeign, HTTPUtils httpUtils) {
         this.scenarioService = scenarioService;
@@ -738,13 +755,11 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
 
             String headingStr = ExcelUtil.getStringCellValue(row, 6, evaluator);
             BigDecimal heading = BigDecimal.ZERO;
-            String headUnit = null;
             if (StringUtils.isNotBlank(headingStr)) {
                 String[] split = StrUtils.splitValidate(headingStr, " ", 2);
                 heading = new BigDecimal(split[0]);
-                headUnit = split[1];
             }
-            addForm = convertPlatformAddForm(platformName, platformType, camp, latitude, longitude, altitude, "m", null, heading, headUnit, null, null, null, null, platformTypeId, scenarioId);
+            addForm = convertPlatformAddForm(platformName, platformType, camp, latitude, longitude, altitude, "m", null, heading, null, null, null, null, null, platformTypeId, scenarioId);
             Long platformId = platformService.saveScenarioPlatform(addForm);
             platformIdList.add(platformId);
         }
@@ -829,7 +844,7 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
         List<GenerateScenarioSaveRequest.NetworkModel> networkCommList = scenarioSaveRequest.getNetworkCommList();
         Map<String, ScenarioPlatform> platformMap = platformService.selectMapByScenarioId(scenarioId);
         Map<Long, List<ScenarioPlatformComponent>> platformComponentMap = scenarioPlatformComponentService.selectMapByScenarioId(scenarioId);
-//        scenarioNetworkConfigService.saveNetwork(networkCommList, platformMap, platformComponentMap, scenarioId, versionId);
+        scenarioNetworkConfigService.saveNetwork(networkCommList, platformMap, platformComponentMap, scenarioId, versionId);
 
         // 7.保存指挥链
         List<GenerateScenarioSaveRequest.CommandChainModel> commandChainList = scenarioSaveRequest.getCommandChainList();
@@ -851,7 +866,7 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
         return scenarioInfoVO;
     }
 
-    private void savePlatform(List<GenerateScenarioSaveRequest.PlatformModel> platformList, Map<String, Long> platformTypeMap, Map<String, ModelVO.PlatformTypeComponent> componentMap, Long scenarioId, Long versionId) {
+    public void savePlatform(List<GenerateScenarioSaveRequest.PlatformModel> platformList, Map<String, Long> platformTypeMap, Map<String, ModelVO.PlatformTypeComponent> componentMap, Long scenarioId, Long versionId) {
         if (CollUtils.isEmpty(platformList)) {
             return;
         }
@@ -910,7 +925,7 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
         return CollUtils.isNotEmpty(moverComponents);
     }
 
-    private static @NotNull ScenarioPlatformAddForm convertPlatformAddForm(
+    public static @NotNull ScenarioPlatformAddForm convertPlatformAddForm(
             String platformName,
             String platformTypeName,
             String camp,
@@ -955,7 +970,7 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
         return saveScenario(scenarioAddForm);
     }
 
-    private Map<String, Long> getPlatformTypeMap(ModelVO modelVO) {
+    public Map<String, Long> getPlatformTypeMap(ModelVO modelVO) {
         // 1.获取模型库所有模型
         if (ObjectUtil.isNull(modelVO)) {
             return Collections.emptyMap();
@@ -963,7 +978,7 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
         return CollUtils.listToMap(modelVO.getPlatformTypeList(), ModelVO.PlatformType::getName, ModelVO.PlatformType::getId);
     }
 
-    private Map<String, ModelVO.PlatformTypeComponent> getComponentMap(ModelVO modelVO) {
+    public Map<String, ModelVO.PlatformTypeComponent> getComponentMap(ModelVO modelVO) {
         // 1.获取模型库所有模型
         if (ObjectUtil.isNull(modelVO)) {
             return Collections.emptyMap();
@@ -988,12 +1003,7 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public ScenarioInfoVO analysisDocsDIFY(@Valid AnalysisDIFYRequestForm analysisDIFYRequestForm) {
-        try {
-            Thread.sleep(1000 * 15);
-        } catch (InterruptedException e) {
-            throw new RuntimeException(e);
-        }
+    public ScenarioInfoVO analysisDocsDIFY(@Valid AnalysisDIFYRequestForm analysisDIFYRequestForm) throws Exception {
         Long userId = LoginUtil.currentUserId();
         String result = httpUtils.invokeHTTPDIFY(analysisDIFYRequestForm.getQuery(), userId);
         if (StrUtils.isEmpty(result)) {
@@ -1013,9 +1023,269 @@ public class ScenarioFacade extends AbstractVersionServiceImpl {
                 scenario.setGroupId(groupId);
             }
 
-            return saveCompleteScenario(saveRequest);
+            return scenarioAssistant.saveCompleteScenario(saveRequest);
         }
         throw new ServiceException("解析请求失败");
     }
+
+    private static final ObjectMapper mapper = new ObjectMapper();
+
+    static {
+        mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+    }
+
+    public void analysisDocsDIFYFlow(@Valid AnalysisDIFYRequestForm analysisDIFYRequestForm,
+                                     HttpServletResponse response) {
+
+        HTTPUtils.DifyMode mode = HTTPUtils.DifyMode.REPLAY;
+
+        Long userId = LoginUtil.currentUserId();
+
+        String requestId = null;
+        if (mode == HTTPUtils.DifyMode.REPLAY) {
+            requestId = "f059275428454db6a1f32baac35ff8b2";
+        } else {
+            requestId = UUID.randomUUID().toString().replace("-", "");
+        }
+
+        ScenarioContextManager.create(requestId);
+
+        try {
+            String fullAnswer = httpUtils.invokeDifyChatFlowFinal(
+                    analysisDIFYRequestForm.getQuery(),
+                    userId,
+                    (event, data) -> {
+                        try {
+                            sendSseEvent(response, event, data);
+                        } catch (ClientDisconnectedException e) {
+                            throw e;
+                        } catch (Exception e) {
+                            log.error("异常", e);
+                        }
+                    },
+                    onNodeFinished(userId),
+                    requestId,
+                    mode
+            );
+
+            if (StrUtils.isBlank(fullAnswer)) {
+                sendSafe(response, "error", "解析结果为空");
+                return;
+            }
+
+            // 提取 JSON
+            Pattern pattern = Pattern.compile("```json\\s*(.*?)\\s*```", Pattern.DOTALL);
+            Matcher matcher = pattern.matcher(fullAnswer);
+            if (!matcher.find()) {
+                sendSafe(response, "error", "未找到JSON内容");
+                return;
+            }
+
+            // 解析保存
+            String json = matcher.group(1).trim();
+            GenerateScenarioSaveRequest saveRequest =
+                    JSONObject.parseObject(json, GenerateScenarioSaveRequest.class);
+
+            GenerateScenarioSaveRequest.ScenarioModel scenario = saveRequest.getScenario();
+
+            if (scenario.getGroupId() == null) {
+                Long groupId = scenarioGroupService.getDefaultGroup(userId);
+                scenario.setGroupId(groupId);
+            }
+
+            ScenarioContext scenarioContext = ScenarioContextManager.get(requestId);
+            ScenarioInfoVO vo = getInfo(scenarioContext.getScenarioId());
+            generateScriptService.generateScenarioScript(scenarioContext.getScenarioId());
+
+            sendSafe(response, "result", JSONObject.toJSONString(vo));
+            sendSafe(response, "done", "[DONE]");
+
+        } catch (ClientDisconnectedException e) {
+            log.info("客户端主动断开，停止处理");
+        } catch (Exception e) {
+            log.error("处理异常", e);
+            sendSafe(response, "error", "服务异常");
+        }
+    }
+
+    private void sendSseEvent(HttpServletResponse response, String event, String data) throws IOException {
+        try {
+            PrintWriter writer = response.getWriter();
+
+            if (writer.checkError()) {
+                throw new ClientDisconnectedException();
+            }
+
+            sendSseEventRaw(writer, event, data);
+
+            writer.flush();
+            response.flushBuffer();
+
+        } catch (ClientDisconnectedException e) {
+            throw e;
+        } catch (Exception e) {
+            if (e.getMessage() != null && e.getMessage().contains("Broken pipe")) {
+                throw new ClientDisconnectedException();
+            }
+            log.debug("SSE发送异常（通常是客户端断开）", e);
+        }
+    }
+
+    private void sendSafe(HttpServletResponse response, String event, String data) {
+        try {
+            sendSseEvent(response, event, data);
+        } catch (ClientDisconnectedException ignored) {
+        } catch (Exception e) {
+            log.debug("发送失败", e);
+        }
+    }
+
+    private void sendSseEventRaw(PrintWriter writer, String event, String data) {
+        writer.write("event: " + event + "\n");
+        writer.write("data: " + data + "\n\n");
+    }
+
+    public BiFunction<String, JsonNode, ScenarioMessageVO> onNodeFinished(Long userId) {
+        return (requestId, data) -> {
+
+            ScenarioContext ctx = ScenarioContextManager.get(requestId);
+            if (ctx == null) {
+                throw new ServiceException("上下文对象为空");
+            }
+
+            try {
+                return saveScenario(userId, requestId, data);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        };
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW, rollbackFor = Exception.class)
+    public ScenarioMessageVO saveScenario(Long userId, String requestId, JsonNode data) throws Exception {
+        ScenarioMessageVO messageVO = new ScenarioMessageVO();
+        // 1. 上下文对象为空,退出
+        ScenarioContext ctx = ScenarioContextManager.get(requestId);
+        if (ctx == null) {
+            throw new ServiceException("上下文对象为空");
+        }
+
+        // 2. 获取想定信息
+        JsonNode scenarioJSON = data.path("scenario");
+        // 3. 获取环境信息
+        JsonNode environmentJSON = data.path("environment");
+        // 4. 获取区域信息
+        JsonNode areaJSON = data.path("areaList");
+        // 5. 获取平台信息
+        JsonNode platformJSON = data.path("platformList");
+        // 6. 获取指挥链
+        JsonNode commandChainJSON = data.path("commandChainList");
+        // 7. 获取网络
+        JsonNode networkCommJSON = data.path("networkCommList");
+
+        // 8. 保存想定
+        saveScenario(scenarioJSON, ctx, messageVO, userId);
+        // 9. 保存环境
+        saveEnvironment(environmentJSON, ctx, messageVO);
+        // 10. 保存区域
+        saveArea(areaJSON, ctx, messageVO);
+        // 11. 保存平台信息
+        savePlatform(platformJSON, ctx, messageVO);
+        // 12. 保存指挥链
+        saveCommandChain(commandChainJSON, ctx, messageVO);
+        // 13. 保存网络
+        saveNetwork(networkCommJSON, ctx, messageVO);
+
+        // 14. 返回信息
+        return messageVO;
+    }
+
+    private void saveNetwork(JsonNode networkCommJSON, ScenarioContext ctx, ScenarioMessageVO messageVO) {
+        ctx.validateScenarioInfo();
+        if (networkCommJSON.isMissingNode()) {
+            return;
+        }
+        Map<String, ScenarioPlatform> platformMap = getPlatformMap(ctx);
+        Map<Long, List<ScenarioPlatformComponent>> platformComponentMap = scenarioPlatformComponentService.selectMapByScenarioId(ctx.getScenarioId());
+        List<GenerateScenarioSaveRequest.NetworkModel> networkCommList = JacksonUtil.jsonNodeArrayToList(networkCommJSON, GenerateScenarioSaveRequest.NetworkModel.class);
+
+        scenarioNetworkConfigService.saveNetwork(networkCommList, platformMap, platformComponentMap, ctx.getScenarioId(), ctx.getVersionId());
+
+        messageVO.setMessage(ScenarioCommandEnum.SAVE_NETWORK.getCommand());
+    }
+
+    private void saveCommandChain(JsonNode commandChainJSON, ScenarioContext ctx, ScenarioMessageVO messageVO) {
+        ctx.validateScenarioInfo();
+        if (commandChainJSON.isMissingNode()) {
+            return;
+        }
+        List<GenerateScenarioSaveRequest.CommandChainModel> commandChainList = JacksonUtil.jsonNodeArrayToList(commandChainJSON, GenerateScenarioSaveRequest.CommandChainModel.class);
+
+        Map<String, ScenarioPlatform> platformMap = getPlatformMap(ctx);
+        commandChainService.saveCommandChain(commandChainList, platformMap, ctx.getScenarioId(), ctx.getVersionId());
+
+        messageVO.setMessage(ScenarioCommandEnum.SAVE_COMMAND_CHAIN.getCommand());
+    }
+
+    private Map<String, ScenarioPlatform> getPlatformMap(ScenarioContext ctx) {
+        if (MapUtils.isEmpty(ctx.getPlatformMap())) {
+            Map<String, ScenarioPlatform> platformMap = platformService.selectMapByScenarioId(ctx.getScenarioId());
+            ctx.setPlatformMap(platformMap);
+        }
+        return ctx.getPlatformMap();
+    }
+
+    private void savePlatform(JsonNode platformJSON, ScenarioContext ctx, ScenarioMessageVO messageVO) {
+        ctx.validateScenarioInfo();
+        if (platformJSON.isMissingNode()) {
+            return;
+        }
+        List<GenerateScenarioSaveRequest.PlatformModel> platformList = JacksonUtil.jsonNodeArrayToList(platformJSON, GenerateScenarioSaveRequest.PlatformModel.class);
+
+        try {
+            scenarioAssistant.savePlatform(platformList, ctx.getScenarioId(), ctx.getVersionId());
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+
+        messageVO.setMessage(ScenarioCommandEnum.SAVE_PLATFORM.getCommand());
+    }
+
+    private void saveArea(JsonNode areaJSON, ScenarioContext ctx, ScenarioMessageVO messageVO) {
+        ctx.validateScenarioInfo();
+        if (areaJSON.isMissingNode()) {
+            return;
+        }
+        List<GenerateScenarioSaveRequest.AreaModel> areaList = JacksonUtil.jsonNodeArrayToList(areaJSON, GenerateScenarioSaveRequest.AreaModel.class);
+        areaPlanService.saveAreaPlan(areaList, ctx.getScenarioId(), ctx.getVersionId());
+        messageVO.setMessage(ScenarioCommandEnum.SAVE_AREA.getCommand());
+    }
+
+    private void saveEnvironment(JsonNode environmentJSON, ScenarioContext ctx, ScenarioMessageVO messageVO) {
+        ctx.validateScenarioInfo();
+        if (environmentJSON.isMissingNode()) {
+            return;
+        }
+        GenerateScenarioSaveRequest.EnvironmentModel environment = objectMapper.convertValue(environmentJSON, GenerateScenarioSaveRequest.EnvironmentModel.class);
+        environmentalService.saveEnvironment(environment, ctx.getScenarioId(), ctx.getVersionId());
+        messageVO.setMessage(ScenarioCommandEnum.SAVE_ENVIRONMENT.getCommand());
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void saveScenario(JsonNode scenarioJSON, ScenarioContext ctx, ScenarioMessageVO messageVO, Long userId) throws Exception {
+
+        if (!scenarioJSON.isMissingNode()) {
+            GenerateScenarioSaveRequest.ScenarioModel scenario = objectMapper.convertValue(scenarioJSON, GenerateScenarioSaveRequest.ScenarioModel.class);
+            Long groupId = scenarioGroupService.getDefaultGroup(userId);
+            scenario.setGroupId(groupId);
+            ScenarioInfoVO scenarioInfoVO = saveScenario(scenario);
+            ctx.setScenarioId(scenarioInfoVO.getId());
+            ctx.setVersionId(scenarioInfoVO.getVersionId());
+            messageVO.setMessage(ScenarioCommandEnum.SAVE_SCENARIO.getCommand());
+            messageVO.setScenarioId(scenarioInfoVO.getId());
+            messageVO.setVersionId(scenarioInfoVO.getVersionId());
+        }
+    }
+
 }
 

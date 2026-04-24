@@ -43,7 +43,7 @@ import static com.vire.code.scenario.core.utils.scripts.ScriptBlockUtils.*;
  * @date 2025-12-16 15:22:06
  */
 @Slf4j
-@Component
+@Component(value = "generateScriptUtils")
 public class GenerateScriptUtils {
 
     private final IScenarioService scenarioService;

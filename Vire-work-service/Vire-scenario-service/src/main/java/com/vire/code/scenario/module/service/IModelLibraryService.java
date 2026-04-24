@@ -2,8 +2,7 @@ package com.vire.code.scenario.module.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.vire.code.scenario.module.entity.excel.LibraryModelInfoImport;
-import com.vire.code.scenario.module.entity.form.AntennaPatternAddForm;
-import com.vire.code.scenario.module.entity.form.CopyAddForm;
+import com.vire.code.scenario.module.entity.form.*;
 import com.vire.code.scenario.module.entity.form.para.ParaSaveModelLibrary;
 import com.vire.code.scenario.module.entity.model.ModelLibrary;
 import com.vire.code.scenario.module.entity.vo.AntennaPatternVO;
@@ -79,17 +78,22 @@ public interface IModelLibraryService extends IService<ModelLibrary> {
 
     /**
      * 保存天线方向图
-     *
      * @param antennaPatternAddForm 天线方向图数据
      */
     void saveAntennaPattern(AntennaPatternAddForm antennaPatternAddForm) throws IOException;
 
     /**
      * 获取天线方向图
-     *
-     * @param platformType  平台类型
+     * @param platformType 平台类型
      * @param componentName 组件名称
      * @return 天线方向图
      */
-    AntennaPatternVO getAntennaPattern(Long libraryId, String platformType, String componentName) throws IOException;
+    AntennaPatternVO getAntennaPattern(Long libraryId,String platformType, String componentName) throws IOException;
+
+    /**
+     * 根据模型库名称获取模型库
+     * @param modelName 模型库名称(中文)
+     * @return
+     */
+    ModelLibrary getModuleLibraryByName(String modelName);
 }

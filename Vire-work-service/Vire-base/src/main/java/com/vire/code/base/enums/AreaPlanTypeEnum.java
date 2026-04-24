@@ -61,6 +61,6 @@ public enum AreaPlanTypeEnum {
                 return value.getCode();
             }
         }
-        throw new ServiceException("不存在该区域类型");
+        return POLYHEDRON.getCode();
     }
 }

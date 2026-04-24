@@ -102,6 +102,8 @@ public interface IParaModuleService extends IService<ParaModule> {
 
     String getEntryFile(Long id);
 
+    String getEntryFileByName(String libraryName, String name);
+
     JsonNode getDefinitions(ModelFileDefinitionLocationGetRequest request) throws IOException;
 
     void setParamConfig(Long libraryId, ModelLibraryConfig.ParamConfig.Param param);
@@ -111,4 +113,12 @@ public interface IParaModuleService extends IService<ParaModule> {
     void restoreParamConfig(ModelConfigRestoreRequest request);
 
     List<ModelLibraryConfig.ParamConfig.Param> getParamConfigByType(Long libraryId, String type);
+
+    /**
+     * 查询模型根据模型库ID
+     *
+     * @param libraryId 模型库 ID
+     * @return 模型
+     */
+    List<ParaModule> selectListByLibraryId(Long libraryId);
 }

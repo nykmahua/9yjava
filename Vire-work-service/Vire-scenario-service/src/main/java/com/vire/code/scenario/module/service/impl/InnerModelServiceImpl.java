@@ -1,6 +1,8 @@
 package com.vire.code.scenario.module.service.impl;
 
+import cn.hutool.core.bean.BeanUtil;
 import com.vire.code.base.constants.CommonConstants;
+import com.vire.code.base.entity.vo.ModelLibraryVO;
 import com.vire.code.base.entity.vo.ModelVO;
 import com.vire.code.base.utils.CollUtils;
 import com.vire.code.scenario.module.entity.model.*;
@@ -39,6 +41,12 @@ public class InnerModelServiceImpl implements IInnerModelService {
     @Resource
     private IPlatComponentInternalLinkService platComponentInternalLinkService;
 
+    @Resource
+    private IParaModuleService paraModuleService;
+
+    @Resource
+    private IModelLibraryService modelLibraryService;
+
 
     @Override
     public ModelVO getModelAll() {
@@ -67,6 +75,13 @@ public class InnerModelServiceImpl implements IInnerModelService {
         // 获取内链数据
         Map<Long, List<PlatComponentInternalLink>> platfromComponentInternalLinkMap = platComponentInternalLinkService.selectMapByPlatTypeId(platformTypeIdList);
         return buildModelVO(platTypeList,modelList,modelParamMap,platformParamMap,modelTypeMap,componentMap,resourceMap,platfromComponentInternalLinkMap);
+    }
+
+    @Override
+    public List<ModelLibraryVO> selectAllModel(String modelName) {
+        ModelLibrary modelLibrary = modelLibraryService.getModuleLibraryByName(modelName);
+        List<ParaModule> paraModuleList = paraModuleService.selectListByLibraryId(modelLibrary.getId());
+        return BeanUtil.copyToList(paraModuleList,ModelLibraryVO.class);
     }
 
     private ModelVO buildModelVO(List<PlatType> platTypeList,

@@ -6,6 +6,7 @@ import com.alibaba.fastjson2.JSONObject;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -131,5 +132,13 @@ public class JacksonUtil {
                 }
             }
         }
+    }
+
+
+    public static <T> List<T> jsonNodeArrayToList(JsonNode arrayNode,Class<T> clazz) {
+        return MAPPER.convertValue(
+                arrayNode,
+                MAPPER.getTypeFactory().constructCollectionType(List.class, clazz)
+        );
     }
 }
