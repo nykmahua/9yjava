@@ -1741,16 +1741,16 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                 tc = classifications[4];
             }
 
-            template = template.replace("${PC}", pc);
-            template = template.replace("${SC}", sc);
-            template = template.replace("${TC}", tc);
-            template = template.replace("${DESCRIPTION}", paraModule.getDescribed());
-            template = template.replace("${CREDIBILITY}", paraModule.getSimilarityTotal());
-            template = template.replace("${COUNTRY}", paraModule.getState());
-            template = template.replace("${NAME}", paraModule.getModule());
+            template = template.replace("${PC}", ensureNotNull(pc));
+            template = template.replace("${SC}", ensureNotNull(sc));
+            template = template.replace("${TC}", ensureNotNull(tc));
+            template = template.replace("${DESCRIPTION}", ensureNotNull(paraModule.getDescribed()));
+            template = template.replace("${CREDIBILITY}", ensureNotNull(paraModule.getSimilarityTotal()));
+            template = template.replace("${COUNTRY}", ensureNotNull(paraModule.getState()));
+            template = template.replace("${NAME}", ensureNotNull(paraModule.getModule()));
             template = template.replace("${IMAGE_DIR}", "images");
-            template = template.replace("${SYMBOL}", paraModule.getSymbol());
-            template = template.replace("${3D_MODEL}", paraModule.getResources3d());
+            template = template.replace("${SYMBOL}", ensureNotNull(paraModule.getSymbol()));
+            template = template.replace("${3D_MODEL}", ensureNotNull(paraModule.getResources3d()));
 
             InputStream stream = IOUtils.toInputStream(template, StandardCharsets.UTF_8);
 
@@ -1759,6 +1759,10 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    private String ensureNotNull(String str) {
+        return str == null ? "" : str;
     }
 
     @Override
@@ -1913,13 +1917,13 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                     FileUtil.copy(setupFile, targetSetupFilePath, true);
 
                     // 平台的描述信息
-                    List<LibraryModelInfoImport> descriptionList = modelLibraryService.dealPlatformCategoryInfoAndDescriptionInModelLibraryDirWhenImport(modelCommonCacheRandomPath, libraryId, libraryUniqueId,null);
+                    List<LibraryModelInfoImport> descriptionList = modelLibraryService.dealPlatformCategoryInfoAndDescriptionInModelLibraryDirWhenImport(modelCommonCacheRandomPath, libraryId, libraryUniqueId, null);
                     Map<String, LibraryModelInfoImport> descriptionMap = descriptionList.stream()
                             .collect(Collectors.toMap(LibraryModelInfoImport::getModule, a -> a, (a1, a2) -> a2));
 
                     // 调用模型导入EXE进行解析
                     jsonFilePath = ModelLibraryImportUtil.getModelLibraryJsonFile(modelCommonCacheRandomPath);
-                    ModelLibraryAnalyseUtil.getModels(jsonFilePath, consumerComponentInfoWhenImport(writeFileSet, libraryId, libraryUniqueId, descriptionMap, userName, moduleLibraryLocalPath,null),
+                    ModelLibraryAnalyseUtil.getModels(jsonFilePath, consumerComponentInfoWhenImport(writeFileSet, libraryId, libraryUniqueId, descriptionMap, userName, moduleLibraryLocalPath, null),
                             behaviorNode -> {
                             });
                 } catch (Exception e) {
@@ -2102,9 +2106,9 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
      * @param writeModelFileSet
      */
     private static ConcurrentHashSet<String> conflictFileCheck(Long libraryId,
-                                          String modelCommonCacheRandomPath, String moduleLibraryLocalPath,
-                                          Set<String> sourceFiles, List<String> paths,
-                                          ConcurrentHashSet<String> writeFileSet, ConcurrentHashSet<String> writeModelFileSet) {
+                                                               String modelCommonCacheRandomPath, String moduleLibraryLocalPath,
+                                                               Set<String> sourceFiles, List<String> paths,
+                                                               ConcurrentHashSet<String> writeFileSet, ConcurrentHashSet<String> writeModelFileSet) {
         log.debug("模型导入, 文件冲突检查, libraryId:{}, libraryPath:{}, 待导入模型缓存目录:{}, 待导入模型列表:{}",
                 libraryId, moduleLibraryLocalPath, modelCommonCacheRandomPath, JSON.toJSONString(sourceFiles));
         List<Future<?>> futures = new ArrayList<>();
@@ -2122,7 +2126,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                             log.warn("存在冲突文件[{}]", relativePath);
 
                             // version: v1
-                             conflictSet.add(relativePath);
+                            conflictSet.add(relativePath);
                         }
                     } else {
                         if (sourceFiles.contains(relativePath)) {
