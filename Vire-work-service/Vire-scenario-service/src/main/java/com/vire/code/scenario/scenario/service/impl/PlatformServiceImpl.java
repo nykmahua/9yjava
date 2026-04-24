@@ -81,7 +81,7 @@ public class PlatformServiceImpl implements IPlatformService {
     private IModelLibraryService modelLibraryService;
 
     @Override
-    public void savePlatform(PlatformAddForm data) {
+    public PlatformVo savePlatform(PlatformAddForm data) {
         //如果没有名称，自动生成一个
         String platType = data.getPlatType();
         if (StringUtils.isBlank(data.getName())) {
@@ -100,13 +100,13 @@ public class PlatformServiceImpl implements IPlatformService {
         }
 
         String jsonString = JSON.toJSONString(data);
-        String s = ScenarioNativeUtil.getInstance().AddPlatform(ScenarioCacheUtil.getNativeId(data.getScenarioEditId()), jsonString);
+        String res = ScenarioNativeUtil.getInstance().AddPlatform(ScenarioCacheUtil.getNativeId(data.getScenarioEditId()), jsonString);
 
-        LibResultUtil.validate(s);
+        return LibResultUtil.handleObject(res, PlatformVo.class);
     }
 
     @Override
-    public void savePlatformFromLibrary(PlatformAddForm data) {
+    public PlatformVo savePlatformFromLibrary(PlatformAddForm data) {
         String scenarioEditId = data.getScenarioEditId();
         Long modelId = data.getModelId();
 
@@ -138,9 +138,9 @@ public class PlatformServiceImpl implements IPlatformService {
         }
 
         String jsonString = JSON.toJSONString(data);
-        String s = ScenarioNativeUtil.getInstance().AddPlatform(ScenarioCacheUtil.getNativeId(scenarioEditId), jsonString);
+        String res = ScenarioNativeUtil.getInstance().AddPlatform(ScenarioCacheUtil.getNativeId(scenarioEditId), jsonString);
 
-        LibResultUtil.validate(s);
+        return LibResultUtil.handleObject(res, PlatformVo.class);
     }
 
 

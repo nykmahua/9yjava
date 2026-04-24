@@ -23,10 +23,12 @@ public interface IPlatformService {
 
     /**
      * 保存平台
+     *
+     * @return
      */
-    void savePlatform(PlatformAddForm data);
+    PlatformVo savePlatform(PlatformAddForm data);
 
-    void savePlatformFromLibrary(PlatformAddForm data);
+    PlatformVo savePlatformFromLibrary(PlatformAddForm data);
 
     /**
      * 批量添加平台

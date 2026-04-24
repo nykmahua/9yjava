@@ -59,14 +59,9 @@ public class PlatformController {
      */
     @ApiOperation(value = "新增平台", notes = "新增平台")
     @PostMapping("/add")
-    public Result<String> add(@Validated @RequestBody PlatformAddForm data) {
-        platformService.savePlatform(data);
-
-//        Map<String, Object> map = new HashMap<>();
-//        map.put("name", data.getName());
-//        ScenarioEditWs.broadcastEvent(data.getScenarioEditId(), ScenarioEditWs.Event.of(ScenarioEditWs.EventType.PLATFORM_NEW, JsonObjectUtil.toJsonString(map)));
-
-        return Result.success("新增成功");
+    public Result<PlatformVo> add(@Validated @RequestBody PlatformAddForm data) {
+        PlatformVo platformVo = platformService.savePlatform(data);
+        return Result.success(platformVo);
     }
 
     /**
@@ -74,9 +69,9 @@ public class PlatformController {
      */
     @ApiOperation(value = "新增平台(从模型库)", notes = "新增平台(从模型库)")
     @PostMapping("/add-from-library")
-    public Result<String> addFromLibrary(@Validated @RequestBody PlatformAddForm data) {
-        platformService.savePlatformFromLibrary(data);
-        return Result.success("新增成功");
+    public Result<PlatformVo> addFromLibrary(@Validated @RequestBody PlatformAddForm data) {
+        PlatformVo platformVo = platformService.savePlatformFromLibrary(data);
+        return Result.success(platformVo);
     }
 
     /**
