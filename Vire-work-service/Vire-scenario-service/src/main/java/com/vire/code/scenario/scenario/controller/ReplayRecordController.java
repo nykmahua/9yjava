@@ -28,6 +28,7 @@ import okhttp3.HttpUrl;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okio.BufferedSink;
+import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.validation.annotation.Validated;
@@ -238,6 +239,18 @@ public class ReplayRecordController {
     @DeleteMapping("/delete")
     public Result<?> delete(@RequestParam("id") Long id) {
         replayRecordService.delete(id, LoginUtil.currentUserId());
+        return Result.success("成功");
+    }
+
+    @ApiOperation(value = "批量删除回放文件")
+    @DeleteMapping("/deleteBatch")
+    public Result<?> deleteBatch(@RequestParam("ids") ReplayRecordBatchDeleteRequest request) {
+        List<Long> ids = request.getIds();
+        if (CollectionUtils.isNotEmpty(ids)) {
+            for (Long id : request.getIds()) {
+                replayRecordService.delete(id, LoginUtil.currentUserId());
+            }
+        }
         return Result.success("成功");
     }
 
