@@ -143,6 +143,21 @@ public class GroupServiceImpl extends ServiceImpl<GroupMapper, Group> implements
                 info.setOwnerName(userMap.get(info.getUserId()));
                 info.setOwner(userId.equals(info.getUserId()) ? CommonConstants.TRUE : CommonConstants.FALSE);
             });
+
+            if (Constants.IS_CASE_YES.equals(search.getIsCase())) {
+                Map<String, Integer> orderMap = new HashMap<>();
+                orderMap.put("新手案例", 0);
+                orderMap.put("进阶案例", 1);
+                orderMap.put("任务级案例", 2);
+                orderMap.put("交战级案例", 3);
+
+                tmpData.sort((o1, o2) -> {
+                    int oa = orderMap.getOrDefault(o1.getName(), Integer.MAX_VALUE);
+                    int ob = orderMap.getOrDefault(o2.getName(), Integer.MAX_VALUE);
+                    return Integer.compare(oa, ob);
+                });
+            }
+
             data.setRecords(tmpData);
         }
         return data;
