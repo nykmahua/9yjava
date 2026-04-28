@@ -47,6 +47,7 @@ import com.vire.code.scenario.scenario.entity.dto.*;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.*;
 import com.vire.code.scenario.scenario.entity.vo.*;
+import com.vire.code.scenario.scenario.enums.AERConvertType;
 import com.vire.code.scenario.scenario.enums.ReplayRecordStateEnum;
 import com.vire.code.scenario.scenario.mapper.ReplayRecordMapper;
 import com.vire.code.scenario.scenario.service.IGroupService;
@@ -55,6 +56,7 @@ import com.vire.code.scenario.scenario.service.IReplayRecordService;
 import com.vire.code.scenario.scenario.service.IScenarioService;
 import com.vire.code.scenario.scenario.service.provider.ExperimentDesignProvider;
 import com.vire.code.scenario.scenario.service.provider.ExperimentSimpleSetProvider;
+import com.vire.code.scenario.scenario.utils.GraphvizProUtil;
 import com.vire.code.scenario.scenario.utils.PageableCsvReader;
 import com.vire.code.scenario.scenario.utils.networkreplay.NetworkComm;
 import com.vire.code.scenario.scenario.utils.networkreplay.NetworkData;
@@ -1840,6 +1842,95 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
         MultiOriginDataSetImportRequest importRequest = new MultiOriginDataSetImportRequest();
         importRequest.setFileIds(fileIds);
         evaluateFeignClient.importMultiDataSets(importRequest);
+    }
+
+    @Override
+    public void convertAERData(long id, AERConvertType type, OutputStream out) {
+        File aerFile = null;
+        Path outputFile = null;
+        try {
+            aerFile = downloadAER(id);
+            if (aerFile == null) {
+                throw new ServiceException("AER 文件不存在");
+            }
+
+            String aerFileStr = aerFile.toPath().toAbsolutePath().normalize().toString();
+            String outputFileStr;
+
+            boolean ok;
+            switch (type) {
+                case COMMAND_CHAIN:
+                    outputFile = Files.createTempFile("output-file", ".pdf");
+                    outputFile.toFile().deleteOnExit();
+                    outputFileStr = outputFile.toAbsolutePath().normalize().toString();
+                    ok = GraphvizProUtil.exec("../../example_graph.py", aerFileStr, outputFileStr);
+                    break;
+                case MESSAGE_LIST:
+                    outputFile = Files.createTempFile("output-file", ".txt");
+                    outputFile.toFile().deleteOnExit();
+                    outputFileStr = outputFile.toAbsolutePath().normalize().toString();
+                    ok = GraphvizProUtil.exec("../../example_message_list.py", aerFileStr, outputFileStr);
+                    break;
+                case MESSAGE_DATA:
+                    outputFile = Files.createTempFile("output-file", ".txt");
+                    outputFile.toFile().deleteOnExit();
+                    outputFileStr = outputFile.toAbsolutePath().normalize().toString();
+                    ok = GraphvizProUtil.exec("../../example_print_message_data.py", aerFileStr, outputFileStr);
+                    break;
+                default:
+                    throw new ServiceException("不支持的转换类型");
+            }
+            if (!ok) {
+                throw new ServiceException("数据转换失败");
+            }
+
+            try (InputStream input = Files.newInputStream(outputFile)) {
+                IOUtils.copy(input, out);
+            }
+        } catch (Exception e) {
+            log.error("数据转换失败", e);
+            throw new ServiceException("数据转换失败");
+        } finally {
+            if (aerFile != null) {
+                FileUtils.deleteQuietly(aerFile);
+            }
+            if (outputFile != null) {
+                FileUtils.deleteQuietly(outputFile.toFile());
+            }
+        }
+    }
+
+    public File downloadAER(long id) {
+        ReplayRecord replayRecord = getById(id);
+        if (Objects.isNull(replayRecord)) {
+            throw new ServiceException("回放记录不存在");
+        }
+
+        List<ReplayFileInfoDto> replayFiles = JSON.parseArray(replayRecord.getFileList(), ReplayFileInfoDto.class);
+        for (ReplayFileInfoDto replayFile : replayFiles) {
+            for (ReplayFileInfoDto.FileInfo file : replayFile.getFiles()) {
+                if (org.apache.commons.lang3.StringUtils.endsWith(file.getFileName(), ".aer")) {
+                    Long fileId = file.getFileId();
+                    Path tmpFile;
+                    try (InputStream input = minioFeignClient.downloadFile(fileId)) {
+                        try {
+                            tmpFile = Files.createTempFile("aer-file", ".aer");
+                            tmpFile.toFile().deleteOnExit();
+                            IOUtils.copy(input, Files.newOutputStream(tmpFile));
+                            return tmpFile.toFile();
+                        } catch (IOException e) {
+                            log.error("临时文件创建失败", e);
+                            throw new ServiceException("临时文件创建失败");
+                        }
+                    } catch (IOException e) {
+                        log.error("读取文件{}失败", fileId, e);
+                        throw new ServiceException("读取文件[" + fileId + "]失败");
+                    }
+                }
+            }
+        }
+
+        return null;
     }
 
 }

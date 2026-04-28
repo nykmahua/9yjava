@@ -13,6 +13,7 @@ import com.vire.code.scenario.scenario.entity.vo.CollectDataGetResponse;
 import com.vire.code.scenario.scenario.entity.vo.DetectRateData;
 import com.vire.code.scenario.scenario.entity.vo.ReplayRecordSourceInfoVo;
 import com.vire.code.scenario.scenario.entity.vo.ReplayRecordVo;
+import com.vire.code.scenario.scenario.enums.AERConvertType;
 import com.vire.code.scenario.scenario.utils.networkreplay.NetworkComm;
 import com.vire.code.scenario.scenario.utils.networkreplay.NetworkData;
 import com.vire.code.scenario.scenario.utils.networkreplay.NetworkTypology;
@@ -114,4 +115,6 @@ public interface IReplayRecordService extends IService<ReplayRecord> {
     List<NetworkData> getNetworkData(Long id, Long round) throws IOException;
 
     KillChainList getKillChainData(Long id);
+
+    void convertAERData(long id, AERConvertType type, OutputStream out);
 }
