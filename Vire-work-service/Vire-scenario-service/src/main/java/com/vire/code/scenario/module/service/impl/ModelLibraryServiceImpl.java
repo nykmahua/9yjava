@@ -1624,6 +1624,15 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
                 .and(a -> a.eq(ModelLibrary::getIsCommon, 1).or().eq(ModelLibrary::getCreatedBy, LoginUtil.currentUserId()))
                 .orderByAsc(ModelLibrary::getName);
         List<ModelLibrary> list = list(queryWrapper);
+
+        Map<String, Integer> orderMap = new HashMap<>();
+        orderMap.put("示例模型库", 0);
+        list.sort((o1, o2) -> {
+            int oa = orderMap.getOrDefault(o1.getName(), Integer.MAX_VALUE);
+            int ob = orderMap.getOrDefault(o2.getName(), Integer.MAX_VALUE);
+            return Integer.compare(oa, ob);
+        });
+
         List<ModelLibraryVo> libraryVos = BeanUtil.copyToList(list, ModelLibraryVo.class);
         return libraryVos;
     }
