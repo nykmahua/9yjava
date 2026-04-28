@@ -46,3 +46,5 @@ auto-migration:
     password: ${spring.datasource.password}
     dbaUser: ${AUTO_MIGRATION_DBAUSER:SYSDBA}
     dbaPassword: ${AUTO_MIGRATION_DBAPASSWORD:SYSDBA}
+
+static-resource: "./static/"

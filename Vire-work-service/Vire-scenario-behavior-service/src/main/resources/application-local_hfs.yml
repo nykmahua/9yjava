@@ -24,3 +24,5 @@ minio:
 #模型解析工具地址
 model:
   import-tools-path:
+
+static-resource: "D:/WorkdirHDD/Products/dasim_cloud_product/services/server/scenario-behavior/static"
