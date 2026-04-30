@@ -117,4 +117,12 @@ public interface IReplayRecordService extends IService<ReplayRecord> {
     KillChainList getKillChainData(Long id);
 
     void convertAERData(long id, AERConvertType type, OutputStream out);
+
+    /**
+     * 转换文件
+     * @param id 回放记录 ID
+     * @param aerAnalysisScriptId 解析脚本ID
+     * @param response 响应
+     */
+    void convertAERData0(Long id, Long aerAnalysisScriptId, HttpServletResponse response) throws Exception;
 }

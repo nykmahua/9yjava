@@ -34,4 +34,8 @@ public class AerAnalysisScriptEditRequest {
     @ApiModelProperty(value = "描述",required = false)
     private String description;
 
+    @ApiModelProperty(value = "输出格式")
+    @NotBlank(message = "输出格式")
+    private String outputFormat;
+
 }

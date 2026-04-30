@@ -73,8 +73,11 @@ public class AerAnalysisScriptController {
 
     @PostMapping("/upload")
     @ApiOperation(value = "上传AER解析脚本")
-    public Result<?> upload(@RequestParam(value = "scriptName") String scriptName,@RequestParam(value = "file") MultipartFile file, HttpServletResponse response) throws IOException {
-        aerAnalysisScriptService.upload(scriptName,file,response);
+    public Result<?> upload(@RequestParam(value = "scriptName") String scriptName,
+                            @RequestParam(value = "")String outputFormat,
+                            @RequestParam(value = "file") MultipartFile file,
+                            HttpServletResponse response) throws IOException {
+        aerAnalysisScriptService.upload(scriptName,outputFormat,file,response);
         return Result.success();
     }
 

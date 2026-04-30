@@ -45,4 +45,7 @@ public class AerAnalysisScript {
     @TableField("DESCRIPTION")
     private String description;
 
+    @ApiModelProperty(value = "输出格式")
+    @TableField("OUTPUT_FORMAT")
+    private String outputFormat;
 }

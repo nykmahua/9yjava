@@ -48,16 +48,15 @@ import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.*;
 import com.vire.code.scenario.scenario.entity.vo.*;
 import com.vire.code.scenario.scenario.enums.AERConvertType;
+import com.vire.code.scenario.scenario.enums.FileTypeEnum;
 import com.vire.code.scenario.scenario.enums.ReplayRecordStateEnum;
 import com.vire.code.scenario.scenario.mapper.ReplayRecordMapper;
-import com.vire.code.scenario.scenario.service.IGroupService;
-import com.vire.code.scenario.scenario.service.IReplayRecordGroupService;
-import com.vire.code.scenario.scenario.service.IReplayRecordService;
-import com.vire.code.scenario.scenario.service.IScenarioService;
+import com.vire.code.scenario.scenario.service.*;
 import com.vire.code.scenario.scenario.service.provider.ExperimentDesignProvider;
 import com.vire.code.scenario.scenario.service.provider.ExperimentSimpleSetProvider;
 import com.vire.code.scenario.scenario.utils.GraphvizProUtil;
 import com.vire.code.scenario.scenario.utils.PageableCsvReader;
+import com.vire.code.scenario.scenario.utils.UuidUtil;
 import com.vire.code.scenario.scenario.utils.networkreplay.NetworkComm;
 import com.vire.code.scenario.scenario.utils.networkreplay.NetworkData;
 import com.vire.code.scenario.scenario.utils.networkreplay.NetworkTypology;
@@ -85,6 +84,7 @@ import javax.servlet.ServletOutputStream;
 import javax.servlet.http.HttpServletResponse;
 import java.io.*;
 import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.text.DecimalFormat;
 import java.time.LocalDateTime;
@@ -139,6 +139,9 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
 
     @Autowired
     private XMinioClient xMinioClient;
+
+    @Autowired
+    private IAerAnalysisScriptService aerAnalysisScriptService;
 
     @Override
     public List<String> checkCanAdd(ReplayRecordCheckReq req) {
@@ -1850,9 +1853,6 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
         Path outputFile = null;
         try {
             aerFile = downloadAER(id);
-            if (aerFile == null) {
-                throw new ServiceException("AER 文件不存在");
-            }
 
             String aerFileStr = aerFile.toPath().toAbsolutePath().normalize().toString();
             String outputFileStr;
@@ -1900,6 +1900,59 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
         }
     }
 
+    @Override
+    public void convertAERData0(Long id, Long aerAnalysisScriptId, HttpServletResponse response) throws Exception {
+
+        String graphvizProHome = GraphvizProUtil.GRAPHVIZ_PRO_HOME;
+        if (StringUtils.isBlank(graphvizProHome)) {
+            throw new ServiceException("工作目录不存在");
+        }
+
+        File aerFile = null;
+        Path outputFile = null;
+        Path pyFile = Paths.get(graphvizProHome,UuidUtil.uuid() + ".py");
+        Files.createFile(pyFile);
+        try {
+            aerFile = downloadAER(id);
+            AerAnalysisScript analysisScript = aerAnalysisScriptService.getById(aerAnalysisScriptId);
+            ResponseUtils.downloadResponseHeader("converted." + analysisScript.getOutputFormat(),response);
+
+            if (FileTypeEnum.isPDF(analysisScript.getOutputFormat())) {
+                response.setContentType("application/pdf");
+            }
+
+
+            Files.write(pyFile,analysisScript.getScript().getBytes(StandardCharsets.UTF_8));
+
+            String aerFileStr = aerFile.toPath().toAbsolutePath().normalize().toString();
+            String outputFileStr;
+
+            outputFile = Files.createTempFile("output-file", "." + analysisScript.getOutputFormat());
+            outputFile.toFile().deleteOnExit();
+            outputFileStr = outputFile.toAbsolutePath().normalize().toString();
+            boolean ok = GraphvizProUtil.exec(pyFile.toAbsolutePath().toString(), aerFileStr, outputFileStr);
+
+            if (!ok) {
+                throw new ServiceException("数据转换失败");
+            }
+
+            try (InputStream input = Files.newInputStream(outputFile)) {
+                IOUtils.copy(input, response.getOutputStream());
+            }
+        } catch (Exception e) {
+            log.error("数据转换失败", e);
+            throw new ServiceException("数据转换失败");
+        } finally {
+            if (aerFile != null) {
+                FileUtils.deleteQuietly(aerFile);
+            }
+            if (outputFile != null) {
+                FileUtils.deleteQuietly(outputFile.toFile());
+            }
+            FileUtils.deleteQuietly(pyFile.toFile());
+        }
+    }
+
     public File downloadAER(long id) {
         ReplayRecord replayRecord = getById(id);
         if (Objects.isNull(replayRecord)) {
@@ -1929,8 +1982,7 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
                 }
             }
         }
-
-        return null;
+        throw new ServiceException("AER 文件不存在");
     }
 
 }

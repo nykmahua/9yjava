@@ -422,26 +422,35 @@ public class ReplayRecordController {
         return Result.success(killChainList);
     }
 
+//    @ApiOperation(value = "转换aer数据")
+//    @GetMapping("/convert-aer")
+//    @NoLogin
+//    public void convertAER(@ApiParam("回放记录ID") @RequestParam Long id,
+//                           @ApiParam("转换类型") @RequestParam AERConvertType type,
+//                           HttpServletResponse response) throws IOException {
+//        String contentType = "application/octet-stream";
+//        String name = "converted";
+//        switch (type) {
+//            case COMMAND_CHAIN:
+//                contentType = "application/pdf";
+//                name += ".pdf";
+//                break;
+//            default:
+//                name += ".txt";
+//        }
+//        response.setContentType(contentType);
+//        response.setHeader("Content-Disposition", "attachment; filename=" + URLEncoder.encode(name, "UTF-8"));
+//
+//        replayRecordService.convertAERData(id, type, response.getOutputStream());
+//    }
+
     @ApiOperation(value = "转换aer数据")
     @GetMapping("/convert-aer")
     @NoLogin
-    public void convertAER(@ApiParam("回放记录ID") @RequestParam Long id,
-                           @ApiParam("转换类型") @RequestParam AERConvertType type,
-                           HttpServletResponse response) throws IOException {
-        String contentType = "application/octet-stream";
-        String name = "converted";
-        switch (type) {
-            case COMMAND_CHAIN:
-                contentType = "application/pdf";
-                name += ".pdf";
-                break;
-            default:
-                name += ".txt";
-        }
-        response.setContentType(contentType);
-        response.setHeader("Content-Disposition", "attachment; filename=" + URLEncoder.encode(name, "UTF-8"));
-
-        replayRecordService.convertAERData(id, type, response.getOutputStream());
+    public void convertAER0(@ApiParam("回放记录ID") @RequestParam Long id,
+                           @ApiParam("AER解析脚本ID") @RequestParam Long aerAnalysisScriptId,
+                           HttpServletResponse response) throws Exception {
+        replayRecordService.convertAERData0(id, aerAnalysisScriptId, response);
     }
 
 }

@@ -5,6 +5,7 @@ import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
+import javax.crypto.Mac;
 import javax.validation.constraints.NotBlank;
 
 /**
@@ -28,5 +29,9 @@ public class AerAnalysisScriptSaveRequest {
 
     @ApiModelProperty(value = "描述")
     private String description;
+
+    @ApiModelProperty(value = "输出格式")
+    @NotBlank(message = "输出格式")
+    private String outputFormat;
 
 }

@@ -88,7 +88,7 @@ public class AerAnalysisScriptServiceImpl extends ServiceImpl<AerAnalysisScriptM
     }
 
     @Override
-    public void upload(String scriptName, MultipartFile file, HttpServletResponse response) throws IOException {
+    public void upload(String scriptName,String outputFormat, MultipartFile file, HttpServletResponse response) throws IOException {
         try (BufferedReader reader = new BufferedReader(
                 new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8)
         )) {
@@ -96,6 +96,7 @@ public class AerAnalysisScriptServiceImpl extends ServiceImpl<AerAnalysisScriptM
             aerAnalysisScript.setScriptName(scriptName);
             String script = reader.lines().collect(Collectors.joining("\n"));
             aerAnalysisScript.setScript(script);
+            aerAnalysisScript.setOutputFormat(outputFormat);
             save(aerAnalysisScript);
         }
     }

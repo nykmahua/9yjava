@@ -64,5 +64,5 @@ public interface IAerAnalysisScriptService extends IService<AerAnalysisScript> {
      * @param file 文件
      * @param response 响应
      */
-    void upload(String scriptName,MultipartFile file, HttpServletResponse response) throws IOException;
+    void upload(String scriptName,String outputFormat,MultipartFile file, HttpServletResponse response) throws IOException;
 }
