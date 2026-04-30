@@ -221,7 +221,7 @@ public class ScenarioController {
         // 不用这个进行触发了，使用ws连接断开触发
         if (StringUtils.isBlank(ScenarioCacheUtil.getPageId())) {
             // 当没有带页面ID时, 说明没有连接WebSocket, 则不能用ws连接断开进行关闭
-            scenarioService.close(scenarioEditId, LoginUtil.currentUserId());
+//            scenarioService.close(scenarioEditId, LoginUtil.currentUserId());
         }
         return Result.success("关闭完成");
     }
