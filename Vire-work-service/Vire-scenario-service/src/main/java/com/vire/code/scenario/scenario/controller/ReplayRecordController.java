@@ -244,7 +244,7 @@ public class ReplayRecordController {
 
     @ApiOperation(value = "批量删除回放文件")
     @DeleteMapping("/deleteBatch")
-    public Result<?> deleteBatch(@RequestParam("ids") ReplayRecordBatchDeleteRequest request) {
+    public Result<?> deleteBatch(@RequestBody ReplayRecordBatchDeleteRequest request) {
         List<Long> ids = request.getIds();
         if (CollectionUtils.isNotEmpty(ids)) {
             for (Long id : request.getIds()) {
