@@ -1,0 +1,32 @@
+package com.vire.code.scenario.scenario.entity.form.aer;
+
+
+import io.swagger.annotations.ApiModel;
+import io.swagger.annotations.ApiModelProperty;
+import lombok.Data;
+
+import javax.validation.constraints.NotBlank;
+
+/**
+ * <p>
+ * AER解析脚本表创建请求
+ * </p>
+ *
+ * @author xuek@vire.cn
+ * @since 2026-04-29 09:23:15
+ */
+@Data
+@ApiModel(value = "AerAnalysisScriptSaveRequest", description = "AER解析脚本表创建请求")
+public class AerAnalysisScriptSaveRequest {
+
+    @ApiModelProperty(value = "脚本名称", required = true)
+    @NotBlank(message = "脚本名称不能为空")
+    private String scriptName;
+
+    @ApiModelProperty(value = "脚本", required = false)
+    private String script;
+
+    @ApiModelProperty(value = "描述")
+    private String description;
+
+}
