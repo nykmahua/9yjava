@@ -89,3 +89,7 @@ minio:
 static-resource: "../../../scenario/static/"
 
 graphviz-pro: "../../../../../dependencies/graphviz_pro"
+
+# 镜像位置
+#static-resource: "/app/scenario_static/"
+#graphviz-pro: "/app/dependencies/graphviz_pro"
