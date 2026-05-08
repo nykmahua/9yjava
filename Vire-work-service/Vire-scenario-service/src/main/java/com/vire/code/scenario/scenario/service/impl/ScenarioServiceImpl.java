@@ -235,6 +235,9 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     @Autowired
     private GlobalConfigMapper globalConfigMapper;
 
+    @Autowired
+    private IScenarioHistoryService scenarioHistoryService;
+
     @Value("${scenario.terrain}")
     private String terrain;
 
@@ -1231,11 +1234,9 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             long scenarioId = saveScenario(addForm, userId, needCheckDuplicate, false);
 
             // 关联版本
-            long versionId = createVersion(scenarioId);
-            Scenario scenarioPara = new Scenario();
-            scenarioPara.setId(scenarioId);
-            scenarioPara.setVersionId(versionId);
-            baseMapper.updateById(scenarioPara);
+            createVersion(scenarioId,"v1.0.0","初始化版本");
+            // 再次创建版本
+            createVersion(scenarioId,"v1.0.1","初始化版本");
 
             Scenario scenario = getById(scenarioId);
             ScenarioVo scenarioVo = BeanUtil.copyProperties(scenario, ScenarioVo.class);
@@ -1275,10 +1276,11 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         addForm.setScenarioImage(scenarioImage);
     }
 
-    private long createVersion(long scenarioId) {
+
+    private long createVersion(long scenarioId,String versionNumber,String changeLog) {
         ScenarioVersionCreateRequest request = new ScenarioVersionCreateRequest();
-        request.setVersionNumber("1.0.0");
-        request.setChangelog("初始化版本");
+        request.setVersionNumber(versionNumber);
+        request.setChangelog(changeLog);
         return versionService.createScenarioVersion(scenarioId, request);
     }
 
@@ -2776,7 +2778,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
                 if (StringUtils.isBlank(fullFilePath)) {
                     String[] pathSplits = StringUtils.split(entryName, "/");
-                    fullFilePath = pathSplits[0] + "/doc/readme.md";
+                    fullFilePath = pathSplits[0] + "/doc/README.md";
                 }
 
                 if (StringUtils.equals(entryName, fullFilePath)) {
@@ -2968,7 +2970,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
                 boolean isDirectory = zipEntry.isDirectory();
                 if (!isDirectory &&
                         StringUtils.containsIgnoreCase(name, "doc")
-                        && StringUtils.containsIgnoreCase(name, "readme.md")) {
+                        && StringUtils.containsIgnoreCase(name, "README.md")) {
                     String text = IOUtils.toString(zis, StandardCharsets.UTF_8);
                     resp.setText(handleMarkdownImg(id, text));
                     break;
@@ -3411,6 +3413,26 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         EasyExcel.write(response.getOutputStream(), ScenarioExcelExportVO.class)
                 .sheet("想定数据")
                 .doWrite(collect);
+    }
+
+    @Override
+    public void restore(ScenarioHistoryEditRequest editRequest) {
+        Scenario scenario = validateExist(editRequest.getScenarioId());
+
+        // 查询历史数据
+        ScenarioHistory scenarioHistory = scenarioHistoryService.selectByScenarioIdAndVersionId(scenario.getId(), editRequest.getResetVersionId());
+        Scenario bean = BeanUtil.toBean(scenarioHistory, Scenario.class);
+        bean.setId(scenario.getId());
+        bean.setVersionId(scenario.getVersionId());
+        updateById(bean);
+    }
+
+    private Scenario validateExist(Long scenarioId) {
+        Scenario scenario = getById(scenarioId);
+        if (ObjectUtil.isNull(scenario)) {
+            throw new ServiceException("想定不存在");
+        }
+        return scenario;
     }
 
     private List<Scenario> selectListByScenarioTagStatisticsForm(ScenarioTagStatisticsForm scenarioTagStatisticsForm) {

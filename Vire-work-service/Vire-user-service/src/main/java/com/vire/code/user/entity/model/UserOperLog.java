@@ -29,6 +29,17 @@ public class UserOperLog {
     @TableField(value = "LOG_TIME")
     private Date logTime;
 
+    @TableField("SCENARIO_NAME")
+    private String scenarioName;
+
+    public String getScenarioName() {
+        return scenarioName;
+    }
+
+    public void setScenarioName(String scenarioName) {
+        this.scenarioName = scenarioName;
+    }
+
     public Long getId() {
         return id;
     }

@@ -1,5 +1,6 @@
 package com.vire.code.scenario.version.service.impl;
 
+import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -12,10 +13,13 @@ import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.base.utils.ResultHandleUtil;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.scenario.entity.model.Scenario;
+import com.vire.code.scenario.scenario.entity.model.ScenarioHistory;
 import com.vire.code.scenario.scenario.mapper.ScenarioMapper;
+import com.vire.code.scenario.scenario.service.IScenarioHistoryService;
 import com.vire.code.scenario.version.constant.VersionConstant;
 import com.vire.code.scenario.version.entity.form.ScenarioVersionCreateRequest;
 import com.vire.code.scenario.version.entity.form.ScenarioVersionSwitchRequest;
+import com.vire.code.scenario.version.entity.form.ScenarioVersionSwitchV2Request;
 import com.vire.code.scenario.version.entity.model.Version;
 import com.vire.code.scenario.version.entity.vo.VersionVo;
 import com.vire.code.scenario.version.mapper.VersionMapper;
@@ -39,6 +43,9 @@ public class VersionServiceImpl extends ServiceImpl<VersionMapper, Version> impl
 
     @Autowired
     private ScenarioMapper scenarioMapper;
+
+    @Autowired
+    private IScenarioHistoryService scenarioHistoryService;
 
     @Autowired
     private MinioFeignClient minioFeignClient;
@@ -148,36 +155,16 @@ public class VersionServiceImpl extends ServiceImpl<VersionMapper, Version> impl
 
     @Override
     public long createScenarioVersion(long scenarioId, ScenarioVersionCreateRequest request) {
-        Scenario scenario = scenarioMapper.selectById(scenarioId);
-        if (scenario == null) {
-            throw new ServiceException("想定不存在");
-        }
-
-        String uuid = StringUtils.getUUID();
-        MinioFileCopyRequest fileCopyRequest = new MinioFileCopyRequest();
-        fileCopyRequest.setFileId(scenario.getFileId());
-        fileCopyRequest.setBucket(SCENARIO_RELEASE_BUCKET);
-        fileCopyRequest.setFileName(uuid + ".zip");
-        MinioFileCommonVo artifactFile = ResultHandleUtil.handle(() ->
-                minioFeignClient.copy(fileCopyRequest), "保存想定文件失败");
-
-        Version version = new Version();
-        version.setArtifactFileId(artifactFile.getId());
-        version.setPublisherId(LoginUtil.currentUserId());
-        version.setPublishTime(LocalDateTime.now());
-        version.setVersionNumber(request.getVersionNumber());
-        version.setChangeLog(request.getChangelog());
-        version.setType(VersionConstant.TYPE_SCENARIO);
-        version.setBusinessId(scenarioId);
-
-        long versionId = createVersion(version);
-        scenario.setVersionId(versionId);
+        Long versionId = createScenarioVersion(scenarioId, request.getVersionNumber(), request.getChangelog());
 
         Scenario scenarioUpdate = new Scenario();
         scenarioUpdate.setId(scenarioId);
         scenarioUpdate.setVersionId(versionId);
         scenarioMapper.updateById(scenarioUpdate);
 
+        Scenario scenarioInfo = scenarioMapper.selectById(scenarioId);
+        // 保存想定数据
+        scenarioHistoryService.saveOrUpdateScenarioHistory(scenarioInfo);
         return versionId;
     }
 
@@ -206,9 +193,12 @@ public class VersionServiceImpl extends ServiceImpl<VersionMapper, Version> impl
         MinioFileCommonVo artifactFile = ResultHandleUtil.handle(() ->
                 minioFeignClient.copy(fileCopyRequest), "保存想定文件失败");
 
-        scenario.setVersionId(version.getId());
-        scenario.setFileId(artifactFile.getId());
-        scenarioMapper.updateById(scenario);
+        // 查询历史数据
+        ScenarioHistory scenarioHistory = scenarioHistoryService.selectByScenarioIdAndVersionId(scenarioId,version.getId());
+        Scenario bean = BeanUtil.toBean(scenarioHistory, Scenario.class);
+        bean.setId(scenarioId);
+        bean.setFileId(artifactFile.getId());
+        scenarioMapper.updateById(bean);
     }
 
     @Override
@@ -227,6 +217,32 @@ public class VersionServiceImpl extends ServiceImpl<VersionMapper, Version> impl
         baseMapper.delete(Wrappers.<Version>lambdaQuery()
                 .eq(Version::getType, type).eq(Version::getBusinessId, businessId)
         );
+    }
+
+
+    private Long createScenarioVersion(Long scenarioId,String versionNumber,String changeLog) {
+        Scenario scenario = scenarioMapper.selectById(scenarioId);
+        if (scenario == null) {
+            throw new ServiceException("想定不存在");
+        }
+
+        String uuid = StringUtils.getUUID();
+        MinioFileCopyRequest fileCopyRequest = new MinioFileCopyRequest();
+        fileCopyRequest.setFileId(scenario.getFileId());
+        fileCopyRequest.setBucket(SCENARIO_RELEASE_BUCKET);
+        fileCopyRequest.setFileName(uuid + ".zip");
+        MinioFileCommonVo artifactFile = ResultHandleUtil.handle(() ->
+                minioFeignClient.copy(fileCopyRequest), "保存想定文件失败");
+
+        Version version = new Version();
+        version.setArtifactFileId(artifactFile.getId());
+        version.setPublisherId(LoginUtil.currentUserId());
+        version.setPublishTime(LocalDateTime.now());
+        version.setVersionNumber(versionNumber);
+        version.setChangeLog(changeLog);
+        version.setType(VersionConstant.TYPE_SCENARIO);
+        version.setBusinessId(scenarioId);
+        return createVersion(version);
     }
 }
 

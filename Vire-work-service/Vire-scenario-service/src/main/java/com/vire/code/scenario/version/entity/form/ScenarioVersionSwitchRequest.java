@@ -9,4 +9,5 @@ public class ScenarioVersionSwitchRequest {
     @ApiModelProperty(value = "版本ID")
     private long versionId;
 
+
 }

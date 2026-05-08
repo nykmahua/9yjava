@@ -14,9 +14,9 @@ public class MainV3 {
     private static final String PASSWORD = "product_123456";
 
     private static final String MODULE_NAME = "/Vire-work-service/Vire-scenario-service";
-    private static final String PACKAGE_NAME = "scenario";
+    private static final String PACKAGE_NAME = "scenario.scenario";
 
-    private static final List<String> TABLES = Arrays.asList("AER_ANALYSIS_SCRIPT");
+    private static final List<String> TABLES = Arrays.asList("SXD_SCENARIO_HISTORY");
     private static final List<String> TABLE_PREFIXES = Arrays.asList("");
 
     public static void main(String[] args) {

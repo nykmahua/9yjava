@@ -26,7 +26,7 @@ public interface UserConvert {
     @Mappings(value = {
             @Mapping(target = "id", ignore = true),
             @Mapping(target = "userId", ignore = true),
-            @Mapping(target = "logTime", ignore = true)
+            @Mapping(target = "logTime", ignore = true),
     })
     UserOperLog toEntity(UserOperLogAddReq req);
 

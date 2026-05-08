@@ -2,6 +2,7 @@ package com.vire.code.scenario.version.service;
 
 import com.vire.code.scenario.version.entity.form.ScenarioVersionCreateRequest;
 import com.vire.code.scenario.version.entity.form.ScenarioVersionSwitchRequest;
+import com.vire.code.scenario.version.entity.form.ScenarioVersionSwitchV2Request;
 import com.vire.code.scenario.version.entity.model.Version;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.vire.code.scenario.version.entity.vo.VersionVo;
@@ -27,5 +28,4 @@ public interface VersionService extends IService<Version> {
     void removeScenarioVersion(long id);
 
     void removeAllVersions(long businessId, int type);
-
 }

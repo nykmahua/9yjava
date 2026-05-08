@@ -702,4 +702,11 @@ public class ScenarioController {
         scenarioService.exportExcel(scenarioTagStatisticsForm, response);
     }
 
+    @PostMapping("restore")
+    @ApiOperation(value = "还原版本数据")
+    public Result<?> restore(@RequestBody ScenarioHistoryEditRequest editRequest) {
+        scenarioService.restore(editRequest);
+        return Result.success();
+    }
+
 }

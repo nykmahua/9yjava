@@ -20,6 +20,17 @@ public class UserOperLogAddReq {
     @NotBlank(message = "事件不能为空")
     private String event;
 
+    @ApiModelProperty(value = "想定名称")
+    private String scenarioName;
+
+    public String getScenarioName() {
+        return scenarioName;
+    }
+
+    public void setScenarioName(String scenarioName) {
+        this.scenarioName = scenarioName;
+    }
+
     public String getAction() {
         return action;
     }
