@@ -6,6 +6,7 @@ import com.vire.code.behavior.entity.form.v2.behavior.library.*;
 import com.vire.code.behavior.entity.model.v2.BehaviorLibrary;
 import com.vire.code.behavior.entity.vo.v2.behavior.library.BehaviorLibraryInfoVO;
 import com.vire.code.behavior.entity.vo.v2.behavior.library.BehaviorLibraryVO;
+import com.vire.code.behavior.service.v2.BehaviorFacade;
 import com.vire.code.behavior.service.v2.IBehaviorLibraryService;
 import com.vire.code.entity.vo.Result;
 import io.swagger.annotations.Api;
@@ -15,6 +16,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
+import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
 import java.io.IOException;
 import java.util.List;
@@ -36,6 +38,9 @@ public class BehaviorLibraryController {
     @Resource
     private IBehaviorLibraryService behaviorLibraryService;
 
+    @Resource
+    private BehaviorFacade behaviorFacade;
+
     @GetMapping("/get-info")
     @ApiOperation(value = "获取行为库")
     public Result<BehaviorLibraryInfoVO> getInfo(@ApiParam(value = "行为库ID") @RequestParam(value = "id") Long id) {
@@ -46,7 +51,7 @@ public class BehaviorLibraryController {
     @PostMapping
     @ApiOperation(value = "创建行为库")
     public Result<Long> create(@Valid @RequestBody BehaviorLibrarySaveRequest saveRequest) {
-        return Result.success( behaviorLibraryService.create(saveRequest));
+        return Result.success(behaviorLibraryService.create(saveRequest));
     }
 
     @PutMapping
@@ -66,7 +71,8 @@ public class BehaviorLibraryController {
     @PostMapping("/import-behavior")
     @ApiOperation(value = "导入行为")
     public Result<?> importBehavior(@Valid BehaviorLibraryImportRequest importRequest) throws Exception {
-        behaviorLibraryService.importBehavior(importRequest);
+        behaviorFacade.importBehavior(importRequest);
         return Result.success();
     }
+
 }

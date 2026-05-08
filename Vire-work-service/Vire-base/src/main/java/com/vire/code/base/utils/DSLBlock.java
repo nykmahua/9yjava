@@ -18,6 +18,10 @@ public class DSLBlock {
 
     private String name;
 
+    private String prefixScript = "";
+
+    private String lastScript = "";
+
     private boolean addPrefix = false;
 
     private boolean editPrefix = false;
@@ -61,7 +65,7 @@ public class DSLBlock {
         String add = addPrefix ? "add " : "";
         String edit = editPrefix ? "edit " : "";
 
-        sb.append(prefix).append(add).append(edit).append(name).append("\n");
+        sb.append(prefixScript).append(prefix).append(add).append(edit).append(name).append("\n");
 
         for (FieldItem entry : fieldList) {
             sb.append(prefix).append("    ")
@@ -72,6 +76,8 @@ public class DSLBlock {
         for (DSLBlock sub : subBlocks) {
             sb.append(sub.format(indent + 4,sub.addPrefix,sub.editPrefix));
         }
+
+        sb.append(lastScript);
 
         String endName = name.contains(" ") ? name.split(" ")[0] : name;
         sb.append(prefix).append("end_").append(endName).append("\n");

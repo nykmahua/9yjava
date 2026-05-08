@@ -8,19 +8,28 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.utils.CollUtils;
 import com.vire.code.base.utils.StrUtils;
+import com.vire.code.behavior.entity.form.v2.behavior.library.BehaviorParamSaveRequest;
 import com.vire.code.behavior.entity.form.v2.behavior.link.BehaviorNodeLinkBatchSaveRequest;
 import com.vire.code.behavior.entity.form.v2.behavior.link.BehaviorNodeLinkSaveRequest;
 import com.vire.code.behavior.entity.model.v2.BehaviorNodeLink;
+import com.vire.code.behavior.entity.model.v2.BehaviorParam;
+import com.vire.code.behavior.entity.model.v2.NodeLibrary;
 import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeJSONVO;
 import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeLinkTree;
+import com.vire.code.behavior.entity.vo.v2.node.library.NodeLibraryInfoVO;
 import com.vire.code.behavior.entity.vo.v2.script.BehaviorScriptJSONVO;
+import com.vire.code.behavior.enums.v2.BehaviorNodeTypeEnum;
+import com.vire.code.behavior.enums.v2.BehaviorParamBusinessTypeEnum;
 import com.vire.code.behavior.mapper.v2.BehaviorNodeLinkMapper;
 import com.vire.code.behavior.service.v2.IBehaviorNodeLinkService;
+import com.vire.code.behavior.service.v2.IBehaviorParamService;
+import com.vire.code.behavior.service.v2.INodeLibraryService;
 import com.vire.code.exception.ServiceException;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.annotation.Resource;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -39,45 +48,59 @@ import java.util.stream.Collectors;
 public class BehaviorNodeLinkServiceImpl extends ServiceImpl<BehaviorNodeLinkMapper, BehaviorNodeLink> implements IBehaviorNodeLinkService {
 
 
+    @Resource
+    private IBehaviorParamService behaviorParamService;
+
+    @Resource
+    private INodeLibraryService nodeLibraryService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void create(BehaviorNodeLinkBatchSaveRequest request) {
         // 删除
         delete(request.getBehaviorId());
-        // 保存
-        BehaviorNodeJSONVO behaviorNodeJSONVO = JSONObject.parseObject(request.getBehaviorJSON(), BehaviorNodeJSONVO.class);
-        if (CollUtils.isEmpty(behaviorNodeJSONVO.getNodes())) {
-            throw new ServiceException("保存数据为空");
-        }
 
-        List<BehaviorScriptJSONVO.BehaviorNodeLinkInfo> behaviorNodeLinkInfos = BeanUtil.copyToList(behaviorNodeJSONVO.getNodes(), BehaviorScriptJSONVO.BehaviorNodeLinkInfo.class);
-
-
-        List<BehaviorNodeLinkTree> nodeLinkTrees = buildBehaviorNodeLinkTree(behaviorNodeLinkInfos);
-        BehaviorNodeLinkTree behaviorNodeLinkTree = nodeLinkTrees.get(0);
-        recursionSaveBehaviorNodeLink(behaviorNodeLinkTree,request.getBehaviorId(),0L);
+        BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest behaviorNodeLinkRequests = request.getBehaviorNodeLinkRequests();
+        recursionSaveBehaviorNodeLink(behaviorNodeLinkRequests,request.getBehaviorId(),0L);
     }
 
-    private void recursionSaveBehaviorNodeLink(BehaviorNodeLinkTree nodeLinkTree, Long behaviorId, Long parentId) {
-        BehaviorNodeLink nodeLink = BeanUtil.toBean(nodeLinkTree, BehaviorNodeLink.class);
-        nodeLink.setBehaviorId(behaviorId);
-        nodeLink.setParentId(parentId);
-        save(nodeLink);
-
-        List<BehaviorNodeLinkTree> children = nodeLinkTree.getChildren();
-        if (CollUtils.isEmpty(children)) {
+    private void recursionSaveBehaviorNodeLink(BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest behaviorNodeLinkRequests, Long behaviorId, Long parentId) {
+        if (ObjectUtil.isEmpty(behaviorNodeLinkRequests)) {
             return;
         }
-        for (BehaviorNodeLinkTree child : children) {
-            recursionSaveBehaviorNodeLink(child,behaviorId,nodeLink.getId());
+        BehaviorNodeLink behaviorNodeLink = new BehaviorNodeLink();
+        behaviorNodeLink.setParentId(parentId);
+        behaviorNodeLink.setBehaviorId(behaviorId);
+
+        // 如果是逻辑节点
+        if (BehaviorNodeTypeEnum.isLogicalNode(behaviorNodeLinkRequests.getNodeType())) {
+            behaviorNodeLink.setNodeName(BehaviorNodeTypeEnum.getScript(behaviorNodeLinkRequests.getNodeType()));
+            behaviorNodeLink.setNodeNameCn(BehaviorNodeTypeEnum.getInfo(behaviorNodeLinkRequests.getNodeType()));
+        } else if (BehaviorNodeTypeEnum.ROOT.getCode().equals(behaviorNodeLinkRequests.getNodeType())) {
+            behaviorNodeLink.setNodeName("ROOT");
+        } else {
+            // 普通节点查询数据库
+            NodeLibraryInfoVO nodeLibraryInfoVO = nodeLibraryService.getInfo(behaviorNodeLinkRequests.getNodeId());
+            behaviorNodeLink.setNodeName(nodeLibraryInfoVO.getNodeName());
+        }
+        save(behaviorNodeLink);
+        List<BehaviorParamSaveRequest> variables = behaviorNodeLinkRequests.getVariables();
+        List<BehaviorParam> behaviorParams = BeanUtil.copyToList(variables, BehaviorParam.class);
+        behaviorParamService.saveBehaviorParam(behaviorParams,behaviorNodeLink.getId(),BehaviorParamBusinessTypeEnum.NODE_LINK.getBusinessType());
+
+        List<BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest> children = behaviorNodeLinkRequests.getChildren();
+        for (BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest child : children) {
+            recursionSaveBehaviorNodeLink(child,behaviorId,parentId);
         }
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Long createBehaviorNodeLink(BehaviorNodeLinkSaveRequest request) {
         BehaviorNodeLink behaviorNodeLink = BeanUtil.toBean(request,BehaviorNodeLink.class);
         save(behaviorNodeLink);
+
+        behaviorParamService.saveBehaviorParam(request.getVariables(),behaviorNodeLink.getId(), BehaviorParamBusinessTypeEnum.NODE_LINK.getBusinessType());
         return behaviorNodeLink.getId();
     }
 
@@ -100,8 +123,7 @@ public class BehaviorNodeLinkServiceImpl extends ServiceImpl<BehaviorNodeLinkMap
         List<BehaviorNodeLinkTree> behaviorNodeLinkTrees = behaviorNodeLinkList.stream().map(item -> {
             BehaviorNodeLinkTree behaviorNodeLinkTree = new BehaviorNodeLinkTree();
             BeanUtils.copyProperties(item, behaviorNodeLinkTree);
-            String variables = JSONObject.toJSONString(item.getVariables());
-            behaviorNodeLinkTree.setVariables(variables);
+            behaviorNodeLinkTree.setVariables(item.getVariables());
             return behaviorNodeLinkTree;
         }).collect(Collectors.toList());
         return doBuildBehaviorNodeLinkTree(behaviorNodeLinkTrees);

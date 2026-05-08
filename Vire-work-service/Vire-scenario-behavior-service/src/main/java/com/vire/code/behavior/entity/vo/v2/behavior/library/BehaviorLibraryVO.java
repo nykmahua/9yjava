@@ -1,8 +1,11 @@
 package com.vire.code.behavior.entity.vo.v2.behavior.library;
+import com.vire.code.base.entity.WSFScript;
 import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeLinkVO;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
+
+import java.util.List;
 
 /**
  * <p>
@@ -38,5 +41,5 @@ public class BehaviorLibraryVO {
     private BehaviorNodeLinkVO behaviorNodeLink;
 
     @ApiModelProperty(value = "脚本")
-    private String script;
+    private List<WSFScript> script;
 }

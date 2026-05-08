@@ -1,16 +1,16 @@
 package com.vire.code.behavior.controller.v2;
 
+import com.vire.code.base.entity.WSFScript;
 import com.vire.code.behavior.service.v2.IGenerateBehaviorScriptService;
 import com.vire.code.entity.vo.Result;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
+import javax.servlet.http.HttpServletResponse;
+import java.util.List;
 
 /**
  * <p>
@@ -31,13 +31,20 @@ public class GenerateBehaviorScriptController {
 
     @GetMapping("/preview-behavior")
     @ApiOperation(value = "预览行为库脚本")
-    public Result<String> previewScript(@RequestParam(value = "behaviorId") Long behaviorId) {
+    public Result<List<WSFScript>> previewScript(@RequestParam(value = "behaviorId") Long behaviorId) {
         return Result.success(generateBehaviorScriptService.previewScript(behaviorId));
     }
 
     @GetMapping("/preview-node")
     @ApiOperation(value = "预览节点脚本")
-    public Result<String> previewNodeScript(@RequestParam(value = "nodeId") Long nodeId) {
+    public Result<WSFScript> previewNodeScript(@RequestParam(value = "nodeId") Long nodeId) {
         return Result.success(generateBehaviorScriptService.previewNodeScript(nodeId));
+    }
+
+
+    @PostMapping("/download-behavior")
+    @ApiOperation(value = "下载")
+    public void downloadBehavior(@RequestParam(value = "behaviorId") Long behaviorId, HttpServletResponse response) throws Exception{
+        generateBehaviorScriptService.downloadBehavior(behaviorId,response);
     }
 }

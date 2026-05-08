@@ -70,15 +70,6 @@ public class BehaviorNodeLink extends BaseEntity {
     @TableField("SORT")
     private Integer sort;
 
-
-    /**
-     * 变量
-     */
-    @ApiModelProperty("变量")
-    @TableField("VARIABLES")
-    private String variables;
-
-
     /**
      * 原始脚本
      */
@@ -89,5 +80,9 @@ public class BehaviorNodeLink extends BaseEntity {
     @ApiModelProperty(value = "额外脚本")
     @TableField("EXTRA_SCRIPT")
     private String extraScript;
+
+    @ApiModelProperty(value = "完整路径")
+    @TableField("FULL_PATH")
+    private String fullPath;
 
 }

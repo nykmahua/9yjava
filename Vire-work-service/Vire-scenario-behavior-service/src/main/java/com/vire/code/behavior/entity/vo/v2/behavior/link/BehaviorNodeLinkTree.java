@@ -1,5 +1,7 @@
 package com.vire.code.behavior.entity.vo.v2.behavior.link;
 
+import com.vire.code.behavior.entity.model.v2.BehaviorParam;
+import com.vire.code.behavior.entity.vo.v2.script.BehaviorScriptJSONVO;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
@@ -30,13 +32,16 @@ public class BehaviorNodeLinkTree {
     private Integer sort;
 
     @ApiModelProperty(value = "变量")
-    private String variables;
+    private List<BehaviorScriptJSONVO.BehaviorVariable> variables;
 
     @ApiModelProperty(value = "脚本")
     private String script;
 
     @ApiModelProperty(value = "额外脚本")
     private String extraScript;
+
+    @ApiModelProperty(value = "完整路径")
+    private String fullPath;
 
     @ApiModelProperty(value = "子级节点")
     private List<BehaviorNodeLinkTree> children;

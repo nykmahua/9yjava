@@ -1,9 +1,12 @@
 package com.vire.code.behavior.entity.form.v2.behavior.link;
 
 
+import com.vire.code.behavior.entity.model.v2.BehaviorParam;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
+
+import java.util.List;
 
 /**
  * <p>
@@ -36,12 +39,15 @@ public class BehaviorNodeLinkSaveRequest {
     private Integer sort;
 
     @ApiModelProperty(value = "变量", required = false)
-    private String variables;
+    private List<BehaviorParam> variables;
 
     @ApiModelProperty(value = "原始脚本", required = false)
     private String script;
 
     @ApiModelProperty(value = "扩展脚本")
     private String extraScript;
+
+    @ApiModelProperty(value = "完整路径")
+    private String fullPath;
 
 }

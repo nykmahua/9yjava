@@ -1,7 +1,12 @@
 package com.vire.code.behavior.entity.form.v2.behavior.link;
 
+import com.vire.code.behavior.entity.form.v2.behavior.library.BehaviorParamSaveRequest;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
+
+import javax.validation.constraints.NotEmpty;
+import javax.validation.constraints.NotNull;
+import java.util.List;
 
 @Data
 public class BehaviorNodeLinkBatchSaveRequest {
@@ -9,6 +14,25 @@ public class BehaviorNodeLinkBatchSaveRequest {
     @ApiModelProperty(value = "行为ID")
     private Long behaviorId;
 
-    @ApiModelProperty(value = "保存数据")
-    private String behaviorJSON;
+    @ApiModelProperty(value = "节点数据")
+    @NotEmpty(message = "保存节点数据为空")
+    private BehaviorNodeLinkRequest behaviorNodeLinkRequests;
+
+
+    @Data
+    public static class BehaviorNodeLinkRequest {
+
+        @ApiModelProperty(value = "节点ID")
+        private Long nodeId;
+
+        @ApiModelProperty(value = "节点类型",required = true)
+        @NotNull(message = "节点类型")
+        private Integer nodeType;
+
+        @ApiModelProperty(value = "参数")
+        private List<BehaviorParamSaveRequest> variables;
+
+        @ApiModelProperty(value = "子集")
+        private List<BehaviorNodeLinkRequest> children;
+    }
 }

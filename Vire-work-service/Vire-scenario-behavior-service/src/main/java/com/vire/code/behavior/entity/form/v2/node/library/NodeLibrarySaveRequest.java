@@ -1,12 +1,14 @@
 package com.vire.code.behavior.entity.form.v2.node.library;
 
 
+import com.vire.code.behavior.entity.model.v2.BehaviorParam;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
+import java.util.List;
 
 /**
  * <p>
@@ -42,5 +44,5 @@ public class NodeLibrarySaveRequest {
     private String nodeNameCn;
 
     @ApiModelProperty(value = "变量")
-    private String variables;
+    private List<BehaviorParam> variables;
 }

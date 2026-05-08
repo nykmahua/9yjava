@@ -9,6 +9,7 @@ import com.vire.code.behavior.entity.model.v2.BehaviorLibrary;
 import com.vire.code.behavior.entity.vo.v2.behavior.library.BehaviorLibraryInfoVO;
 import com.vire.code.behavior.entity.vo.v2.behavior.library.BehaviorLibraryVO;
 
+import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
 import java.io.IOException;
 import java.util.List;
@@ -47,10 +48,4 @@ public interface IBehaviorLibraryService extends IService<BehaviorLibrary> {
      * @return 行为库
      */
     BehaviorLibrary validateExist(Long behaviorId);
-
-    /**
-     * 导入行为库
-     * @param importRequest 导入数据
-     */
-    void importBehavior(BehaviorLibraryImportRequest importRequest) throws Exception;
 }
