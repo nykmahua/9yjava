@@ -84,7 +84,12 @@ public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMappe
 
     @Override
     public Long create(BehaviorLibrarySaveRequest request) {
-        validateNameExist(request.getBehaviorName(),null,request.getGroupId());
+        LambdaQueryWrapper<BehaviorLibrary> queryWrapper = Wrappers.lambdaQuery(BehaviorLibrary.class)
+                .eq(BehaviorLibrary::getBehaviorName,request.getBehaviorName())
+                .eq(BehaviorLibrary::getGroupId,request.getGroupId());
+        if (count(queryWrapper) > 0) {
+            return null;
+        }
         BehaviorLibrary behaviorLibrary = BeanUtil.toBean(request,BehaviorLibrary.class);
         if (CollUtils.isNotEmpty(request.getTags())) {
             behaviorLibrary.setTags(JSON.toJSONString(request.getTags()));

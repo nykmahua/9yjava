@@ -99,7 +99,7 @@ public class AnalysisBehaviorFileUtil {
     /** 节点名称正则 */
     private static final Pattern NAME_PATTERN = Pattern.compile("^\\s*name\\s+([^#\\n]+)",Pattern.MULTILINE);
 
-    private static final Pattern ADVANCED_BEHAVIOR_NAME_PATTERN = Pattern.compile("^\\s*advanced_behavior\\s+(\\S+)");
+    private static final Pattern ADVANCED_BEHAVIOR_NAME_PATTERN = Pattern.compile("advanced_behavior\\s+(\\w+)");
 
     public static final String VAR_BLOCK_REGEX = "(?s)script_variables.*?end_script_variables";
 
@@ -182,6 +182,9 @@ public class AnalysisBehaviorFileUtil {
         List<BehaviorParam> behaviorParams = parseVariables(scriptContent);
         // 保存主表
         Long behaviorId = saveBehaviorLibrary(groupId, procInfo[0], procInfo[1],behaviorParams,otherScript,rootPath.relativize(processorPath).toString());
+        if (ObjectUtil.isNull(behaviorId)) {
+            return;
+        }
         // 解析节点
         parseBehaviorTree(includeMap,scriptContent,behaviorId,rootPath);
     }
