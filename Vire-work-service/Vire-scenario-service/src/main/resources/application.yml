@@ -86,7 +86,7 @@ minio:
   access-key: ewxminioadmin
   secret-key: ewxminioadmin
 
-static-resource: "../../../scenario/static/"
+static-resource: "../../../../../resources/scenario/static/"
 
 graphviz-pro: "../../../../../dependencies/graphviz_pro"
 

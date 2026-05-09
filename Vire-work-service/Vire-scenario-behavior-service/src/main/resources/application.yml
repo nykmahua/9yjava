@@ -47,4 +47,4 @@ auto-migration:
     dbaUser: ${AUTO_MIGRATION_DBAUSER:SYSDBA}
     dbaPassword: ${AUTO_MIGRATION_DBAPASSWORD:SYSDBA}
 
-static-resource: "./static/"
+static-resource: "../../../resources/scenario-behavior/static/"

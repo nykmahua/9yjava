@@ -51,4 +51,4 @@ feign:
         connect-timeout: 3600000
         read-timeout: 3600000
 
-static-resource: "./static/"
+static-resource: "../../../resources/asset-center/static/"
