@@ -57,7 +57,9 @@ public class AnalysisBehaviorFileUtil {
 
 
     /** include_once 正则 */
-    private static final Pattern INCLUDE_ONCE_PATTERN = Pattern.compile("^include_once\\s+(.+/([^/]+))$");
+//    private static final Pattern INCLUDE_ONCE_PATTERN = Pattern.compile("^include_once\\s+(.+/([^/]+))$");
+//    private static final Pattern INCLUDE_ONCE_PATTERN = Pattern.compile("^\\s*include(?:_once)?\\s+((.*?/)?([^/]+)\\.txt)\\s*$");
+    private static final Pattern INCLUDE_ONCE_PATTERN = Pattern.compile("^\\s*include(?:_once)?\\s+((?:.*/)?([^/]+))\\S*$");
 
 //    private static final Pattern SCRIPT_VARS_PATTERN = Pattern.compile("(?s)(?m)^\\s*script_variables\\s*([\\s\\S]*?)^\\s*end_script_variables\\s*$");
 
@@ -96,6 +98,8 @@ public class AnalysisBehaviorFileUtil {
 
     /** 节点名称正则 */
     private static final Pattern NAME_PATTERN = Pattern.compile("^\\s*name\\s+([^#\\n]+)",Pattern.MULTILINE);
+
+    private static final Pattern ADVANCED_BEHAVIOR_NAME_PATTERN = Pattern.compile("^\\s*advanced_behavior\\s+(\\S+)");
 
     public static final String VAR_BLOCK_REGEX = "(?s)script_variables.*?end_script_variables";
 
@@ -138,6 +142,14 @@ public class AnalysisBehaviorFileUtil {
 
     }
 
+    @Data
+    public static class IncludeScript {
+
+        private String content;
+        private String fullPath;
+
+    }
+
     public AnalysisBehaviorFileUtil(IBehaviorLibraryService behaviorLibraryService, IBehaviorNodeLinkService behaviorNodeLinkService) {
         this.behaviorLibraryService = behaviorLibraryService;
         this.behaviorNodeLinkService = behaviorNodeLinkService;
@@ -161,7 +173,7 @@ public class AnalysisBehaviorFileUtil {
     private void parseProcessor(Path processorPath,Path rootPath,Long groupId) throws Exception {
         String scriptContent = readTxtContentString(processorPath);
         // 收集 include_once 映射
-        Map<String,String> includeMap = collectIncludeMap(rootPath,scriptContent);
+        Map<String,IncludeScript> includeMap = collectIncludeMap(processorPath,rootPath,scriptContent);
         // 提取 processor 名称
         String[] procInfo = extractProcessorName(scriptContent);
         // 收集其他脚本
@@ -174,8 +186,8 @@ public class AnalysisBehaviorFileUtil {
         parseBehaviorTree(includeMap,scriptContent,behaviorId,rootPath);
     }
 
-    private Map<String, String> collectIncludeMap(Path rootPath,String scriptContent) throws IOException {
-        Map<String,String> includeMap = new HashMap<>();
+    private Map<String, IncludeScript> collectIncludeMap(Path processorPath,Path rootPath,String scriptContent) throws IOException {
+        Map<String,IncludeScript> includeMap = new HashMap<>();
 
         for (String line : scriptContent.split("\n")) {
             String trimLine = line.trim();
@@ -184,12 +196,34 @@ public class AnalysisBehaviorFileUtil {
             Matcher matcher = INCLUDE_ONCE_PATTERN.matcher(trimLine);
             if (matcher.find()) {
                 String fullPath = matcher.group(1);
-                String fileName = matcher.group(2);
-                String nodeName = fileName.replace(".txt", "");
-                includeMap.put(nodeName,fullPath);
+//                String fileName = matcher.group(2);
+//                String nodeName = fileName.replace(".txt", "");
+                Path path;
+                if (hasDirectory(fullPath)) {
+                    path = Paths.get(rootPath.toAbsolutePath().toString(), fullPath);
+                } else {
+                    path = Paths.get(processorPath.getParent().toAbsolutePath().toString(), fullPath);
+                }
+                String content = readTxtContentString(path);
+                Matcher nameMatcher = ADVANCED_BEHAVIOR_NAME_PATTERN.matcher(content);
+                if (nameMatcher.find()) {
+                    String name = nameMatcher.group(1);
+                    IncludeScript includeScript = new IncludeScript();
+                    includeScript.setContent(content);
+                    includeScript.setFullPath(fullPath);
+                    includeMap.put(name,includeScript);
+                }
             }
         }
         return includeMap;
+    }
+
+    private boolean hasDirectory(String pathStr) {
+        if (StrUtils.isBlank(pathStr)) {
+            return false;
+        }
+        Path path = Paths.get(pathStr);
+        return path.getParent() != null;
     }
 
 //    private Long initDefaultRoot(Long behaviorId,String name, String varJSON, String otherScript) {
@@ -249,7 +283,7 @@ public class AnalysisBehaviorFileUtil {
         return StrUtils.join("\n",lines);
     }
 
-    private void parseBehaviorTree(Map<String,String> includeMap,String scriptContent, Long behaviorId,Path rootPath) throws Exception {
+    private void parseBehaviorTree(Map<String,IncludeScript> includeMap,String scriptContent, Long behaviorId,Path rootPath) throws Exception {
         Matcher matcher = ADVANCED_BEHAVIOR_TREE_PATTERN.matcher(scriptContent);
         if (!matcher.find()) {
             return;
@@ -259,7 +293,7 @@ public class AnalysisBehaviorFileUtil {
         createBehaviorNodeLinkList(behaviorScript,includeMap,behaviorId,0L,new AtomicInteger(1),rootPath);
     }
 
-    private void createBehaviorNodeLinkList(BehaviorScript behaviorScript, Map<String, String> includeMap, Long behaviorId,Long parentId,AtomicInteger sort,Path rootPath) throws Exception {
+    private void createBehaviorNodeLinkList(BehaviorScript behaviorScript, Map<String, IncludeScript> includeMap, Long behaviorId,Long parentId,AtomicInteger sort,Path rootPath) throws Exception {
         BehaviorNodeLinkSaveRequest request = getBehaviorNodeLinkSaveRequest(behaviorScript, behaviorId,parentId, sort);
         handlerScript(request,includeMap,rootPath);
         Long behaviorParentId = behaviorNodeLinkService.createBehaviorNodeLink(request);
@@ -284,7 +318,7 @@ public class AnalysisBehaviorFileUtil {
         return request;
     }
 
-    private void handlerScript(BehaviorNodeLinkSaveRequest request, Map<String, String> includeMap,Path rootPath) throws Exception {
+    private void handlerScript(BehaviorNodeLinkSaveRequest request, Map<String, IncludeScript> includeMap,Path rootPath) throws Exception {
         if (!BehaviorNodeTypeEnum.NODE.getCode().equals(request.getNodeType())) {
             return;
         }
@@ -292,14 +326,15 @@ public class AnalysisBehaviorFileUtil {
         if (!includeMap.containsKey(nodeName)) {
             throw new ServiceException("引用节点不存在");
         }
-        String includePath = includeMap.get(nodeName);
-        String content = readTxtContentString(rootPath.resolve(includePath));
-        BehaviorScript behaviorScript = parseBehaviorNode(content);
+        IncludeScript includeScript = includeMap.get(nodeName);
+//        String content = readTxtContentString(rootPath.resolve(includePath));
+//        String content = includeMap.get(nodeName);
+        BehaviorScript behaviorScript = parseBehaviorNode(includeScript.getContent());
 
         request.setNodeNameCn(behaviorScript.getChineseName());
         request.setVariables(behaviorScript.getVariables());
         request.setScript(behaviorScript.getContent());
-        request.setFullPath(includePath);
+        request.setFullPath(includeScript.getFullPath());
 
     }
 
