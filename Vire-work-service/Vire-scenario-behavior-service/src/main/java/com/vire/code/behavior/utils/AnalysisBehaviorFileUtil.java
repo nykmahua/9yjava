@@ -203,6 +203,12 @@ public class AnalysisBehaviorFileUtil {
                     path = Paths.get(rootPath.toAbsolutePath().toString(), fullPath);
                 } else {
                     path = Paths.get(processorPath.getParent().toAbsolutePath().toString(), fullPath);
+
+                    // 获取父级目录
+                    Path parent = processorPath.getParent();
+                    // 拼接全路径
+                    Path full = Paths.get(parent.toAbsolutePath().toString(), fullPath);
+                    fullPath = rootPath.relativize(full).toString();
                 }
                 String content = readTxtContentString(path);
                 Matcher nameMatcher = ADVANCED_BEHAVIOR_NAME_PATTERN.matcher(content);

@@ -90,7 +90,11 @@ public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMappe
             behaviorLibrary.setTags(JSON.toJSONString(request.getTags()));
         }
         behaviorLibrary.setUniqueId(UUID.randomUUID().toString());
-        initDefaultFullPath(behaviorLibrary);
+
+        if (StrUtils.isBlank(request.getFullPath())) {
+            initDefaultFullPath(behaviorLibrary);
+        }
+
         save(behaviorLibrary);
 
         // 保存行为参数
