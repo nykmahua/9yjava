@@ -43,4 +43,7 @@ public class BehaviorLibraryVO {
 
     @ApiModelProperty(value = "脚本")
     private List<WSFScript> script;
+
+    @ApiModelProperty(value = "唯一ID")
+    private String uniqueId;
 }

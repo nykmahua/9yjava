@@ -38,4 +38,8 @@ public class NodeGroup extends BaseEntity {
     @TableField("NODE_GROUP_TYPE")
     private String nodeGroupType;
 
+    @ApiModelProperty(value = "唯一ID")
+    @TableField("UNIQUE_ID")
+    private String uniqueId;
+
 }

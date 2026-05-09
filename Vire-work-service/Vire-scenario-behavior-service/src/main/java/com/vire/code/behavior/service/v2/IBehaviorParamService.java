@@ -3,6 +3,7 @@ package com.vire.code.behavior.service.v2;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.vire.code.behavior.entity.model.v2.BehaviorParam;
 
+import javax.validation.constraints.NotNull;
 import java.util.List;
 import java.util.Map;
 
@@ -49,4 +50,12 @@ public interface IBehaviorParamService extends IService<BehaviorParam> {
      * @return 参数集合
      */
     List<BehaviorParam> getInfo(Long id, String businessType);
+
+    /**
+     * 保存行为参数
+     * @param variables 参数
+     * @param businessId 业务 ID
+     * @param businessType 业务类型
+     */
+    void updateBehaviorParam(List<BehaviorParam> variables,Long businessId, String businessType);
 }

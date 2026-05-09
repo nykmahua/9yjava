@@ -37,10 +37,9 @@ public class GenerateBehaviorScriptController {
 
     @GetMapping("/preview-node")
     @ApiOperation(value = "预览节点脚本")
-    public Result<WSFScript> previewNodeScript(@RequestParam(value = "nodeId") Long nodeId) {
+    public Result<String> previewNodeScript(@RequestParam(value = "nodeId") Long nodeId) {
         return Result.success(generateBehaviorScriptService.previewNodeScript(nodeId));
     }
-
 
     @PostMapping("/download-behavior")
     @ApiOperation(value = "下载")

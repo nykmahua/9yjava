@@ -26,4 +26,11 @@ public interface INodeGroupService extends IService<NodeGroup> {
     void update(NodeGroupEditRequest request);
 
     void delete(Long id);
+
+    /**
+     * 校验是否存在并返回
+     * @param id ID
+     * @return 节点分组
+     */
+    NodeGroup validateExist(Long id);
 }

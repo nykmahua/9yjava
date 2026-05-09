@@ -28,7 +28,7 @@ public class GenerateBehaviorScriptServiceImpl implements IGenerateBehaviorScrip
     }
 
     @Override
-    public WSFScript previewNodeScript(Long nodeId) {
+    public String previewNodeScript(Long nodeId) {
         return behaviorScriptUtils.previewNodeScript(nodeId);
     }
 

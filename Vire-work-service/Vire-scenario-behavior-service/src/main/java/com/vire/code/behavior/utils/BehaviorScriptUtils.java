@@ -252,9 +252,25 @@ public class BehaviorScriptUtils {
         return block;
     }
 
-    public WSFScript previewNodeScript(Long nodeId) {
-        NodeLibrary nodeLibrary = nodeLibraryService.validateExist(nodeId);
-        return WSFScript.buildFile(nodeLibrary.getNodeName(),nodeLibrary.getScript(),1);
+    public String previewNodeScript(Long nodeId) {
+        return nodeLibraryService.previewNodeScript(nodeId);
+    }
+
+    private String buildNodeScript(NodeLibrary nodeLibrary, List<BehaviorParam> behaviorParams) {
+        DSLBlock block = new DSLBlock();
+        block.setName("advanced_behavior " + nodeLibrary.getNodeName());
+        block.addField("name",nodeLibrary.getNodeNameCn());
+
+        if (CollUtils.isNotEmpty(behaviorParams)) {
+            DSLBlock paramBlock = new DSLBlock();
+            block.addSubBlock(paramBlock);
+            paramBlock.setName("script_variables");
+            for (BehaviorParam behaviorParam : behaviorParams) {
+                paramBlock.addField(behaviorParam.getIsEditable().equals("0") ? " " : "extern " + behaviorParam.getParamType() + behaviorParam.getParamName() + (StrUtils.isNotBlank(behaviorParam.getParamValue()) ? " = " + behaviorParam.getParamValue() + ";" : ";"));
+            }
+        }
+        block.setLastScript(nodeLibrary.getScript());
+        return block.format(0);
     }
 
     public List<WSFScript> buildTree(List<BehaviorNodeVO> behaviorNodeList) {

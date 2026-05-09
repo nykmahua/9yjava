@@ -60,4 +60,8 @@ public class NodeLibrary extends BaseEntity {
     @ApiModelProperty(value = "节点名称(中文)")
     @TableField("NODE_NAME_CN")
     private String nodeNameCn;
+
+    @ApiModelProperty(value = "唯一ID")
+    @TableField("UNIQUE_ID")
+    private String uniqueId;
 }

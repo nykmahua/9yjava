@@ -1,5 +1,6 @@
 package com.vire.code.behavior.enums.v2;
 
+import com.vire.code.behavior.constant.DefaultBehaviorPathConstant;
 import com.vire.code.exception.ServiceException;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -84,5 +85,10 @@ public enum BehaviorNodeTypeEnum {
      */
     public static boolean isNode (Integer code) {
         return NODE.getCode().equals(code);
+    }
+
+    public static String getFullPath(Integer parentNodeType,String nodeName) {
+        String script = getScript(parentNodeType);
+        return DefaultBehaviorPathConstant.DEFAULT_BEHAVIOR_PATH_PREFIX + script + "_nodes/" + nodeName + ".txt";
     }
 }

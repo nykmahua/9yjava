@@ -45,4 +45,7 @@ public class BehaviorNodeLinkTree {
 
     @ApiModelProperty(value = "子级节点")
     private List<BehaviorNodeLinkTree> children;
+
+    @ApiModelProperty(value = "唯一ID")
+    private String uniqueId;
 }

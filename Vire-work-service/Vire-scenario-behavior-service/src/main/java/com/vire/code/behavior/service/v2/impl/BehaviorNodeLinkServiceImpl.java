@@ -62,7 +62,7 @@ public class BehaviorNodeLinkServiceImpl extends ServiceImpl<BehaviorNodeLinkMap
         delete(request.getBehaviorId());
 
         BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest behaviorNodeLinkRequests = convertBehaviorLinkRequest(request.getBehaviorJSON());
-        recursionSaveBehaviorNodeLink(behaviorNodeLinkRequests,request.getBehaviorId(),0L);
+        recursionSaveBehaviorNodeLink(behaviorNodeLinkRequests,request.getBehaviorId(),0L,0);
     }
 
     private BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest convertBehaviorLinkRequest(String behaviorJSON) {
@@ -80,13 +80,22 @@ public class BehaviorNodeLinkServiceImpl extends ServiceImpl<BehaviorNodeLinkMap
             String nodeId = nodeJSON.getString("nodeId");
             Integer nodeType = nodeJSON.getInteger("nodeType");
             JSONArray variables = nodeJSON.getJSONArray("variables");
+            String parentId = nodeJSON.getString("parentId");
+            String nodeName = nodeJSON.getString("nodeName");
+            String nodeChineseName = nodeJSON.getString("nodeChineseName");
+            if ("root".equals(parentId)) {
+                parentId = "0";
+            }
 
             behaviorNodeLinkRequest = new BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest();
             requests.add(behaviorNodeLinkRequest);
             behaviorNodeLinkRequest.setNodeId(Long.valueOf(nodeId));
             behaviorNodeLinkRequest.setNodeType(nodeType);
+            behaviorNodeLinkRequest.setParentId(Long.valueOf(parentId));
+            behaviorNodeLinkRequest.setNodeName(nodeName);
+            behaviorNodeLinkRequest.setNodeNameCn(nodeChineseName);
 
-            if (ObjectUtil.isNull(variables)) {
+            if (variables == null || variables.isEmpty()) {
                 continue;
             }
 
@@ -95,19 +104,26 @@ public class BehaviorNodeLinkServiceImpl extends ServiceImpl<BehaviorNodeLinkMap
             BehaviorParamSaveRequest param;
             for (Object variable : variables) {
                 JSONObject variableJSON = (JSONObject) variable;
-                String paramValue = variableJSON.getString("value");
-                String isExtern = variableJSON.getString("isExtern");
-                String paramName = variableJSON.getString("declaration");
-                String paramType = variableJSON.getString("type");
-                String label = variableJSON.getString("label");
-                String paramUnit = variableJSON.getString("unit");
                 param = new BehaviorParamSaveRequest();
-                param.setParamName(paramName);
-                param.setParamValue(paramValue);
-                param.setIsEditable(Boolean.parseBoolean(isExtern) ? "1" : "0");
-                param.setParamType(paramType);
-                param.setParamUnit(paramUnit);
-                param.setLabel(label);
+
+                if (variableJSON.containsKey("value")) {
+                    param.setParamValue(variableJSON.getString("value"));
+                }
+                if (variableJSON.containsKey("isExtern")) {
+                    param.setIsEditable(Boolean.parseBoolean(variableJSON.getString("isExtern")) ? "1" : "0");
+                }
+                if (variableJSON.containsKey("declaration")) {
+                    param.setParamName(variableJSON.getString("declaration"));
+                }
+                if (variableJSON.containsKey("type")) {
+                    param.setParamType(variableJSON.getString("type"));
+                }
+                if (variableJSON.containsKey("label")) {
+                    param.setLabel(variableJSON.getString("label"));
+                }
+                if (variableJSON.containsKey("unit")) {
+                    param.setParamUnit(variableJSON.getString("unit"));
+                }
                 paramList.add(param);
             }
         }
@@ -133,33 +149,33 @@ public class BehaviorNodeLinkServiceImpl extends ServiceImpl<BehaviorNodeLinkMap
         return CollUtils.filter(requests,node -> Objects.equals(node.getParentId(),rootParentId));
     }
 
-    private void recursionSaveBehaviorNodeLink(BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest behaviorNodeLinkRequests, Long behaviorId, Long parentId) {
+    private void recursionSaveBehaviorNodeLink(BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest behaviorNodeLinkRequests, Long behaviorId, Long parentId,Integer parentNodeType) {
         if (ObjectUtil.isEmpty(behaviorNodeLinkRequests)) {
             return;
         }
-        BehaviorNodeLink behaviorNodeLink = new BehaviorNodeLink();
+        BehaviorNodeLink behaviorNodeLink = BeanUtil.toBean(behaviorNodeLinkRequests,BehaviorNodeLink.class);
         behaviorNodeLink.setParentId(parentId);
         behaviorNodeLink.setBehaviorId(behaviorId);
 
-        // 如果是逻辑节点
-        if (BehaviorNodeTypeEnum.isLogicalNode(behaviorNodeLinkRequests.getNodeType())) {
-            behaviorNodeLink.setNodeName(BehaviorNodeTypeEnum.getScript(behaviorNodeLinkRequests.getNodeType()));
-            behaviorNodeLink.setNodeNameCn(BehaviorNodeTypeEnum.getInfo(behaviorNodeLinkRequests.getNodeType()));
-        } else if (BehaviorNodeTypeEnum.ROOT.getCode().equals(behaviorNodeLinkRequests.getNodeType())) {
+        if (BehaviorNodeTypeEnum.ROOT.getCode().equals(behaviorNodeLinkRequests.getNodeType())) {
             behaviorNodeLink.setNodeName("ROOT");
-        } else {
-            // 普通节点查询数据库
-            NodeLibraryInfoVO nodeLibraryInfoVO = nodeLibraryService.getInfo(behaviorNodeLinkRequests.getNodeId());
-            behaviorNodeLink.setNodeName(nodeLibraryInfoVO.getNodeName());
+        } else if (!BehaviorNodeTypeEnum.isLogicalNode(behaviorNodeLinkRequests.getNodeType())) {
+            String fullPath = BehaviorNodeTypeEnum.getFullPath(parentNodeType,behaviorNodeLink.getNodeName());
+            behaviorNodeLink.setFullPath(fullPath);
         }
         save(behaviorNodeLink);
         List<BehaviorParamSaveRequest> variables = behaviorNodeLinkRequests.getVariables();
-        List<BehaviorParam> behaviorParams = BeanUtil.copyToList(variables, BehaviorParam.class);
-        behaviorParamService.saveBehaviorParam(behaviorParams,behaviorNodeLink.getId(),BehaviorParamBusinessTypeEnum.NODE_LINK.getBusinessType());
+        if (CollUtils.isNotEmpty(variables)) {
+            List<BehaviorParam> behaviorParams = BeanUtil.copyToList(variables, BehaviorParam.class);
+            behaviorParamService.saveBehaviorParam(behaviorParams,behaviorNodeLink.getId(),BehaviorParamBusinessTypeEnum.NODE_LINK.getBusinessType());
+        }
 
         List<BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest> children = behaviorNodeLinkRequests.getChildren();
+        if (CollUtils.isEmpty(children)) {
+            return;
+        }
         for (BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest child : children) {
-            recursionSaveBehaviorNodeLink(child,behaviorId,parentId);
+            recursionSaveBehaviorNodeLink(child,behaviorId,parentId,behaviorNodeLink.getNodeType());
         }
     }
 
@@ -216,7 +232,10 @@ public class BehaviorNodeLinkServiceImpl extends ServiceImpl<BehaviorNodeLinkMap
         // 1.按 parentId 分组
         Map<Long, List<BehaviorNodeLinkTree>> parentMap = CollUtils.groupBy(nodeList, BehaviorNodeLinkTree::getParentId);
         // 2.给每个节点设置子节点
-        nodeList.forEach(node -> node.setChildren(parentMap.get(node.getId())));
+        nodeList.forEach(node -> {
+            node.setChildren(parentMap.get(node.getId()));
+            node.setUniqueId(UUID.randomUUID().toString());
+        });
         // 3.过滤出根节点
         return CollUtils.filter(nodeList,node -> ((Long) 0L).equals(node.getParentId()));
     }

@@ -2,8 +2,11 @@ package com.vire.code.behavior.service.v2;
 
 import com.vire.code.base.utils.FileUtils;
 import com.vire.code.behavior.entity.form.v2.behavior.library.BehaviorLibraryImportRequest;
+import com.vire.code.behavior.entity.form.v2.node.library.NodeLibraryEditRequest;
+import com.vire.code.behavior.entity.form.v2.node.library.NodeLibraryEditScriptRequest;
 import com.vire.code.behavior.entity.form.v2.node.library.NodeLibraryImportRequest;
 import com.vire.code.behavior.entity.form.v2.node.library.NodeLibrarySaveRequest;
+import com.vire.code.behavior.entity.model.v2.NodeGroup;
 import com.vire.code.behavior.utils.AnalysisBehaviorFileUtil;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +23,9 @@ public class BehaviorFacade {
     @Resource
     private INodeLibraryService nodeLibraryService;
 
+    @Resource
+    private INodeGroupService nodeGroupService;
+
     @Transactional(rollbackFor = Exception.class)
     public void importBehavior(BehaviorLibraryImportRequest importRequest) throws Exception {
         MultipartFile[] files = importRequest.getFiles();
@@ -31,7 +37,9 @@ public class BehaviorFacade {
     @Transactional(rollbackFor = Exception.class)
     public void importNode(NodeLibraryImportRequest importRequest) throws Exception {
         String content = FileUtils.readTxtFileContent(importRequest.getFile());
-        AnalysisBehaviorFileUtil.BehaviorScript behaviorScript = analysisBehaviorFileUtil.parseBehaviorNode(content);
+        AnalysisBehaviorFileUtil.BehaviorScript behaviorScript = analysisBehaviorFileUtil.parseBehaviorNode1(content);
+
+        NodeGroup nodeGroup = nodeGroupService.validateExist(importRequest.getGroupId());
 
         NodeLibrarySaveRequest request = new NodeLibrarySaveRequest();
         request.setNodeName(behaviorScript.getEnglishName());
@@ -39,6 +47,19 @@ public class BehaviorFacade {
         request.setGroupId(importRequest.getGroupId());
         request.setScript(behaviorScript.getContent());
         request.setVariables(behaviorScript.getVariables());
+        request.setNodeType(nodeGroup.getNodeGroupType());
         nodeLibraryService.create(request);
     }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void editScript(NodeLibraryEditScriptRequest editScriptRequest) throws Exception {
+        AnalysisBehaviorFileUtil.NodeLibraryEditScript script = analysisBehaviorFileUtil.parseBehaviorNode0(editScriptRequest.getScript());
+
+        NodeLibraryEditRequest request = new NodeLibraryEditRequest();
+        request.setScript(script.getContent());
+        request.setVariables(script.getVariables());
+        request.setId(editScriptRequest.getNodeId());
+        nodeLibraryService.update(request);
+    }
+
 }

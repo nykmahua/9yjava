@@ -1,6 +1,7 @@
 package com.vire.code.behavior.entity.form.v2.node.library;
 
 
+import com.vire.code.behavior.entity.model.v2.BehaviorParam;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
@@ -29,6 +30,9 @@ public class NodeLibraryEditRequest {
     @NotBlank(message = "节点名称不能为空")
     private String nodeName;
 
+    @ApiModelProperty(value = "节点名称(中文)")
+    private String nodeNameCn;
+
     @ApiModelProperty(value = "节点类型", required = true)
     @NotBlank(message = "节点类型不能为空")
     private String nodeType;
@@ -39,5 +43,10 @@ public class NodeLibraryEditRequest {
     @ApiModelProperty(value = "节点分组ID", required = true)
     @NotNull(message = "节点分组ID不能为空")
     private Long groupId;
+
+    private String script;
+
+    @ApiModelProperty(value = "变量")
+    private List<BehaviorParam> variables;
 
 }

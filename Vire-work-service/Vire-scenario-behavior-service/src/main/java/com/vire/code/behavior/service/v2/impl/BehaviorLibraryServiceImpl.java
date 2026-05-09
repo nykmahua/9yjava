@@ -1,6 +1,7 @@
 package com.vire.code.behavior.service.v2.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.lang.UUID;
 import cn.hutool.core.util.ObjectUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson2.JSONArray;
@@ -12,6 +13,7 @@ import com.vire.code.base.entity.WSFScript;
 import com.vire.code.base.utils.CollUtils;
 import com.vire.code.base.utils.StrUtils;
 import com.vire.code.base.utils.ZipUtil;
+import com.vire.code.behavior.constant.DefaultBehaviorPathConstant;
 import com.vire.code.behavior.entity.form.v2.behavior.library.BehaviorLibraryEditRequest;
 import com.vire.code.behavior.entity.form.v2.behavior.library.BehaviorLibraryImportRequest;
 import com.vire.code.behavior.entity.form.v2.behavior.library.BehaviorLibrarySaveRequest;
@@ -87,6 +89,7 @@ public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMappe
         if (CollUtils.isNotEmpty(request.getTags())) {
             behaviorLibrary.setTags(JSON.toJSONString(request.getTags()));
         }
+        behaviorLibrary.setUniqueId(UUID.randomUUID().toString());
         initDefaultFullPath(behaviorLibrary);
         save(behaviorLibrary);
 
@@ -96,7 +99,7 @@ public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMappe
     }
 
     private void initDefaultFullPath(BehaviorLibrary behaviorLibrary) {
-        String fullPath = "processors/behaviors/behavior_trees/" + behaviorLibrary.getBehaviorName() + ".txt";
+        String fullPath = DefaultBehaviorPathConstant.DEFAULT_BEHAVIOR_PATH + behaviorLibrary.getBehaviorName() + ".txt";
         behaviorLibrary.setFullPath(fullPath);
     }
 
@@ -178,6 +181,8 @@ public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMappe
 
             List<String> tags = JSON.parseArray(behaviorLibrary.getTags(), String.class);
             behaviorLibraryVO.setTags(tags);
+
+            behaviorLibraryVO.setUniqueId(UUID.randomUUID().toString());
         }
         return result;
     }
@@ -187,6 +192,7 @@ public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMappe
             BehaviorNodeLinkTree behaviorNodeLinkTree = new BehaviorNodeLinkTree();
             behaviorNodeLinkTree.setNodeName("ROOT");
             behaviorNodeLinkTree.setNodeNameCn("ROOT");
+            behaviorNodeLinkTree.setUniqueId(UUID.randomUUID().toString());
             return behaviorNodeLinkTree;
         }
         List<BehaviorNodeLinkTree> behaviorNodeLinkTrees = BeanUtil.copyToList(behaviorNodeLinkList, BehaviorNodeLinkTree.class);

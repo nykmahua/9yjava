@@ -56,4 +56,11 @@ public interface INodeLibraryService extends IService<NodeLibrary> {
      * @return 节点数据
      */
     Map<Long, NodeLibraryInfoVO> selectMapByIds(List<Long> nodeIdList);
+
+    /**
+     * 查看脚本代码
+     * @param nodeId 节点 ID
+     * @return 脚本
+     */
+    String previewNodeScript(Long nodeId);
 }

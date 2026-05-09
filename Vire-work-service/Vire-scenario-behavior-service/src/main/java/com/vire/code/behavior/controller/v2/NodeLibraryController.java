@@ -2,6 +2,7 @@ package com.vire.code.behavior.controller.v2;
 
 import com.vire.code.behavior.entity.form.v2.behavior.library.BehaviorLibraryImportRequest;
 import com.vire.code.behavior.entity.form.v2.node.library.NodeLibraryEditRequest;
+import com.vire.code.behavior.entity.form.v2.node.library.NodeLibraryEditScriptRequest;
 import com.vire.code.behavior.entity.form.v2.node.library.NodeLibraryImportRequest;
 import com.vire.code.behavior.entity.form.v2.node.library.NodeLibrarySaveRequest;
 import com.vire.code.behavior.entity.vo.v2.node.library.NodeLibraryInfoVO;
@@ -68,6 +69,13 @@ public class NodeLibraryController {
     @ApiOperation(value = "导入节点")
     public Result<?> importNode(@Valid NodeLibraryImportRequest importRequest) throws Exception {
         behaviorFacade.importNode(importRequest);
+        return Result.success();
+    }
+
+    @PostMapping("/edit-script")
+    @ApiOperation(value = "编辑脚本")
+    public Result<?> editScript(@RequestBody NodeLibraryEditScriptRequest editScriptRequest) throws Exception {
+        behaviorFacade.editScript(editScriptRequest);
         return Result.success();
     }
 }

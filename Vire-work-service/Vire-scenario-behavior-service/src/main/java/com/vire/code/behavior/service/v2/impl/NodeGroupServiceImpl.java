@@ -1,6 +1,7 @@
 package com.vire.code.behavior.service.v2.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.lang.UUID;
 import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -52,6 +53,7 @@ public class NodeGroupServiceImpl extends ServiceImpl<NodeGroupMapper, NodeGroup
     public Long create(NodeGroupSaveRequest request) {
         validateNameExist(request.getName(),null);
         NodeGroup nodeGroup = BeanUtil.toBean(request,NodeGroup.class);
+        nodeGroup.setUniqueId(UUID.randomUUID().toString());
         save(nodeGroup);
         return nodeGroup.getId();
     }
@@ -96,7 +98,8 @@ public class NodeGroupServiceImpl extends ServiceImpl<NodeGroupMapper, NodeGroup
         }
     }
 
-    private NodeGroup validateExist(Long id) {
+    @Override
+    public NodeGroup validateExist(Long id) {
         NodeGroup nodeGroup = getById(id);
         if (ObjectUtil.isNull(nodeGroup)) {
             throw new ServiceException("节点分组表不存在");

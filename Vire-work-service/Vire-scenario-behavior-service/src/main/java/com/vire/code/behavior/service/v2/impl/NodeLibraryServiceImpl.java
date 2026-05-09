@@ -1,13 +1,16 @@
 package com.vire.code.behavior.service.v2.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.lang.UUID;
 import cn.hutool.core.util.ObjectUtil;
 import com.alibaba.fastjson.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.api.R;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.base.entity.WSFScript;
 import com.vire.code.base.utils.CollUtils;
+import com.vire.code.base.utils.DSLBlock;
 import com.vire.code.base.utils.FileUtils;
 import com.vire.code.base.utils.StrUtils;
 import com.vire.code.behavior.entity.form.v2.node.library.NodeLibraryEditRequest;
@@ -33,6 +36,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+
+import static com.vire.code.behavior.utils.AnalysisBehaviorFileUtil.PLACEHOLDER;
 
 /**
  * <p>
@@ -66,6 +71,7 @@ public class NodeLibraryServiceImpl extends ServiceImpl<NodeLibraryMapper, NodeL
             String tags = JSON.toJSONString(request.getTags());
             nodeLibrary.setTags(tags);
         }
+        nodeLibrary.setUniqueId(UUID.randomUUID().toString());
         save(nodeLibrary);
 
         behaviorParamService.saveBehaviorParam(request.getVariables(),nodeLibrary.getId(), BehaviorParamBusinessTypeEnum.NODE.getBusinessType());
@@ -82,6 +88,8 @@ public class NodeLibraryServiceImpl extends ServiceImpl<NodeLibraryMapper, NodeL
             nodeLibrary.setTags(tags);
         }
         updateById(nodeLibrary);
+
+        behaviorParamService.updateBehaviorParam(request.getVariables(),request.getId(),BehaviorParamBusinessTypeEnum.NODE.getBusinessType());
     }
 
 
@@ -112,8 +120,37 @@ public class NodeLibraryServiceImpl extends ServiceImpl<NodeLibraryMapper, NodeL
                 List<String> tags = JSON.parseArray(item.getTags(), String.class);
                 nodeLibraryVO.setTags(tags);
             }
+            String content = previewNodeScript(item.getId());
+            nodeLibraryVO.setScript(content);
             return nodeLibraryVO;
         }).collect(Collectors.toList());
+    }
+
+    @Override
+    public String previewNodeScript(Long nodeId) {
+        NodeLibrary nodeLibrary = validateExist(nodeId);
+        List<BehaviorParam> behaviorParams = behaviorParamService.selectBehaviorParamByBusinessIdAndBusinessType(nodeLibrary.getId(), BehaviorParamBusinessTypeEnum.NODE.getBusinessType());
+        return buildNodeScript(nodeLibrary,behaviorParams);
+    }
+
+    private String buildNodeScript(NodeLibrary nodeLibrary, List<BehaviorParam> behaviorParams) {
+        String script = nodeLibrary.getScript();
+        if (StrUtils.isBlank(script)) {
+            return null;
+        }
+        String variables = "";
+        if (CollUtils.isNotEmpty(behaviorParams)) {
+            DSLBlock paramBlock = new DSLBlock();
+            paramBlock.setName("script_variables");
+            for (BehaviorParam behaviorParam : behaviorParams) {
+                paramBlock.addField((behaviorParam.getIsEditable().equals("0") ? " " : "extern ") + behaviorParam.getParamType() + " " + behaviorParam.getParamName() + (StrUtils.isNotBlank(behaviorParam.getParamValue()) ? " = " + behaviorParam.getParamValue() + ";" : ";"));
+            }
+            variables = paramBlock.format(4);
+        }
+        if (!script.contains(PLACEHOLDER)) {
+            return script;
+        }
+        return script.replace(PLACEHOLDER, variables);
     }
 
     private List<NodeLibrary> selectListByNodeTypeAndKeyword(String nodeType,String keyword) {

@@ -19,7 +19,7 @@ public interface IGenerateBehaviorScriptService {
      * @param nodeId 节点 ID
      * @return 节点脚本
      */
-    WSFScript previewNodeScript(Long nodeId);
+    String previewNodeScript(Long nodeId);
 
     /**
      * 下载行为脚本
