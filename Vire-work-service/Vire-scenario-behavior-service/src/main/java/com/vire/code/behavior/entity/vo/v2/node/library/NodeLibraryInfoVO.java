@@ -1,8 +1,11 @@
 package com.vire.code.behavior.entity.vo.v2.node.library;
 
+import com.vire.code.behavior.entity.vo.v2.behavior.library.BehaviorParamInfoVO;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
+
+import java.util.List;
 
 /**
  * <p>
@@ -16,40 +19,21 @@ import lombok.Data;
 @ApiModel(value = "NodeLibraryInfoVO", description = "节点库InfoVO")
 public class NodeLibraryInfoVO {
 
-    /**
-     * ID
-     */
     @ApiModelProperty("ID")
     private Long id;
 
-    /**
-     * 节点名称
-     */
     @ApiModelProperty("节点名称")
     private String nodeName;
 
-    /**
-     * 节点类型
-     */
     @ApiModelProperty("节点类型")
     private String nodeType;
 
-    /**
-     * 标签
-     */
     @ApiModelProperty("标签")
     private String tags;
 
-    /**
-     * 文件地址
-     */
-    @ApiModelProperty("文件地址")
-    private String fileUrl;
+    @ApiModelProperty(value = "脚本")
+    private String script;
 
-    /**
-     * 逻辑删除
-     */
-    @ApiModelProperty("逻辑删除")
-    private String isDelete;
-
+    @ApiModelProperty(value = "变量")
+    private List<BehaviorParamInfoVO> variables;
 }

@@ -22,6 +22,11 @@ import java.util.Map;
  */
 public interface INodeLibraryService extends IService<NodeLibrary> {
 
+    /**
+     * 获取节点信息详情
+     * @param id 节点 ID
+     * @return 节点信息详情
+     */
     NodeLibraryInfoVO getInfo(Long id);
 
     Long create(NodeLibrarySaveRequest request);
@@ -39,15 +44,16 @@ public interface INodeLibraryService extends IService<NodeLibrary> {
     Map<Long, List<NodeLibraryVO>> selectMapByNodeTypeAndKeyword(String nodeType, String keyword);
 
     /**
-     * 导入节点
-     * @param importRequest 导入请求
-     */
-    void importNode(NodeLibraryImportRequest importRequest) throws Exception;
-
-    /**
      * 校验节点是否存在
      * @param nodeId 节点 ID
      * @return 节点
      */
     NodeLibrary validateExist(Long nodeId);
+
+    /**
+     * 根据节点 ID 查询节点
+     * @param nodeIdList 节点 ID
+     * @return 节点数据
+     */
+    Map<Long, NodeLibraryInfoVO> selectMapByIds(List<Long> nodeIdList);
 }

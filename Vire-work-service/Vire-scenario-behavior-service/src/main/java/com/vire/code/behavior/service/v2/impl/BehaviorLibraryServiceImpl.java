@@ -7,6 +7,7 @@ import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.base.entity.WSFScript;
 import com.vire.code.base.utils.CollUtils;
 import com.vire.code.base.utils.StrUtils;
 import com.vire.code.base.utils.ZipUtil;
@@ -18,9 +19,11 @@ import com.vire.code.behavior.entity.model.v2.BehaviorNodeLink;
 import com.vire.code.behavior.entity.vo.v2.behavior.library.BehaviorLibraryInfoVO;
 import com.vire.code.behavior.entity.vo.v2.behavior.library.BehaviorLibraryVO;
 import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeLinkVO;
+import com.vire.code.behavior.enums.v2.BehaviorParamBusinessTypeEnum;
 import com.vire.code.behavior.mapper.v2.BehaviorLibraryMapper;
 import com.vire.code.behavior.service.v2.IBehaviorLibraryService;
 import com.vire.code.behavior.service.v2.IBehaviorNodeLinkService;
+import com.vire.code.behavior.service.v2.IBehaviorParamService;
 import com.vire.code.behavior.utils.AnalysisBehaviorFileUtil;
 import com.vire.code.behavior.utils.BehaviorScriptUtils;
 import com.vire.code.behavior.utils.LocalCacheUtil;
@@ -31,6 +34,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.Resource;
+import javax.servlet.http.HttpServletResponse;
 import javax.validation.constraints.NotEmpty;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -53,13 +57,15 @@ import java.util.Map;
 public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMapper, BehaviorLibrary> implements IBehaviorLibraryService {
 
     @Resource
-    private AnalysisBehaviorFileUtil analysisBehaviorFileUtil;
-
-    @Resource
     private IBehaviorNodeLinkService behaviorNodeLinkService;
 
     @Resource
     private BehaviorScriptUtils behaviorScriptUtils;
+
+    @Resource
+    private IBehaviorParamService behaviorParamService;
+
+
 
     @Override
     public BehaviorLibraryInfoVO getInfo(Long id) {
@@ -72,6 +78,9 @@ public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMappe
         validateNameExist(request.getBehaviorName(),null,request.getGroupId());
         BehaviorLibrary behaviorLibrary = BeanUtil.toBean(request,BehaviorLibrary.class);
         save(behaviorLibrary);
+
+        // 保存行为参数
+        behaviorParamService.saveBehaviorParam(request.getVariables(),behaviorLibrary.getId(), BehaviorParamBusinessTypeEnum.BEHAVIOR.getBusinessType());
         return behaviorLibrary.getId();
     }
 
@@ -100,15 +109,6 @@ public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMappe
             throw new ServiceException("行为库不存在");
         }
         return behaviorLibrary;
-    }
-
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public void importBehavior(BehaviorLibraryImportRequest importRequest) throws Exception {
-        MultipartFile[] files = importRequest.getFiles();
-        for (MultipartFile file : files) {
-            analysisBehaviorFileUtil.analysisFile(file,importRequest.getGroupId());
-        }
     }
 
     @Override
@@ -154,13 +154,13 @@ public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMappe
             BehaviorNodeLinkVO behaviorNodeLinkVO = buildBehaviorNodeLinkVO(behaviorLibrary);
             behaviorLibraryVO.setBehaviorNodeLink(behaviorNodeLinkVO);
 
-            String script = buildBehaviorScript(behaviorLibrary);
+            List<WSFScript> script = buildBehaviorScript(behaviorLibrary);
             behaviorLibraryVO.setScript(script);
         }
         return result;
     }
 
-    private String buildBehaviorScript(BehaviorLibrary behaviorLibrary) {
+    private List<WSFScript> buildBehaviorScript(BehaviorLibrary behaviorLibrary) {
         return behaviorScriptUtils.previewScript(behaviorLibrary.getId());
     }
 
@@ -197,10 +197,10 @@ public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMappe
             nodeJSON.put("parentId",behaviorNodeLink.getParentId());
             nodeJSON.put("order",behaviorNodeLink.getSort());
 
-            if (StrUtils.isNotBlank(behaviorNodeLink.getVariables())) {
-                // 避免 JSON.toJSONString 后多个转义字符,转回数据
-                nodeJSON.put("variables",JSONArray.parseArray(behaviorNodeLink.getVariables()));
-            }
+//            if (StrUtils.isNotBlank(behaviorNodeLink.getVariables())) {
+//                // 避免 JSON.toJSONString 后多个转义字符,转回数据
+//                nodeJSON.put("variables",JSONArray.parseArray(behaviorNodeLink.getVariables()));
+//            }
             nodeJSON.put("rawContent",behaviorNodeLink.getExtraScript());
         }
         return nodeArray;

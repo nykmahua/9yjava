@@ -27,7 +27,24 @@ public class WSFScript {
     @ApiModelProperty(value = "排序")
     private Integer sort;
 
+    public static WSFScript buildDir(String dirName, int sort) {
+        WSFScript wsfScript = new WSFScript();
+        wsfScript.setDirectory(Boolean.TRUE);
+        wsfScript.setFileName(dirName);
+        wsfScript.setSort(sort);
+        return wsfScript;
+    }
+
     public void addChildren(WSFScript wsfScript) {
         children.add(wsfScript);
+    }
+
+    public static WSFScript buildFile(String fileName,String script,Integer sort) {
+        WSFScript wsfScript = new WSFScript();
+        wsfScript.setDirectory(Boolean.FALSE);
+        wsfScript.setFileName(fileName);
+        wsfScript.setScript(script);
+        wsfScript.setSort(sort);
+        return wsfScript;
     }
 }

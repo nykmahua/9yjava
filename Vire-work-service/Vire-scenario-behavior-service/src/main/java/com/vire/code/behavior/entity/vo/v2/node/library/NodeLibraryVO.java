@@ -1,8 +1,11 @@
 package com.vire.code.behavior.entity.vo.v2.node.library;
 
+import com.vire.code.behavior.entity.vo.v2.behavior.library.BehaviorParamVO;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
+
+import java.util.List;
 
 /**
  * <p>
@@ -32,7 +35,7 @@ public class NodeLibraryVO {
     private Long groupId;
 
     @ApiModelProperty(value = "参数")
-    private String variables;
+    private List<BehaviorParamVO> variables;
 
     @ApiModelProperty(value = "脚本")
     private String script;

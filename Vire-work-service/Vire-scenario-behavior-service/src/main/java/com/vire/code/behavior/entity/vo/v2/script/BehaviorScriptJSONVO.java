@@ -1,6 +1,7 @@
 package com.vire.code.behavior.entity.vo.v2.script;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.vire.code.behavior.entity.model.v2.BehaviorParam;
 import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeLinkTree;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
@@ -20,6 +21,9 @@ public class BehaviorScriptJSONVO {
     @ApiModelProperty(value = "其余脚本")
     private String otherScript;
 
+    @ApiModelProperty(value = "完整路径")
+    private String fullPath;
+
     @ApiModelProperty(value = "参数")
     private List<BehaviorVariable> variables;
 
@@ -31,11 +35,17 @@ public class BehaviorScriptJSONVO {
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class BehaviorVariable {
 
-        private String type;
+        @ApiModelProperty(value = "参数类型")
+        private String paramType;
 
-        private String declaration;
+        @ApiModelProperty(value = "参数名称")
+        private String paramName;
 
-        private String value;
+        @ApiModelProperty(value = "参数值")
+        private String paramValue;
+
+        @ApiModelProperty(value = "是否可编辑")
+        private String isEditable;
 
     }
 
@@ -43,23 +53,35 @@ public class BehaviorScriptJSONVO {
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class BehaviorNodeLinkInfo {
 
+        @ApiModelProperty(value = "节点ID")
         private Long id;
 
+        @ApiModelProperty(value = "节点名称")
         private String nodeName;
 
+        @ApiModelProperty(value = "节点名称(中文)")
         private String nodeNameCn;
 
+        @ApiModelProperty(value = "节点类型")
         private Integer nodeType;
 
+        @ApiModelProperty(value = "父节点ID")
         private Long parentId;
 
+        @ApiModelProperty(value = "排序")
         private Integer sort;
 
+        @ApiModelProperty(value = "节点参数")
         private List<BehaviorVariable> variables;
 
+        @ApiModelProperty(value = "脚本")
         private String script;
 
+        @ApiModelProperty(value = "额外脚本")
         private String extraScript;
+
+        @ApiModelProperty(value = "完整路径")
+        private String fullPath;
     }
 
 }

@@ -53,12 +53,12 @@ public class BehaviorLibrary extends BaseEntity {
     @TableField("GROUP_ID")
     private Long groupId;
 
-    @ApiModelProperty(value = "参数变量")
-    @TableField("VARIABLES")
-    private String variables;
-
     @ApiModelProperty(value = "其余脚本")
     @TableField("OTHER_SCRIPT")
     private String otherScript;
+
+    @ApiModelProperty(value = "完整路径")
+    @TableField("FULL_PATH")
+    private String fullPath;
 
 }

@@ -1,6 +1,7 @@
 package com.vire.code.behavior.utils;
 
 import cn.hutool.core.util.ObjectUtil;
+import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import com.vire.code.base.utils.CollUtils;
@@ -9,6 +10,7 @@ import com.vire.code.base.utils.ZipUtil;
 import com.vire.code.behavior.constant.BehaviorCategoryConstant;
 import com.vire.code.behavior.entity.form.v2.behavior.library.BehaviorLibrarySaveRequest;
 import com.vire.code.behavior.entity.form.v2.behavior.link.BehaviorNodeLinkSaveRequest;
+import com.vire.code.behavior.entity.model.v2.BehaviorParam;
 import com.vire.code.behavior.enums.v2.BehaviorNodeTypeEnum;
 import com.vire.code.behavior.service.v2.IBehaviorLibraryService;
 import com.vire.code.behavior.service.v2.IBehaviorNodeLinkService;
@@ -31,7 +33,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -67,6 +68,10 @@ public class AnalysisBehaviorFileUtil {
 
     private static final Pattern UNIT_PATTERN = Pattern.compile("#unit\\s+(.*?)(?=#|$)");
 
+    private static final Pattern MIN_PATTERN = Pattern.compile("#min\\s+(.*?)(?=#|$)");
+
+    private static final Pattern MAX_PATTERN = Pattern.compile("#max\\s+(.*?)(?=#|$)");
+
     /** 获取处理器内部脚本正则 */
     private static final Pattern PROCESSOR_INNER_PATTERN = Pattern.compile("(?s)^\\s*processor\\s+[\\w_]+\\s+[\\w_]+\\s*([\\s\\S]*?)^\\s*end_processor\\s*$",Pattern.MULTILINE);
 
@@ -90,10 +95,6 @@ public class AnalysisBehaviorFileUtil {
     /** 节点名称正则 */
     private static final Pattern NAME_PATTERN = Pattern.compile("^\\s*name\\s+([^#\\n]+)",Pattern.MULTILINE);
 
-    private static final Pattern EXTERN_VARIABLES_PATTERN = Pattern.compile("");
-
-    private Deque<Long> nodeStack = new LinkedList<>();
-
     private final IBehaviorLibraryService behaviorLibraryService;
 
     private final IBehaviorNodeLinkService behaviorNodeLinkService;
@@ -108,7 +109,7 @@ public class AnalysisBehaviorFileUtil {
         /** 中文名 */
         private String chineseName;
         /** 变量 */
-        private String variables;
+        private List<BehaviorParam> variables;
         /** 除节点以及name外脚本 */
         private String otherScript;
         /** 脚本所有内容 */
@@ -152,9 +153,9 @@ public class AnalysisBehaviorFileUtil {
         // 收集其他脚本
         String otherScript = collectAttrLines(scriptContent);
         // 解析变量
-        String varJSON = parseVariables(scriptContent);
+        List<BehaviorParam> behaviorParams = parseVariables(scriptContent);
         // 保存主表
-        Long behaviorId = saveBehaviorLibrary(groupId, procInfo[0], procInfo[1],varJSON,otherScript);
+        Long behaviorId = saveBehaviorLibrary(groupId, procInfo[0], procInfo[1],behaviorParams,otherScript,rootPath.relativize(processorPath).toString());
         // 解析节点
         parseBehaviorTree(includeMap,scriptContent,behaviorId,rootPath);
     }
@@ -284,6 +285,7 @@ public class AnalysisBehaviorFileUtil {
         request.setNodeNameCn(behaviorScript.getChineseName());
         request.setVariables(behaviorScript.getVariables());
         request.setScript(behaviorScript.getContent());
+        request.setFullPath(includePath);
 
     }
 
@@ -384,8 +386,8 @@ public class AnalysisBehaviorFileUtil {
             behaviorScript.setChineseName(nameMatcher.group(1).trim());
         }
         // 4.解析变量
-        String variables = parseVariables(content);
-        behaviorScript.setVariables(variables);
+        List<BehaviorParam> behaviorParams = parseVariables(content);
+        behaviorScript.setVariables(behaviorParams);
         return behaviorScript;
     }
 
@@ -430,7 +432,7 @@ public class AnalysisBehaviorFileUtil {
         if (CollUtils.isEmpty(resultLines)) {
             return null;
         }
-        return StrUtils.join(System.lineSeparator(),resultLines);
+        return StrUtils.join("\n",resultLines);
     }
 
     private String parseVariables0(String scriptContent) {
@@ -463,7 +465,7 @@ public class AnalysisBehaviorFileUtil {
         return JSONObject.toJSONString(jsonArray);
     }
 
-    private String parseVariables(String scriptContent) {
+    private List<BehaviorParam> parseVariables(String scriptContent) {
         Matcher matcher = SCRIPT_VARS_PATTERN.matcher(scriptContent);
         if (!matcher.find()) {
             return null;
@@ -471,7 +473,8 @@ public class AnalysisBehaviorFileUtil {
         String varsBlock = matcher.group(1).trim();
         String[] lines = varsBlock.split("\\R");
 
-        JSONArray result = new JSONArray();
+        List<BehaviorParam> result = new ArrayList<>();
+        BehaviorParam behaviorParam;
         for (String line : lines) {
             line = line.trim();
             if (line.isEmpty() || line.startsWith("#")) continue;
@@ -479,42 +482,66 @@ public class AnalysisBehaviorFileUtil {
             Matcher varMatcher = VARIABLES_PATTERN.matcher(line);
             if (!varMatcher.matches()) continue;
 
-            JSONObject varJSON = new JSONObject();
-            result.add(varJSON);
+            behaviorParam = new BehaviorParam();
+            result.add(behaviorParam);
+            behaviorParam.setIsEditable("0");
+
+            String group = varMatcher.group(1);
+            if (StrUtils.isNotBlank(group) && group.startsWith("extern")) {
+                behaviorParam.setIsEditable("1");
+            }
 
             String type = varMatcher.group(2);
-            varJSON.put("type",type);
+            behaviorParam.setParamType(type);
 
             String name = varMatcher.group(3);
-            varJSON.put("declaration",name);
+            behaviorParam.setParamName(name);
 
             String value = varMatcher.group(4) != null ? varMatcher.group(4).trim() : null;
-            varJSON.put("value",value);
+            behaviorParam.setParamValue(value);
+
 
             String comment = varMatcher.group(5);
-
+            // 为空说明不存在 #label
             if (StrUtils.isNotBlank(comment)) {
                 Matcher labelMatcher = LABEL_PATTERN.matcher(comment);
-                if (labelMatcher.find()) {
-                    varJSON.put("label",labelMatcher.group(1).trim());
+
+                // label 为空不加入集合
+                if (!labelMatcher.find()) {
+                    continue;
                 }
+                behaviorParam.setLabel(labelMatcher.group(1).trim());
 
                 Matcher unitMatcher = UNIT_PATTERN.matcher(comment);
                 if (unitMatcher.find()) {
-                    varJSON.put("unit",unitMatcher.group(1).trim());
+                    behaviorParam.setParamUnit(unitMatcher.group(1).trim());
                 }
+
+                JSONObject validateJSON = new JSONObject();
+
+                Matcher maxMatcher = MAX_PATTERN.matcher(comment);
+                if (maxMatcher.find()) {
+                    validateJSON.put("max",maxMatcher.group(1).trim());
+                }
+
+                Matcher minMatcher = MIN_PATTERN.matcher(comment);
+                if (minMatcher.find()) {
+                    validateJSON.put("min",minMatcher.group(1).trim());
+                }
+                behaviorParam.setValidate(JSON.toJSONString(validateJSON));
             }
         }
-        return JSONObject.toJSONString(result);
+        return result;
     }
 
-    private Long saveBehaviorLibrary(Long groupId, String behaviorName, String behaviorType,String variables,String otherScript) {
+    private Long saveBehaviorLibrary(Long groupId, String behaviorName, String behaviorType,List<BehaviorParam> behaviorParamList,String otherScript,String fullPath) {
         BehaviorLibrarySaveRequest behaviorLibrarySaveRequest = new BehaviorLibrarySaveRequest();
         behaviorLibrarySaveRequest.setBehaviorName(behaviorName);
         behaviorLibrarySaveRequest.setBehaviorType(behaviorType); // TODO 待转换
         behaviorLibrarySaveRequest.setGroupId(groupId);
-        behaviorLibrarySaveRequest.setVariables(variables);
+        behaviorLibrarySaveRequest.setVariables(behaviorParamList);
         behaviorLibrarySaveRequest.setOtherScript(otherScript);
+        behaviorLibrarySaveRequest.setFullPath(fullPath);
         return behaviorLibraryService.create(behaviorLibrarySaveRequest);
     }
 
@@ -586,6 +613,6 @@ public class AnalysisBehaviorFileUtil {
 
     private static String readTxtContentString(Path path) throws IOException {
         List<String> lines = readTxtContent(path);
-        return StrUtils.join("\n",lines);
+        return StrUtils.join("\n",lines).trim();
     }
 }

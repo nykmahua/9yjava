@@ -5,6 +5,7 @@ import com.vire.code.behavior.entity.form.v2.node.library.NodeLibraryEditRequest
 import com.vire.code.behavior.entity.form.v2.node.library.NodeLibraryImportRequest;
 import com.vire.code.behavior.entity.form.v2.node.library.NodeLibrarySaveRequest;
 import com.vire.code.behavior.entity.vo.v2.node.library.NodeLibraryInfoVO;
+import com.vire.code.behavior.service.v2.BehaviorFacade;
 import com.vire.code.behavior.service.v2.INodeLibraryService;
 import com.vire.code.entity.vo.Result;
 import io.swagger.annotations.Api;
@@ -32,6 +33,9 @@ public class NodeLibraryController {
 
     @Resource
     private INodeLibraryService nodeLibraryService;
+
+    @Resource
+    private BehaviorFacade behaviorFacade;
 
     @GetMapping("/get-info")
     @ApiOperation(value = "获取节点库")
@@ -63,7 +67,7 @@ public class NodeLibraryController {
     @PostMapping("/import-node")
     @ApiOperation(value = "导入节点")
     public Result<?> importNode(@Valid NodeLibraryImportRequest importRequest) throws Exception {
-        nodeLibraryService.importNode(importRequest);
+        behaviorFacade.importNode(importRequest);
         return Result.success();
     }
 }

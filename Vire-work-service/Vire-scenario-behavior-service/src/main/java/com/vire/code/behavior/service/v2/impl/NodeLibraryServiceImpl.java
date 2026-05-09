@@ -12,10 +12,15 @@ import com.vire.code.base.utils.StrUtils;
 import com.vire.code.behavior.entity.form.v2.node.library.NodeLibraryEditRequest;
 import com.vire.code.behavior.entity.form.v2.node.library.NodeLibraryImportRequest;
 import com.vire.code.behavior.entity.form.v2.node.library.NodeLibrarySaveRequest;
+import com.vire.code.behavior.entity.model.v2.BehaviorParam;
 import com.vire.code.behavior.entity.model.v2.NodeLibrary;
+import com.vire.code.behavior.entity.vo.v2.behavior.library.BehaviorParamInfoVO;
+import com.vire.code.behavior.entity.vo.v2.behavior.library.BehaviorParamVO;
 import com.vire.code.behavior.entity.vo.v2.node.library.NodeLibraryInfoVO;
 import com.vire.code.behavior.entity.vo.v2.node.library.NodeLibraryVO;
+import com.vire.code.behavior.enums.v2.BehaviorParamBusinessTypeEnum;
 import com.vire.code.behavior.mapper.v2.NodeLibraryMapper;
+import com.vire.code.behavior.service.v2.IBehaviorParamService;
 import com.vire.code.behavior.service.v2.INodeLibraryService;
 import com.vire.code.behavior.utils.AnalysisBehaviorFileUtil;
 import com.vire.code.exception.ServiceException;
@@ -23,8 +28,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * <p>
@@ -38,12 +45,16 @@ import java.util.Map;
 public class NodeLibraryServiceImpl extends ServiceImpl<NodeLibraryMapper, NodeLibrary> implements INodeLibraryService {
 
     @Resource
-    private AnalysisBehaviorFileUtil analysisBehaviorFileUtil;
+    private IBehaviorParamService behaviorParamService;
 
     @Override
     public NodeLibraryInfoVO getInfo(Long id) {
         NodeLibrary nodeLibrary = validateExist(id);
-        return BeanUtil.toBean(nodeLibrary,NodeLibraryInfoVO.class);
+        NodeLibraryInfoVO nodeLibraryInfoVO = BeanUtil.toBean(nodeLibrary, NodeLibraryInfoVO.class);
+        List<BehaviorParam> behaviorParamList = behaviorParamService.getInfo(nodeLibraryInfoVO.getId(),BehaviorParamBusinessTypeEnum.NODE.getBusinessType());
+        List<BehaviorParamInfoVO> paramInfoList = BeanUtil.copyToList(behaviorParamList, BehaviorParamInfoVO.class);
+        nodeLibraryInfoVO.setVariables(paramInfoList);
+        return nodeLibraryInfoVO;
     }
 
     @Override
@@ -51,6 +62,8 @@ public class NodeLibraryServiceImpl extends ServiceImpl<NodeLibraryMapper, NodeL
         validateNameExist(request.getNodeName(),null,request.getGroupId());
         NodeLibrary nodeLibrary = BeanUtil.toBean(request,NodeLibrary.class);
         save(nodeLibrary);
+
+        behaviorParamService.saveBehaviorParam(request.getVariables(),nodeLibrary.getId(), BehaviorParamBusinessTypeEnum.NODE.getBusinessType());
         return nodeLibrary.getId();
     }
 
@@ -76,25 +89,19 @@ public class NodeLibraryServiceImpl extends ServiceImpl<NodeLibraryMapper, NodeL
     }
 
     private List<NodeLibraryVO> buildNodeLibraryVO(List<NodeLibrary> nodeLibraryList) {
-        return BeanUtil.copyToList(nodeLibraryList, NodeLibraryVO.class);
+        List<Long> nodeLibraryIdList = CollUtils.mapToList(nodeLibraryList, NodeLibrary::getId);
+        Map<Long, List<BehaviorParam>> behaviorParamMap = behaviorParamService.selectBehaviorParamByBusinessIdAndBusinessType(nodeLibraryIdList, BehaviorParamBusinessTypeEnum.NODE.getBusinessType());
+
+        return nodeLibraryList.stream().map(item -> {
+            NodeLibraryVO nodeLibraryVO = BeanUtil.toBean(item, NodeLibraryVO.class);
+            if (behaviorParamMap.containsKey(nodeLibraryVO.getId())) {
+                List<BehaviorParam> behaviorParams = behaviorParamMap.get(nodeLibraryVO.getId());
+                List<BehaviorParamVO> behaviorParamList = BeanUtil.copyToList(behaviorParams, BehaviorParamVO.class);
+                nodeLibraryVO.setVariables(behaviorParamList);
+            }
+            return nodeLibraryVO;
+        }).collect(Collectors.toList());
     }
-
-
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public void importNode(NodeLibraryImportRequest importRequest) throws Exception {
-        String content = FileUtils.readTxtFileContent(importRequest.getFile());
-        AnalysisBehaviorFileUtil.BehaviorScript behaviorScript = analysisBehaviorFileUtil.parseBehaviorNode(content);
-
-        NodeLibrarySaveRequest request = new NodeLibrarySaveRequest();
-        request.setNodeName(behaviorScript.getEnglishName());
-        request.setNodeNameCn(behaviorScript.getChineseName());
-        request.setGroupId(importRequest.getGroupId());
-        request.setScript(content);
-        request.setVariables(behaviorScript.getVariables());
-        create(request);
-    }
-
 
     private List<NodeLibrary> selectListByNodeTypeAndKeyword(String nodeType,String keyword) {
         LambdaQueryWrapper<NodeLibrary> queryWrapper = Wrappers.lambdaQuery(NodeLibrary.class)
@@ -121,5 +128,25 @@ public class NodeLibraryServiceImpl extends ServiceImpl<NodeLibraryMapper, NodeL
             throw new ServiceException("节点库不存在");
         }
         return nodeLibrary;
+    }
+
+    @Override
+    public Map<Long, NodeLibraryInfoVO> selectMapByIds(List<Long> nodeIdList) {
+        if (CollUtils.isEmpty(nodeIdList)) {
+            return Collections.emptyMap();
+        }
+        List<NodeLibrary> nodeLibraryList = listByIds(nodeIdList);
+        List<Long> nodeLibraryIdList = CollUtils.mapToList(nodeLibraryList, NodeLibrary::getId);
+        Map<Long, List<BehaviorParam>> behaviorParamMap = behaviorParamService.selectBehaviorParamByBusinessIdAndBusinessType(nodeLibraryIdList, BehaviorParamBusinessTypeEnum.NODE.getBusinessType());
+
+        return CollUtils.listToMap(nodeLibraryList,NodeLibrary::getId,item -> {
+            NodeLibraryInfoVO nodeLibraryInfoVO = BeanUtil.toBean(item, NodeLibraryInfoVO.class);
+            if (behaviorParamMap.containsKey(nodeLibraryInfoVO.getId())) {
+                List<BehaviorParam> behaviorParams = behaviorParamMap.get(nodeLibraryInfoVO.getId());
+                List<BehaviorParamInfoVO> paramInfoList = BeanUtil.copyToList(behaviorParams, BehaviorParamInfoVO.class);
+                nodeLibraryInfoVO.setVariables(paramInfoList);
+            }
+            return nodeLibraryInfoVO;
+        });
     }
 }

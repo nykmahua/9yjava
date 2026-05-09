@@ -1,12 +1,14 @@
 package com.vire.code.behavior.entity.form.v2.behavior.library;
 
 
+import com.vire.code.behavior.entity.model.v2.BehaviorParam;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
+import java.util.List;
 
 /**
  * <p>
@@ -28,15 +30,19 @@ public class BehaviorLibrarySaveRequest {
     @NotBlank(message = "行为类型不能为空")
     private String behaviorType;
 
-    @ApiModelProperty(value = "标签", required = false)
+    @ApiModelProperty(value = "标签")
     private String tags;
 
     @ApiModelProperty(value = "行为组ID", required = true)
     @NotNull(message = "行为组ID不能为空")
     private Long groupId;
 
-    private String variables;
+    @ApiModelProperty(value = "行为参数")
+    private List<BehaviorParam> variables;
 
     private String otherScript;
+
+    @ApiModelProperty(value = "完整路径")
+    private String fullPath;
 
 }
