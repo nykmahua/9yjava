@@ -1,5 +1,6 @@
 package com.vire.code.behavior.entity.vo.v2.behavior.library;
 import com.vire.code.base.entity.WSFScript;
+import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeLinkTree;
 import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeLinkVO;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
@@ -29,7 +30,7 @@ public class BehaviorLibraryVO {
     private String behaviorType;
 
     @ApiModelProperty("标签")
-    private String tags;
+    private List<String> tags;
 
     @ApiModelProperty("行为组ID")
     private Long groupId;
@@ -38,7 +39,7 @@ public class BehaviorLibraryVO {
     private String behaviorJSON;
 
     @ApiModelProperty(value = "行为节点")
-    private BehaviorNodeLinkVO behaviorNodeLink;
+    private BehaviorNodeLinkTree behaviorNodeLinkTree;
 
     @ApiModelProperty(value = "脚本")
     private List<WSFScript> script;

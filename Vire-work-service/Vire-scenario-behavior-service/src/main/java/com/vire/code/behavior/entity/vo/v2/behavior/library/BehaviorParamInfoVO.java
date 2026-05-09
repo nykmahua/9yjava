@@ -20,7 +20,9 @@ public class BehaviorParamInfoVO {
     private Long id;
 
     @ApiModelProperty(value = "业务ID")
-    private Long businessID;
+    private Long businessId;
+
+    private String businessType;
 
     @ApiModelProperty(value = "显示名称")
     private String label;

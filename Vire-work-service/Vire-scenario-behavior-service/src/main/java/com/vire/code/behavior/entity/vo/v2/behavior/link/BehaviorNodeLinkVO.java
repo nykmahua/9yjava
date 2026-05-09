@@ -1,8 +1,11 @@
 package com.vire.code.behavior.entity.vo.v2.behavior.link;
 
+import com.vire.code.behavior.entity.vo.v2.behavior.library.BehaviorParamVO;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
+
+import java.util.List;
 
 /**
  * <p>
@@ -62,7 +65,7 @@ public class BehaviorNodeLinkVO {
      * 变量
      */
     @ApiModelProperty("变量")
-    private String variables;
+    private List<BehaviorParamVO> variables;
 
     /**
      * 原始脚本

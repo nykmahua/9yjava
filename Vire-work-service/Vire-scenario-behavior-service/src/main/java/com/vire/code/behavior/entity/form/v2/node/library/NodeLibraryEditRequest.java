@@ -7,6 +7,7 @@ import lombok.Data;
 
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
+import java.util.List;
 
 /**
  * <p>
@@ -33,7 +34,7 @@ public class NodeLibraryEditRequest {
     private String nodeType;
 
     @ApiModelProperty(value = "标签", required = false)
-    private String tags;
+    private List<String> tags;
 
     @ApiModelProperty(value = "节点分组ID", required = true)
     @NotNull(message = "节点分组ID不能为空")

@@ -2,11 +2,14 @@ package com.vire.code.behavior.entity.model.v2;
 
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
 import com.vire.code.base.entity.BaseEntity;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+
+import java.util.List;
 
 /**
  * <p>
@@ -18,7 +21,7 @@ import lombok.EqualsAndHashCode;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-@TableName("BEHAVIOR_LIBRARY")
+@TableName(value = "BEHAVIOR_LIBRARY",autoResultMap = true)
 @ApiModel(value = "BehaviorLibrary", description = "行为库实体类")
 public class BehaviorLibrary extends BaseEntity {
 
@@ -43,7 +46,7 @@ public class BehaviorLibrary extends BaseEntity {
      * 标签
      */
     @ApiModelProperty("标签")
-    @TableField("TAGS")
+    @TableField(value = "TAGS")
     private String tags;
 
     /**

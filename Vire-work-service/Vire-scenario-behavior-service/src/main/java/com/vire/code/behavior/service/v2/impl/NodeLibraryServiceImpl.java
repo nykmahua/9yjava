@@ -2,6 +2,7 @@ package com.vire.code.behavior.service.v2.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.ObjectUtil;
+import com.alibaba.fastjson.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.api.R;
@@ -61,6 +62,10 @@ public class NodeLibraryServiceImpl extends ServiceImpl<NodeLibraryMapper, NodeL
     public Long create(NodeLibrarySaveRequest request) {
         validateNameExist(request.getNodeName(),null,request.getGroupId());
         NodeLibrary nodeLibrary = BeanUtil.toBean(request,NodeLibrary.class);
+        if (CollUtils.isNotEmpty(request.getTags())) {
+            String tags = JSON.toJSONString(request.getTags());
+            nodeLibrary.setTags(tags);
+        }
         save(nodeLibrary);
 
         behaviorParamService.saveBehaviorParam(request.getVariables(),nodeLibrary.getId(), BehaviorParamBusinessTypeEnum.NODE.getBusinessType());
@@ -72,6 +77,10 @@ public class NodeLibraryServiceImpl extends ServiceImpl<NodeLibraryMapper, NodeL
         validateNameExist(request.getNodeName(),request.getId(),request.getGroupId());
         validateExist(request.getId());
         NodeLibrary nodeLibrary = BeanUtil.toBean(request,NodeLibrary.class);
+        if (CollUtils.isNotEmpty(request.getTags())) {
+            String tags = JSON.toJSONString(request.getTags());
+            nodeLibrary.setTags(tags);
+        }
         updateById(nodeLibrary);
     }
 
@@ -99,6 +108,10 @@ public class NodeLibraryServiceImpl extends ServiceImpl<NodeLibraryMapper, NodeL
                 List<BehaviorParamVO> behaviorParamList = BeanUtil.copyToList(behaviorParams, BehaviorParamVO.class);
                 nodeLibraryVO.setVariables(behaviorParamList);
             }
+            if (StrUtils.isNotBlank(item.getTags())) {
+                List<String> tags = JSON.parseArray(item.getTags(), String.class);
+                nodeLibraryVO.setTags(tags);
+            }
             return nodeLibraryVO;
         }).collect(Collectors.toList());
     }
@@ -106,7 +119,7 @@ public class NodeLibraryServiceImpl extends ServiceImpl<NodeLibraryMapper, NodeL
     private List<NodeLibrary> selectListByNodeTypeAndKeyword(String nodeType,String keyword) {
         LambdaQueryWrapper<NodeLibrary> queryWrapper = Wrappers.lambdaQuery(NodeLibrary.class)
                 .eq(NodeLibrary::getNodeType, nodeType)
-                .like(StrUtils.isNotBlank(keyword), NodeLibrary::getNodeName, keyword);
+                .and(StrUtils.isNotBlank(keyword),item -> item.like(NodeLibrary::getNodeName,keyword).or().like(NodeLibrary::getTags,keyword));
         return list(queryWrapper);
     }
 

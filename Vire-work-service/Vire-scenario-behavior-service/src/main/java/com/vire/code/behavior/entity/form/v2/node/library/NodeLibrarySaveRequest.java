@@ -31,7 +31,7 @@ public class NodeLibrarySaveRequest {
     private String nodeType;
 
     @ApiModelProperty(value = "标签", required = false)
-    private String tags;
+    private List<String> tags;
 
     @ApiModelProperty(value = "节点分组ID", required = true)
     @NotNull(message = "节点分组ID不能为空")

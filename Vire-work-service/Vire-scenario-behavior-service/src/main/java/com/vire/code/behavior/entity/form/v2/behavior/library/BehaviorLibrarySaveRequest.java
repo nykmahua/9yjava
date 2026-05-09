@@ -31,7 +31,7 @@ public class BehaviorLibrarySaveRequest {
     private String behaviorType;
 
     @ApiModelProperty(value = "标签")
-    private String tags;
+    private List<String> tags;
 
     @ApiModelProperty(value = "行为组ID", required = true)
     @NotNull(message = "行为组ID不能为空")

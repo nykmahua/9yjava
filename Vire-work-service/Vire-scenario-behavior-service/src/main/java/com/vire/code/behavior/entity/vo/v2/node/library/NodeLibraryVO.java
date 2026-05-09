@@ -29,7 +29,7 @@ public class NodeLibraryVO {
     private String nodeType;
 
     @ApiModelProperty("标签")
-    private String tags;
+    private List<String> tags;
 
     @ApiModelProperty(value = "组ID")
     private Long groupId;

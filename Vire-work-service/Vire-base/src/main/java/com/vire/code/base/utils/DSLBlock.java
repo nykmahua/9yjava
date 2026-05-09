@@ -1,5 +1,6 @@
 package com.vire.code.base.utils;
 
+import cn.hutool.core.util.ObjectUtil;
 import lombok.Data;
 
 import java.util.ArrayList;
@@ -52,6 +53,9 @@ public class DSLBlock {
     }
 
     public void addSubBlock(DSLBlock block) {
+        if (ObjectUtil.isNull(block)) {
+            return;
+        }
         subBlocks.add(block);
     }
 

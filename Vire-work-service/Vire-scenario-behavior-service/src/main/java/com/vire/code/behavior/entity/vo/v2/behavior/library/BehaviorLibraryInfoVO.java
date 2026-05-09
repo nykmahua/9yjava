@@ -4,6 +4,8 @@ import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
+import java.util.List;
+
 /**
  * <p>
  * 行为库InfoVO类
@@ -26,7 +28,7 @@ public class BehaviorLibraryInfoVO {
     private String behaviorType;
 
     @ApiModelProperty("标签")
-    private String tags;
+    private List<String> tags;
 
     @ApiModelProperty(value = "行为库信息")
     private BehaviorLibraryInfoVO behaviorLibraryInfoVO;

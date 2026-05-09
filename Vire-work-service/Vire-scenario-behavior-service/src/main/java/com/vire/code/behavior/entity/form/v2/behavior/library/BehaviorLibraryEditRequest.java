@@ -7,6 +7,7 @@ import lombok.Data;
 
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
+import java.util.List;
 
 /**
  * <p>
@@ -33,7 +34,7 @@ public class BehaviorLibraryEditRequest {
     private String behaviorType;
 
     @ApiModelProperty(value = "标签", required = false)
-    private String tags;
+    private List<String> tags;
 
     @ApiModelProperty(value = "行为组ID", required = true)
     @NotNull(message = "行为组ID不能为空")

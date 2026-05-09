@@ -11,8 +11,11 @@ import java.util.List;
 @Data
 public class BehaviorNodeLinkBatchSaveRequest {
 
-    @ApiModelProperty(value = "行为ID")
+    @ApiModelProperty(value = "行为ID",required = true)
     private Long behaviorId;
+
+    @ApiModelProperty(value = "节点JSON",required = true)
+    private String behaviorJSON;
 
     @ApiModelProperty(value = "节点数据")
     @NotEmpty(message = "保存节点数据为空")
@@ -28,6 +31,9 @@ public class BehaviorNodeLinkBatchSaveRequest {
         @ApiModelProperty(value = "节点类型",required = true)
         @NotNull(message = "节点类型")
         private Integer nodeType;
+
+        @ApiModelProperty(value = "父级节点ID")
+        private Long parentId;
 
         @ApiModelProperty(value = "参数")
         private List<BehaviorParamSaveRequest> variables;

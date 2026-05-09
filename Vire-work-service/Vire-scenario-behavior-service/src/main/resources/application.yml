@@ -22,9 +22,9 @@ spring:
 mybatis-plus:
   mapper-locations: classpath:/mapper/**/*Mapper.xml
   type-aliases-package: com.vire.**.mapper
-#  configuration:
-#    # 开启控制台sql日志打印
-#    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  configuration:
+    # 开启控制台sql日志打印
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
 
 #log日志配置
 logging:

@@ -30,4 +30,8 @@ public class BehaviorGroup extends BaseEntity {
     @TableField("NAME")
     private String name;
 
+    @ApiModelProperty(value = "唯一ID")
+    @TableField("UNIQUE_ID")
+    private String uniqueId;
+
 }

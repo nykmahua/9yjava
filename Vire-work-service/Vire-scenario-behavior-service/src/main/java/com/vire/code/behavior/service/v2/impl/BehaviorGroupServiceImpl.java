@@ -1,6 +1,7 @@
 package com.vire.code.behavior.service.v2.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.lang.UUID;
 import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -51,6 +52,8 @@ public class BehaviorGroupServiceImpl extends ServiceImpl<BehaviorGroupMapper, B
     public Long create(BehaviorGroupSaveRequest request) {
         validateNameExist(request.getName(),null);
         BehaviorGroup behaviorGroup = BeanUtil.toBean(request,BehaviorGroup.class);
+        String uniqueId = UUID.randomUUID().toString();
+        behaviorGroup.setUniqueId(uniqueId);
         save(behaviorGroup);
         return behaviorGroup.getId();
     }

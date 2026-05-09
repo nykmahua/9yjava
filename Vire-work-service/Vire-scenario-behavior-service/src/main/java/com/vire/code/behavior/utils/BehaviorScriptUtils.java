@@ -243,7 +243,7 @@ public class BehaviorScriptUtils {
     private DSLBlock buildVariablesBlock(List<BehaviorScriptJSONVO.BehaviorVariable> behaviorParamList) {
         DSLBlock block = new DSLBlock();
         if (CollUtils.isEmpty(behaviorParamList)) {
-            return block;
+            return null;
         }
         block.setName(BehaviorCategoryConstant.SCRIPT_VARIABLES);
         for (BehaviorScriptJSONVO.BehaviorVariable behaviorParam : behaviorParamList) {

@@ -25,6 +25,9 @@ public class BehaviorGroupVO {
     @ApiModelProperty("行为组名称")
     private String name;
 
+    @ApiModelProperty(value = "唯一ID")
+    private String uniqueId;
+
     @ApiModelProperty(value = "行为库数据")
     private List<BehaviorLibraryVO> behaviorLibraryList;
 }

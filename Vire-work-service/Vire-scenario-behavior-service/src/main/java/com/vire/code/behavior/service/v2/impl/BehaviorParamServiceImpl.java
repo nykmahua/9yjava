@@ -48,6 +48,9 @@ public class BehaviorParamServiceImpl extends ServiceImpl<BehaviorParamMapper, B
 
     @Override
     public Map<Long, List<BehaviorParam>> selectBehaviorParamByBusinessIdAndBusinessType(List<Long> businessIdList, String businessType) {
+        if (CollUtils.isEmpty(businessIdList)) {
+            return Collections.emptyMap();
+        }
         LambdaQueryWrapper<BehaviorParam> queryWrapper = Wrappers.lambdaQuery(BehaviorParam.class)
                 .in(BehaviorParam::getBusinessId, businessIdList)
                 .eq(BehaviorParam::getBusinessType, businessType);

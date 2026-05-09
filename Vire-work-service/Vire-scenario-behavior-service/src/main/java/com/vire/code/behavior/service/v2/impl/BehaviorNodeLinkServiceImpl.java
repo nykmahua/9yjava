@@ -2,7 +2,9 @@ package com.vire.code.behavior.service.v2.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.ObjectUtil;
-import com.alibaba.fastjson2.JSONObject;
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONArray;
+import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -14,7 +16,9 @@ import com.vire.code.behavior.entity.form.v2.behavior.link.BehaviorNodeLinkSaveR
 import com.vire.code.behavior.entity.model.v2.BehaviorNodeLink;
 import com.vire.code.behavior.entity.model.v2.BehaviorParam;
 import com.vire.code.behavior.entity.model.v2.NodeLibrary;
+import com.vire.code.behavior.entity.vo.v2.behavior.library.BehaviorParamInfoVO;
 import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeJSONVO;
+import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeLinkInfoVO;
 import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeLinkTree;
 import com.vire.code.behavior.entity.vo.v2.node.library.NodeLibraryInfoVO;
 import com.vire.code.behavior.entity.vo.v2.script.BehaviorScriptJSONVO;
@@ -30,10 +34,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -60,8 +61,76 @@ public class BehaviorNodeLinkServiceImpl extends ServiceImpl<BehaviorNodeLinkMap
         // 删除
         delete(request.getBehaviorId());
 
-        BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest behaviorNodeLinkRequests = request.getBehaviorNodeLinkRequests();
+        BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest behaviorNodeLinkRequests = convertBehaviorLinkRequest(request.getBehaviorJSON());
         recursionSaveBehaviorNodeLink(behaviorNodeLinkRequests,request.getBehaviorId(),0L);
+    }
+
+    private BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest convertBehaviorLinkRequest(String behaviorJSON) {
+        JSONObject jsonObject = JSON.parseObject(behaviorJSON);
+        if (!jsonObject.containsKey("nodes")) {
+            throw new ServiceException("节点数据为空");
+        }
+        JSONArray nodes = jsonObject.getJSONArray("nodes");
+
+        List<BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest> requests = new ArrayList<>();
+
+        BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest behaviorNodeLinkRequest;
+        for (Object node : nodes) {
+            JSONObject nodeJSON = (JSONObject) node;
+            String nodeId = nodeJSON.getString("nodeId");
+            Integer nodeType = nodeJSON.getInteger("nodeType");
+            JSONArray variables = nodeJSON.getJSONArray("variables");
+
+            behaviorNodeLinkRequest = new BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest();
+            requests.add(behaviorNodeLinkRequest);
+            behaviorNodeLinkRequest.setNodeId(Long.valueOf(nodeId));
+            behaviorNodeLinkRequest.setNodeType(nodeType);
+
+            if (ObjectUtil.isNull(variables)) {
+                continue;
+            }
+
+            List<BehaviorParamSaveRequest> paramList = new ArrayList<>();
+            behaviorNodeLinkRequest.setVariables(paramList);
+            BehaviorParamSaveRequest param;
+            for (Object variable : variables) {
+                JSONObject variableJSON = (JSONObject) variable;
+                String paramValue = variableJSON.getString("value");
+                String isExtern = variableJSON.getString("isExtern");
+                String paramName = variableJSON.getString("declaration");
+                String paramType = variableJSON.getString("type");
+                String label = variableJSON.getString("label");
+                String paramUnit = variableJSON.getString("unit");
+                param = new BehaviorParamSaveRequest();
+                param.setParamName(paramName);
+                param.setParamValue(paramValue);
+                param.setIsEditable(Boolean.parseBoolean(isExtern) ? "1" : "0");
+                param.setParamType(paramType);
+                param.setParamUnit(paramUnit);
+                param.setLabel(label);
+                paramList.add(param);
+            }
+        }
+
+        List<BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest> nodeLinkRequests = buildBehaviorNodeLinkRequestTree(requests, 0L);
+        return nodeLinkRequests.get(0);
+    }
+
+    private List<BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest> buildBehaviorNodeLinkRequestTree(List<BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest> requests,Long rootParentId) {
+        if (CollUtils.isEmpty(requests)) {
+            return Collections.emptyList();
+        }
+        // 1.按 parentId 分组
+        Map<Long, List<BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest>> groupByParentId = CollUtils.groupBy(requests, BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest::getParentId);
+        // 2.给每个节点设置 children
+        requests.forEach(node -> {
+            List<BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest> children = groupByParentId.get(node.getNodeId());
+            if (CollUtils.isNotEmpty(children)) {
+                node.setChildren(children);
+            }
+        });
+        // 3.返回根节点
+        return CollUtils.filter(requests,node -> Objects.equals(node.getParentId(),rootParentId));
     }
 
     private void recursionSaveBehaviorNodeLink(BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest behaviorNodeLinkRequests, Long behaviorId, Long parentId) {
@@ -105,10 +174,13 @@ public class BehaviorNodeLinkServiceImpl extends ServiceImpl<BehaviorNodeLinkMap
     }
 
     @Override
-    public Map<Long, List<BehaviorNodeLink>> selectMapByBehaviorIds(List<Long> behaviorIds) {
+    public Map<Long, List<BehaviorNodeLinkInfoVO>> selectMapByBehaviorIds(List<Long> behaviorIds) {
         List<BehaviorNodeLink> behaviorNodeLinkList = selectListByBehaviorIds(behaviorIds);
-        return CollUtils.groupBy(behaviorNodeLinkList,BehaviorNodeLink::getBehaviorId);
+        List<BehaviorNodeLinkInfoVO> behaviorNodeLinkInfoList = buildBehaviorNodeLinkInfoVO(behaviorNodeLinkList);
+        return CollUtils.groupBy(behaviorNodeLinkInfoList,BehaviorNodeLinkInfoVO::getBehaviorId);
     }
+
+
 
     @Override
     public List<BehaviorNodeLink> selectListByBehaviorId(Long behaviorId) {
@@ -136,7 +208,8 @@ public class BehaviorNodeLinkServiceImpl extends ServiceImpl<BehaviorNodeLinkMap
         remove(queryWrapper);
     }
 
-    private List<BehaviorNodeLinkTree> doBuildBehaviorNodeLinkTree(List<BehaviorNodeLinkTree> nodeList) {
+    @Override
+    public List<BehaviorNodeLinkTree> doBuildBehaviorNodeLinkTree(List<BehaviorNodeLinkTree> nodeList) {
         if (CollUtils.isEmpty(nodeList)) {
             return Collections.emptyList();
         }
@@ -152,6 +225,24 @@ public class BehaviorNodeLinkServiceImpl extends ServiceImpl<BehaviorNodeLinkMap
         LambdaQueryWrapper<BehaviorNodeLink> queryWrapper = Wrappers.lambdaQuery(BehaviorNodeLink.class)
                 .in(BehaviorNodeLink::getBehaviorId, behaviorIds);
         return list(queryWrapper);
+    }
+
+    private List<BehaviorNodeLinkInfoVO> buildBehaviorNodeLinkInfoVO(List<BehaviorNodeLink> behaviorNodeLinkList) {
+        if (CollUtils.isEmpty(behaviorNodeLinkList)) {
+            return Collections.emptyList();
+        }
+        List<Long> behaviorNodeLinkIdList = CollUtils.mapToList(behaviorNodeLinkList, BehaviorNodeLink::getId);
+        Map<Long, List<BehaviorParam>> nodeLinkParamMap = behaviorParamService.selectBehaviorParamByBusinessIdAndBusinessType(behaviorNodeLinkIdList, BehaviorParamBusinessTypeEnum.NODE_LINK.getBusinessType());
+
+        return CollUtils.mapToList(behaviorNodeLinkList,item -> {
+            BehaviorNodeLinkInfoVO bean = BeanUtil.toBean(item, BehaviorNodeLinkInfoVO.class);
+            if (nodeLinkParamMap.containsKey(bean.getId())) {
+                List<BehaviorParam> behaviorParams = nodeLinkParamMap.get(bean.getId());
+                List<BehaviorParamInfoVO> paramInfoVOS = BeanUtil.copyToList(behaviorParams, BehaviorParamInfoVO.class);
+                bean.setVariables(paramInfoVOS);
+            }
+            return bean;
+        });
     }
 
 }
