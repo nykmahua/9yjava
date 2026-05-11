@@ -111,6 +111,10 @@ public class AnalysisBehaviorFileUtil {
     /** 节点名称占位符(中文) */
     public static final String BEHAVIOR_NAME_CN_PLACEHOLDER = "{{BEHAVIOR_NAME_CN_PLACEHOLDER}}";
 
+    public static final String PROCESSOR_NAME_PLACEHOLDER = "{{PROCESSOR_NAME_PLACEHOLDER}}";
+
+    public static final String PROCESSOR_VARIABLES_PLACEHOLDER = "{{PROCESSOR_VARIABLES_PLACEHOLDER}}";
+
     private final IBehaviorLibraryService behaviorLibraryService;
 
     private final IBehaviorNodeLinkService behaviorNodeLinkService;
@@ -181,18 +185,23 @@ public class AnalysisBehaviorFileUtil {
         // 收集 include_once 映射
         Map<String,IncludeScript> includeMap = collectIncludeMap(processorPath,rootPath,scriptContent);
         // 提取 processor 名称
-        String[] procInfo = extractProcessorName(scriptContent);
-        // 收集其他脚本
-        String otherScript = collectAttrLines(scriptContent);
+        String processorName = extractProcessorName(scriptContent);
         // 解析变量
         List<BehaviorParam> behaviorParams = parseVariables(scriptContent);
+        // 替换占位符
+        scriptContent = replaceBehaviorScript(scriptContent,processorName);
         // 保存主表
-        Long behaviorId = saveBehaviorLibrary(groupId, procInfo[0], procInfo[1],behaviorParams,otherScript,rootPath.relativize(processorPath).toString());
+        Long behaviorId = saveBehaviorLibrary(groupId, processorName, "behavior",behaviorParams,scriptContent,rootPath.relativize(processorPath).toString());
         if (ObjectUtil.isNull(behaviorId)) {
             return;
         }
         // 解析节点
         parseBehaviorTree(includeMap,scriptContent,behaviorId,rootPath);
+    }
+
+    private String replaceBehaviorScript(String scriptContent, String processorName) {
+        scriptContent = scriptContent.replaceFirst(Pattern.quote("processor " + processorName),"processor " + PROCESSOR_NAME_PLACEHOLDER);
+        return scriptContent.replaceAll(VAR_BLOCK_REGEX, PROCESSOR_VARIABLES_PLACEHOLDER);
     }
 
     private Map<String, IncludeScript> collectIncludeMap(Path processorPath,Path rootPath,String scriptContent) throws IOException {
@@ -653,21 +662,21 @@ public class AnalysisBehaviorFileUtil {
         return result;
     }
 
-    private Long saveBehaviorLibrary(Long groupId, String behaviorName, String behaviorType,List<BehaviorParam> behaviorParamList,String otherScript,String fullPath) {
+    private Long saveBehaviorLibrary(Long groupId, String behaviorName, String behaviorType,List<BehaviorParam> behaviorParamList,String script,String fullPath) {
         BehaviorLibrarySaveRequest behaviorLibrarySaveRequest = new BehaviorLibrarySaveRequest();
         behaviorLibrarySaveRequest.setBehaviorName(behaviorName);
-        behaviorLibrarySaveRequest.setBehaviorType(behaviorType); // TODO 待转换
+        behaviorLibrarySaveRequest.setBehaviorType(behaviorType);
         behaviorLibrarySaveRequest.setGroupId(groupId);
         behaviorLibrarySaveRequest.setVariables(behaviorParamList);
-        behaviorLibrarySaveRequest.setOtherScript(otherScript);
+        behaviorLibrarySaveRequest.setScript(script);
         behaviorLibrarySaveRequest.setFullPath(fullPath);
         return behaviorLibraryService.create(behaviorLibrarySaveRequest);
     }
 
-    private static String[] extractProcessorName(String scriptContent) {
+    private static String extractProcessorName(String scriptContent) {
         Matcher matcher = PROCESSOR_PATTERN.matcher(scriptContent);
         if (matcher.find()) {
-            return new String[]{matcher.group(1),matcher.group(2)};
+            return matcher.group(1);
         }
         throw new ServiceException("解析 processor 名称失败");
     }

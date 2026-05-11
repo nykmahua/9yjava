@@ -40,7 +40,8 @@ public class BehaviorLibrarySaveRequest {
     @ApiModelProperty(value = "行为参数")
     private List<BehaviorParam> variables;
 
-    private String otherScript;
+    @ApiModelProperty(value = "脚本")
+    private String script;
 
     @ApiModelProperty(value = "完整路径")
     private String fullPath;

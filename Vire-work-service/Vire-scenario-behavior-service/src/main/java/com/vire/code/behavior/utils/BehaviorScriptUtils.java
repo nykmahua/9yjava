@@ -73,7 +73,7 @@ public class BehaviorScriptUtils {
         BehaviorScriptJSONVO behaviorScriptJSONVO = new BehaviorScriptJSONVO();
         behaviorScriptJSONVO.setBehaviorName(behaviorLibrary.getBehaviorName());
         behaviorScriptJSONVO.setBehaviorType(behaviorLibrary.getBehaviorType());
-        behaviorScriptJSONVO.setOtherScript(behaviorLibrary.getOtherScript());
+        behaviorScriptJSONVO.setScript(behaviorLibrary.getScript());
         behaviorScriptJSONVO.setFullPath(behaviorLibrary.getFullPath());
 
         // 转换参数
@@ -125,7 +125,7 @@ public class BehaviorScriptUtils {
         }
 
         block.setName("processor " + behaviorScriptJSONVO.getBehaviorName() + CommonConstants.SPACE + behaviorScriptJSONVO.getBehaviorType());
-        block.addField(behaviorScriptJSONVO.getOtherScript() + System.lineSeparator());
+        block.addField(behaviorScriptJSONVO.getScript() + System.lineSeparator());
 
         // 参数
         List<BehaviorScriptJSONVO.BehaviorVariable> variables = behaviorScriptJSONVO.getVariables();

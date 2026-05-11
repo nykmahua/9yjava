@@ -56,9 +56,9 @@ public class BehaviorLibrary extends BaseEntity {
     @TableField("GROUP_ID")
     private Long groupId;
 
-    @ApiModelProperty(value = "其余脚本")
-    @TableField("OTHER_SCRIPT")
-    private String otherScript;
+    @ApiModelProperty(value = "脚本")
+    @TableField("SCRIPT")
+    private String script;
 
     @ApiModelProperty(value = "完整路径")
     @TableField("FULL_PATH")

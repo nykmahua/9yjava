@@ -18,8 +18,8 @@ public class BehaviorScriptJSONVO {
     @ApiModelProperty(value = "行为类型")
     private String behaviorType;
 
-    @ApiModelProperty(value = "其余脚本")
-    private String otherScript;
+    @ApiModelProperty(value = "脚本")
+    private String script;
 
     @ApiModelProperty(value = "完整路径")
     private String fullPath;
