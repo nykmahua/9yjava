@@ -43,9 +43,6 @@ public class BehaviorNodeLinkInfoVO {
     @ApiModelProperty("原始脚本")
     private String script;
 
-    @ApiModelProperty(value = "额外脚本")
-    private String extraScript;
-
     @ApiModelProperty(value = "变量")
     private List<BehaviorParamInfoVO> variables;
 

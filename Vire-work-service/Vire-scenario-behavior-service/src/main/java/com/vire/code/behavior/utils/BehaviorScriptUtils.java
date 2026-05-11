@@ -26,6 +26,7 @@ import com.vire.code.behavior.service.v2.IBehaviorNodeLinkService;
 import com.vire.code.behavior.service.v2.IBehaviorParamService;
 import com.vire.code.behavior.service.v2.INodeLibraryService;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Component;
 
@@ -33,6 +34,8 @@ import java.nio.file.Paths;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
+
+import static com.vire.code.behavior.utils.AnalysisBehaviorFileUtil.*;
 
 /**
  * 行为脚本生成工具类
@@ -98,55 +101,41 @@ public class BehaviorScriptUtils {
         return behaviorScriptJSONVO;
     }
 
-    private List<BehaviorScriptJSONVO.BehaviorVariable> convertVariables(String variables) {
-        if (StrUtils.isNotBlank(variables)) {
-            return JSONObject.parseObject(variables, new TypeReference<List<BehaviorScriptJSONVO.BehaviorVariable>>() {
-            });
-        }
-        return Collections.emptyList();
-    }
-
     private List<WSFScript> buildBehaviorWSFScript(BehaviorScriptJSONVO behaviorScriptJSONVO) {
+        List<BehaviorNodeVO> behaviorNodeList = new ArrayList<>();
+        BehaviorNodeVO behaviorNodeVO = new BehaviorNodeVO();
+        behaviorNodeList.add(behaviorNodeVO);
+        behaviorNodeVO.setFullPath(behaviorScriptJSONVO.getFullPath());
+        // 1.替换行为节点脚本
+        String replace = behaviorScriptJSONVO.getScript().replace(PROCESSOR_NAME_PLACEHOLDER, behaviorScriptJSONVO.getBehaviorName());
+        // 2.替换参数
+        String variablesScript = buildVariablesBlock(behaviorScriptJSONVO.getVariables());
+        if (StringUtils.isNotBlank(variablesScript)) {
+            replace = replace.replace(PROCESSOR_VARIABLES_PLACEHOLDER,variablesScript);
+        }
+        behaviorNodeVO.setScript(replace);
+
+        // 3.替换节点变量
         List<BehaviorScriptJSONVO.BehaviorNodeLinkInfo> nodes = behaviorScriptJSONVO.getNodes();
 
-        List<String> fullPathList = nodes.stream().map(BehaviorScriptJSONVO.BehaviorNodeLinkInfo::getFullPath)
-                .filter(StrUtils::isNotBlank)
-                .collect(Collectors.toList());
-
-        List<BehaviorNodeVO> behaviorNodeList = new ArrayList<>();
-        DSLBlock block = new DSLBlock();
-
-        if (CollUtils.isNotEmpty(fullPathList)) {
-            StringBuilder sb = new StringBuilder(System.lineSeparator());
-            for (String fullPath : fullPathList) {
-                sb.append("include_once ").append(fullPath).append(System.lineSeparator());
+        for (BehaviorScriptJSONVO.BehaviorNodeLinkInfo node : nodes) {
+            String script = node.getScript();
+            if (StringUtils.isBlank(script)) {
+                continue;
             }
-            block.setPrefixScript(sb + System.lineSeparator());
+            behaviorNodeVO = new BehaviorNodeVO();
+            behaviorNodeList.add(behaviorNodeVO);
+            behaviorNodeVO.setFullPath(node.getFullPath());
+            // 1.替换节点名称
+            script = script.replace(BEHAVIOR_NAME_PLACEHOLDER,node.getNodeName());
+            script = script.replace(BEHAVIOR_NAME_CN_PLACEHOLDER,node.getNodeNameCn());
+            String variables = buildVariablesBlock(node.getVariables());
+            if (StringUtils.isNotBlank(variables)) {
+                script = script.replace(PLACEHOLDER,variables);
+            }
+            behaviorNodeVO.setScript(script);
         }
 
-        block.setName("processor " + behaviorScriptJSONVO.getBehaviorName() + CommonConstants.SPACE + behaviorScriptJSONVO.getBehaviorType());
-        block.addField(behaviorScriptJSONVO.getScript() + System.lineSeparator());
-
-        // 参数
-        List<BehaviorScriptJSONVO.BehaviorVariable> variables = behaviorScriptJSONVO.getVariables();
-        DSLBlock variablesBlock = buildVariablesBlock(variables);
-        block.addSubBlock(variablesBlock);
-
-
-        if (CollUtils.isNotEmpty(nodes)) {
-            List<BehaviorNodeLinkTree> behaviorNodeLinkTreeList = behaviorNodeLinkService.buildBehaviorNodeLinkTree(nodes);
-            // 只会存在一个根节点
-            BehaviorNodeLinkTree behaviorNodeLinkTree = behaviorNodeLinkTreeList.get(0);
-            doBuildBehaviorScript(behaviorNodeLinkTree,block,behaviorNodeList);
-        } else {
-            DSLBlock treeBlock = new DSLBlock();
-            treeBlock.setName("advanced_behavior_tree");
-            block.addSubBlock(treeBlock);
-        }
-        BehaviorNodeVO behaviorNodeVO = new BehaviorNodeVO();
-        behaviorNodeVO.setFullPath(behaviorScriptJSONVO.getFullPath());
-        behaviorNodeVO.setScript(block.format(0));
-        behaviorNodeList.add(behaviorNodeVO);
         List<WSFScript> scripts = buildTree(behaviorNodeList);
 
 
@@ -159,97 +148,23 @@ public class BehaviorScriptUtils {
         return scripts;
     }
 
-//    private String buildBehaviorScript(BehaviorLibrary behaviorLibrary,List<BehaviorNodeLink> behaviorNodeLinkList) {
-//        List<DSLBlock> nodeBlockList = new ArrayList<>();
-//        DSLBlock block = new DSLBlock();
-//        block.setName("processor " + behaviorLibrary.getBehaviorName() + CommonConstants.SPACE + behaviorLibrary.getBehaviorType());
-//
-//        if (CollUtils.isNotEmpty(behaviorNodeLinkList)) {
-//            List<BehaviorNodeLinkTree> behaviorNodeLinkTreeList = behaviorNodeLinkService.buildBehaviorNodeLinkTree(behaviorNodeLinkList);
-//            // 只会存在一个根节点
-//            BehaviorNodeLinkTree behaviorNodeLinkTree = behaviorNodeLinkTreeList.get(0);
-//            doBuildBehaviorScript(behaviorNodeLinkTree,block,nodeBlockList);
-//        } else {
-//            DSLBlock treeBlock = new DSLBlock();
-//            treeBlock.setName("advanced_behavior_tree");
-//            block.addSubBlock(treeBlock);
-//        }
-//
-//        nodeBlockList.add(block);
-//        StringBuilder sb = new StringBuilder();
-//        for (DSLBlock b : nodeBlockList) {
-//            sb.append(b.format(0)).append(System.lineSeparator());
-//        }
-//        return sb.toString();
-//    }
+    private String buildVariablesBlock(List<BehaviorScriptJSONVO.BehaviorVariable> behaviorParamList) {
 
-    private void doBuildBehaviorScript(BehaviorNodeLinkTree behaviorNodeLinkTree, DSLBlock block, List<BehaviorNodeVO> behaviorNodeList) {
-        DSLBlock paramBlock = block;
-        if (BehaviorNodeTypeEnum.ROOT.getCode().equals(behaviorNodeLinkTree.getNodeType())) {
-
-            DSLBlock treeBlock = new DSLBlock();
-            treeBlock.setName(BehaviorCategoryConstant.ADVANCED_BEHAVIOR_TREE);
-            if (StrUtils.isNotBlank(behaviorNodeLinkTree.getExtraScript())) {
-                treeBlock.addField(behaviorNodeLinkTree.getExtraScript());
-            }
-            paramBlock.addSubBlock(treeBlock);
-            paramBlock = treeBlock;
-        } else if (BehaviorNodeTypeEnum.isLogicalNode(behaviorNodeLinkTree.getNodeType())) {
-            String script = BehaviorNodeTypeEnum.getScript(behaviorNodeLinkTree.getNodeType());
-            DSLBlock logicalNodeBlock = new DSLBlock();
-            logicalNodeBlock.setName(script);
-            logicalNodeBlock.addField("name",behaviorNodeLinkTree.getNodeNameCn());
-            block.addSubBlock(logicalNodeBlock);
-            paramBlock = logicalNodeBlock;
-        } else if (BehaviorNodeTypeEnum.isNode(behaviorNodeLinkTree.getNodeType())) {
-            block.addField("behavior_node" + CommonConstants.SPACE + behaviorNodeLinkTree.getNodeName());
-            buildBehaviorNodeBlock(behaviorNodeLinkTree,behaviorNodeList);
-        }
-
-        List<BehaviorNodeLinkTree> children = behaviorNodeLinkTree.getChildren();
-        if (CollUtils.isEmpty(children)) {
-            return;
-        }
-        for (BehaviorNodeLinkTree child : children) {
-            doBuildBehaviorScript(child,paramBlock,behaviorNodeList);
-        }
-    }
-
-    private void buildBehaviorNodeBlock(BehaviorNodeLinkTree behaviorNodeLinkTree, List<BehaviorNodeVO> behaviorNodeList) {
-        DSLBlock nodeBlock = new DSLBlock();
-        nodeBlock.setName(BehaviorCategoryConstant.ADVANCED_BEHAVIOR + CommonConstants.SPACE + behaviorNodeLinkTree.getNodeName());
-
-        if (StrUtils.isNotBlank(behaviorNodeLinkTree.getExtraScript())) {
-            nodeBlock.addField(behaviorNodeLinkTree.getExtraScript());
-        }
-
-        if (StrUtils.isNotBlank(behaviorNodeLinkTree.getNodeNameCn())) {
-            nodeBlock.addField("name",behaviorNodeLinkTree.getNodeNameCn());
-        }
-        if (CollUtils.isNotEmpty(behaviorNodeLinkTree.getVariables())) {
-            DSLBlock block = buildVariablesBlock(behaviorNodeLinkTree.getVariables());
-            nodeBlock.addSubBlock(block);
-        }
-
-        if (StrUtils.isNotBlank(behaviorNodeLinkTree.getScript())) {
-            nodeBlock.setLastScript(behaviorNodeLinkTree.getScript());
-        }
-        BehaviorNodeVO behaviorNodeVO = new BehaviorNodeVO();
-        behaviorNodeVO.setFullPath(behaviorNodeLinkTree.getFullPath());
-        behaviorNodeVO.setScript(nodeBlock.format(0));
-        behaviorNodeList.add(behaviorNodeVO);
-    }
-
-    private DSLBlock buildVariablesBlock(List<BehaviorScriptJSONVO.BehaviorVariable> behaviorParamList) {
-        DSLBlock block = new DSLBlock();
         if (CollUtils.isEmpty(behaviorParamList)) {
             return null;
         }
-        block.setName(BehaviorCategoryConstant.SCRIPT_VARIABLES);
+        StringBuilder sb = new StringBuilder();
+        sb.append("script_variables\n");
         for (BehaviorScriptJSONVO.BehaviorVariable behaviorParam : behaviorParamList) {
-            block.addField((behaviorParam.getIsEditable().equals("1") ? "extern " : " ") + behaviorParam.getParamType(),behaviorParam.getParamName() + (StrUtils.isNotBlank(behaviorParam.getParamValue()) ? CommonConstants.SPACE + CommonConstants.EQUALS + CommonConstants.SPACE + behaviorParam.getParamValue() : "") + ";");
+            sb.append("      ").append(behaviorParam.getIsEditable().equals("1") ? "extern " : "")
+                    .append(behaviorParam.getParamType()).append(" ")
+                    .append(behaviorParam.getParamName())
+                    .append(StrUtils.isNotBlank(behaviorParam.getParamValue()) ? CommonConstants.SPACE + CommonConstants.EQUALS + CommonConstants.SPACE + behaviorParam.getParamValue() : "")
+                    .append(";\n");
+//            block.addField((behaviorParam.getIsEditable().equals("1") ? "extern " : " ") + behaviorParam.getParamType(),behaviorParam.getParamName() + (StrUtils.isNotBlank(behaviorParam.getParamValue()) ? CommonConstants.SPACE + CommonConstants.EQUALS + CommonConstants.SPACE + behaviorParam.getParamValue() : "") + ";");
         }
-        return block;
+        sb.append("   end_script_variables");
+        return sb.toString();
     }
 
     public String previewNodeScript(Long nodeId) {

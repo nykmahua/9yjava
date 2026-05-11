@@ -44,9 +44,6 @@ public class BehaviorNodeLinkSaveRequest {
     @ApiModelProperty(value = "原始脚本", required = false)
     private String script;
 
-    @ApiModelProperty(value = "扩展脚本")
-    private String extraScript;
-
     @ApiModelProperty(value = "完整路径")
     private String fullPath;
 

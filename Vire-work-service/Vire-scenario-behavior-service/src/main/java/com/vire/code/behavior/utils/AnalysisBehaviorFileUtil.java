@@ -130,8 +130,6 @@ public class AnalysisBehaviorFileUtil {
         private String chineseName;
         /** 变量 */
         private List<BehaviorParam> variables;
-        /** 除节点以及name外脚本 */
-        private String otherScript;
         /** 脚本所有内容 */
         private String content;
         /** 节点类型 */
@@ -337,7 +335,6 @@ public class AnalysisBehaviorFileUtil {
         request.setParentId(parentId);
         request.setSort(sort.getAndIncrement());
         request.setVariables(behaviorScript.getVariables());
-        request.setExtraScript(behaviorScript.getOtherScript());
         request.setNodeType(behaviorScript.getNodeType());
         return request;
     }
@@ -428,7 +425,6 @@ public class AnalysisBehaviorFileUtil {
                 current.addChildren(behavior);
                 continue;
             }
-            current.setOtherScript((StrUtils.isNotBlank(current.getOtherScript()) ? current.getOtherScript() + "\n" : "") + trimLine);
         }
         return root;
     }

@@ -176,14 +176,14 @@ public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMappe
         for (BehaviorLibrary behaviorLibrary : behaviorLibraryList) {
             List<BehaviorNodeLinkInfoVO> behaviorNodeLinkList = behaviorNodeLinkMap.get(behaviorLibrary.getId());
 
-            behaviorLibraryVO = BeanUtil.toBean(behaviorLibrary,BehaviorLibraryVO.class);
+            behaviorLibraryVO = convertBehaviorLibraryVO(behaviorLibrary);
             result.add(behaviorLibraryVO);
 
             String behaviorJSON = buildBehaviorJSON(behaviorLibrary, behaviorNodeLinkList);
             behaviorLibraryVO.setBehaviorJSON(behaviorJSON);
 
-            BehaviorNodeLinkTree behaviorNodeLinkTree = buildBehaviorNodeLinkTree(behaviorNodeLinkList);
-            behaviorLibraryVO.setBehaviorNodeLinkTree(behaviorNodeLinkTree);
+//            BehaviorNodeLinkTree behaviorNodeLinkTree = buildBehaviorNodeLinkTree(behaviorNodeLinkList);
+//            behaviorLibraryVO.setBehaviorNodeLinkTree(behaviorNodeLinkTree);
 
             List<WSFScript> script = buildBehaviorScript(behaviorLibrary);
             behaviorLibraryVO.setScript(script);
@@ -194,6 +194,14 @@ public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMappe
             behaviorLibraryVO.setUniqueId(UUID.randomUUID().toString());
         }
         return result;
+    }
+
+    private BehaviorLibraryVO convertBehaviorLibraryVO(BehaviorLibrary behaviorLibrary) {
+        BehaviorLibraryVO behaviorLibraryVO = new BehaviorLibraryVO();
+        behaviorLibraryVO.setBehaviorName(behaviorLibrary.getBehaviorName());
+        behaviorLibraryVO.setBehaviorType(behaviorLibrary.getBehaviorType());
+        behaviorLibraryVO.setGroupId(behaviorLibrary.getGroupId());
+        return behaviorLibraryVO;
     }
 
     private BehaviorNodeLinkTree buildBehaviorNodeLinkTree(List<BehaviorNodeLinkInfoVO> behaviorNodeLinkList) {

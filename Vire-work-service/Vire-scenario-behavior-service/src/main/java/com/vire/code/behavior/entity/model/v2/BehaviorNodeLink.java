@@ -77,10 +77,6 @@ public class BehaviorNodeLink extends BaseEntity {
     @TableField("SCRIPT")
     private String script;
 
-    @ApiModelProperty(value = "额外脚本")
-    @TableField("EXTRA_SCRIPT")
-    private String extraScript;
-
     @ApiModelProperty(value = "完整路径")
     @TableField("FULL_PATH")
     private String fullPath;
