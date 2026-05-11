@@ -57,11 +57,7 @@ public class AnalysisBehaviorFileUtil {
 
 
     /** include_once 正则 */
-//    private static final Pattern INCLUDE_ONCE_PATTERN = Pattern.compile("^include_once\\s+(.+/([^/]+))$");
-//    private static final Pattern INCLUDE_ONCE_PATTERN = Pattern.compile("^\\s*include(?:_once)?\\s+((.*?/)?([^/]+)\\.txt)\\s*$");
     private static final Pattern INCLUDE_ONCE_PATTERN = Pattern.compile("^\\s*include(?:_once)?\\s+((?:.*/)?([^/]+))\\S*$");
-
-//    private static final Pattern SCRIPT_VARS_PATTERN = Pattern.compile("(?s)(?m)^\\s*script_variables\\s*([\\s\\S]*?)^\\s*end_script_variables\\s*$");
 
     private static final Pattern SCRIPT_VARS_PATTERN = Pattern.compile("(?s)script_variables\\s*(.*?)\\s*end_script_variables");
 
@@ -93,8 +89,13 @@ public class AnalysisBehaviorFileUtil {
     /** processor 正则 */
     private static final Pattern PROCESSOR_PATTERN = Pattern.compile("(?m)^\\s*processor\\s+([a-zA-Z0-9_]+)\\s+([a-zA-Z0-9_]+)");
 
-    /** 节点正则 */
+    /** 节点正则,用于匹配整个块 */
     private static final Pattern ADVANCED_BEHAVIOR_PATTERN = Pattern.compile("advanced_behavior\\s+(\\w+)(.*?)end_advanced_behavior",Pattern.DOTALL | Pattern.MULTILINE);
+    /** 用于匹配 advanced_behavior 后的名称 */
+    private static final Pattern BEHAVIOR_PATTERN = Pattern.compile("^(\\s*advanced_behavior\\s+)(\\S+)(.*)$");
+
+//    private static final Pattern ADVANCED_BEHAVIOR_PATTERN = Pattern.compile("^(\\S*ADVANCED_BEHAVIOR\\S*\\(\\S*[\"']?([^\"']+)[\"']?\\S*\\)'?)$");
+
 
     /** 节点名称正则 */
     private static final Pattern NAME_PATTERN = Pattern.compile("^\\s*name\\s+([^#\\n]+)",Pattern.MULTILINE);
@@ -104,6 +105,11 @@ public class AnalysisBehaviorFileUtil {
     public static final String VAR_BLOCK_REGEX = "(?s)script_variables.*?end_script_variables";
 
     public static final String PLACEHOLDER = "{{SCRIPT_VARS_PLACEHOLDER}}";
+
+    /** 节点名称占位符 */
+    public static final String BEHAVIOR_NAME_PLACEHOLDER = "{{BEHAVIOR_NAME_PLACEHOLDER}}";
+    /** 节点名称占位符(中文) */
+    public static final String BEHAVIOR_NAME_CN_PLACEHOLDER = "{{BEHAVIOR_NAME_CN_PLACEHOLDER}}";
 
     private final IBehaviorLibraryService behaviorLibraryService;
 
@@ -424,7 +430,7 @@ public class AnalysisBehaviorFileUtil {
      * @param content 节点路径
      * @return 节点信息
      */
-    public BehaviorScript parseBehaviorNode(String content) throws Exception {
+    public BehaviorScript parseBehaviorNode4(String content) throws Exception {
 
         Matcher matcher = ADVANCED_BEHAVIOR_PATTERN.matcher(content);
         BehaviorScript behaviorScript = new BehaviorScript();
@@ -461,8 +467,12 @@ public class AnalysisBehaviorFileUtil {
         return script;
     }
 
-    public BehaviorScript parseBehaviorNode1(String content) throws Exception {
-
+    /**
+     * 导入节点解析方法（判断 advanced_behavior，如没有该标签，直接抛错）
+     * @param content 脚本内容
+     * @return 解析数据
+     */
+    public BehaviorScript parseBehaviorNode(String content){
         Matcher matcher = ADVANCED_BEHAVIOR_PATTERN.matcher(content);
         BehaviorScript behaviorScript = new BehaviorScript();
         if (!matcher.find()) {
@@ -471,19 +481,32 @@ public class AnalysisBehaviorFileUtil {
         }
         // 1.获取英文名
         String name = matcher.group(1);
+        // 标签内的内容
+        String innerContent = matcher.group(2);
         behaviorScript.setEnglishName(name);
 
-        // 2.整个块内容
-        String replaceContent = content.replaceAll(VAR_BLOCK_REGEX, PLACEHOLDER);
-        behaviorScript.setContent(replaceContent);
-        // 3.中文名
-        Matcher nameMatcher = NAME_PATTERN.matcher(content);
+        // 改为占位符
+        content = content.replaceFirst(Pattern.quote("advanced_behavior " + name),"advanced_behavior " + BEHAVIOR_NAME_PLACEHOLDER);
+
+        // 2.中文名(使用标签内的name，如果name在标签外则不处理)
+        Matcher nameMatcher = NAME_PATTERN.matcher(innerContent);
         if (nameMatcher.find()) {
-            behaviorScript.setChineseName(nameMatcher.group(1).trim());
+            String chineseName = nameMatcher.group(1).trim();
+            behaviorScript.setChineseName(chineseName);
+            content = content.replaceFirst(Pattern.quote("name " + chineseName),"name " + BEHAVIOR_NAME_CN_PLACEHOLDER);
+        } else {
+            // 未匹配到 name，加一行name
+            content = content.replaceFirst(Pattern.quote("advanced_behavior " + BEHAVIOR_NAME_PLACEHOLDER),"$0\n    name " + BEHAVIOR_NAME_CN_PLACEHOLDER);
+            behaviorScript.setChineseName(name);
         }
-        // 4.解析变量
+
+        // 3.解析变量
         List<BehaviorParam> behaviorParams = parseVariables(content);
         behaviorScript.setVariables(behaviorParams);
+
+        // 4.整个块内容
+        String replaceContent = content.replaceAll(VAR_BLOCK_REGEX, PLACEHOLDER);
+        behaviorScript.setContent(replaceContent);
         return behaviorScript;
     }
 

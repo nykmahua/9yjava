@@ -1,6 +1,7 @@
 package com.vire.code.behavior.service.v2;
 
 import com.vire.code.base.utils.FileUtils;
+import com.vire.code.base.utils.StrUtils;
 import com.vire.code.behavior.entity.form.v2.behavior.library.BehaviorLibraryImportRequest;
 import com.vire.code.behavior.entity.form.v2.node.library.NodeLibraryEditRequest;
 import com.vire.code.behavior.entity.form.v2.node.library.NodeLibraryEditScriptRequest;
@@ -37,7 +38,7 @@ public class BehaviorFacade {
     @Transactional(rollbackFor = Exception.class)
     public void importNode(NodeLibraryImportRequest importRequest) throws Exception {
         String content = FileUtils.readTxtFileContent(importRequest.getFile());
-        AnalysisBehaviorFileUtil.BehaviorScript behaviorScript = analysisBehaviorFileUtil.parseBehaviorNode1(content);
+        AnalysisBehaviorFileUtil.BehaviorScript behaviorScript = analysisBehaviorFileUtil.parseBehaviorNode(content);
 
         NodeGroup nodeGroup = nodeGroupService.validateExist(importRequest.getGroupId());
 
@@ -52,12 +53,18 @@ public class BehaviorFacade {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public void editScript(NodeLibraryEditScriptRequest editScriptRequest) throws Exception {
-        AnalysisBehaviorFileUtil.NodeLibraryEditScript script = analysisBehaviorFileUtil.parseBehaviorNode0(editScriptRequest.getScript());
+    public void editScript(NodeLibraryEditScriptRequest editScriptRequest){
+        AnalysisBehaviorFileUtil.BehaviorScript behaviorScript = analysisBehaviorFileUtil.parseBehaviorNode(editScriptRequest.getScript());
 
         NodeLibraryEditRequest request = new NodeLibraryEditRequest();
-        request.setScript(script.getContent());
-        request.setVariables(script.getVariables());
+        request.setScript(behaviorScript.getContent());
+
+        // 如果节点名称不为空，说明是正常标签
+        if (StrUtils.isNotBlank(behaviorScript.getEnglishName())) {
+            request.setNodeName(behaviorScript.getEnglishName());
+            request.setNodeNameCn(behaviorScript.getChineseName());
+            request.setVariables(behaviorScript.getVariables());
+        }
         request.setId(editScriptRequest.getNodeId());
         nodeLibraryService.update(request);
     }
