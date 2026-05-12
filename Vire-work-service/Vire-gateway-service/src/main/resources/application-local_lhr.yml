@@ -16,7 +16,22 @@ spring:
             - Path=/scenario-service/**
           filters:
             - StripPrefix=1
-            -
+
+        - id: scenario-core-service
+          uri: lb://scenario-core-service
+          predicates:
+            - Path=/scenario-core-service/**
+          filters:
+            - StripPrefix=1
+
+        #使用说明微服务
+        - id: asset-center-service
+          uri: lb://asset-center-service
+          predicates:
+            - Path=/asset-center-service/**
+          filters:
+            - StripPrefix=1
+
         #想定管理微服务-新
         - id: scenario-core-service
           uri: lb://scenario-core-service

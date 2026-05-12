@@ -5,8 +5,9 @@ import com.vire.code.behavior.entity.form.v2.behavior.link.BehaviorNodeLinkBatch
 import com.vire.code.behavior.entity.form.v2.behavior.link.BehaviorNodeLinkSaveRequest;
 import com.vire.code.behavior.entity.model.v2.BehaviorNodeLink;
 import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeLinkInfoVO;
-import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeLinkTree;
-import com.vire.code.behavior.entity.vo.v2.script.BehaviorScriptJSONVO;
+import com.vire.code.base.feign.entity.vo.BehaviorNodeLinkTree;
+import com.vire.code.base.feign.entity.vo.BehaviorScriptJSONVO;
+import com.vire.code.behavior.utils.AnalysisBehaviorFileUtil;
 
 import java.util.List;
 import java.util.Map;
@@ -58,4 +59,38 @@ public interface IBehaviorNodeLinkService extends IService<BehaviorNodeLink> {
 
 
     List<BehaviorNodeLinkTree> doBuildBehaviorNodeLinkTree(List<BehaviorNodeLinkTree> nodeList);
+
+    /**
+     * 修改节点数据
+     * @param behaviorNodeLinkId 节点id
+     * @param behaviorScript 脚本
+     */
+    void update(Long behaviorNodeLinkId, AnalysisBehaviorFileUtil.BehaviorScript behaviorScript);
+
+    /**
+     * 修改节点数据
+     * @param behaviorNodeLink 节点
+     * @param behaviorScript 脚本
+     */
+    void update(BehaviorNodeLink behaviorNodeLink, AnalysisBehaviorFileUtil.BehaviorScript behaviorScript);
+
+    /**
+     * 查询所有节点数据 nodeType = 9
+     * @param behaviorId 行为 ID
+     * @return 节点数据
+     */
+    Map<String, BehaviorNodeLinkInfoVO> selectAllNodeByBehaviorId(Long behaviorId);
+
+    /**
+     * 根据行为 ID 删除节点数据
+     * @param behaviorId 行为 ID
+     */
+    void deleteByBehaviorId(Long behaviorId);
+
+    /**
+     * 节点 ID
+     * @param id ID
+     * @return 节点
+     */
+    BehaviorNodeLinkInfoVO getInfo(Long id);
 }

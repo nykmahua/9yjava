@@ -24,14 +24,14 @@ public class BehaviorNodeLinkBatchSaveRequest {
     public static class BehaviorNodeLinkRequest {
 
         @ApiModelProperty(value = "节点ID")
-        private Long nodeId;
+        private String nodeId;
 
         @ApiModelProperty(value = "节点类型",required = true)
         @NotNull(message = "节点类型")
         private Integer nodeType;
 
         @ApiModelProperty(value = "父级节点ID")
-        private Long parentId;
+        private String parentId;
 
         @ApiModelProperty(value = "节点名称")
         private String nodeName;

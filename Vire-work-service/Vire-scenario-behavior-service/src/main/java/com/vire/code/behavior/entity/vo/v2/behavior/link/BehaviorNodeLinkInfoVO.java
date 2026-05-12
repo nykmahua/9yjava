@@ -1,6 +1,6 @@
 package com.vire.code.behavior.entity.vo.v2.behavior.link;
 
-import com.vire.code.behavior.entity.vo.v2.behavior.library.BehaviorParamInfoVO;
+import com.vire.code.base.feign.entity.vo.BehaviorParamInfoVO;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
@@ -32,10 +32,13 @@ public class BehaviorNodeLinkInfoVO {
     private String nodeNameCn;
 
     @ApiModelProperty("节点类型")
-    private String nodeType;
+    private Integer nodeType;
 
     @ApiModelProperty("父ID")
     private Long parentId;
+
+    @ApiModelProperty(value = "完整路径")
+    private String fullPath;
 
     @ApiModelProperty("排序")
     private Integer sort;

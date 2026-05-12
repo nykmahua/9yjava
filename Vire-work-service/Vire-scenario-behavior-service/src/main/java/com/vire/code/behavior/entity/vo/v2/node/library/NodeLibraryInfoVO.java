@@ -1,6 +1,6 @@
 package com.vire.code.behavior.entity.vo.v2.node.library;
 
-import com.vire.code.behavior.entity.vo.v2.behavior.library.BehaviorParamInfoVO;
+import com.vire.code.base.feign.entity.vo.BehaviorParamInfoVO;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;

@@ -13,7 +13,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
  *
  * @author liujie
  */
-@SpringBootApplication
+@SpringBootApplication(exclude = DefaultMetaObjectHandler.class)
 @MapperScan(basePackages = {
         "com.vire.code.behavior.mapper"
 })

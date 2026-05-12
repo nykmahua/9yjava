@@ -1,4 +1,4 @@
-package com.vire.code.behavior.entity.vo.v2.behavior.library;
+package com.vire.code.base.feign.entity.vo;
 
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;

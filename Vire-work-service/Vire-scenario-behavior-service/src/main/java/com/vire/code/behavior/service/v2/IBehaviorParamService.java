@@ -58,4 +58,11 @@ public interface IBehaviorParamService extends IService<BehaviorParam> {
      * @param businessType 业务类型
      */
     void updateBehaviorParam(List<BehaviorParam> variables,Long businessId, String businessType);
+
+    /**
+     * 删除参数数据
+     * @param businessIds 业务 ID
+     * @param businessType 业务类型
+     */
+    void deleteByBusinessIdAndBusinessType(List<Long> businessIds, String businessType);
 }

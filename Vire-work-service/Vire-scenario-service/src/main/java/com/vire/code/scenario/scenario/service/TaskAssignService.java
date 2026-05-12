@@ -6,8 +6,10 @@ import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.vire.code.base.constants.CommonConstants;
+import com.vire.code.base.constants.ErrorConstants;
 import com.vire.code.base.enums.OperatorTypeEnum;
 import com.vire.code.base.feign.BehaviorFeignClient;
+import com.vire.code.base.feign.entity.vo.BehaviorLibraryInfoVO;
 import com.vire.code.base.feign.entity.vo.MAtomicActionSchemeDo;
 import com.vire.code.base.utils.ResultHandleUtil;
 import com.vire.code.base.utils.StrUtils;
@@ -177,11 +179,10 @@ public class TaskAssignService {
 
         String result = "";
         if (ObjectUtil.isNotNull(taskAssignForm.getBehaviorId())) {
-            MAtomicActionSchemeDo behaviorInfo = ResultHandleUtil.handle(() -> behaviorFeignClient.info(taskAssignForm.getBehaviorId()), "获取行为树信息失败");
-            String behaviorRawContent = URLUtils.getFileContent(behaviorInfo.getFileUrl());
-            data.put("procText", behaviorRawContent);
-            data.put("processorName", behaviorInfo.getName());
-            data.put("behaviorType",behaviorInfo.getSchemeType());
+            BehaviorLibraryInfoVO behaviorLibraryInfoVO = ResultHandleUtil.handle(() -> behaviorFeignClient.getInfo(taskAssignForm.getBehaviorId()), ErrorConstants.BEHAVIOR_FEIGN_ERROR_MESSAGE);
+            data.put("procText", behaviorLibraryInfoVO.getScript());
+            data.put("processorName", behaviorLibraryInfoVO.getBehaviorName());
+            data.put("behaviorType",behaviorLibraryInfoVO.getBehaviorType());
             result = ScenarioNativeUtil.getInstance().AddProcessorLC(ScenarioCacheUtil.getNativeId(scenarioEditId), JSON.toJSONString(data));
         } else {
             data.put("processorName", taskAssignForm.getProcessorName());
@@ -193,10 +194,8 @@ public class TaskAssignService {
 
     public void batchTaskAssign(String scenarioEditId, BatchTaskAssignForm taskAssignForm) {
         for (String platName : taskAssignForm.getPlatformNameList()) {
-            Map<String, String> a = new HashMap<>();
-            a.put("actionJson", taskAssignForm.getActionJson());
-            MAtomicActionSchemeDo behaviorInfo = ResultHandleUtil.handle(() -> behaviorFeignClient.bak(taskAssignForm.getBehaviorId(), a), "获取行为树信息失败");
-            String behaviorRawContent = behaviorInfo.getBakContent();
+            taskAssignForm.setBehaviorId(1L);
+            BehaviorLibraryInfoVO behaviorLibraryInfoVO = ResultHandleUtil.handle(() -> behaviorFeignClient.getInfo(taskAssignForm.getBehaviorId()), ErrorConstants.BEHAVIOR_FEIGN_ERROR_MESSAGE);
 
             Long startTime = taskAssignForm.getStartTime();
             Long endTime = taskAssignForm.getEndTime();
@@ -204,10 +203,10 @@ public class TaskAssignService {
             data.put("startTime", startTime + " s");
             data.put("endTime", endTime + " s");
             data.put("platformName",platName);
-            data.put("procText", behaviorRawContent);
-            data.put("processorName", behaviorInfo.getName());
+            data.put("procText", behaviorLibraryInfoVO.getScript());
+            data.put("processorName", behaviorLibraryInfoVO.getBehaviorName());
             data.put("actionJson",taskAssignForm.getActionJson());
-            data.put("behaviorType",behaviorInfo.getSchemeType());
+            data.put("behaviorType",behaviorLibraryInfoVO.getBehaviorType());
 
             String result = ScenarioNativeUtil.getInstance().AddProcessorLC(ScenarioCacheUtil.getNativeId(scenarioEditId), JSON.toJSONString(data));
             LibResultUtil.validate(result);

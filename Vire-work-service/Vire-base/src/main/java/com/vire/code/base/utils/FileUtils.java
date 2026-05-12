@@ -101,4 +101,9 @@ public class FileUtils {
         }
         return content.toString();
     }
+
+    public static String readTxtPathAsString(Path setupPath) throws IOException {
+        byte[] bytes = Files.readAllBytes(setupPath);
+        return new String(bytes,StandardCharsets.UTF_8);
+    }
 }

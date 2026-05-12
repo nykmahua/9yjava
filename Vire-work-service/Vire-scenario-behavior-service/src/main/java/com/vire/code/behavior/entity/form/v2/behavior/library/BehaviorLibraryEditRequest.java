@@ -1,6 +1,7 @@
 package com.vire.code.behavior.entity.form.v2.behavior.library;
 
 
+import com.vire.code.behavior.entity.model.v2.BehaviorParam;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
@@ -39,5 +40,11 @@ public class BehaviorLibraryEditRequest {
     @ApiModelProperty(value = "行为组ID", required = true)
     @NotNull(message = "行为组ID不能为空")
     private Long groupId;
+
+    @ApiModelProperty(value = "脚本")
+    private String script;
+
+    @ApiModelProperty(value = "变量")
+    private List<BehaviorParam> variables;
 
 }

@@ -1,17 +1,11 @@
 package com.vire.code.behavior.service.v2;
 
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.vire.code.behavior.entity.form.v2.behavior.library.BehaviorLibraryDeleteRequest;
-import com.vire.code.behavior.entity.form.v2.behavior.library.BehaviorLibraryEditRequest;
-import com.vire.code.behavior.entity.form.v2.behavior.library.BehaviorLibraryImportRequest;
-import com.vire.code.behavior.entity.form.v2.behavior.library.BehaviorLibrarySaveRequest;
+import com.vire.code.base.feign.entity.vo.BehaviorLibraryInfoVO;
+import com.vire.code.behavior.entity.form.v2.behavior.library.*;
 import com.vire.code.behavior.entity.model.v2.BehaviorLibrary;
-import com.vire.code.behavior.entity.vo.v2.behavior.library.BehaviorLibraryInfoVO;
 import com.vire.code.behavior.entity.vo.v2.behavior.library.BehaviorLibraryVO;
 
-import javax.servlet.http.HttpServletResponse;
-import javax.validation.Valid;
-import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
@@ -48,4 +42,10 @@ public interface IBehaviorLibraryService extends IService<BehaviorLibrary> {
      * @return 行为库
      */
     BehaviorLibrary validateExist(Long behaviorId);
+
+    /**
+     * 校验行为脚本
+     * @param validateScriptRequest 请求
+     */
+    void validateBehavior(BehaviorValidateScriptRequest validateScriptRequest);
 }

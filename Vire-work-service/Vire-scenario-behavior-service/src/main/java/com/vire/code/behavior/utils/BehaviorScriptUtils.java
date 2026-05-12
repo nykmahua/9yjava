@@ -1,36 +1,24 @@
 package com.vire.code.behavior.utils;
 
 import cn.hutool.core.bean.BeanUtil;
-import com.alibaba.fastjson2.JSONArray;
-import com.alibaba.fastjson2.JSONObject;
-import com.alibaba.fastjson2.TypeReference;
+import cn.hutool.core.util.ObjectUtil;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.entity.WSFScript;
 import com.vire.code.base.utils.CollUtils;
 import com.vire.code.base.utils.DSLBlock;
 import com.vire.code.base.utils.StrUtils;
-import com.vire.code.behavior.constant.BehaviorCategoryConstant;
-import com.vire.code.behavior.entity.model.v2.BehaviorLibrary;
-import com.vire.code.behavior.entity.model.v2.BehaviorNodeLink;
-import com.vire.code.behavior.entity.model.v2.BehaviorParam;
-import com.vire.code.behavior.entity.model.v2.NodeLibrary;
-import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeJSONVO;
-import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeLinkTree;
-import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeLinkVO;
+import com.vire.code.behavior.entity.model.v2.*;
+import com.vire.code.behavior.entity.vo.v2.behavior.file.BehaviorScriptFileTreeVO;
+import com.vire.code.behavior.entity.vo.v2.behavior.file.BehaviorScriptFileConvertVO;
 import com.vire.code.behavior.entity.vo.v2.script.BehaviorNodeVO;
-import com.vire.code.behavior.entity.vo.v2.script.BehaviorScriptJSONVO;
-import com.vire.code.behavior.enums.v2.BehaviorNodeTypeEnum;
+import com.vire.code.base.feign.entity.vo.BehaviorScriptJSONVO;
 import com.vire.code.behavior.enums.v2.BehaviorParamBusinessTypeEnum;
-import com.vire.code.behavior.service.v2.IBehaviorLibraryService;
-import com.vire.code.behavior.service.v2.IBehaviorNodeLinkService;
-import com.vire.code.behavior.service.v2.IBehaviorParamService;
-import com.vire.code.behavior.service.v2.INodeLibraryService;
+import com.vire.code.behavior.service.v2.*;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Component;
 
-import java.nio.file.Paths;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
@@ -52,11 +40,14 @@ public class BehaviorScriptUtils {
 
     private final IBehaviorParamService behaviorParamService;
 
-    public BehaviorScriptUtils(IBehaviorLibraryService behaviorLibraryService, INodeLibraryService nodeLibraryService, IBehaviorNodeLinkService behaviorNodeLinkService, IBehaviorParamService behaviorParamService) {
+    private final IBehaviorScriptFileService behaviorScriptFileService;
+
+    public BehaviorScriptUtils(IBehaviorLibraryService behaviorLibraryService, INodeLibraryService nodeLibraryService, IBehaviorNodeLinkService behaviorNodeLinkService, IBehaviorParamService behaviorParamService, IBehaviorScriptFileService behaviorScriptFileService) {
         this.behaviorLibraryService = behaviorLibraryService;
         this.nodeLibraryService = nodeLibraryService;
         this.behaviorNodeLinkService = behaviorNodeLinkService;
         this.behaviorParamService = behaviorParamService;
+        this.behaviorScriptFileService = behaviorScriptFileService;
     }
 
     public List<WSFScript> previewScript(Long behaviorId) {
@@ -69,15 +60,15 @@ public class BehaviorScriptUtils {
         Map<Long, List<BehaviorParam>> nodeLinkParamMap = behaviorParamService.selectBehaviorParamByBusinessIdAndBusinessType(nodeLinkIdList, BehaviorParamBusinessTypeEnum.NODE_LINK.getBusinessType());
         // 转为 JSON 字符串
         BehaviorScriptJSONVO behaviorScriptJSONVO = buildScriptJSONStr(behaviorLibrary,behaviorNodeLinkList,behaviorParamList,nodeLinkParamMap);
-        return buildBehaviorWSFScript(behaviorScriptJSONVO);
+        return buildBehaviorWSFScript0(behaviorScriptJSONVO);
     }
 
     private BehaviorScriptJSONVO buildScriptJSONStr(BehaviorLibrary behaviorLibrary, List<BehaviorNodeLink> behaviorNodeLinkList,List<BehaviorParam> behaviorParamList,Map<Long,List<BehaviorParam>> nodeLinkParamMap) {
         BehaviorScriptJSONVO behaviorScriptJSONVO = new BehaviorScriptJSONVO();
+        behaviorScriptJSONVO.setBehaviorId(behaviorLibrary.getId());
         behaviorScriptJSONVO.setBehaviorName(behaviorLibrary.getBehaviorName());
         behaviorScriptJSONVO.setBehaviorType(behaviorLibrary.getBehaviorType());
         behaviorScriptJSONVO.setScript(behaviorLibrary.getScript());
-        behaviorScriptJSONVO.setFullPath(behaviorLibrary.getFullPath());
 
         // 转换参数
         List<BehaviorScriptJSONVO.BehaviorVariable> variables = BeanUtil.copyToList(behaviorParamList,BehaviorScriptJSONVO.BehaviorVariable.class);
@@ -101,8 +92,8 @@ public class BehaviorScriptUtils {
         return behaviorScriptJSONVO;
     }
 
-    private List<WSFScript> buildBehaviorWSFScript(BehaviorScriptJSONVO behaviorScriptJSONVO) {
-        List<BehaviorNodeVO> behaviorNodeList = new ArrayList<>();
+    private List<WSFScript> buildBehaviorWSFScript(BehaviorScriptJSONVO behaviorScriptJSONVO,List<BehaviorNodeVO> result) {
+        List<BehaviorNodeVO> behaviorNodeList = new ArrayList<>(result);
         BehaviorNodeVO behaviorNodeVO = new BehaviorNodeVO();
         behaviorNodeList.add(behaviorNodeVO);
         behaviorNodeVO.setFullPath(behaviorScriptJSONVO.getFullPath());
@@ -146,6 +137,117 @@ public class BehaviorScriptUtils {
         behaviorWSFScript.setSort(1);
         scripts.add(behaviorWSFScript);
         return scripts;
+    }
+
+
+    private List<WSFScript> buildBehaviorWSFScript0(BehaviorScriptJSONVO behaviorScriptJSONVO) {
+        // 获取所有文件数据
+        List<BehaviorScriptFile> behaviorScriptFiles = behaviorScriptFileService.selectListByBehaviorId(behaviorScriptJSONVO.getBehaviorId());
+
+        // 行为脚本
+        String processorScript = replaceProcessorScript(behaviorScriptJSONVO);
+        Map<Long,String> nodeScriptMap = replaceNodeScript(behaviorScriptJSONVO);
+
+        List<BehaviorScriptFileConvertVO> behaviorScriptList = new ArrayList<>();
+        BehaviorScriptFileConvertVO behaviorScript;
+        for (BehaviorScriptFile behaviorScriptFile : behaviorScriptFiles) {
+            behaviorScript = BeanUtil.toBean(behaviorScriptFile,BehaviorScriptFileConvertVO.class);
+            behaviorScriptList.add(behaviorScript);
+            if (ObjectUtil.isNull(behaviorScriptFile.getBusinessId())) {
+                continue;
+            }
+            if ("setup.txt".equals(behaviorScriptFile.getName())) {
+                behaviorScript.setScript(behaviorScriptFile.getScript());
+                continue;
+            }
+            if (BehaviorParamBusinessTypeEnum.BEHAVIOR.getBusinessType().equals(behaviorScriptFile.getBusinessType())) {
+                behaviorScript.setScript(processorScript);
+                continue;
+            }
+            // 查询对应节点脚本
+            if (BehaviorParamBusinessTypeEnum.NODE_LINK.getBusinessType().equals(behaviorScriptFile.getBusinessType()) && nodeScriptMap.containsKey(behaviorScriptFile.getBusinessId())) {
+                String nodeScript = nodeScriptMap.get(behaviorScriptFile.getBusinessId());
+                behaviorScript.setScript(nodeScript);
+            }
+        }
+        return doBuildBehaviorWSFScript(behaviorScriptList);
+    }
+
+    private Map<Long, String> replaceNodeScript(BehaviorScriptJSONVO behaviorScriptJSONVO) {
+        List<BehaviorScriptJSONVO.BehaviorNodeLinkInfo> nodes = behaviorScriptJSONVO.getNodes();
+        Map<Long,String> nodeScriptMap = new HashMap<>();
+        for (BehaviorScriptJSONVO.BehaviorNodeLinkInfo node : nodes) {
+            String script = node.getScript();
+            if (StringUtils.isBlank(script)) {
+                continue;
+            }
+            // 1.替换节点名称
+            script = script.replace(BEHAVIOR_NAME_PLACEHOLDER,node.getNodeName());
+            script = script.replace(BEHAVIOR_NAME_CN_PLACEHOLDER,node.getNodeNameCn());
+            String variables = buildVariablesBlock(node.getVariables());
+            if (StringUtils.isNotBlank(variables)) {
+                script = script.replace(PLACEHOLDER,variables);
+            }
+            nodeScriptMap.put(node.getId(),script);
+        }
+        return nodeScriptMap;
+    }
+
+    private List<WSFScript> doBuildBehaviorWSFScript(List<BehaviorScriptFileConvertVO> behaviorScriptFiles) {
+       if (CollUtils.isEmpty(behaviorScriptFiles)) {
+           return Collections.emptyList();
+       }
+       // 1.先把所有节点转换为 WSFScript,并按 ID 存入 Map
+        Map<Long,WSFScript> nodeMap = new HashMap<>();
+        for (BehaviorScriptFileConvertVO vo : behaviorScriptFiles) {
+            WSFScript target = convertSingleNode(vo);
+            nodeMap.put(target.getId(),target);
+        }
+        List<WSFScript> rootList = new ArrayList<>();
+        // 2.遍历所有节点，建立父子关系
+        for (BehaviorScriptFileConvertVO vo : behaviorScriptFiles) {
+            WSFScript current = nodeMap.get(vo.getId());
+            Long parentId = vo.getParentId();
+            // 如果根节点,直接加入根列表
+            if (Long.valueOf(0L).equals(parentId)) {
+                rootList.add(current);
+            } else {
+                // 否则，找到父节点，加入父节点的children
+                WSFScript parent = nodeMap.get(parentId);
+                if (parent != null) {
+                    parent.getChildren().add(current);
+                }
+            }
+        }
+        return rootList;
+    }
+
+    private WSFScript convertSingleNode(BehaviorScriptFileConvertVO source) {
+        WSFScript target = new WSFScript();
+        target.setId(source.getId());
+        target.setDirectory("0".equals(source.getDirection()));
+        target.setFileName(source.getName());
+        target.setScript(source.getScript());
+        target.setSort(0);
+        return target;
+    }
+
+    private String replaceProcessorScript(BehaviorScriptJSONVO behaviorScriptJSONVO) {
+        return replaceProcessorScript(behaviorScriptJSONVO.getScript(),behaviorScriptJSONVO.getBehaviorName(),behaviorScriptJSONVO.getVariables());
+    }
+
+    public String replaceProcessorScript(String script,String behaviorName,List<BehaviorScriptJSONVO.BehaviorVariable> variables) {
+        if (StrUtils.isBlank(script)) {
+            return script;
+        }
+        // 1.替换行为节点脚本
+        String replace = script.replace(PROCESSOR_NAME_PLACEHOLDER,behaviorName);
+        // 2.替换参数
+        String variablesScript = buildVariablesBlock(variables);
+        if (StringUtils.isNotBlank(variablesScript)) {
+            replace = replace.replace(PROCESSOR_VARIABLES_PLACEHOLDER,variablesScript);
+        }
+        return replace;
     }
 
     private String buildVariablesBlock(List<BehaviorScriptJSONVO.BehaviorVariable> behaviorParamList) {
@@ -259,5 +361,24 @@ public class BehaviorScriptUtils {
 
     public BehaviorLibrary getBehaviorLibrary(Long behaviorId) {
         return behaviorLibraryService.validateExist(behaviorId);
+    }
+
+
+    private List<BehaviorScriptFileTreeVO> buildBehaviorTree(List<BehaviorScriptFileTreeVO> list,Long rootParentId) {
+        if (CollUtils.isEmpty(list)) {
+            return Collections.emptyList();
+        }
+        // 1.找根节点
+        List<BehaviorScriptFileTreeVO> rootList = CollUtils.filter(list, node -> rootParentId.equals(node.getParentId()));
+        // 2.递归设置子节点
+        rootList.forEach(root -> root.setChildren(getChildren(root,list)));
+        return rootList;
+    }
+
+    private List<BehaviorScriptFileTreeVO> getChildren(BehaviorScriptFileTreeVO parent, List<BehaviorScriptFileTreeVO> list) {
+        return list.stream()
+                .filter(node -> parent.getId().equals(node.getParentId()))
+                .peek(child -> child.setChildren(getChildren(child,list)))
+                .collect(Collectors.toList());
     }
 }

@@ -1,7 +1,5 @@
-package com.vire.code.behavior.entity.vo.v2.behavior.link;
+package com.vire.code.base.feign.entity.vo;
 
-import com.vire.code.behavior.entity.model.v2.BehaviorParam;
-import com.vire.code.behavior.entity.vo.v2.script.BehaviorScriptJSONVO;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 

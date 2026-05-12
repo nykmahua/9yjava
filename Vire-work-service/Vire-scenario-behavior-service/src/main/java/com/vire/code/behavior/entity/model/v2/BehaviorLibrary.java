@@ -60,10 +60,6 @@ public class BehaviorLibrary extends BaseEntity {
     @TableField("SCRIPT")
     private String script;
 
-    @ApiModelProperty(value = "完整路径")
-    @TableField("FULL_PATH")
-    private String fullPath;
-
     @ApiModelProperty(value = "唯一ID")
     @TableField("UNIQUE_ID")
     private String uniqueId;

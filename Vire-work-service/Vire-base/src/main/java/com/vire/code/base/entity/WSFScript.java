@@ -12,6 +12,9 @@ import java.util.List;
 @Data
 public class WSFScript {
 
+    @ApiModelProperty(value = "文件ID")
+    private Long id;
+
     @ApiModelProperty(value = "是否目录")
     private Boolean directory;
 

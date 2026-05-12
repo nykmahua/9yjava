@@ -73,6 +73,14 @@ public class BehaviorParamServiceImpl extends ServiceImpl<BehaviorParamMapper, B
         saveBehaviorParam(variables,businessId,businessType);
     }
 
+    @Override
+    public void deleteByBusinessIdAndBusinessType(List<Long> businessIds, String businessType) {
+        LambdaQueryWrapper<BehaviorParam> queryWrapper = Wrappers.lambdaQuery(BehaviorParam.class)
+                .in(BehaviorParam::getBusinessId, businessIds)
+                .eq(BehaviorParam::getBusinessType, businessType);
+        remove(queryWrapper);
+    }
+
     private void removeByBusinessIdAndBusinessType(Long businessId,String businessType) {
         LambdaQueryWrapper<BehaviorParam> queryWrapper = Wrappers.lambdaQuery(BehaviorParam.class)
                 .eq(BehaviorParam::getBusinessId, businessId)

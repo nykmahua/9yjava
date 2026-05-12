@@ -75,7 +75,7 @@ public class NodeLibraryController {
     @PostMapping("/edit-script")
     @ApiOperation(value = "编辑脚本")
     public Result<?> editScript(@RequestBody NodeLibraryEditScriptRequest editScriptRequest){
-        behaviorFacade.editScript(editScriptRequest);
+        behaviorFacade.editNodeLibraryScript(editScriptRequest);
         return Result.success();
     }
 }

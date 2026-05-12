@@ -1,8 +1,6 @@
-package com.vire.code.behavior.entity.vo.v2.script;
+package com.vire.code.base.feign.entity.vo;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.vire.code.behavior.entity.model.v2.BehaviorParam;
-import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeLinkTree;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
@@ -11,6 +9,9 @@ import java.util.List;
 @Data
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class BehaviorScriptJSONVO {
+
+    @ApiModelProperty(value = "行为ID")
+    private Long behaviorId;
 
     @ApiModelProperty(value = "行为名称")
     private String behaviorName;

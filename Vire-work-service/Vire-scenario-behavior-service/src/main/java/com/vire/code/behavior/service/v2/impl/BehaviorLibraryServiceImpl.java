@@ -10,45 +10,37 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.entity.WSFScript;
+import com.vire.code.base.feign.entity.vo.BehaviorLibraryInfoVO;
 import com.vire.code.base.utils.CollUtils;
 import com.vire.code.base.utils.StrUtils;
-import com.vire.code.base.utils.ZipUtil;
 import com.vire.code.behavior.constant.DefaultBehaviorPathConstant;
 import com.vire.code.behavior.entity.form.v2.behavior.library.BehaviorLibraryEditRequest;
-import com.vire.code.behavior.entity.form.v2.behavior.library.BehaviorLibraryImportRequest;
 import com.vire.code.behavior.entity.form.v2.behavior.library.BehaviorLibrarySaveRequest;
+import com.vire.code.behavior.entity.form.v2.behavior.library.BehaviorValidateScriptRequest;
 import com.vire.code.behavior.entity.model.v2.BehaviorLibrary;
-import com.vire.code.behavior.entity.model.v2.BehaviorNodeLink;
-import com.vire.code.behavior.entity.vo.v2.behavior.library.BehaviorLibraryInfoVO;
+import com.vire.code.behavior.entity.model.v2.BehaviorParam;
 import com.vire.code.behavior.entity.vo.v2.behavior.library.BehaviorLibraryVO;
-import com.vire.code.behavior.entity.vo.v2.behavior.library.BehaviorParamInfoVO;
+import com.vire.code.base.feign.entity.vo.BehaviorParamInfoVO;
 import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeLinkInfoVO;
-import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeLinkTree;
-import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeLinkVO;
+import com.vire.code.base.feign.entity.vo.BehaviorNodeLinkTree;
 import com.vire.code.behavior.enums.v2.BehaviorParamBusinessTypeEnum;
 import com.vire.code.behavior.mapper.v2.BehaviorLibraryMapper;
 import com.vire.code.behavior.service.v2.IBehaviorLibraryService;
 import com.vire.code.behavior.service.v2.IBehaviorNodeLinkService;
 import com.vire.code.behavior.service.v2.IBehaviorParamService;
-import com.vire.code.behavior.utils.AnalysisBehaviorFileUtil;
+import com.vire.code.behavior.service.v2.IBehaviorScriptFileService;
 import com.vire.code.behavior.utils.BehaviorScriptUtils;
-import com.vire.code.behavior.utils.LocalCacheUtil;
 import com.vire.code.exception.ServiceException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.Resource;
-import javax.servlet.http.HttpServletResponse;
-import javax.validation.constraints.NotEmpty;
-import java.io.IOException;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+
+import static com.vire.code.behavior.utils.AnalysisBehaviorFileUtil.SET_UP;
 
 /**
  * <p>
@@ -71,15 +63,26 @@ public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMappe
     @Resource
     private IBehaviorParamService behaviorParamService;
 
+    @Resource
+    private IBehaviorScriptFileService behaviorScriptFileService;
+
 
 
     @Override
     public BehaviorLibraryInfoVO getInfo(Long id) {
         BehaviorLibrary behaviorLibrary = validateExist(id);
-        BehaviorLibraryInfoVO infoVO = BeanUtil.toBean(behaviorLibrary, BehaviorLibraryInfoVO.class);
-        List<String> tags = JSON.parseArray(behaviorLibrary.getTags(), String.class);
-        infoVO.setTags(tags);
-        return infoVO;
+        Map<Long, List<BehaviorNodeLinkInfoVO>> behaviorNodeLinkMap = behaviorNodeLinkService.selectMapByBehaviorIds(Collections.singletonList(behaviorLibrary.getId()));
+        List<BehaviorLibraryVO> behaviorLibraryVOList = buildBehaviorLibraryVO(Collections.singletonList(behaviorLibrary), behaviorNodeLinkMap);
+        if (CollUtils.isEmpty(behaviorLibraryVOList)) {
+            return null;
+        }
+        BehaviorLibraryInfoVO bean = BeanUtil.toBean(behaviorLibraryVOList.get(0), BehaviorLibraryInfoVO.class);
+
+        List<BehaviorParam> behaviorParams = behaviorParamService.selectBehaviorParamByBusinessIdAndBusinessType(id, BehaviorParamBusinessTypeEnum.BEHAVIOR.getBusinessType());
+        List<BehaviorParamInfoVO> behaviorParamInfoVOS = BeanUtil.copyToList(behaviorParams, BehaviorParamInfoVO.class);
+        bean.setVariables(behaviorParamInfoVOS);
+        bean.setOriginalScript(behaviorLibrary.getScript());
+        return bean;
     }
 
     @Override
@@ -96,9 +99,7 @@ public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMappe
         }
         behaviorLibrary.setUniqueId(UUID.randomUUID().toString());
 
-        if (StrUtils.isBlank(request.getFullPath())) {
-            initDefaultFullPath(behaviorLibrary);
-        }
+        initDefaultBehaviorScriptFile(behaviorLibrary);
 
         save(behaviorLibrary);
 
@@ -107,9 +108,15 @@ public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMappe
         return behaviorLibrary.getId();
     }
 
-    private void initDefaultFullPath(BehaviorLibrary behaviorLibrary) {
+    private void initDefaultBehaviorScriptFile(BehaviorLibrary behaviorLibrary) {
+        boolean exist = behaviorScriptFileService.validateExist(behaviorLibrary.getId(),behaviorLibrary.getId(),BehaviorParamBusinessTypeEnum.BEHAVIOR.getBusinessType());
+        if (exist) {
+            return;
+        }
         String fullPath = DefaultBehaviorPathConstant.DEFAULT_BEHAVIOR_PATH + behaviorLibrary.getBehaviorName() + ".txt";
-        behaviorLibrary.setFullPath(fullPath);
+        String includeContent = "include_once " + fullPath;
+        behaviorScriptFileService.create(fullPath,behaviorLibrary.getId(),behaviorLibrary.getId(),BehaviorParamBusinessTypeEnum.BEHAVIOR.getBusinessType(), null);
+        behaviorScriptFileService.create(SET_UP,behaviorLibrary.getId(),behaviorLibrary.getId(),BehaviorParamBusinessTypeEnum.BEHAVIOR.getBusinessType(), includeContent);
     }
 
     @Override
@@ -121,6 +128,8 @@ public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMappe
             behaviorLibrary.setTags(JSON.toJSONString(request.getTags()));
         }
         updateById(behaviorLibrary);
+
+        behaviorParamService.updateBehaviorParam(request.getVariables(),request.getId(),BehaviorParamBusinessTypeEnum.NODE.getBusinessType());
     }
 
     private void validateNameExist(String name,Long id,Long groupId) {
@@ -140,6 +149,11 @@ public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMappe
             throw new ServiceException("行为库不存在");
         }
         return behaviorLibrary;
+    }
+
+    @Override
+    public void validateBehavior(BehaviorValidateScriptRequest validateScriptRequest) {
+
     }
 
     @Override
@@ -198,6 +212,7 @@ public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMappe
 
     private BehaviorLibraryVO convertBehaviorLibraryVO(BehaviorLibrary behaviorLibrary) {
         BehaviorLibraryVO behaviorLibraryVO = new BehaviorLibraryVO();
+        behaviorLibraryVO.setId(behaviorLibrary.getId());
         behaviorLibraryVO.setBehaviorName(behaviorLibrary.getBehaviorName());
         behaviorLibraryVO.setBehaviorType(behaviorLibrary.getBehaviorType());
         behaviorLibraryVO.setGroupId(behaviorLibrary.getGroupId());

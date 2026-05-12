@@ -15,19 +15,18 @@ import com.vire.code.behavior.entity.form.v2.behavior.link.BehaviorNodeLinkBatch
 import com.vire.code.behavior.entity.form.v2.behavior.link.BehaviorNodeLinkSaveRequest;
 import com.vire.code.behavior.entity.model.v2.BehaviorNodeLink;
 import com.vire.code.behavior.entity.model.v2.BehaviorParam;
-import com.vire.code.behavior.entity.model.v2.NodeLibrary;
-import com.vire.code.behavior.entity.vo.v2.behavior.library.BehaviorParamInfoVO;
-import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeJSONVO;
+import com.vire.code.base.feign.entity.vo.BehaviorParamInfoVO;
 import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeLinkInfoVO;
-import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeLinkTree;
-import com.vire.code.behavior.entity.vo.v2.node.library.NodeLibraryInfoVO;
-import com.vire.code.behavior.entity.vo.v2.script.BehaviorScriptJSONVO;
+import com.vire.code.base.feign.entity.vo.BehaviorNodeLinkTree;
+import com.vire.code.base.feign.entity.vo.BehaviorScriptJSONVO;
 import com.vire.code.behavior.enums.v2.BehaviorNodeTypeEnum;
 import com.vire.code.behavior.enums.v2.BehaviorParamBusinessTypeEnum;
 import com.vire.code.behavior.mapper.v2.BehaviorNodeLinkMapper;
 import com.vire.code.behavior.service.v2.IBehaviorNodeLinkService;
 import com.vire.code.behavior.service.v2.IBehaviorParamService;
+import com.vire.code.behavior.service.v2.IBehaviorScriptFileService;
 import com.vire.code.behavior.service.v2.INodeLibraryService;
+import com.vire.code.behavior.utils.AnalysisBehaviorFileUtil;
 import com.vire.code.exception.ServiceException;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
@@ -35,6 +34,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -54,6 +54,9 @@ public class BehaviorNodeLinkServiceImpl extends ServiceImpl<BehaviorNodeLinkMap
 
     @Resource
     private INodeLibraryService nodeLibraryService;
+
+    @Resource
+    private IBehaviorScriptFileService behaviorScriptFileService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -83,15 +86,12 @@ public class BehaviorNodeLinkServiceImpl extends ServiceImpl<BehaviorNodeLinkMap
             String parentId = nodeJSON.getString("parentId");
             String nodeName = nodeJSON.getString("nodeName");
             String nodeChineseName = nodeJSON.getString("nodeChineseName");
-            if ("root".equals(parentId)) {
-                parentId = "0";
-            }
 
             behaviorNodeLinkRequest = new BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest();
             requests.add(behaviorNodeLinkRequest);
-            behaviorNodeLinkRequest.setNodeId(Long.valueOf(nodeId));
+            behaviorNodeLinkRequest.setNodeId(nodeId);
             behaviorNodeLinkRequest.setNodeType(nodeType);
-            behaviorNodeLinkRequest.setParentId(Long.valueOf(parentId));
+            behaviorNodeLinkRequest.setParentId(parentId);
             behaviorNodeLinkRequest.setNodeName(nodeName);
             behaviorNodeLinkRequest.setNodeNameCn(nodeChineseName);
 
@@ -128,16 +128,16 @@ public class BehaviorNodeLinkServiceImpl extends ServiceImpl<BehaviorNodeLinkMap
             }
         }
 
-        List<BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest> nodeLinkRequests = buildBehaviorNodeLinkRequestTree(requests, 0L);
+        List<BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest> nodeLinkRequests = buildBehaviorNodeLinkRequestTree(requests, "root");
         return nodeLinkRequests.get(0);
     }
 
-    private List<BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest> buildBehaviorNodeLinkRequestTree(List<BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest> requests,Long rootParentId) {
+    private List<BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest> buildBehaviorNodeLinkRequestTree(List<BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest> requests,String rootParentId) {
         if (CollUtils.isEmpty(requests)) {
             return Collections.emptyList();
         }
         // 1.按 parentId 分组
-        Map<Long, List<BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest>> groupByParentId = CollUtils.groupBy(requests, BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest::getParentId);
+        Map<String, List<BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest>> groupByParentId = CollUtils.groupBy(requests, BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest::getParentId);
         // 2.给每个节点设置 children
         requests.forEach(node -> {
             List<BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest> children = groupByParentId.get(node.getNodeId());
@@ -156,14 +156,16 @@ public class BehaviorNodeLinkServiceImpl extends ServiceImpl<BehaviorNodeLinkMap
         BehaviorNodeLink behaviorNodeLink = BeanUtil.toBean(behaviorNodeLinkRequests,BehaviorNodeLink.class);
         behaviorNodeLink.setParentId(parentId);
         behaviorNodeLink.setBehaviorId(behaviorId);
+        save(behaviorNodeLink);
 
         if (BehaviorNodeTypeEnum.ROOT.getCode().equals(behaviorNodeLinkRequests.getNodeType())) {
             behaviorNodeLink.setNodeName("ROOT");
         } else if (!BehaviorNodeTypeEnum.isLogicalNode(behaviorNodeLinkRequests.getNodeType())) {
             String fullPath = BehaviorNodeTypeEnum.getFullPath(parentNodeType,behaviorNodeLink.getNodeName());
-            behaviorNodeLink.setFullPath(fullPath);
+            behaviorScriptFileService.create(fullPath,behaviorId,behaviorNodeLink.getId(),BehaviorParamBusinessTypeEnum.NODE_LINK.getBusinessType(), null);
         }
-        save(behaviorNodeLink);
+        updateById(behaviorNodeLink);
+
         List<BehaviorParamSaveRequest> variables = behaviorNodeLinkRequests.getVariables();
         if (CollUtils.isNotEmpty(variables)) {
             List<BehaviorParam> behaviorParams = BeanUtil.copyToList(variables, BehaviorParam.class);
@@ -238,6 +240,79 @@ public class BehaviorNodeLinkServiceImpl extends ServiceImpl<BehaviorNodeLinkMap
         });
         // 3.过滤出根节点
         return CollUtils.filter(nodeList,node -> ((Long) 0L).equals(node.getParentId()));
+    }
+
+
+    @Override
+    public void update(Long behaviorNodeLinkId, AnalysisBehaviorFileUtil.BehaviorScript behaviorScript) {
+        BehaviorNodeLink behaviorNodeLink = new BehaviorNodeLink();
+        behaviorNodeLink.setNodeName(behaviorScript.getEnglishName());
+        behaviorNodeLink.setNodeNameCn(behaviorScript.getChineseName());
+        behaviorNodeLink.setScript(behaviorScript.getContent());
+        behaviorNodeLink.setId(behaviorNodeLinkId);
+        updateById(behaviorNodeLink);
+
+        behaviorParamService.updateBehaviorParam(behaviorScript.getVariables(),behaviorNodeLink.getId(),BehaviorParamBusinessTypeEnum.NODE_LINK.getBusinessType());
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void update(BehaviorNodeLink behaviorNodeLink, AnalysisBehaviorFileUtil.BehaviorScript behaviorScript) {
+        String englishName = behaviorScript.getEnglishName();
+        if (StrUtils.isBlank(englishName)) {
+            behaviorNodeLink.setScript(behaviorScript.getContent());
+            updateById(behaviorNodeLink);
+            return;
+        }
+        behaviorNodeLink.setNodeName(behaviorScript.getEnglishName());
+        behaviorNodeLink.setNodeNameCn(behaviorScript.getChineseName());
+        behaviorNodeLink.setNodeType(behaviorScript.getNodeType());
+        behaviorNodeLink.setScript(behaviorScript.getContent());
+        updateById(behaviorNodeLink);
+
+        // 修改参数
+        behaviorParamService.updateBehaviorParam(behaviorScript.getVariables(),behaviorNodeLink.getId(),BehaviorParamBusinessTypeEnum.NODE_LINK.getBusinessType());
+    }
+
+    @Override
+    public Map<String, BehaviorNodeLinkInfoVO> selectAllNodeByBehaviorId(Long behaviorId) {
+        LambdaQueryWrapper<BehaviorNodeLink> queryWrapper = Wrappers.lambdaQuery(BehaviorNodeLink.class)
+                .eq(BehaviorNodeLink::getBehaviorId, behaviorId)
+                .eq(BehaviorNodeLink::getNodeType, BehaviorNodeTypeEnum.NODE.getCode());
+        List<BehaviorNodeLink> nodeLinkList = list(queryWrapper);
+        List<BehaviorNodeLinkInfoVO> infoVOS = buildBehaviorNodeLinkInfoVO(nodeLinkList);
+        return CollUtils.listToMap(infoVOS,BehaviorNodeLinkInfoVO::getFullPath,Function.identity());
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteByBehaviorId(Long behaviorId) {
+        LambdaQueryWrapper<BehaviorNodeLink> queryWrapper = Wrappers.lambdaQuery(BehaviorNodeLink.class)
+                .eq(BehaviorNodeLink::getBehaviorId, behaviorId);
+        List<BehaviorNodeLink> nodeLinkList = list(queryWrapper);
+        remove(queryWrapper);
+
+        List<Long> nodeLinkIdList = CollUtils.mapToList(nodeLinkList, BehaviorNodeLink::getId);
+        behaviorParamService.deleteByBusinessIdAndBusinessType(nodeLinkIdList,BehaviorParamBusinessTypeEnum.NODE_LINK.getBusinessType());
+    }
+
+    @Override
+    public BehaviorNodeLinkInfoVO getInfo(Long id) {
+        BehaviorNodeLink nodeLink = validateExist(id);
+        BehaviorNodeLinkInfoVO infoVO = BeanUtil.toBean(nodeLink, BehaviorNodeLinkInfoVO.class);
+
+        List<BehaviorParam> behaviorParams = behaviorParamService.selectBehaviorParamByBusinessIdAndBusinessType(id, BehaviorParamBusinessTypeEnum.NODE_LINK.getBusinessType());
+        List<BehaviorParamInfoVO> paramInfoVOS = BeanUtil.copyToList(behaviorParams, BehaviorParamInfoVO.class);
+        infoVO.setVariables(paramInfoVOS);
+        return infoVO;
+    }
+
+    private BehaviorNodeLink validateExist(Long id) {
+        BehaviorNodeLink nodeLink = getById(id);
+        if (ObjectUtil.isNull(nodeLink)) {
+            throw new ServiceException("行为节点信息不存在");
+        }
+        return nodeLink;
     }
 
     private List<BehaviorNodeLink> selectListByBehaviorIds(List<Long> behaviorIds) {
