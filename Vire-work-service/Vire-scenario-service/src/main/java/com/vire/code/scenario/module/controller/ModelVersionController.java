@@ -47,14 +47,14 @@ public class ModelVersionController {
 
     @PostMapping("/release-version")
     @ApiOperation(value = "发布版本")
-    public Result<?> release(@Valid @RequestBody ModelVersionReleaseRequest request) throws IOException {
+    public Result<?> release(@Valid @RequestBody ModelVersionReleaseRequest request) throws Exception {
         modelLibraryFacade.release(request);
         return Result.success();
     }
 
     @PostMapping("/switch-version")
     @ApiOperation(value = "切换版本")
-    public Result<?> switchVersion(@Valid @RequestBody ModelVersionSwitchRequest request){
+    public Result<?> switchVersion(@Valid @RequestBody ModelVersionSwitchRequest request) throws Exception {
         modelLibraryFacade.switchVersion(request);
         return Result.success();
     }
@@ -63,5 +63,11 @@ public class ModelVersionController {
     @ApiOperation(value = "获取模型库版本名称")
     public Result<String> getVersionName(ModelVersionSearchRequest searchRequest) {
         return Result.success(modelLibraryFacade.getVersionName(searchRequest));
+    }
+
+    @GetMapping("/get-current-version-name")
+    @ApiOperation(value = "获取当前模型库使用版本名称")
+    public Result<String> getCurrentVersionName(ModelVersionSearchRequest searchRequest) {
+        return Result.success(modelLibraryFacade.getCurrentVersionName(searchRequest));
     }
 }

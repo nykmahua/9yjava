@@ -121,4 +121,10 @@ public interface IParaModuleService extends IService<ParaModule> {
      * @return 模型
      */
     List<ParaModule> selectListByLibraryId(Long libraryId);
+
+    /**
+     * 删除数据
+     * @param uniqueId 模型库ID
+     */
+    void deleteByLibraryUniqueId(String uniqueId);
 }

@@ -5,9 +5,11 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.vire.code.base.utils.CollUtils;
 import com.vire.code.base.utils.FileUtils;
+import com.vire.code.base.utils.ZipUtil;
 import com.vire.code.scenario.module.entity.form.model.version.ModelVersionReleaseRequest;
 import com.vire.code.scenario.module.entity.form.model.version.ModelVersionSearchRequest;
 import com.vire.code.scenario.module.entity.form.model.version.ModelVersionSwitchRequest;
+import com.vire.code.scenario.module.entity.model.Model;
 import com.vire.code.scenario.module.entity.model.ModelLibrary;
 import com.vire.code.scenario.module.entity.model.ModelVersion;
 import com.vire.code.scenario.module.utils.LocalCacheUtil;
@@ -16,10 +18,16 @@ import com.vire.code.scenario.scenario.entity.model.Scenario;
 import com.vire.code.scenario.scenario.entity.model.ScenarioLibraryLink;
 import com.vire.code.scenario.scenario.mapper.ScenarioLibraryLinkMapper;
 import com.vire.code.scenario.scenario.service.IScenarioService;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.Resource;
 import javax.validation.Valid;
+import javax.validation.constraints.NotNull;
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -42,11 +50,18 @@ public class ModelLibraryFacade {
     @Resource
     private ScenarioLibraryLinkMapper scenarioLibraryLinkMapper;
 
+    @Resource
+    private IModelCategoryFormService modelCategoryFormService;
+
+    @Resource
+    private IParaModuleService paraModuleService;
+
     /**
      * 发布版本
      * @param request 请求
      */
-    public void release(ModelVersionReleaseRequest request) throws IOException {
+    @Transactional(rollbackFor = Exception.class)
+    public void release(ModelVersionReleaseRequest request) throws Exception {
         String outputDir = LocalCacheUtil.obtainModelLibraryCacheRandomPath();
 
         ModelLibrary modelLibrary = modelLibraryService.validateExist(request.getLibraryId());
@@ -66,18 +81,22 @@ public class ModelLibraryFacade {
         modelVersionService.save(modelVersion);
 
         // 更改模型库使用路径
-        modelLibrary.setLocalPath(localPath);
+        modelLibrary.setLocalPath(targetPath);
         modelLibrary.setVersionId(modelVersion.getId());
         modelLibraryService.updateById(modelLibrary);
 
+        // 更新分类树
+        updateModelCategory(modelLibrary);
+        // 同步想定关联模型库
         syncScenarioLinkModelLibrary(request.getLibraryId());
     }
+
 
     /**
      * 切换本本
      * @param request 请求数据
      */
-    public void switchVersion(ModelVersionSwitchRequest request) {
+    public void switchVersion(ModelVersionSwitchRequest request) throws Exception {
         ModelLibrary modelLibrary = modelLibraryService.validateExist(request.getLibraryId());
         ModelVersion modelVersion = modelVersionService.validateExist(request.getVersionId());
 
@@ -85,7 +104,31 @@ public class ModelLibraryFacade {
         modelLibrary.setLocalPath(modelVersion.getLocalPath());
         modelLibraryService.updateById(modelLibrary);
 
+        // 更新分类树
+        updateModelCategory(modelLibrary);
         syncScenarioLinkModelLibrary(request.getLibraryId());
+    }
+
+
+    private void updateModelCategory(ModelLibrary modelLibrary) throws Exception {
+        String uniqueId = modelLibrary.getUniqueId();
+        modelCategoryFormService.deleteByLibraryUniqueId(uniqueId);
+        paraModuleService.deleteByLibraryUniqueId(uniqueId);
+        // 初始化模型库里的分类体系
+        modelCategoryFormService.initModelCategory(modelLibrary.getId(), modelLibrary.getUniqueId());
+
+        // 重新导入数据
+        String localPath = modelLibrary.getLocalPath();
+
+        String outputDir = LocalCacheUtil.obtainModelLibraryCacheRandomPath();
+        Path zipPath = Paths.get(outputDir, "importModelLibrary.zip");
+        String zipPathStr = zipPath.toAbsolutePath().toString();
+
+        ZipUtil.zip(localPath,zipPathStr);
+        File file = new File(zipPathStr);
+        FileInputStream fis = new FileInputStream(file);
+        MockMultipartFile multipartFile = new MockMultipartFile("file", file.getName(), "application/zip", fis);
+        modelLibraryService.importByFile(modelLibrary.getId(),multipartFile,null);
     }
 
     public void syncScenarioLinkModelLibrary(Long libraryId) {
@@ -137,5 +180,11 @@ public class ModelLibraryFacade {
             return generateVersionName(versionNamePrefix,count + 1,libraryId);
         }
         return versionName;
+    }
+
+    public String getCurrentVersionName(ModelVersionSearchRequest searchRequest) {
+        ModelLibrary modelLibrary = modelLibraryService.validateExist(searchRequest.getLibraryId());
+        ModelVersion modelVersion = modelVersionService.validateExist(modelLibrary.getVersionId());
+        return modelVersion.getVersionName();
     }
 }

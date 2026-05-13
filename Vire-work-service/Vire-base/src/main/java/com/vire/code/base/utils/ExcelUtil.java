@@ -334,5 +334,56 @@ public class ExcelUtil {
 //        response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     }
 
+    public static void appendDataToExcel(String excelFilePath,List<String> rowData) throws Exception {
+        try (FileInputStream fis = new FileInputStream(excelFilePath);
+                Workbook workbook = new XSSFWorkbook(fis);) {
+            Sheet sheet = workbook.getSheetAt(0);
+            // 找到最后一个有数据的行，写入
+            int nextRowIndex = findNextEmptyRowIndex(sheet);
+            Row newRow = sheet.createRow(nextRowIndex);
+            // 循环写入多列数据
+            for (int colIndex = 0; colIndex < rowData.size(); colIndex++) {
+                Cell cell = newRow.createCell(colIndex);
+                Object value = rowData.get(colIndex);
+                if (value == null) {
+                    cell.setCellValue("");
+                } else if (value instanceof String) {
+                    cell.setCellValue((String)value);
+                } else if (value instanceof Integer) {
+                    cell.setCellValue((Integer)value);
+                } else if (value instanceof Double){
+                    cell.setCellValue((Double)value);
+                } else if (value instanceof Boolean) {
+                    cell.setCellValue((Boolean)value);
+                } else {
+                    cell.setCellValue(String.valueOf(value));
+                }
+            }
+            try(FileOutputStream fos = new FileOutputStream(excelFilePath)) {
+                workbook.write(fos);
+            }
+        }
+    }
+
+    private static int findNextEmptyRowIndex(Sheet sheet) {
+        int lastRowNum = sheet.getLastRowNum();
+        for (int i = lastRowNum; i >= 0; i--) {
+            Row row = sheet.getRow(i);
+            if (row != null && isRowNotEmpty(row)) {
+                return  i + 1;
+            }
+        }
+        return 0;
+    }
+
+    private static boolean isRowNotEmpty(Row row) {
+        for (Cell cell : row) {
+            if (cell.getCellType() != CellType.BLANK) {
+                return true;
+            }
+        }
+        return false;
+    }
+
 
 }

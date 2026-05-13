@@ -4,14 +4,13 @@ import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.vire.code.exception.ServiceException;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
+import java.nio.file.*;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -116,16 +115,23 @@ public class FileUtils {
             Files.createDirectories(target);
         }
         // 便利所有源目录所有文件/文件夹
-        Files.list(source).forEach(file -> {
-            try {
-                // 拼接目标文件路径
-                Path destFile = target.resolve(file.getFileName());
-                // 覆盖已存在文件，保留文件属性
-                Files.copy(file,destFile,
-                        StandardCopyOption.REPLACE_EXISTING,
-                        StandardCopyOption.COPY_ATTRIBUTES);
-            }catch (Exception e) {
-                e.printStackTrace();
+        Files.walkFileTree(source,new SimpleFileVisitor<Path>() {
+            @Override
+            public @NotNull FileVisitResult preVisitDirectory(@NotNull Path dir, @NotNull BasicFileAttributes attrs) throws IOException {
+                // 计算目标目录路径
+                Path targetDir = target.resolve(source.relativize(dir));
+                // 如果目标目录不存在，创建它
+                if (!Files.exists(targetDir)) {
+                    Files.createDirectories(targetDir);
+                }
+                return FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public @NotNull FileVisitResult visitFile(@NotNull Path file, @NotNull BasicFileAttributes attrs) throws IOException {
+                Path targetFile = target.resolve(source.relativize(file));
+                Files.copy(file,targetFile,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.COPY_ATTRIBUTES);
+                return FileVisitResult.CONTINUE;
             }
         });
     }

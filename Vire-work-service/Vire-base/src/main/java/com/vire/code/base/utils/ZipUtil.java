@@ -2,6 +2,7 @@ package com.vire.code.base.utils;
 
 import cn.hutool.core.compress.ZipWriter;
 import cn.hutool.core.exceptions.UtilException;
+import cn.hutool.core.lang.UUID;
 import cn.hutool.core.util.CharsetUtil;
 import com.vire.code.exception.ServiceException;
 import lombok.Data;
@@ -9,6 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
@@ -21,6 +23,8 @@ import java.nio.channels.ReadableByteChannel;
 import java.nio.channels.WritableByteChannel;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
 import java.util.List;
 import java.util.Map;
@@ -52,6 +56,71 @@ public class ZipUtil {
                     throw new ServiceException("获取文件异常");
                 }
             }
+        }
+    }
+
+    public static void zip(String currFolderPath, String zipSavePath) throws IOException {
+        File zipFile = createZipPath(zipSavePath);
+
+        File currFolder = new File(currFolderPath);
+        if (!currFolder.exists() || !currFolder.isDirectory()) {
+            throw new ServiceException("目录不存在" + currFolderPath);
+        }
+        // 上一级目录
+        File parentDir = currFolder.getParentFile();
+        // 要打包的目录名
+        String folderName = currFolder.getName();
+        try (FileOutputStream fos = new FileOutputStream(zipFile);
+                ZipOutputStream zos = new ZipOutputStream(new BufferedOutputStream(fos))) {
+            // 从弗鲁姆开始打包，保证压缩包第一层就是当前文件夹
+            doZip(parentDir,folderName,zos);
+        }
+    }
+
+    private static File createZipPath(String zipSavePath) {
+        File zipFile = new File(zipSavePath);
+        File parentFile = zipFile.getParentFile();
+        if (!parentFile.exists()) {
+            parentFile.mkdirs();
+        }
+        return zipFile;
+    }
+
+    private static void doZip(File rootDir, String entryName, ZipOutputStream zos) throws IOException {
+        File file = new File(rootDir,entryName);
+        if (file.isDirectory()) {
+            // 写入目录标识
+            zos.putNextEntry(new ZipEntry(entryName + "/"));
+            zos.closeEntry();
+            File[] subFiles = file.listFiles();
+            if (subFiles == null) return;
+            for (File sub : subFiles) {
+                doZip(rootDir,entryName + "/" + sub.getName(),zos);
+            }
+        } else {
+            ZipEntry zipEntry = new ZipEntry(entryName);
+            zos.putNextEntry(zipEntry);
+            Files.copy(file.toPath(),zos);
+            zos.closeEntry();
+        }
+    }
+
+    private static void zipFile(File parentDir, String entryPath, ZipOutputStream zos) throws IOException {
+        File curr = new File(parentDir,entryPath);
+        if (curr.isDirectory()) {
+            zos.putNextEntry(new ZipEntry(entryPath + "/"));
+            zos.closeEntry();
+            File[] files = curr.listFiles();
+            if (files == null) return;
+            for (File file : files) {
+                zipFile(parentDir,entryPath + "/" + file.getName(),zos);
+            }
+        } else {
+            // 文件
+            ZipEntry entry = new ZipEntry(entryPath);
+            zos.putNextEntry(entry);
+            Files.copy(curr.toPath(),zos);
+            zos.closeEntry();
         }
     }
 

@@ -29,7 +29,8 @@ public class ModelVersionServiceImpl extends ServiceImpl<ModelVersionMapper, Mod
 
     @Override
     public List<ModelVersionVO> list(ModelVersionSearchRequest searchRequest) {
-        LambdaQueryWrapper<ModelVersion> queryWrapper = Wrappers.<ModelVersion>lambdaQuery();
+        LambdaQueryWrapper<ModelVersion> queryWrapper = Wrappers.<ModelVersion>lambdaQuery()
+                .eq(ModelVersion::getModelLibraryId,searchRequest.getLibraryId());
         List<ModelVersion> modelVersionList = list(queryWrapper);
         return BeanUtil.copyToList(modelVersionList,ModelVersionVO.class);
     }

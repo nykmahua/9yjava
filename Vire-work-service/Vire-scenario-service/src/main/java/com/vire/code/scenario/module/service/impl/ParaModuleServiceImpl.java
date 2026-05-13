@@ -65,6 +65,7 @@ import org.apache.commons.fileupload.disk.DiskFileItem;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.io.IOUtils;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.core.io.ClassPathResource;
@@ -631,7 +632,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
             isIntegration = CommonConstants.TRUE.equals(modelCategoryForm.getIsIntegration());
         }
 
-        modelLibraryService.getModuleLibraryLocalPath(libraryId);
+        String localPath = modelLibraryService.getModuleLibraryLocalPath(libraryId);
         String output = LocalCacheUtil.genModelCommonCacheRandomPath("AddModel");
         FileUtil.mkdir(output);
         try {
@@ -745,6 +746,10 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
             }
 
             save(paraModule);
+
+            // 写入 excel
+            writeExcelParaModule(localPath,paraModule);
+
             moduleId = paraModule.getId();
 
             paraModuleJSON.put("sourceFile", relativePath);
@@ -781,6 +786,50 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
             }
         }
         return moduleId;
+    }
+
+    private void writeExcelParaModule(String localPath, ParaModule paraModule) throws Exception {
+        String excelPath = Paths.get(localPath, GlobalConst.DESCRIPTION_FILE_PATH).toAbsolutePath().toString();
+
+        String classification = paraModule.getClassification();
+
+        // 移除前缀
+        classification = classification.replace("装备模型.平台模型","");
+        classification = classification.replace("装备模型.平台部件模型","");
+        classification = classification.substring(1);
+
+        String[] split = classification.split("\\.");
+
+        List<String> rowData = getRowData(paraModule, split);
+
+        ExcelUtil.appendDataToExcel(excelPath,rowData);
+    }
+
+    private static List<String> getRowData(ParaModule paraModule, String[] split) {
+        List<String> rowData = new ArrayList<>();
+
+        if (split.length == 3) {
+            rowData.add(split[0]);
+            rowData.add(split[1]);
+            rowData.add(split[2]);
+        } else if(split.length == 2) {
+            rowData.add(split[0]);
+            rowData.add(split[1]);
+            rowData.add("");
+        } else {
+            rowData.add("");
+            rowData.add("");
+            rowData.add("");
+        }
+
+        String described = paraModule.getDescribed();
+        rowData.add(described);
+        rowData.add("");
+
+        rowData.add(paraModule.getState());
+        rowData.add(paraModule.getModule());
+        rowData.add(paraModule.getResources2d());
+        return rowData;
     }
 
     /**
@@ -2896,6 +2945,15 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                 .eq(ParaModule::getLibraryId, libraryId)
                 .eq(ParaModule::getIsDeleted, "2");
         return list(queryWrapper);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteByLibraryUniqueId(String uniqueId) {
+        LambdaQueryWrapper<ParaModule> queryWrapper = Wrappers.lambdaQuery(ParaModule.class)
+                .eq(ParaModule::getLibraryUniqueId, uniqueId);
+        remove(queryWrapper);
+        paraModuleJsonService.deleteByLibraryUniqueId(uniqueId);
     }
 
 }
