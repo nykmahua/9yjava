@@ -49,6 +49,7 @@ import com.vire.code.scenario.module.service.*;
 import com.vire.code.scenario.module.utils.*;
 import com.vire.code.scenario.scenario.entity.dto.ModelLibraryConfig;
 import com.vire.code.scenario.scenario.mapper.ScenarioLibraryLinkMapper;
+import com.vire.code.scenario.module.service.IModelVersionService;
 import com.vire.code.scenario.scenario.utils.LibraryEncryptor;
 import com.vire.code.utils.BaseUtils;
 import com.vire.code.utils.RegexUtils;
@@ -151,6 +152,9 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
 
     @Autowired
     private IResourceService resourceService;
+
+    @Autowired
+    private IModelVersionService modelVersionService;
 
     @Override
     @Lock4j(name = CustomerLockExecutor.MODEL_LIBRARY_LOCK, keys = {"#libraryId"}, acquireTimeout = 2000L)
@@ -906,6 +910,11 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
         library.setUniqueId(uniqueId);
         library.setLocalPath(libraryRootPath);
         save(library);
+
+        // 加入版本表
+        Long versionId = modelVersionService.initialModelVersion(library.getId(),libraryRootPath);
+        library.setVersionId(versionId);
+        updateById(library);
 
         // 初始化模型库里的分类体系
         modelCategoryFormService.initModelCategory(library.getId(), library.getUniqueId());
@@ -1767,7 +1776,8 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
         return platformType + "_" + componentName + ".json";
     }
 
-    private ModelLibrary validateExist(Long libraryId) {
+    @Override
+    public ModelLibrary validateExist(Long libraryId) {
         ModelLibrary modelLibrary = getById(libraryId);
         if (ObjectUtil.isNull(modelLibrary)) {
             throw new ServiceException("模型库不存在");

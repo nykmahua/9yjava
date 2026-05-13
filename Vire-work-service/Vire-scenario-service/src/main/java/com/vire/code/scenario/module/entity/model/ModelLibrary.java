@@ -72,5 +72,4 @@ public class ModelLibrary {
      */
     @TableField(value = "IS_COMMON")
     private Integer isCommon;
-
 }

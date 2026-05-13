@@ -437,6 +437,9 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
         }
 
         paraModuleForm.setLibraryId(libraryId);
+
+
+        String commitMsg = "更新平台【" + paraModuleOld.getModule() + "】";
         // 基本信息保存
         saveModelBaseInfo(paraModuleEditForm, LoginUtil.currentUserId());
         // 将保存信息应用至模型文件中

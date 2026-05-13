@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -100,5 +101,32 @@ public class FileUtils {
             }
         }
         return content.toString();
+    }
+
+    /**
+     * 复制源目录下所有文件及子目录 到 目标目录
+     * @param sourcePath 源文件夹路径
+     * @param targetPath 目标文件夹路径
+     */
+    public static void copyAllFile(String sourcePath, String targetPath) throws IOException {
+        Path source = Paths.get(sourcePath);
+        Path target = Paths.get(targetPath);
+        // 如果目标不存在，自动创建
+        if (!Files.exists(target)) {
+            Files.createDirectories(target);
+        }
+        // 便利所有源目录所有文件/文件夹
+        Files.list(source).forEach(file -> {
+            try {
+                // 拼接目标文件路径
+                Path destFile = target.resolve(file.getFileName());
+                // 覆盖已存在文件，保留文件属性
+                Files.copy(file,destFile,
+                        StandardCopyOption.REPLACE_EXISTING,
+                        StandardCopyOption.COPY_ATTRIBUTES);
+            }catch (Exception e) {
+                e.printStackTrace();
+            }
+        });
     }
 }
