@@ -7,10 +7,12 @@ import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.constants.ErrorConstants;
+import com.vire.code.base.entity.WSFScript;
 import com.vire.code.base.enums.OperatorTypeEnum;
 import com.vire.code.base.feign.BehaviorFeignClient;
 import com.vire.code.base.feign.entity.vo.BehaviorLibraryInfoVO;
 import com.vire.code.base.feign.entity.vo.MAtomicActionSchemeDo;
+import com.vire.code.base.utils.CollUtils;
 import com.vire.code.base.utils.ResultHandleUtil;
 import com.vire.code.base.utils.StrUtils;
 import com.vire.code.base.utils.URLUtils;
@@ -34,6 +36,8 @@ public class TaskAssignService {
 
     @Autowired
     private BehaviorFeignClient behaviorFeignClient;
+
+    public static final String VAR_BLOCK_REGEX = "(?s)script_variables.*?end_script_variables";
 
     /**
      * 获取所有的任务行为树
@@ -194,8 +198,11 @@ public class TaskAssignService {
 
     public void batchTaskAssign(String scenarioEditId, BatchTaskAssignForm taskAssignForm) {
         for (String platName : taskAssignForm.getPlatformNameList()) {
-            taskAssignForm.setBehaviorId(1L);
+            taskAssignForm.setBehaviorId(15L);
             BehaviorLibraryInfoVO behaviorLibraryInfoVO = ResultHandleUtil.handle(() -> behaviorFeignClient.getInfo(taskAssignForm.getBehaviorId()), ErrorConstants.BEHAVIOR_FEIGN_ERROR_MESSAGE);
+
+            Map<String,String> variableMap = buildBehaviorVariableMap(taskAssignForm.getActionJson());
+            List<WSFScript> scriptList = buildWSFScript(behaviorLibraryInfoVO.getScript(),variableMap);
 
             Long startTime = taskAssignForm.getStartTime();
             Long endTime = taskAssignForm.getEndTime();
@@ -203,7 +210,7 @@ public class TaskAssignService {
             data.put("startTime", startTime + " s");
             data.put("endTime", endTime + " s");
             data.put("platformName",platName);
-            data.put("procText", behaviorLibraryInfoVO.getScript());
+            data.put("procText",scriptList);
             data.put("processorName", behaviorLibraryInfoVO.getBehaviorName());
             data.put("actionJson",taskAssignForm.getActionJson());
             data.put("behaviorType",behaviorLibraryInfoVO.getBehaviorType());
@@ -211,6 +218,86 @@ public class TaskAssignService {
             String result = ScenarioNativeUtil.getInstance().AddProcessorLC(ScenarioCacheUtil.getNativeId(scenarioEditId), JSON.toJSONString(data));
             LibResultUtil.validate(result);
         }
+    }
+
+    private List<WSFScript> buildWSFScript(List<WSFScript> script, Map<String, String> variableMap) {
+        if (CollUtils.isEmpty(script)) {
+            return script;
+        }
+        // 1.获取 setup 找到顶级节点
+        List<WSFScript> setupWSFScripts = CollUtils.filterToList(script, item -> item.getFileName().equals("setup.txt"));
+        if (CollUtils.isEmpty(setupWSFScripts)) {
+            throw new ServiceException("setup文件未找到");
+        }
+        WSFScript wsfScript = setupWSFScripts.get(0);
+        String setupContent = wsfScript.getScript();
+        String[] split = setupContent.split(" ");
+        String rootFileName = split[1];
+        rootFileName = rootFileName.replace("\\","/");
+        String[] fileSplit = rootFileName.split("/");
+        loopRecursion(script,variableMap,fileSplit[fileSplit.length - 1]);
+        return script;
+    }
+
+    private void loopRecursion(List<WSFScript> script, Map<String, String> variableMap, String rootFileName) {
+        if (CollUtils.isEmpty(script)) {
+            return;
+        }
+        for (WSFScript wsfScript : script) {
+            String fileName = wsfScript.getFileName();
+            String content = wsfScript.getScript();
+            if (fileName.equals(rootFileName)) {
+                String replaceScript = variableMap.get("root");
+                content = content.replaceAll(VAR_BLOCK_REGEX,replaceScript);
+                wsfScript.setScript(content);
+            } else if (variableMap.containsKey(fileName)) {
+                String replaceScript = variableMap.get(fileName);
+                content = content.replaceAll(VAR_BLOCK_REGEX,replaceScript);
+                wsfScript.setScript(content);
+            }
+            List<WSFScript> children = wsfScript.getChildren();
+            loopRecursion(children,variableMap,rootFileName);
+        }
+    }
+
+
+    private Map<String, String> buildBehaviorVariableMap(String actionJson) {
+        Map<String,String> resultMap = new HashMap<>();
+        JSONObject jsonObject = JSON.parseObject(actionJson);
+        JSONArray nodes = jsonObject.getJSONArray("nodes");
+        for (Object node : nodes) {
+            JSONObject nodeJSON = (JSONObject) node;
+            String parentId = nodeJSON.getString("parentId");
+            JSONArray variables = nodeJSON.getJSONArray("variables");
+            String variableStr = buildVariable(variables);
+            if ("root".equals(parentId)) {
+                resultMap.put("root",variableStr);
+                continue;
+            }
+            if (!nodeJSON.containsKey("fileName")) {
+                continue;
+            }
+            String fileName = nodeJSON.getString("fileName");
+            resultMap.put(fileName,variableStr);
+        }
+        return resultMap;
+    }
+
+    private String buildVariable(JSONArray variables) {
+        if (ObjectUtil.isNull(variables) || variables.isEmpty()) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        sb.append("script_variables").append("\n").append("  ");
+        for (Object variable : variables) {
+            JSONObject varJSON = (JSONObject) variable;
+            String declaration = varJSON.getString("declaration");
+            String type = varJSON.getString("type");
+            String value = varJSON.getString("value");
+            sb.append(type).append(" ").append(declaration).append(" = ").append(value).append(";\n");
+        }
+        sb.append("end_script_variables");
+        return sb.toString();
     }
 
     public void batchDeleteTask(String scenarioEditId, BatchTaskDeleteForm taskDeleteForm) {

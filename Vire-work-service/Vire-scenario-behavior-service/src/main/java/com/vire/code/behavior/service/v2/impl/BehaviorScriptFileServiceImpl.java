@@ -210,7 +210,8 @@ public class BehaviorScriptFileServiceImpl extends ServiceImpl<BehaviorScriptFil
     private Long handleSegment(String segmentName, Long parentId, boolean isFile,Long behaviorId,Long businessId,String businessType,String script) {
         LambdaQueryWrapper<BehaviorScriptFile> queryWrapper = Wrappers.lambdaQuery(BehaviorScriptFile.class)
                 .eq(BehaviorScriptFile::getParentId, parentId)
-                .eq(BehaviorScriptFile::getName, segmentName);
+                .eq(BehaviorScriptFile::getName, segmentName)
+                .eq(BehaviorScriptFile::getBehaviorId,behaviorId);
         BehaviorScriptFile existNode = getOne(queryWrapper);
         if (existNode != null) {
             return existNode.getId();
