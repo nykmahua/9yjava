@@ -12,6 +12,7 @@ import com.vire.code.scenario.scenario.entity.dto.ModelLibraryConfig;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
+import javax.validation.constraints.NotNull;
 import java.io.IOException;
 import java.util.List;
 import java.util.function.Supplier;
@@ -96,4 +97,11 @@ public interface IModelLibraryService extends IService<ModelLibrary> {
      * @return
      */
     ModelLibrary getModuleLibraryByName(String modelName);
+
+    /**
+     * 校验模型库是否存在
+     * @param libraryId 模型库 ID
+     * @return 模型库
+     */
+    ModelLibrary validateExist(Long libraryId);
 }

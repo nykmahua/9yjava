@@ -5,6 +5,7 @@ import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.HexUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.utils.StrUtils;
@@ -1068,6 +1069,13 @@ public class ModelCategoryFormServiceImpl extends ServiceImpl<ModelCategoryFormM
             }
             return tree;
         }
+    }
+
+    @Override
+    public void deleteByLibraryUniqueId(String uniqueId) {
+        LambdaQueryWrapper<ModelCategoryForm> queryWrapper = Wrappers.lambdaQuery(ModelCategoryForm.class)
+                .eq(ModelCategoryForm::getLibraryUniqueId, uniqueId);
+        remove(queryWrapper);
     }
 
     /**

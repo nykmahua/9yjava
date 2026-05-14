@@ -16,4 +16,10 @@ public interface IParaModuleJsonService extends IService<ParaModuleJson> {
     ParaModuleJson getByModuleId(Long moduleId);
 
     List<ParaModuleJson> listByModuleIds(Collection<Long> modelIds);
+
+    /**
+     * 删除数据
+     * @param uniqueId 模型库 ID
+     */
+    void deleteByLibraryUniqueId(String uniqueId);
 }

@@ -4,13 +4,13 @@ import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.vire.code.exception.ServiceException;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
+import java.nio.file.*;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -105,5 +105,39 @@ public class FileUtils {
     public static String readTxtPathAsString(Path setupPath) throws IOException {
         byte[] bytes = Files.readAllBytes(setupPath);
         return new String(bytes,StandardCharsets.UTF_8);
+    }
+
+    /**
+     * 复制源目录下所有文件及子目录 到 目标目录
+     * @param sourcePath 源文件夹路径
+     * @param targetPath 目标文件夹路径
+     */
+    public static void copyAllFile(String sourcePath, String targetPath) throws IOException {
+        Path source = Paths.get(sourcePath);
+        Path target = Paths.get(targetPath);
+        // 如果目标不存在，自动创建
+        if (!Files.exists(target)) {
+            Files.createDirectories(target);
+        }
+        // 便利所有源目录所有文件/文件夹
+        Files.walkFileTree(source,new SimpleFileVisitor<Path>() {
+            @Override
+            public @NotNull FileVisitResult preVisitDirectory(@NotNull Path dir, @NotNull BasicFileAttributes attrs) throws IOException {
+                // 计算目标目录路径
+                Path targetDir = target.resolve(source.relativize(dir));
+                // 如果目标目录不存在，创建它
+                if (!Files.exists(targetDir)) {
+                    Files.createDirectories(targetDir);
+                }
+                return FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public @NotNull FileVisitResult visitFile(@NotNull Path file, @NotNull BasicFileAttributes attrs) throws IOException {
+                Path targetFile = target.resolve(source.relativize(file));
+                Files.copy(file,targetFile,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.COPY_ATTRIBUTES);
+                return FileVisitResult.CONTINUE;
+            }
+        });
     }
 }

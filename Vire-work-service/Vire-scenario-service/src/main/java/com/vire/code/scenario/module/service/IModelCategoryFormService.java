@@ -74,4 +74,10 @@ public interface IModelCategoryFormService extends IService<ModelCategoryForm> {
     void changeVisibility(ModelCategoryVisibilityForm form);
 
     List<ModelCategoryFormTreeVo> modelTreeCountry(ModelTreeForm modelTreeForm);
+
+    /**
+     * 删除模型库数据
+     * @param uniqueId 模型库唯一 ID
+     */
+    void deleteByLibraryUniqueId(String uniqueId);
 }

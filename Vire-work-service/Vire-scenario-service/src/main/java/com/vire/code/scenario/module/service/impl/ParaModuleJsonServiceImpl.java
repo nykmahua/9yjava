@@ -1,6 +1,7 @@
 package com.vire.code.scenario.module.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.scenario.module.entity.model.ParaModuleJson;
@@ -31,5 +32,12 @@ public class ParaModuleJsonServiceImpl extends ServiceImpl<ParaModuleJsonMapper,
                 .in(ParaModuleJson::getModuleId, modelIds)
                 .eq(ParaModuleJson::getIsDeleted, CommonConstants.FALSE);
         return list(queryWrapper);
+    }
+
+    @Override
+    public void deleteByLibraryUniqueId(String uniqueId) {
+        LambdaQueryWrapper<ParaModuleJson> queryWrapper = Wrappers.lambdaQuery(ParaModuleJson.class)
+                .eq(ParaModuleJson::getLibraryUniqueId, uniqueId);
+        remove(queryWrapper);
     }
 }
