@@ -337,6 +337,11 @@ public class ScenarioCacheUtil {
 
         targetPath = copyScenario(scenario.getFileId());
 
+        org.springframework.util.StopWatch stopWatch = new org.springframework.util.StopWatch();
+        stopWatch.start();
+        linkModelLibrary(scenarioId, targetPath, libraryPaths);
+        stopWatch.stop();
+        log.info("关联模型库耗时: {} ms", stopWatch.getTotalTimeMillis());
         return targetPath;
     }
 

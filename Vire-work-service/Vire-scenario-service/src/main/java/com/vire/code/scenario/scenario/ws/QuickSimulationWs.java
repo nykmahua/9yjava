@@ -11,12 +11,18 @@ import com.vire.code.base.feign.TaskFeignClient;
 import com.vire.code.base.utils.JacksonUtil;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
+import com.vire.code.scenario.module.utils.JsonObjectUtil;
+import com.vire.code.scenario.scenario.debug.DebugBridgeFactory;
+import com.vire.code.scenario.scenario.debug.DebugMessage;
+import com.vire.code.scenario.scenario.debug.DebugMissionLauncher;
+import com.vire.code.scenario.scenario.debug.DebugModels;
+import com.vire.code.scenario.scenario.debug.DebugSessionManager;
+import com.vire.code.scenario.scenario.debug.NativeXioBridgeFactory;
 import com.vire.code.scenario.scenario.entity.form.ReplayRecordAddReq;
 import com.vire.code.scenario.scenario.entity.form.ReplayRecordEmptyAddReq;
 import com.vire.code.scenario.scenario.service.IReplayRecordService;
 import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
 import com.vire.code.scenario.scenario.utils.WsUtil;
-import lombok.experimental.ExtensionMethod;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,29 +31,55 @@ import org.springframework.cloud.commons.util.InetUtils;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.PostConstruct;
-import javax.websocket.*;
+import javax.websocket.CloseReason;
+import javax.websocket.OnClose;
+import javax.websocket.OnError;
+import javax.websocket.OnMessage;
+import javax.websocket.OnOpen;
+import javax.websocket.Session;
 import javax.websocket.server.ServerEndpoint;
-import java.io.*;
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
-/**
- * @author limeijin@vire.cn
- * @since 2024/12/2 17:57
- */
 @Slf4j
-@ExtensionMethod(WsUtil.class)
 @ServerEndpoint("/ws/quickSimulation/")
 @Component
 public class QuickSimulationWs {
 
     private static String ewxBinPath = "";
+    private static String debugBridgePath = "";
+    private static String debugLogServerHost = "localhost";
+    private static Integer debugLogServerPort = 18888;
     private static Integer port;
     private static InetUtils inetUtils;
+    private static IReplayRecordService replayRecordService;
+    private static TaskFeignClient taskFeignClient;
+    private static DebugSessionManager debugSessionManager;
+
+    private static final String NODE_ID = UUID.fastUUID().toString(true);
+    private static final Integer STATUS = 0;
+    private static final Integer TYPE = 2;
+    private static final int RUN_MODE_FRAME_STEP = 1;
+    private static final int RUN_MODE_REALTIME_FRAME_STEP = 2;
+
+    private static final ConcurrentHashMap<String, Process> processMap = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<String, NodeHeartBeatForm.TaskHeartBeatInfo> taskInfos = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<String, Boolean> debugSessions = new ConcurrentHashMap<>();
+
+    private String cachePath;
 
     @Value(value = "${server.port}")
     public void setPort(Integer port) {
@@ -64,9 +96,20 @@ public class QuickSimulationWs {
         QuickSimulationWs.ewxBinPath = ewxBinPath;
     }
 
-    private static IReplayRecordService replayRecordService;
+    @Value("${ewx.debug.bridge-path:}")
+    public void setDebugBridgePath(String debugBridgePath) {
+        QuickSimulationWs.debugBridgePath = debugBridgePath;
+    }
 
-    private static TaskFeignClient taskFeignClient;
+    @Value("${ewx.debug.log-server-host:localhost}")
+    public void setDebugLogServerHost(String debugLogServerHost) {
+        QuickSimulationWs.debugLogServerHost = debugLogServerHost;
+    }
+
+    @Value("${ewx.debug.log-server-port:18888}")
+    public void setDebugLogServerPort(Integer debugLogServerPort) {
+        QuickSimulationWs.debugLogServerPort = debugLogServerPort;
+    }
 
     @Autowired
     public void setReplayRecordService(IReplayRecordService replayRecordService) {
@@ -78,154 +121,365 @@ public class QuickSimulationWs {
         QuickSimulationWs.taskFeignClient = taskFeignClient;
     }
 
-    private static final String NODE_ID = UUID.fastUUID().toString(true);
-    // 0空闲 1任务运行中 2任务饱和
-    private static Integer STATUS = 0;
-    // 0 样本仿真任务 1 人在回路任务 2 快速仿真任务
-    private static Integer TYPE = 2;
-
-    // 运行模式-事件步进
-    private static final int RUN_MODE_EVENT_STEP = 0;
-
-    // 运行模式-帧步进
-    private static final int RUN_MODE_FRAME_STEP = 1;
-
-    // 运行模式-实时帧步进
-    private static final int RUN_MODE_REALTIME_FRAME_STEP = 2;
-
-    private final static ConcurrentHashMap<String, Process> processMap = new ConcurrentHashMap<>();
-    private final static ConcurrentHashMap<String, NodeHeartBeatForm.TaskHeartBeatInfo> taskInfos = new ConcurrentHashMap<>();
-
     @PostConstruct
     public void init() {
-        log.info("-----------------------ws初始化---------------------");
-        // 进行心跳维护
-        Thread heartBeatThread = new Thread(this::heartBeatTask);
+        initDebugSessionManager();
+        Thread heartBeatThread = new Thread(this::heartBeatTask, "quick-simulation-heartbeat");
         heartBeatThread.setDaemon(true);
         heartBeatThread.start();
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            log.info("想定服务关闭，强制停止所有运行的快速仿真");
             processMap.forEach((k, v) -> v.destroyForcibly());
-            // 进行通知
+            if (debugSessionManager != null) {
+                debugSessionManager.stopAll();
+            }
             try {
                 for (Map.Entry<String, NodeHeartBeatForm.TaskHeartBeatInfo> entry : taskInfos.entrySet()) {
                     taskFeignClient.notify(genFailNotify(entry.getValue(), tmpFilePath(entry.getKey())));
                 }
-            } catch (Exception e) {
-                // 服务关闭，努力通知失败
+            } catch (Exception ignored) {
             }
             taskInfos.clear();
         }));
     }
 
-    //----------------------连接内变量--------------------------
-
-    private String cachePath;
-
     @OnOpen
     public void onOpen(Session session) {
+        String scenarioEditId = WsUtil.getStringQueryParam(session, "scenarioEditId", true);
+        long scenarioId = WsUtil.getLongQueryParam(session, "scenarioId", true);
+        String startUpFile = WsUtil.getStringQueryParam(session, "startUpFile", true);
+        int runMode = WsUtil.getIntegerQueryParam(session, "runMode", true);
+        Boolean debug = WsUtil.getBoolQueryParam(session, "debug", false);
 
-        String scenarioEditId = session.getStringQueryParam("scenarioEditId", true);
-        long scenarioId = session.getLongQueryParam("scenarioId", true);
-        String startUpFile = session.getStringQueryParam("startUpFile", true);
-        int runMode = session.getIntegerQueryParam("runMode", true);
-
-        log.info("建立一个快速仿真websocket连接,sessionId:{}, scenarioEditId:{}, scenarioId:{},startUpFile:{}", session.getId(), scenarioEditId, scenarioId, startUpFile);
+        log.info("quick simulation websocket open, sessionId:{}, scenarioEditId:{}, scenarioId:{}, startUpFile:{}, debug:{}",
+                session.getId(), scenarioEditId, scenarioId, startUpFile, debug);
+        if (Boolean.TRUE.equals(debug)) {
+            startDebugSimulationSession(session, scenarioEditId, startUpFile);
+            return;
+        }
         startQuickSimulation(session, scenarioEditId, runMode, startUpFile);
+    }
+
+    @OnMessage
+    public void onMessage(Session session, String message) {
+        if (!Boolean.TRUE.equals(debugSessions.get(session.getId()))) {
+            return;
+        }
+        DebugMessage debugMessage = JsonObjectUtil.readValue(message, DebugMessage.class);
+        try {
+            switch (StringUtils.defaultString(debugMessage.getType())) {
+                case "DEBUG_START":
+                    handleDebugStart(session, debugMessage);
+                    break;
+                case "DEBUG_SET_BREAKPOINTS":
+                    sendWs(session, "DEBUG_BREAKPOINTS",
+                            debugSessionManager.setBreakpoints(session.getId(), debugMessage.getFilePath(), debugMessage.getLines()));
+                    break;
+                case "DEBUG_COMMAND":
+                    sendWs(session, "DEBUG_STATE", debugSessionManager.command(session.getId(), debugMessage.getCommand()));
+                    break;
+                case "DEBUG_VARIABLES":
+                    sendWs(session, "DEBUG_VARIABLES", debugSessionManager.variables(session.getId()));
+                    break;
+                case "DEBUG_CALL_STACK":
+                    sendWs(session, "DEBUG_CALL_STACK", debugSessionManager.callStack(session.getId()));
+                    break;
+                case "DEBUG_STOP":
+                    stopDebugSession(session);
+                    break;
+                case "DEBUG_RESTART":
+                    handleDebugRestart(session);
+                    break;
+                default:
+                    sendWs(session, "DEBUG_DIAGNOSTIC",
+                            DebugModels.DebugDiagnostic.of("warning", "Unknown debug message type: " + debugMessage.getType()));
+                    break;
+            }
+        } catch (Exception e) {
+            log.error("script debug message failed, sessionId:{}", session.getId(), e);
+            sendWs(session, "DEBUG_DIAGNOSTIC", DebugModels.DebugDiagnostic.of("error", e.getMessage()));
+        }
     }
 
     @OnClose
     public void onClose(Session session, CloseReason closeReason) {
-        log.info("一个快速仿真websocket连接已关闭，sessionId: {}, reason:{}", session.getId(), closeReason);
+        log.info("quick simulation websocket closed, sessionId:{}, reason:{}", session.getId(), closeReason);
         Process process = processMap.remove(session.getId());
-        if (Objects.nonNull(process) && process.isAlive()) {
+        if (process != null && process.isAlive()) {
             process.destroyForcibly();
         }
-
-        boolean successFlag = process.exitValue() == 0;
-
-        // end notify
-        try {
-
-            TaskResultNotifyForm notifyForm;
-            if (successFlag) {
-                notifyForm = genSuccessNotify(taskInfos.get(session.getId()), tmpFilePath(session));
-            } else {
-                notifyForm = genFailNotify(taskInfos.get(session.getId()), tmpFilePath(session));
-            }
-            Result<?> result = taskFeignClient.notify(notifyForm);
-            if (Objects.isNull(result) || !result.isSuccess()) {
-                throw new ServiceException(String.format("任务结束通知异常, params:%s, result:%s", JSON.toJSONString(notifyForm), JSON.toJSONString(result)));
-            }
-        } catch (Exception e) {
-            log.error("任务结束通知异常", e);
+        if (Boolean.TRUE.equals(debugSessions.remove(session.getId())) && debugSessionManager != null) {
+            debugSessionManager.remove(session.getId());
         }
+
+        boolean successFlag = process == null || exitCode(process) == 0;
+        notifyEnd(session, successFlag);
         taskInfos.remove(session.getId());
+        cleanTempLog(session);
+        uploadReplayIfPresent(session);
+        cleanScenarioCache(session);
+    }
 
+    @OnError
+    public void onError(Session session, Throwable throwable) {
+        log.error("quick simulation websocket error, session: {}", session, throwable);
         try {
-            // 清除缓存日志文件的目录
-            FileUtil.del(FileUtil.getParent(tmpFilePath(session), 1));
-        } catch (Exception ignore) {
-
-        }
-
-        Long scenarioId = session.getLongQueryParam("scenarioId", true);
-        Long userId = session.getLongQueryParam("userId", true);
-        Boolean saveToMinio = session.getBoolQueryParam("saveToMinio", false);
-
-        //上传回放文件
-        String outPutDir = getOutPutDir(session);
-        File outputDir = new File(cachePath, outPutDir);
-        if (!outputDir.exists() || outputDir.isFile()) {
-            log.info("回放文件夹不存在：{}", outputDir);
-        } else {
-            try {
-                String scenarioName = session.getStringQueryParam("scenarioName", true);
-                String name = scenarioName + "_" + scenarioId + "_" + System.currentTimeMillis();
-
-                ReplayRecordEmptyAddReq emptyAddReq = new ReplayRecordEmptyAddReq();
-                emptyAddReq.setName(name);
-                emptyAddReq.setSourceId(scenarioId);
-                emptyAddReq.setDescribed("");
-                emptyAddReq.setUserId(userId);
-                //设置一个空的回放文件状态
-                replayRecordService.emptyAddReplayRecord(emptyAddReq, 0L);
-
-                ReplayRecordAddReq req = new ReplayRecordAddReq();
-                if (saveToMinio == null || saveToMinio) {
-                    // 上传回放文件的逻辑
-                    File zipFile = new File(cachePath, "output-" + UUID.fastUUID().toString(true) + ".zip");
-                    log.info("压缩回放文件:{}", zipFile);
-                    ZipUtil.zip(outputDir.getAbsolutePath(), zipFile.getAbsolutePath(), false);
-                    req.setFile(Collections.singletonList(new InputStreamMultipartFile("file", zipFile)));
-                } else {
-                    req.setOutputLocalPath(outputDir.getAbsolutePath());
-                }
-
-                //上传回放文件
-                req.setName(name);
-                req.setSourceId(scenarioId);
-                req.setDescribed("");
-                req.setUserId(userId);
-                replayRecordService.addReplayFileForScenario(req, 0L);
-            } catch (Exception e) {
-                log.warn("上传回放文件失败", e);
-            }
-        }
-        // 清除缓存目录
-        try {
-            if (saveToMinio == null || saveToMinio) {
-                ScenarioCacheUtil.safeCleanCache(cachePath);
-            }
-        } catch (Exception e) {
-            log.warn("清除快速仿真缓存目录失败", e);
+            session.close();
+        } catch (IOException e) {
+            throw new RuntimeException(e);
         }
     }
 
-    /**
-     * 获取回放文件夹目录
-     */
-    private String getOutPutDir(Session session) {
+    private void startQuickSimulation(Session session, String scenarioEditId, int runMode, String startUpFile) {
+        Path path = Paths.get(ewxBinPath, "DASIM.Mission");
+        String localPath = ScenarioCacheUtil.getScenarioLocalCopy(scenarioEditId);
+        cachePath = localPath;
+
+        ProcessBuilder builder = new ProcessBuilder();
+        builder.directory(new File(localPath));
+        builder.command(path.toAbsolutePath().toString(), convertRunMode(runMode), new File(localPath, startUpFile).getAbsolutePath());
+        builder.redirectErrorStream(true);
+        cleanTempLog(session);
+
+        Process process;
+        try {
+            log.info("starting process: command:{}, workdir:{}", StringUtils.join(builder.command(), " "), localPath);
+            process = builder.start();
+        } catch (IOException e) {
+            log.error("failed to start mission", e);
+            throw new RuntimeException(e);
+        }
+        processMap.put(session.getId(), process);
+        taskInfos.put(session.getId(), genTaskInfo(session));
+        streamNormalMission(session, process, localPath);
+        startPingThread(session);
+        notifyStart(session);
+    }
+
+    private void startDebugSimulationSession(Session session, String scenarioEditId, String startUpFile) {
+        initDebugSessionManager();
+        String localPath = ScenarioCacheUtil.getScenarioLocalCopy(scenarioEditId);
+        cachePath = localPath;
+        cleanTempLog(session);
+        debugSessions.put(session.getId(), true);
+        sendWs(session, "DEBUG_READY", debugSessionManager.create(session.getId(), localPath, startUpFile));
+        startPingThread(session);
+    }
+
+    private void handleDebugStart(Session session, DebugMessage debugMessage) {
+        if (!taskInfos.containsKey(session.getId())) {
+            taskInfos.put(session.getId(), genTaskInfo(session));
+            notifyStart(session);
+        }
+        DebugModels.DebugSessionSnapshot snapshot = debugSessionManager.start(
+                session.getId(),
+                debugMessage.getBreakpoints(),
+                (line, completed) -> sendSimulationOutput(session, line, completed));
+        Process process = debugSessionManager.getProcess(session.getId());
+        if (process != null) {
+            processMap.put(session.getId(), process);
+        }
+        sendWs(session, "DEBUG_SESSION", snapshot);
+    }
+
+    private void handleDebugRestart(Session session) {
+        DebugModels.DebugSessionSnapshot snapshot = debugSessionManager.restart(
+                session.getId(),
+                (line, completed) -> sendSimulationOutput(session, line, completed));
+        Process process = debugSessionManager.getProcess(session.getId());
+        if (process != null) {
+            processMap.put(session.getId(), process);
+        }
+        sendWs(session, "DEBUG_SESSION", snapshot);
+    }
+
+    private void stopDebugSession(Session session) {
+        Process process = processMap.remove(session.getId());
+        if (process != null && process.isAlive()) {
+            process.destroyForcibly();
+        }
+        sendWs(session, "DEBUG_STOPPED", debugSessionManager.stop(session.getId()));
+    }
+
+    private void streamNormalMission(Session session, Process process, String localPath) {
+        new Thread(() -> {
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
+                String replacedLocalPath = localPath.replace("\\", "/");
+                String line;
+                while (session.isOpen() && (line = reader.readLine()) != null) {
+                    String replace = normalizeLogLine(line, replacedLocalPath);
+                    sendSimulationLog(session, replace);
+                    FileUtil.appendString(replace + "\n", tmpFilePath(session), StandardCharsets.UTF_8);
+                }
+                if (session.isOpen()) {
+                    sendSimulationCompleted(session, process.exitValue() == 0);
+                    session.close();
+                }
+            } catch (IOException e) {
+                log.error("simulation log thread failed", e);
+            }
+        }, "quick-simulation-" + session.getId()).start();
+    }
+
+    private void sendSimulationOutput(Session session, String line, Boolean completed) {
+        if (Boolean.TRUE.equals(completed)) {
+            sendSimulationCompleted(session, "0".equals(line));
+            return;
+        }
+        String localPath = StringUtils.defaultString(cachePath).replace("\\", "/");
+        String replace = normalizeLogLine(line, localPath);
+        sendSimulationLog(session, replace);
+        FileUtil.appendString(replace + "\n", tmpFilePath(session), StandardCharsets.UTF_8);
+    }
+
+    private String normalizeLogLine(String line, String replacedLocalPath) {
+        String replace = line.replace("\\", "/");
+        if (StringUtils.isNotBlank(replacedLocalPath)) {
+            replace = replace.replace(replacedLocalPath + "/", "");
+        }
+        return dealLogLine(replace);
+    }
+
+    private void sendSimulationLog(Session session, String line) {
+        HashMap<String, Object> msgMap = new HashMap<>();
+        msgMap.put("type", "SIMULATION_LOG");
+        msgMap.put("msg", line + "\n");
+        WsUtil.sendMessage(session, JacksonUtil.toJsonStr(msgMap));
+    }
+
+    private void sendSimulationCompleted(Session session, boolean success) {
+        HashMap<String, Object> msgMap = new HashMap<>();
+        msgMap.put("type", "SIMULATION_COMPLETED");
+        msgMap.put("msg", success);
+        WsUtil.sendMessage(session, JacksonUtil.toJsonStr(msgMap));
+    }
+
+    private void startPingThread(Session session) {
+        new Thread(() -> {
+            int count = 0;
+            while (true) {
+                try {
+                    Thread.sleep(6000);
+                    HashMap<String, Object> msgMap = new HashMap<>();
+                    msgMap.put("type", "SIMULATION_PING");
+                    msgMap.put("msg", "ping");
+                    if (session.isOpen() && count <= 100) {
+                        WsUtil.sendMessage(session, JacksonUtil.toJsonStr(msgMap));
+                    } else {
+                        break;
+                    }
+                    count++;
+                } catch (Exception e) {
+                    log.error("ping thread failed", e);
+                    break;
+                }
+            }
+        }, "quick-simulation-ping-" + session.getId()).start();
+    }
+
+    private void sendWs(Session session, String type, Object data) {
+        HashMap<String, Object> msgMap = new HashMap<>();
+        msgMap.put("type", type);
+        msgMap.put("msg", data);
+        WsUtil.sendMessage(session, JacksonUtil.toJsonStr(msgMap));
+    }
+
+    private void notifyStart(Session session) {
+        try {
+            NodeHeartBeatForm.TaskHeartBeatInfo info = taskInfos.get(session.getId());
+            if (info == null) {
+                throw new ServiceException("task info is missing");
+            }
+            TaskResultNotifyForm notifyForm = genStartNotify(info);
+            Result<?> notify = taskFeignClient.notify(notifyForm);
+            if (notify == null || !notify.isSuccess()) {
+                throw new ServiceException(String.format("task start notify failed, params:%s, result:%s",
+                        JSON.toJSONString(notifyForm), JSON.toJSONString(notify)));
+            }
+        } catch (Exception e) {
+            log.error("task start notify failed", e);
+        }
+    }
+
+    private void notifyEnd(Session session, boolean successFlag) {
+        try {
+            NodeHeartBeatForm.TaskHeartBeatInfo info = taskInfos.get(session.getId());
+            if (info == null) {
+                return;
+            }
+            TaskResultNotifyForm notifyForm = successFlag
+                    ? genSuccessNotify(info, tmpFilePath(session))
+                    : genFailNotify(info, tmpFilePath(session));
+            Result<?> result = taskFeignClient.notify(notifyForm);
+            if (result == null || !result.isSuccess()) {
+                throw new ServiceException(String.format("task end notify failed, params:%s, result:%s",
+                        JSON.toJSONString(notifyForm), JSON.toJSONString(result)));
+            }
+        } catch (Exception e) {
+            log.error("task end notify failed", e);
+        }
+    }
+
+    private void uploadReplayIfPresent(Session session) {
+        if (StringUtils.isBlank(cachePath)) {
+            return;
+        }
+        Long scenarioId = WsUtil.getLongQueryParam(session, "scenarioId", true);
+        Long userId = WsUtil.getLongQueryParam(session, "userId", true);
+        Boolean saveToMinio = WsUtil.getBoolQueryParam(session, "saveToMinio", false);
+        String outPutDir = getOutPutDir();
+        File outputDir = new File(cachePath, outPutDir);
+        if (!outputDir.exists() || outputDir.isFile()) {
+            log.info("replay output directory does not exist: {}", outputDir);
+            return;
+        }
+        try {
+            String scenarioName = WsUtil.getStringQueryParam(session, "scenarioName", true);
+            String name = scenarioName + "_" + scenarioId + "_" + System.currentTimeMillis();
+
+            ReplayRecordEmptyAddReq emptyAddReq = new ReplayRecordEmptyAddReq();
+            emptyAddReq.setName(name);
+            emptyAddReq.setSourceId(scenarioId);
+            emptyAddReq.setDescribed("");
+            emptyAddReq.setUserId(userId);
+            replayRecordService.emptyAddReplayRecord(emptyAddReq, 0L);
+
+            ReplayRecordAddReq req = new ReplayRecordAddReq();
+            if (saveToMinio == null || saveToMinio) {
+                File zipFile = new File(cachePath, "output-" + UUID.fastUUID().toString(true) + ".zip");
+                ZipUtil.zip(outputDir.getAbsolutePath(), zipFile.getAbsolutePath(), false);
+                req.setFile(Collections.singletonList(new InputStreamMultipartFile("file", zipFile)));
+            } else {
+                req.setOutputLocalPath(outputDir.getAbsolutePath());
+            }
+            req.setName(name);
+            req.setSourceId(scenarioId);
+            req.setDescribed("");
+            req.setUserId(userId);
+            replayRecordService.addReplayFileForScenario(req, 0L);
+        } catch (Exception e) {
+            log.warn("upload replay failed", e);
+        }
+    }
+
+    private void cleanScenarioCache(Session session) {
+        try {
+            Boolean saveToMinio = WsUtil.getBoolQueryParam(session, "saveToMinio", false);
+            if (StringUtils.isNotBlank(cachePath) && (saveToMinio == null || saveToMinio)) {
+                ScenarioCacheUtil.safeCleanCache(cachePath);
+            }
+        } catch (Exception e) {
+            log.warn("clean quick simulation cache failed", e);
+        }
+    }
+
+    private void cleanTempLog(Session session) {
+        try {
+            FileUtil.del(FileUtil.getParent(tmpFilePath(session), 1));
+        } catch (Exception ignored) {
+        }
+    }
+
+    private String getOutPutDir() {
         List<String> listFileDirNew = listFileDir(cachePath);
         String outPutDir = "output";
         for (String dir : listFileDirNew) {
@@ -236,117 +490,6 @@ public class QuickSimulationWs {
             }
         }
         return outPutDir;
-    }
-
-    @OnError
-    public void onError(Session session, Throwable throwable) {
-        log.error("一个快速仿真websocket连接出现错误，session: {}", session, throwable);
-        try {
-            session.close();
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
-    private void startQuickSimulation(Session session, String scenarioEditId, int runMode, String startUpFile) {
-        ProcessBuilder builder = new ProcessBuilder();
-        Path path = Paths.get(ewxBinPath, "DASIM.Mission");
-        String localPath = ScenarioCacheUtil.getScenarioLocalCopy(scenarioEditId);
-        cachePath = localPath;
-        builder.directory(new File(localPath));
-        builder.command(path.toAbsolutePath().toString(), convertRunMode(runMode), new File(localPath, startUpFile).getAbsolutePath());
-        builder.redirectErrorStream(true);
-        // 先清空日志文件
-        try {
-            FileUtil.del(FileUtil.getParent(tmpFilePath(session), 1));
-        } catch (Exception ignore) {
-        }
-
-        Process process;
-        try {
-            log.info("starting process: command:{},workdir:{}", StringUtils.join(builder.command(), " "), localPath);
-            process = builder.start();
-        } catch (IOException e) {
-            log.error("启动服务失败");
-            throw new RuntimeException(e);
-        }
-        processMap.put(session.getId(), process);
-
-        taskInfos.put(session.getId(), genTaskInfo(session));
-
-        InputStream inputStream = process.getInputStream();
-        BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream));
-        new Thread(() -> {
-            try {
-                String replacedLocalPath = localPath.replace("\\", "/");
-                String line;
-                while (session.isOpen() && (line = reader.readLine()) != null) {
-                    String replace = line.replace("\\", "/")
-                            .replace(replacedLocalPath + "/", "");
-                    replace = dealLogLine(replace);
-
-                    HashMap<String, Object> msgMap = new HashMap<>();
-                    msgMap.put("type", "SIMULATION_LOG");
-                    msgMap.put("msg", replace + "\n");
-                    log.debug("读取的日志:{}", replace);
-                    String message = JacksonUtil.toJsonStr(msgMap);
-                    session.sendMessage(message);
-
-                    // 进行日志文件写入
-                    String logFilePath = tmpFilePath(session);
-                    FileUtil.appendString(replace + "\n", logFilePath, StandardCharsets.UTF_8);
-                }
-
-                if (session.isOpen()) {
-                    HashMap<String, Object> msgMap = new HashMap<>();
-                    msgMap.put("type", "SIMULATION_COMPLETED");
-                    msgMap.put("msg", process.exitValue() == 0);
-                    session.sendMessage(JacksonUtil.toJsonStr(msgMap));
-                    //进程结束，关闭连接
-                    session.close();
-                }
-            } catch (IOException e) {
-                log.error("日志回写线程异常", e);
-            }
-        }, "quick-simulation-" + session.getId()).start();
-
-        new Thread(() -> {
-            int count = 0;
-            while (true) {
-                try {
-                    Thread.sleep(6000);
-                    HashMap<String, Object> msgMap = new HashMap<>();
-                    msgMap.put("type", "SIMULATION_PING");
-                    msgMap.put("msg", "ping");
-                    String message = JacksonUtil.toJsonStr(msgMap);
-                    if (session.isOpen() && count <= 100) {
-                        session.sendMessage(message);
-                    } else {
-                        break;
-                    }
-                    count++;
-                } catch (Exception e) {
-                    log.error("ping线程异常", e);
-                    break;
-                }
-            }
-        }, "quick-simulation-ping-" + session.getId()).start();
-
-        // start notify
-        try {
-            NodeHeartBeatForm.TaskHeartBeatInfo info = taskInfos.get(session.getId());
-            if (Objects.nonNull(info)) {
-                TaskResultNotifyForm notifyForm = genStartNotify(info);
-                Result<?> notify = taskFeignClient.notify(notifyForm);
-                if (Objects.isNull(notify) || !notify.isSuccess()) {
-                    throw new ServiceException(String.format("任务开始通知异常, params:%s, result:%s", JSON.toJSONString(notifyForm), JSON.toJSONString(notify)));
-                }
-            } else {
-                throw new ServiceException("任务开始通知异常, 无法获取到任务");
-            }
-        } catch (Exception e) {
-            log.error("任务开始通知异常", e);
-        }
     }
 
     private List<String> listFileDir(String path) {
@@ -360,31 +503,28 @@ public class QuickSimulationWs {
     private void heartBeatTask() {
         boolean stop = false;
         while (!stop) {
-            log.debug("维护心跳请求");
             NodeHeartBeatForm nodeHeartBeatForm = new NodeHeartBeatForm();
             nodeHeartBeatForm.setId(NODE_ID);
             nodeHeartBeatForm.setStatus(STATUS);
             nodeHeartBeatForm.setType(TYPE);
-            String ipAddress = inetUtils.findFirstNonLoopbackHostInfo().getIpAddress();
-            Integer port = QuickSimulationWs.port;
-            nodeHeartBeatForm.setHttpEndpoint(String.format("http://%s:%s", ipAddress, port));
-
-            // 获取任务信息
-            List<NodeHeartBeatForm.TaskHeartBeatInfo> values = new ArrayList<>(taskInfos.values());
-            nodeHeartBeatForm.setTaskInfos(values);
+            if (inetUtils != null) {
+                nodeHeartBeatForm.setHttpEndpoint(String.format("http://%s:%s", inetUtils.findFirstNonLoopbackHostInfo().getIpAddress(), port));
+            }
+            nodeHeartBeatForm.setTaskInfos(new ArrayList<>(taskInfos.values()));
             try {
                 Result<?> heartbeat = taskFeignClient.heartbeat(nodeHeartBeatForm);
-                if (Objects.isNull(heartbeat) || !heartbeat.isSuccess()) {
-                    throw new ServiceException(String.format("心跳请求异常, params:%s, result:%s", JSON.toJSONString(nodeHeartBeatForm), JSON.toJSONString(heartbeat)));
+                if (heartbeat == null || !heartbeat.isSuccess()) {
+                    throw new ServiceException(String.format("heartbeat failed, params:%s, result:%s",
+                            JSON.toJSONString(nodeHeartBeatForm), JSON.toJSONString(heartbeat)));
                 }
             } catch (Exception e) {
-                log.error("心跳请求异常, {}", e.getMessage());
+                log.error("heartbeat failed, {}", e.getMessage());
             }
             try {
                 Thread.sleep(3000);
             } catch (InterruptedException e) {
                 stop = true;
-                log.error("心跳线程中断异常");
+                log.error("heartbeat thread interrupted");
             }
         }
     }
@@ -404,15 +544,13 @@ public class QuickSimulationWs {
         NodeHeartBeatForm.TaskHeartBeatInfo info = new NodeHeartBeatForm.TaskHeartBeatInfo();
         info.setId(UUID.fastUUID().toString(true));
         info.setType(TYPE);
-        // 进行中
         info.setStatus(1);
-        String scenarioName = WsUtil.getStringQueryParam(session, "scenarioName", true);
-        info.setScenarioName(scenarioName);
+        info.setScenarioName(WsUtil.getStringQueryParam(session, "scenarioName", true));
         info.setStartupFileName(WsUtil.getStringQueryParam(session, "startUpFile", true));
         return info;
     }
 
-    private TaskResultNotifyForm genStartNotify(NodeHeartBeatForm.TaskHeartBeatInfo info) {
+    private static TaskResultNotifyForm genStartNotify(NodeHeartBeatForm.TaskHeartBeatInfo info) {
         TaskResultNotifyForm notifyForm = new TaskResultNotifyForm();
         notifyForm.setTaskId(info.getId());
         notifyForm.setType(info.getType());
@@ -423,49 +561,66 @@ public class QuickSimulationWs {
         return notifyForm;
     }
 
-    private TaskResultNotifyForm genSuccessNotify(NodeHeartBeatForm.TaskHeartBeatInfo info, String tmpFile) {
-        TaskResultNotifyForm notifyForm = new TaskResultNotifyForm();
-        notifyForm.setTaskId(info.getId());
-        notifyForm.setType(info.getType());
-        notifyForm.setStatus(3);
-        notifyForm.setScenarioName(info.getScenarioName());
-        notifyForm.setStartupFileName(info.getStartupFileName());
-        notifyForm.setNodeId(NODE_ID);
-        // 从日志中读取日志
+    private static TaskResultNotifyForm genSuccessNotify(NodeHeartBeatForm.TaskHeartBeatInfo info, String tmpFile) {
+        TaskResultNotifyForm notifyForm = baseEndNotify(info, 3);
         if (FileUtil.exist(tmpFile)) {
             notifyForm.setMessage(FileUtil.readUtf8String(tmpFile));
         }
         return notifyForm;
     }
 
-    private TaskResultNotifyForm genFailNotify(NodeHeartBeatForm.TaskHeartBeatInfo info, String tmpFile) {
-        TaskResultNotifyForm notifyForm = new TaskResultNotifyForm();
-        notifyForm.setTaskId(info.getId());
-        notifyForm.setType(info.getType());
-        notifyForm.setStatus(4);
-        notifyForm.setScenarioName(info.getScenarioName());
-        notifyForm.setStartupFileName(info.getStartupFileName());
-        notifyForm.setNodeId(NODE_ID);
-        // 从日志中读取日志
+    private static TaskResultNotifyForm genFailNotify(NodeHeartBeatForm.TaskHeartBeatInfo info, String tmpFile) {
+        TaskResultNotifyForm notifyForm = baseEndNotify(info, 4);
         if (FileUtil.exist(tmpFile)) {
             notifyForm.setMessage(FileUtil.readUtf8String(tmpFile));
         }
         return notifyForm;
     }
 
-    private String tmpFilePath(Session session) {
-        return Paths.get(FileUtil.getTmpDirPath(), "TaskCache", session.getId(), "task.log").toAbsolutePath().toString();
+    private static TaskResultNotifyForm baseEndNotify(NodeHeartBeatForm.TaskHeartBeatInfo info, int status) {
+        TaskResultNotifyForm notifyForm = new TaskResultNotifyForm();
+        notifyForm.setTaskId(info.getId());
+        notifyForm.setType(info.getType());
+        notifyForm.setStatus(status);
+        notifyForm.setScenarioName(info.getScenarioName());
+        notifyForm.setStartupFileName(info.getStartupFileName());
+        notifyForm.setNodeId(NODE_ID);
+        return notifyForm;
     }
 
-    private String tmpFilePath(String sessionId) {
+    private static String tmpFilePath(Session session) {
+        return tmpFilePath(session.getId());
+    }
+
+    private static String tmpFilePath(String sessionId) {
         return Paths.get(FileUtil.getTmpDirPath(), "TaskCache", sessionId, "task.log").toAbsolutePath().toString();
     }
 
-    /**
-     * 处理日志中的以数字+[-]出现的文本
-     */
     private static String dealLogLine(String lineLog) {
         return lineLog.replaceAll("\\d+-", "");
     }
 
+    private static int exitCode(Process process) {
+        try {
+            if (process.isAlive()) {
+                process.waitFor();
+            }
+            return process.exitValue();
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+
+    private static synchronized void initDebugSessionManager() {
+        if (debugSessionManager != null) {
+            return;
+        }
+        String bridgePath = StringUtils.defaultIfBlank(debugBridgePath, Paths.get(ewxBinPath, "afsim_xio_bridge.exe").toString());
+        DebugMissionLauncher launcher = new DebugMissionLauncher(
+                ewxBinPath,
+                debugLogServerHost,
+                debugLogServerPort == null ? 18888 : debugLogServerPort);
+        DebugBridgeFactory bridgeFactory = new NativeXioBridgeFactory(bridgePath, ewxBinPath, 5000);
+        debugSessionManager = new DebugSessionManager(launcher, bridgeFactory);
+    }
 }
