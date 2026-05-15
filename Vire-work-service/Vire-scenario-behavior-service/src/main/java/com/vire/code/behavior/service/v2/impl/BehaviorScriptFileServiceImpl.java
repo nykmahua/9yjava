@@ -116,6 +116,14 @@ public class BehaviorScriptFileServiceImpl extends ServiceImpl<BehaviorScriptFil
     }
 
     @Override
+    public List<BehaviorScriptFile> selectListByBehaviorIdAndBusinessType(Long behaviorId, String businessType) {
+        LambdaQueryWrapper<BehaviorScriptFile> queryWrapper = Wrappers.lambdaQuery(BehaviorScriptFile.class)
+                .eq(BehaviorScriptFile::getBehaviorId, behaviorId)
+                .eq(BehaviorScriptFile::getBusinessType,businessType);
+        return list(queryWrapper);
+    }
+
+    @Override
     public Long getRootNodeId(Long behaviorId, Long businessId, String businessType) {
         LambdaQueryWrapper<BehaviorScriptFile> queryWrapper = Wrappers.lambdaQuery(BehaviorScriptFile.class)
                 .eq(BehaviorScriptFile::getBehaviorId, behaviorId)
@@ -162,8 +170,10 @@ public class BehaviorScriptFileServiceImpl extends ServiceImpl<BehaviorScriptFil
         BehaviorScriptFile current = null;
         // 2.逐级往下找
         for (String nodeName : nameList) {
-            LambdaQueryWrapper<BehaviorScriptFile> queryWrapper = Wrappers.lambdaQuery(BehaviorScriptFile.class).eq(BehaviorScriptFile::getName, nodeName);
-            queryWrapper.eq(BehaviorScriptFile::getParentId,parentId);
+            LambdaQueryWrapper<BehaviorScriptFile> queryWrapper = Wrappers.lambdaQuery(BehaviorScriptFile.class)
+                    .eq(BehaviorScriptFile::getName, nodeName)
+                    .eq(BehaviorScriptFile::getBehaviorId,behaviorId)
+                    .eq(BehaviorScriptFile::getParentId,parentId);
             // 查询当前层级节点
             current = getOne(queryWrapper);
             if (current == null) {

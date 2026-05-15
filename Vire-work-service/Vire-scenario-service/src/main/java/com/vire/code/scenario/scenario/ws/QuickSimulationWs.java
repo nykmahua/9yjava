@@ -63,6 +63,7 @@ public class QuickSimulationWs {
     private static String debugBridgePath = "";
     private static String debugLogServerHost = "localhost";
     private static Integer debugLogServerPort = 18888;
+    private static Long debugBridgeRequestTimeoutMs = 30000L;
     private static Integer port;
     private static InetUtils inetUtils;
     private static IReplayRecordService replayRecordService;
@@ -111,6 +112,11 @@ public class QuickSimulationWs {
         QuickSimulationWs.debugLogServerPort = debugLogServerPort;
     }
 
+    @Value("${ewx.debug.bridge-request-timeout-ms:30000}")
+    public void setDebugBridgeRequestTimeoutMs(Long debugBridgeRequestTimeoutMs) {
+        QuickSimulationWs.debugBridgeRequestTimeoutMs = debugBridgeRequestTimeoutMs;
+    }
+
     @Autowired
     public void setReplayRecordService(IReplayRecordService replayRecordService) {
         QuickSimulationWs.replayRecordService = replayRecordService;
@@ -147,7 +153,7 @@ public class QuickSimulationWs {
         String scenarioEditId = WsUtil.getStringQueryParam(session, "scenarioEditId", true);
         long scenarioId = WsUtil.getLongQueryParam(session, "scenarioId", true);
         String startUpFile = WsUtil.getStringQueryParam(session, "startUpFile", true);
-        int runMode = WsUtil.getIntegerQueryParam(session, "runMode", true);
+        Integer runMode = WsUtil.getIntegerQueryParam(session, "runMode", false);
         Boolean debug = WsUtil.getBoolQueryParam(session, "debug", false);
 
         log.info("quick simulation websocket open, sessionId:{}, scenarioEditId:{}, scenarioId:{}, startUpFile:{}, debug:{}",
@@ -156,7 +162,10 @@ public class QuickSimulationWs {
             startDebugSimulationSession(session, scenarioEditId, startUpFile);
             return;
         }
-        startQuickSimulation(session, scenarioEditId, runMode, startUpFile);
+        if (runMode != null) {
+            startQuickSimulation(session, scenarioEditId, runMode, startUpFile);
+        }
+
     }
 
     @OnMessage
@@ -620,7 +629,10 @@ public class QuickSimulationWs {
                 ewxBinPath,
                 debugLogServerHost,
                 debugLogServerPort == null ? 18888 : debugLogServerPort);
-        DebugBridgeFactory bridgeFactory = new NativeXioBridgeFactory(bridgePath, ewxBinPath, 5000);
+        DebugBridgeFactory bridgeFactory = new NativeXioBridgeFactory(
+                bridgePath,
+                ewxBinPath,
+                debugBridgeRequestTimeoutMs == null ? 30000L : debugBridgeRequestTimeoutMs);
         debugSessionManager = new DebugSessionManager(launcher, bridgeFactory);
     }
 }

@@ -102,7 +102,7 @@ public class BehaviorFacade {
         // 1. 查询 setup 文件
         BehaviorScriptFile behaviorScriptFile = behaviorScriptFileService.getSetupBehaviorScriptFile(editScriptRequest.getBehaviorId());
         // 2. 处理 setup 脚本
-        List<BehaviorEditScriptRequest.BehaviorEditScript> setupEditScripts = CollUtils.filter(editScriptList, item -> item.getId().equals(behaviorScriptFile.getId()));
+        List<BehaviorEditScriptRequest.BehaviorEditScript> setupEditScripts = CollUtils.filterToList(editScriptList, item -> item.getId().equals(behaviorScriptFile.getId()));
         if (CollUtils.isNotEmpty(setupEditScripts)) {
             String script = setupEditScripts.get(0).getScript();
             behaviorScriptFile.setScript(script);
@@ -129,9 +129,10 @@ public class BehaviorFacade {
 
     private void handlerIncludeProcessor(List<BehaviorEditScriptRequest.BehaviorEditScript> setupEditScripts,List<BehaviorEditScriptRequest.BehaviorEditScript> editScriptList,String includePath, BehaviorLibraryInfoVO libraryInfo) {
         // 1. 查询 processor 节点
+        includePath = includePath.split(" ")[1];
         BehaviorScriptFile behaviorScriptFile = behaviorScriptFileService.getByFullPathAndBehaviorId(includePath,libraryInfo.getId());
         // 2. 过滤普通节点
-        List<BehaviorEditScriptRequest.BehaviorEditScript> behaviorEditScripts = CollUtils.filter(editScriptList, item -> {
+        List<BehaviorEditScriptRequest.BehaviorEditScript> behaviorEditScripts = CollUtils.filterToList(editScriptList, item -> {
             if (CollUtils.isNotEmpty(setupEditScripts)) {
                 return !item.getId().equals(setupEditScripts.get(0).getId());
             }
@@ -183,6 +184,9 @@ public class BehaviorFacade {
     }
 
     private void handlerParseNode(List<BehaviorEditScriptRequest.BehaviorEditScript> editScriptList,List<Long> behaviorScriptFileIdList,BehaviorLibraryInfoVO libraryInfo) {
+        if (CollUtils.isEmpty(editScriptList) || CollUtils.isEmpty(behaviorScriptFileIdList)) {
+            return;
+        }
         List<BehaviorScriptFile> behaviorScriptFiles = behaviorScriptFileService.listByIds(behaviorScriptFileIdList);
         if (CollUtils.isEmpty(behaviorScriptFiles)) {
             throw new ServiceException("行为脚本文件不存在");

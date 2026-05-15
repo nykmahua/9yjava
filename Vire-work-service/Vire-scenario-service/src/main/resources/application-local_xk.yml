@@ -79,7 +79,10 @@ scenario:
 
 ewx:
   bin-path: E:\xk_work\test_version\DasimCloud_2026R1_20260331\services\server\engine\EWX\bin
-
+  debug:
+    bridge-path: E:\xk_work\test_version\DasimCloud_2026R1_20260331\services\server\engine\EWX\bin\afsim_xio_bridge.exe
+    log-server-host: localhost
+    log-server-port: 18888
 vcs:
   # 模式，远程/本地 remote/local
   local: true

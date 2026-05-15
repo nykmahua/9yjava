@@ -2243,7 +2243,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
 
             if (model instanceof PlatformInfo) {
                 // 从descriptionMap中查询
-                LibraryModelInfoImport libraryModelInfoImport = descriptionMap.get(module);
+                LibraryModelInfoImport libraryModelInfoImport = descriptionMap.remove(module);
                 if (Objects.isNull(libraryModelInfoImport)) {
                     // 如果是空，则warning
                     log.warn("模型【{}】未在模型配置表中配置, 采用默认处理方式", module);

@@ -198,11 +198,11 @@ public class TaskAssignService {
 
     public void batchTaskAssign(String scenarioEditId, BatchTaskAssignForm taskAssignForm) {
         for (String platName : taskAssignForm.getPlatformNameList()) {
-            taskAssignForm.setBehaviorId(15L);
+            taskAssignForm.setBehaviorId(22L);
             BehaviorLibraryInfoVO behaviorLibraryInfoVO = ResultHandleUtil.handle(() -> behaviorFeignClient.getInfo(taskAssignForm.getBehaviorId()), ErrorConstants.BEHAVIOR_FEIGN_ERROR_MESSAGE);
 
             Map<String,String> variableMap = buildBehaviorVariableMap(taskAssignForm.getActionJson());
-            List<WSFScript> scriptList = buildWSFScript(behaviorLibraryInfoVO.getScript(),variableMap);
+//            List<WSFScript> scriptList = buildWSFScript(behaviorLibraryInfoVO.getScript(),variableMap);
 
             Long startTime = taskAssignForm.getStartTime();
             Long endTime = taskAssignForm.getEndTime();
@@ -210,9 +210,10 @@ public class TaskAssignService {
             data.put("startTime", startTime + " s");
             data.put("endTime", endTime + " s");
             data.put("platformName",platName);
-            data.put("procText",scriptList);
+            data.put("procText",behaviorLibraryInfoVO.getScript());
+            data.put("variables",variableMap);
             data.put("processorName", behaviorLibraryInfoVO.getBehaviorName());
-            data.put("actionJson",taskAssignForm.getActionJson());
+//            data.put("actionJson",taskAssignForm.getActionJson());
             data.put("behaviorType",behaviorLibraryInfoVO.getBehaviorType());
 
             String result = ScenarioNativeUtil.getInstance().AddProcessorLC(ScenarioCacheUtil.getNativeId(scenarioEditId), JSON.toJSONString(data));
@@ -269,16 +270,19 @@ public class TaskAssignService {
             JSONObject nodeJSON = (JSONObject) node;
             String parentId = nodeJSON.getString("parentId");
             JSONArray variables = nodeJSON.getJSONArray("variables");
+            if (variables == null || variables.isEmpty()) {
+                continue;
+            }
             String variableStr = buildVariable(variables);
             if ("root".equals(parentId)) {
                 resultMap.put("root",variableStr);
                 continue;
             }
-            if (!nodeJSON.containsKey("fileName")) {
+            if (!nodeJSON.containsKey("nodeName")) {
                 continue;
             }
-            String fileName = nodeJSON.getString("fileName");
-            resultMap.put(fileName,variableStr);
+            String nodeName = nodeJSON.getString("nodeName");
+            resultMap.put(nodeName,variableStr);
         }
         return resultMap;
     }

@@ -64,6 +64,7 @@ public class DebugSessionManager {
                         runtime.startup,
                         runtime.mission.getXioReceivePort(),
                         new ArrayList<>()));
+                waitForBridgeReady(runtime);
 
                 for (DebugBreakpointGroup breakpoint : runtime.breakpoints) {
                     BridgeStateResponse state = runtime.bridge.setBreakpoints(
@@ -272,6 +273,27 @@ public class DebugSessionManager {
         }, "debug-mission-" + runtime.sessionId);
         thread.setDaemon(true);
         thread.start();
+    }
+
+    private void waitForBridgeReady(DebugRuntime runtime) {
+        long deadline = System.currentTimeMillis() + 10000L;
+        while ("starting".equals(runtime.state) && System.currentTimeMillis() < deadline) {
+            try {
+                Thread.sleep(100L);
+                if (runtime.bridge != null) {
+                    applyBridgeState(runtime, runtime.bridge.state());
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            } catch (Exception e) {
+                runtime.diagnostics.add(0, DebugDiagnostic.of("warning", "Waiting for native XIO bridge readiness failed: " + e.getMessage()));
+                return;
+            }
+        }
+        if ("starting".equals(runtime.state)) {
+            runtime.diagnostics.add(0, DebugDiagnostic.of("warning", "Native XIO bridge is still starting; breakpoints will be synchronized anyway."));
+        }
     }
 
     private void stopProcesses(DebugRuntime runtime) {

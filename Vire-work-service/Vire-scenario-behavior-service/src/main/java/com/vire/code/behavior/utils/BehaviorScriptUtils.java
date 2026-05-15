@@ -160,12 +160,12 @@ public class BehaviorScriptUtils {
                 behaviorScript.setScript(behaviorScriptFile.getScript());
                 continue;
             }
-            if (BehaviorParamBusinessTypeEnum.BEHAVIOR.getBusinessType().equals(behaviorScriptFile.getBusinessType())) {
+            if (BehaviorParamBusinessTypeEnum.BEHAVIOR.getBusinessType().equals(behaviorScriptFile.getBusinessType()) && "1".equals(behaviorScriptFile.getDirection())) {
                 behaviorScript.setScript(processorScript);
                 continue;
             }
             // 查询对应节点脚本
-            if (BehaviorParamBusinessTypeEnum.NODE_LINK.getBusinessType().equals(behaviorScriptFile.getBusinessType()) && nodeScriptMap.containsKey(behaviorScriptFile.getBusinessId())) {
+            if (BehaviorParamBusinessTypeEnum.NODE_LINK.getBusinessType().equals(behaviorScriptFile.getBusinessType()) && nodeScriptMap.containsKey(behaviorScriptFile.getBusinessId()) && "1".equals(behaviorScriptFile.getDirection())) {
                 String nodeScript = nodeScriptMap.get(behaviorScriptFile.getBusinessId());
                 behaviorScript.setScript(nodeScript);
             }

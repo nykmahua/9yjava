@@ -157,12 +157,21 @@ public final class DebugModels {
     }
 
     public static class BridgeStateResponse {
+        private Integer id;
         private Boolean ok;
         private String state;
         private DebugLocation currentLocation;
         private DebugBreakpointGroup breakpoints;
         private List<DebugDiagnostic> diagnostics = new ArrayList<>();
         private String error;
+
+        public Integer getId() {
+            return id;
+        }
+
+        public void setId(Integer id) {
+            this.id = id;
+        }
 
         public Boolean getOk() {
             return ok;

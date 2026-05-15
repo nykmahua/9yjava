@@ -21,6 +21,7 @@ import com.vire.code.behavior.enums.v2.BehaviorNodeTypeEnum;
 import com.vire.code.behavior.enums.v2.BehaviorParamBusinessTypeEnum;
 import com.vire.code.behavior.service.v2.IBehaviorLibraryService;
 import com.vire.code.behavior.service.v2.IBehaviorNodeLinkService;
+import com.vire.code.behavior.service.v2.IBehaviorParamService;
 import com.vire.code.behavior.service.v2.IBehaviorScriptFileService;
 import com.vire.code.exception.ServiceException;
 import io.swagger.annotations.ApiModelProperty;
@@ -118,6 +119,8 @@ public class AnalysisBehaviorFileUtil {
 
     private final IBehaviorScriptFileService behaviorScriptFileService;
 
+    private final IBehaviorParamService behaviorParamService;
+
     @Data
     @Builder
     @AllArgsConstructor
@@ -159,10 +162,11 @@ public class AnalysisBehaviorFileUtil {
         private String fullPath;
     }
 
-    public AnalysisBehaviorFileUtil(IBehaviorLibraryService behaviorLibraryService, IBehaviorNodeLinkService behaviorNodeLinkService, IBehaviorScriptFileService behaviorScriptFileService) {
+    public AnalysisBehaviorFileUtil(IBehaviorLibraryService behaviorLibraryService, IBehaviorNodeLinkService behaviorNodeLinkService, IBehaviorScriptFileService behaviorScriptFileService, IBehaviorParamService behaviorParamService) {
         this.behaviorLibraryService = behaviorLibraryService;
         this.behaviorNodeLinkService = behaviorNodeLinkService;
         this.behaviorScriptFileService = behaviorScriptFileService;
+        this.behaviorParamService = behaviorParamService;
     }
 
 
@@ -173,14 +177,17 @@ public class AnalysisBehaviorFileUtil {
         rootPath = validateSetupTxtExist(rootPath);
         // 3.提取所有 include
         Path setupPath = rootPath.resolve(SET_UP);
-        List<Path> processorPaths = extractProcessorPathFromSetup(setupPath);
+        List<String> lines = readTxtContent(setupPath);
+        List<Path> processorPaths = extractProcessorPathFromSetup(setupPath,lines);
         // 4.逐个解析每个 processor
-        for (Path processorPath : processorPaths) {
-            parseProcessor(processorPath,rootPath,setupPath,groupId);
+        for (int i = 0; i < processorPaths.size(); i++) {
+            String setupContent = lines.get(i);
+            Path processorPath = processorPaths.get(i);
+            parseProcessor(processorPath,rootPath,setupContent,groupId);
         }
     }
 
-    private void parseProcessor(Path processorPath,Path rootPath,Path setupPath,Long groupId) throws Exception {
+    private void parseProcessor(Path processorPath,Path rootPath,String setupFileContent,Long groupId) throws Exception {
         String scriptContent = readTxtContentString(processorPath);
         // 收集 include_once 映射
         Map<String,IncludeScript> includeMap = collectIncludeMap(processorPath,rootPath,scriptContent);
@@ -193,7 +200,6 @@ public class AnalysisBehaviorFileUtil {
         // 保存主表
         Long behaviorId = saveBehaviorLibrary(groupId, processorName, "behavior",behaviorParams,scriptContent,rootPath.relativize(processorPath).toString());
         behaviorScriptFileService.create(rootPath.relativize(processorPath).toString(),behaviorId,behaviorId, BehaviorParamBusinessTypeEnum.BEHAVIOR.getBusinessType(),null);
-        String setupFileContent = FileUtils.readTxtPathAsString(setupPath);
         behaviorScriptFileService.create("setup.txt",behaviorId,behaviorId,BehaviorParamBusinessTypeEnum.BEHAVIOR.getBusinessType(),setupFileContent);
         if (ObjectUtil.isNull(behaviorId)) {
             return;
@@ -682,8 +688,7 @@ public class AnalysisBehaviorFileUtil {
         throw new ServiceException("解析 processor 名称失败");
     }
 
-    private static List<Path> extractProcessorPathFromSetup(Path setupPath) throws IOException {
-        List<String> lines = readTxtContent(setupPath);
+    private static List<Path> extractProcessorPathFromSetup(Path setupPath,List<String> lines) throws IOException {
         List<Path> processorPaths = new ArrayList<>();
         for (String line : lines) {
             Matcher matcher = INCLUDE_ONCE_PATTERN.matcher(line.trim());
@@ -778,6 +783,8 @@ public class AnalysisBehaviorFileUtil {
         Map<Long,BehaviorScriptFile> nodeByIdMap = CollUtils.listToMap(allNodes,BehaviorScriptFile::getId, Function.identity());
         // 3.过滤除所有文件节点
         List<BehaviorScriptFile> fileNodes = CollUtils.filter(allNodes, item -> "1".equals(item.getDirection()));
+
+        fileNodes = CollUtils.filterToList(fileNodes,item -> !BehaviorParamBusinessTypeEnum.BEHAVIOR.getBusinessType().equals(item.getBusinessType()));
         // 4.为每个文件节点拼接全路径，并构建结果 Map
         Map<String,BehaviorScript> result = new HashMap<>();
         for (BehaviorScriptFile fileNode : fileNodes) {
@@ -797,10 +804,12 @@ public class AnalysisBehaviorFileUtil {
         }
         BehaviorScript behaviorScript = new BehaviorScript();
         BehaviorNodeLinkInfoVO nodeLink = behaviorNodeLinkService.getInfo(fileNode.getBusinessId());
+        List<BehaviorParam> behaviorParams = behaviorParamService.selectBehaviorParamByBusinessIdAndBusinessType(fileNode.getBusinessId(), BehaviorParamBusinessTypeEnum.NODE_LINK.getBusinessType());
         behaviorScript.setEnglishName(nodeLink.getNodeName());
         behaviorScript.setChineseName(nodeLink.getNodeNameCn());
         behaviorScript.setNodeType(nodeLink.getNodeType());
         behaviorScript.setContent(nodeLink.getScript());
+        behaviorScript.setVariables(behaviorParams);
         return behaviorScript;
     }
 
@@ -898,5 +907,6 @@ public class AnalysisBehaviorFileUtil {
         request.setNodeNameCn(script.getChineseName());
         request.setNodeType(script.getNodeType());
         request.setFullPath(script.getFullPath());
+        request.setVariables(script.getVariables());
     }
 }

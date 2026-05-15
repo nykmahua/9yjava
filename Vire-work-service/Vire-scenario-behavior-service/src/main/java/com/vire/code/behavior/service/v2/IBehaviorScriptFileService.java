@@ -72,6 +72,9 @@ public interface IBehaviorScriptFileService extends IService<BehaviorScriptFile>
      */
     List<BehaviorScriptFile> selectListByBehaviorId(Long behaviorId);
 
+
+    List<BehaviorScriptFile> selectListByBehaviorIdAndBusinessType(Long behaviorId,String businessType);
+
     /**
      * 获取根节点 ID
      * @param behaviorId 行为 ID
