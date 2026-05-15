@@ -31,7 +31,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import static com.vire.code.behavior.utils.AnalysisBehaviorFileUtil.PLACEHOLDER;
+import static com.vire.code.behavior.utils.AnalysisBehaviorFileUtil.*;
 
 /**
  * <p>
@@ -66,6 +66,7 @@ public class NodeLibraryServiceImpl extends ServiceImpl<NodeLibraryMapper, NodeL
             nodeLibrary.setTags(tags);
         }
         nodeLibrary.setUniqueId(UUID.randomUUID().toString());
+        nodeLibrary.setNodeNameCn(nodeLibrary.getNodeName());
         save(nodeLibrary);
 
         behaviorParamService.saveBehaviorParam(request.getVariables(),nodeLibrary.getId(), BehaviorParamBusinessTypeEnum.NODE.getBusinessType());
@@ -132,6 +133,8 @@ public class NodeLibraryServiceImpl extends ServiceImpl<NodeLibraryMapper, NodeL
         if (StrUtils.isBlank(script)) {
             return null;
         }
+        script = script.replace(BEHAVIOR_NAME_PLACEHOLDER,nodeLibrary.getNodeName());
+        script = script.replace(BEHAVIOR_NAME_CN_PLACEHOLDER,nodeLibrary.getNodeNameCn());
         String variables = "";
         if (CollUtils.isNotEmpty(behaviorParams)) {
             DSLBlock paramBlock = new DSLBlock();

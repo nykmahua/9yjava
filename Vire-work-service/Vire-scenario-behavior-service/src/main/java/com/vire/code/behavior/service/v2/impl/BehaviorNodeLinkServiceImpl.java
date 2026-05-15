@@ -129,7 +129,11 @@ public class BehaviorNodeLinkServiceImpl extends ServiceImpl<BehaviorNodeLinkMap
         }
 
         List<BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest> nodeLinkRequests = buildBehaviorNodeLinkRequestTree(requests, "root");
-        return nodeLinkRequests.get(0);
+        BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest result = nodeLinkRequests.get(0);
+        if (result.getParentId().equals("root")) {
+            result.setParentId("0");
+        }
+        return result;
     }
 
     private List<BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest> buildBehaviorNodeLinkRequestTree(List<BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest> requests,String rootParentId) {
@@ -153,7 +157,10 @@ public class BehaviorNodeLinkServiceImpl extends ServiceImpl<BehaviorNodeLinkMap
         if (ObjectUtil.isEmpty(behaviorNodeLinkRequests)) {
             return;
         }
-        BehaviorNodeLink behaviorNodeLink = BeanUtil.toBean(behaviorNodeLinkRequests,BehaviorNodeLink.class);
+        BehaviorNodeLink behaviorNodeLink = new BehaviorNodeLink();
+        behaviorNodeLink.setNodeType(behaviorNodeLinkRequests.getNodeType());
+        behaviorNodeLink.setNodeName(behaviorNodeLinkRequests.getNodeName());
+        behaviorNodeLink.setNodeNameCn(behaviorNodeLinkRequests.getNodeNameCn());
         behaviorNodeLink.setParentId(parentId);
         behaviorNodeLink.setBehaviorId(behaviorId);
         save(behaviorNodeLink);
@@ -177,7 +184,7 @@ public class BehaviorNodeLinkServiceImpl extends ServiceImpl<BehaviorNodeLinkMap
             return;
         }
         for (BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest child : children) {
-            recursionSaveBehaviorNodeLink(child,behaviorId,parentId,behaviorNodeLink.getNodeType());
+            recursionSaveBehaviorNodeLink(child,behaviorId,behaviorNodeLink.getId(),behaviorNodeLink.getNodeType());
         }
     }
 

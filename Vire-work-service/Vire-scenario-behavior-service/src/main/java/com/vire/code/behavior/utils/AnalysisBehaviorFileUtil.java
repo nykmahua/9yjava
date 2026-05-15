@@ -88,7 +88,8 @@ public class AnalysisBehaviorFileUtil {
     private static final Pattern ADVANCED_BEHAVIOR_TREE_PATTERN = Pattern.compile("(?s)(?m)^\\s*advanced_behavior_tree\\s*([\\s\\S]*?)^\\s*end_advanced_behavior_tree\\s*$");
 
     /** processor 正则 */
-    private static final Pattern PROCESSOR_PATTERN = Pattern.compile("(?m)^\\s*processor\\s+([a-zA-Z0-9_]+)\\s+([a-zA-Z0-9_]+)");
+    private static final Pattern PROCESSOR_PATTERN0 = Pattern.compile("(?m)^\\s*processor\\s+([a-zA-Z0-9_]+)\\s+([a-zA-Z0-9_]+)");
+    private static final Pattern PROCESSOR_PATTERN = Pattern.compile("(?m)^\\s*processor\\s+(\\S+)\\s+(\\S+)\\s*$");
 
     /** 节点正则,用于匹配整个块 */
     private static final Pattern ADVANCED_BEHAVIOR_PATTERN = Pattern.compile("advanced_behavior\\s+(\\w+)(.*?)end_advanced_behavior",Pattern.DOTALL | Pattern.MULTILINE);
@@ -228,7 +229,10 @@ public class AnalysisBehaviorFileUtil {
 //                String fileName = matcher.group(2);
 //                String nodeName = fileName.replace(".txt", "");
                 Path path;
-                if (hasDirectory(fullPath)) {
+                if (fullPath.startsWith(".")) {
+                    path = handlerNodePath(processorPath,fullPath);
+                    fullPath = rootPath.relativize(path).toString();
+                } else if (hasDirectory(fullPath)) {
                     path = Paths.get(rootPath.toAbsolutePath().toString(), fullPath);
                 } else {
                     path = Paths.get(processorPath.getParent().toAbsolutePath().toString(), fullPath);
@@ -251,6 +255,25 @@ public class AnalysisBehaviorFileUtil {
             }
         }
         return includeMap;
+    }
+
+    private Path handlerNodePath(Path processorPath, String fullPath) {
+        fullPath = fullPath.replace("\\","/");
+        String[] split = fullPath.split("/");
+
+        // 上级目录
+        if (split[0].equals("..")) {
+            String nodePath = fullPath.substring(2);
+            Path parent = processorPath.getParent().getParent();
+            return Paths.get(parent.toAbsolutePath().toString(),nodePath);
+        }
+        // 当前目录
+        else if (split[0].equals(".")) {
+            String nodePath = fullPath.substring(1);
+            Path parent = processorPath.getParent();
+            return Paths.get(parent.toAbsolutePath().toString(),nodePath);
+        }
+        throw new ServiceException("未找到路径,请检查代码");
     }
 
     private boolean hasDirectory(String pathStr) {

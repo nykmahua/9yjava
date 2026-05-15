@@ -283,7 +283,7 @@ public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMappe
             variablesJSON.put("label",variable.getLabel());
             variablesJSON.put("type",variable.getParamType());
             variablesJSON.put("declaration",variable.getParamName());
-            variablesJSON.put("isExtern",variable.getIsEditable().equals("0") ? "false" : "true");
+            variablesJSON.put("isExtern",("0").equals(variable.getIsEditable()) ? "false" : "true");
             variablesJSON.put("value",variable.getParamValue());
             variablesJSON.put("unit",variable.getParamUnit());
         }

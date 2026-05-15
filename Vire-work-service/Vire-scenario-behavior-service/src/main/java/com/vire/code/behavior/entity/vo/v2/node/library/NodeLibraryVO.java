@@ -40,4 +40,7 @@ public class NodeLibraryVO {
     @ApiModelProperty(value = "脚本")
     private String script;
 
+    @ApiModelProperty(value = "唯一ID")
+    private String uniqueId;
+
 }
