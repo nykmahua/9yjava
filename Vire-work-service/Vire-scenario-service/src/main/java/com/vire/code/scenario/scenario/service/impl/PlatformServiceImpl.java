@@ -355,6 +355,9 @@ public class PlatformServiceImpl implements IPlatformService {
 
     @Override
     public String getGenName(Set<String> platformNames, String prefix) {
+        if ("WSF_PLATFORM".equals(prefix)) {
+            prefix = "PLATFORM";
+        }
         //尝试10万次
         String lowerCasePlatType = prefix.toLowerCase();
         for (int i = 1; i <= 10_0000; i++) {
