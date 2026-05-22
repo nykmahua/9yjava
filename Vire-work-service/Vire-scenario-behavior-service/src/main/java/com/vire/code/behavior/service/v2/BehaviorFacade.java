@@ -9,6 +9,7 @@ import com.vire.code.base.utils.FileUtils;
 import com.vire.code.base.utils.StrUtils;
 import com.vire.code.behavior.entity.form.v2.behavior.library.BehaviorEditScriptRequest;
 import com.vire.code.behavior.entity.form.v2.behavior.library.BehaviorLibraryImportRequest;
+import com.vire.code.behavior.entity.form.v2.behavior.link.BehaviorNodeLinkBatchSaveRequest;
 import com.vire.code.behavior.entity.form.v2.node.library.NodeLibraryEditRequest;
 import com.vire.code.behavior.entity.form.v2.node.library.NodeLibraryEditScriptRequest;
 import com.vire.code.behavior.entity.form.v2.node.library.NodeLibraryImportRequest;
@@ -27,6 +28,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.Resource;
 import javax.validation.Valid;
+import javax.validation.constraints.NotNull;
 import java.util.List;
 import java.util.Map;
 
@@ -64,19 +66,22 @@ public class BehaviorFacade {
 
     @Transactional(rollbackFor = Exception.class)
     public void importNode(NodeLibraryImportRequest importRequest) throws Exception {
-        String content = FileUtils.readTxtFileContent(importRequest.getFile());
-        AnalysisBehaviorFileUtil.BehaviorScript behaviorScript = analysisBehaviorFileUtil.parseBehaviorNode(content);
+        for (MultipartFile file : importRequest.getFiles()) {
+            String content = FileUtils.readTxtFileContent(file);
+            AnalysisBehaviorFileUtil.BehaviorScript behaviorScript = analysisBehaviorFileUtil.parseBehaviorNode(content);
 
-        NodeGroup nodeGroup = nodeGroupService.validateExist(importRequest.getGroupId());
+            NodeGroup nodeGroup = nodeGroupService.validateExist(importRequest.getGroupId());
 
-        NodeLibrarySaveRequest request = new NodeLibrarySaveRequest();
-        request.setNodeName(behaviorScript.getEnglishName());
-        request.setNodeNameCn(behaviorScript.getChineseName());
-        request.setGroupId(importRequest.getGroupId());
-        request.setScript(behaviorScript.getContent());
-        request.setVariables(behaviorScript.getVariables());
-        request.setNodeType(nodeGroup.getNodeGroupType());
-        nodeLibraryService.create(request);
+            NodeLibrarySaveRequest request = new NodeLibrarySaveRequest();
+            request.setNodeName(behaviorScript.getEnglishName());
+            request.setNodeNameCn(behaviorScript.getChineseName());
+            request.setGroupId(importRequest.getGroupId());
+            request.setScript(behaviorScript.getContent());
+            request.setVariables(behaviorScript.getVariables());
+            request.setNodeType(nodeGroup.getNodeGroupType());
+            nodeLibraryService.create(request);
+        }
+
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -114,17 +119,6 @@ public class BehaviorFacade {
         BehaviorLibraryInfoVO libraryInfo = behaviorLibraryService.getInfo(editScriptRequest.getBehaviorId());
         // 5. 处理引用文件数据
         handlerIncludeProcessor(setupEditScripts,editScriptList,includePath,libraryInfo);
-
-
-//        // 1.获取行为数据
-//
-//
-//        Long rootNodeId = behaviorScriptFileService.getRootNodeId(editScriptRequest.getBehaviorId(),editScriptRequest.getBehaviorId(), BehaviorParamBusinessTypeEnum.BEHAVIOR.getBusinessType());
-//
-//        // 2.校验本次修改是否包含 processor
-//        List<Long> behaviorScriptFileIdList = CollUtils.mapToList(editScriptList, BehaviorEditScriptRequest.BehaviorEditScript::getId);
-//
-//        handlerImportBehaviorLibrary(editScriptList,behaviorScriptFileIdList,libraryInfo,rootNodeId);
     }
 
     private void handlerIncludeProcessor(List<BehaviorEditScriptRequest.BehaviorEditScript> setupEditScripts,List<BehaviorEditScriptRequest.BehaviorEditScript> editScriptList,String includePath, BehaviorLibraryInfoVO libraryInfo) {
@@ -143,16 +137,16 @@ public class BehaviorFacade {
         // 4. 优先处理普通节点
         handlerParseNode(behaviorEditScripts,behaviorScriptFileIdList,libraryInfo);
         // 5. 判断本次是否修改 processor 节点数据
-        List<BehaviorEditScriptRequest.BehaviorEditScript> processorEditScripts = CollUtils.filter(editScriptList, item -> item.getId().equals(behaviorScriptFile.getId()));
+        List<BehaviorEditScriptRequest.BehaviorEditScript> processorEditScripts = CollUtils.filterToList(editScriptList, item -> item.getId().equals(behaviorScriptFile.getId()));
         // 6. 用于标识本次修改 processor 数据
-
         String processorScript = "";
         // 本次修改 processor 数据
         if (!processorEditScripts.isEmpty()) {
             processorScript = processorEditScripts.get(0).getScript();
         } else {
             List<BehaviorScriptJSONVO.BehaviorVariable> variables = BeanUtil.copyToList(libraryInfo.getVariables(), BehaviorScriptJSONVO.BehaviorVariable.class);
-            processorScript = behaviorScriptUtils.replaceProcessorScript(libraryInfo.getOriginalScript(),libraryInfo.getBehaviorName(),variables);
+            List<BehaviorScriptJSONVO.BehaviorNodeLinkInfo> nodeLinkInfos = BeanUtil.copyToList(libraryInfo.getBehaviorNodeLinkList(),BehaviorScriptJSONVO.BehaviorNodeLinkInfo.class);
+            processorScript = behaviorScriptUtils.replaceProcessorScript(libraryInfo.getOriginalScript(),libraryInfo.getBehaviorName(),variables,nodeLinkInfos,libraryInfo.getId());
         }
         analysisBehaviorFileUtil.parseProcessor(processorScript,libraryInfo.getId());
     }
@@ -165,22 +159,6 @@ public class BehaviorFacade {
             }
         }
         throw new ServiceException("提取setup文件include失败");
-    }
-
-    private void handlerImportBehaviorLibrary(List<BehaviorEditScriptRequest.BehaviorEditScript> editScriptList,List<Long> behaviorScriptFileIdList,BehaviorLibraryInfoVO libraryInfo,Long rootNodeId) {
-        // 1.先保存节点数据
-        List<BehaviorEditScriptRequest.BehaviorEditScript> behaviorEditScripts = CollUtils.filter(editScriptList, item -> !item.getId().equals(rootNodeId));
-        handlerParseNode(behaviorEditScripts,behaviorScriptFileIdList,libraryInfo);
-        // 2.解析 processor 数据
-        List<BehaviorEditScriptRequest.BehaviorEditScript> behaviorScripts = CollUtils.filter(editScriptList, item -> item.getId().equals(rootNodeId));
-        String script = "";
-        if (CollUtils.isNotEmpty(behaviorScripts)) {
-            script = behaviorScripts.get(0).getScript();
-        } else {
-            List<BehaviorScriptJSONVO.BehaviorVariable> variables = BeanUtil.copyToList(libraryInfo.getVariables(), BehaviorScriptJSONVO.BehaviorVariable.class);
-            script = behaviorScriptUtils.replaceProcessorScript(libraryInfo.getOriginalScript(),libraryInfo.getBehaviorName(),variables);
-        }
-        analysisBehaviorFileUtil.parseProcessor(script,libraryInfo.getId());
     }
 
     private void handlerParseNode(List<BehaviorEditScriptRequest.BehaviorEditScript> editScriptList,List<Long> behaviorScriptFileIdList,BehaviorLibraryInfoVO libraryInfo) {
@@ -211,5 +189,55 @@ public class BehaviorFacade {
             AnalysisBehaviorFileUtil.BehaviorScript behaviorScript = analysisBehaviorFileUtil.parseBehaviorNode(script);
             behaviorNodeLinkService.update(scriptFile.getBusinessId(),behaviorScript);
         }
+    }
+
+    public void create(@Valid BehaviorNodeLinkBatchSaveRequest request) {
+        // 保存节点
+        behaviorNodeLinkService.create(request);
+
+        // 保存 processor 脚本
+        BehaviorLibrary behaviorLibrary = behaviorLibraryService.getById(request.getBehaviorId());
+        String script = behaviorLibrary.getScript();
+
+        script = getMissingPlaceholders(script);
+        behaviorLibrary.setScript(script);
+        behaviorLibraryService.updateById(behaviorLibrary);
+
+    }
+
+    private String getMissingPlaceholders(String script) {
+        if (StrUtils.isBlank(script)) {
+            return script;
+        }
+        boolean needInclude = !script.contains(AnalysisBehaviorFileUtil.PROCESSOR_INCLUDE_PLACEHOLDER);
+        boolean needVariables = !script.contains(AnalysisBehaviorFileUtil.PROCESSOR_VARIABLES_PLACEHOLDER);
+        boolean needBehaviorTree = !script.contains(AnalysisBehaviorFileUtil.PROCESSOR_ADVANCED_BEHAVIOR_TREE_PLACEHOLDER);
+        if (!needInclude && !needVariables && !needBehaviorTree) {
+            return script;
+        }
+
+        // 按行处理
+        String[] lines = script.split("\n");
+        StringBuilder sb = new StringBuilder();
+        boolean includeAdded = false;
+        boolean variablesAdded = false;
+        boolean behaviorTreeAdded = false;
+        for (String line : lines) {
+            // 判断是否是 end_processor 行，如果需要插入，就在它前面插入
+            if (line.trim().startsWith("end_processor") && needBehaviorTree && !behaviorTreeAdded) {
+                sb.append("  ").append(AnalysisBehaviorFileUtil.PROCESSOR_ADVANCED_BEHAVIOR_TREE_PLACEHOLDER).append("\n");
+                behaviorTreeAdded = true;
+            }
+            if (line.trim().startsWith("processor") && needInclude && !includeAdded) {
+                sb.append(AnalysisBehaviorFileUtil.PROCESSOR_INCLUDE_PLACEHOLDER).append("\n");
+                includeAdded = true;
+            }
+            sb.append(line);
+            if (line.trim().startsWith("processor") && needVariables && !variablesAdded) {
+                sb.append("\n").append("  ").append(AnalysisBehaviorFileUtil.PROCESSOR_VARIABLES_PLACEHOLDER).append("\n");
+                variablesAdded = true;
+            }
+        }
+        return sb.toString();
     }
 }

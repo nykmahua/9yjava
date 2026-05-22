@@ -69,6 +69,8 @@ public class BehaviorGroupServiceImpl extends ServiceImpl<BehaviorGroupMapper, B
     @Override
     public void delete(Long id) {
         removeById(id);
+        // 删除行为库
+        behaviorLibraryService.deleteByGroupId(id);
     }
 
     private List<BehaviorGroupVO> buildBehaviorGroupTree(List<BehaviorGroup> list,  Map<Long,List<BehaviorLibraryVO>> behaviorLibraryMap) {

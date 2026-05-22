@@ -1,5 +1,6 @@
 package com.vire.code.behavior.entity.vo.v2.node.library;
 
+import com.vire.code.behavior.entity.vo.v2.behavior.library.BehaviorParamJSONVO;
 import com.vire.code.behavior.entity.vo.v2.behavior.library.BehaviorParamVO;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
@@ -25,6 +26,9 @@ public class NodeLibraryVO {
     @ApiModelProperty("节点名称")
     private String nodeName;
 
+    @ApiModelProperty(value = "节点名称(中文)")
+    private String nodeChineseName;
+
     @ApiModelProperty("节点类型")
     private String nodeType;
 
@@ -35,12 +39,15 @@ public class NodeLibraryVO {
     private Long groupId;
 
     @ApiModelProperty(value = "参数")
-    private List<BehaviorParamVO> variables;
+    private List<BehaviorParamJSONVO> variables;
 
     @ApiModelProperty(value = "脚本")
     private String script;
 
     @ApiModelProperty(value = "唯一ID")
     private String uniqueId;
+
+    @ApiModelProperty(value = "原始脚本")
+    private String originalScript;
 
 }

@@ -1,5 +1,6 @@
 package com.vire.code.scenario.scenario.debug;
 
+import com.vire.code.scenario.scenario.utils.ScenarioNativeUtil;
 import org.apache.commons.lang3.StringUtils;
 
 import java.io.File;
@@ -9,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
@@ -25,27 +27,42 @@ public class DebugMissionLauncher {
         this.logServerPort = logServerPort <= 0 ? 18888 : logServerPort;
     }
 
-    public DebugLaunch start(String sessionId, String scenarioRoot, String startupFile) throws IOException {
+    public DebugLaunch start(String sessionId, String scenarioRoot, String startupFile,Boolean runner) throws IOException {
         int xioPort = allocateUdpPort();
         String ideConfName = debugIdeConfName(startupFile);
         Path ideConfPath = Paths.get(scenarioRoot, ideConfName);
         Files.write(ideConfPath, buildDebugSettings(xioPort).getBytes(StandardCharsets.UTF_8));
 
-        Path missionPath = Paths.get(ewxBinPath, "DASIM.Mission");
-        List<String> command = Arrays.asList(
-                missionPath.toAbsolutePath().toString(),
-                "-log-server-host",
-                logServerHost,
-                "-log-server-port",
-                String.valueOf(logServerPort),
-                startupFile,
-                ideConfName
-        );
 
-        ProcessBuilder builder = new ProcessBuilder(command);
-        builder.directory(new File(scenarioRoot));
-        builder.redirectErrorStream(true);
-        Process process = builder.start();
+
+        Process process = null;
+        List<String> command = new ArrayList<>();
+
+        // 仿真运行时不启动
+        if (!runner) {
+            Path missionPath = Paths.get(ewxBinPath, "DASIM.Mission");
+            command = Arrays.asList(
+                    missionPath.toAbsolutePath().toString(),
+                    "-log-server-host",
+                    logServerHost,
+                    "-log-server-port",
+                    String.valueOf(logServerPort),
+                    startupFile,
+                    ideConfName
+            );
+            ProcessBuilder builder = new ProcessBuilder(command);
+            builder.directory(new File(scenarioRoot));
+            builder.redirectErrorStream(true);
+            process = builder.start();
+        } else {
+            Path startupFilePath = Paths.get(scenarioRoot, startupFile);
+            List<String> lines = Files.readAllLines(startupFilePath);
+            StringBuilder sb = new StringBuilder("include_once " + ideConfName + "\n");
+            for (String line : lines) {
+                sb.append(line).append("\n");
+            }
+            Files.write(startupFilePath,sb.toString().getBytes(StandardCharsets.UTF_8));
+        }
 
         DebugMissionRecord record = new DebugMissionRecord();
         record.setId(sessionId + "-debug-" + UUID.randomUUID().toString().replace("-", ""));
@@ -65,8 +82,8 @@ public class DebugMissionLauncher {
                 + "xio_interface\n"
                 + "   unicast 127.0.0.1\n"
                 + "   send_port " + xioReceivePort + "\n"
-                + "   pause_for_connection yes\n"
-                + "   debug on\n"
+                + "   pause_for_connection no\n"
+                + "   debug off\n"
                 + "   verbose on\n"
                 + "end_xio_interface\n"
                 + "realtime\n"

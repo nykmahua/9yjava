@@ -41,4 +41,7 @@ public class BehaviorLibraryInfoVO {
 
     @ApiModelProperty(value = "原脚本")
     private String originalScript;
+
+    @ApiModelProperty(value = "节点集合（用于想定编辑任务分配比对参数是否修改）")
+    private List<BehaviorNodeLinkInfoVO> behaviorNodeLinkList;
 }

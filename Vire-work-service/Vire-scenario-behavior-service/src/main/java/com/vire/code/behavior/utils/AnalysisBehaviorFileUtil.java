@@ -1,23 +1,22 @@
 package com.vire.code.behavior.utils;
 
-import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.ObjectUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import com.vire.code.base.utils.CollUtils;
-import com.vire.code.base.utils.FileUtils;
+import com.vire.code.base.utils.PathUtil;
 import com.vire.code.base.utils.StrUtils;
 import com.vire.code.base.utils.ZipUtil;
 import com.vire.code.behavior.constant.BehaviorCategoryConstant;
 import com.vire.code.behavior.entity.form.v2.behavior.library.BehaviorLibraryEditRequest;
 import com.vire.code.behavior.entity.form.v2.behavior.library.BehaviorLibrarySaveRequest;
 import com.vire.code.behavior.entity.form.v2.behavior.link.BehaviorNodeLinkSaveRequest;
+import com.vire.code.behavior.entity.model.v2.BehaviorLibrary;
 import com.vire.code.behavior.entity.model.v2.BehaviorParam;
 import com.vire.code.behavior.entity.model.v2.BehaviorScriptFile;
-import com.vire.code.base.feign.entity.vo.BehaviorParamInfoVO;
-import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeLinkInfoVO;
-import com.vire.code.behavior.enums.v2.BehaviorNodeTypeEnum;
+import com.vire.code.base.feign.entity.vo.BehaviorNodeLinkInfoVO;
+import com.vire.code.base.enums.BehaviorNodeTypeEnum;
 import com.vire.code.behavior.enums.v2.BehaviorParamBusinessTypeEnum;
 import com.vire.code.behavior.service.v2.IBehaviorLibraryService;
 import com.vire.code.behavior.service.v2.IBehaviorNodeLinkService;
@@ -99,9 +98,14 @@ public class AnalysisBehaviorFileUtil {
     /** 节点名称正则 */
     private static final Pattern NAME_PATTERN = Pattern.compile("^\\s*name\\s+([^#\\n]+)",Pattern.MULTILINE);
 
-    private static final Pattern ADVANCED_BEHAVIOR_NAME_PATTERN = Pattern.compile("advanced_behavior\\s+(\\w+)");
+    private static final String ADVANCED_BEHAVIOR_TREE_PLACEHOLDER_REGEX = "(?s)([\\t]*)advanced_behavior_tree.*?\\1end_advanced_behavior_tree";
+
+    private static final Pattern ADVANCED_BEHAVIOR_NAME_PATTERN = Pattern.compile("advanced_behavior\\s+([\\w-]+)");
 
     public static final String VAR_BLOCK_REGEX = "(?s)script_variables.*?end_script_variables";
+
+    public static final String INCLUDE_REGEX = "(?m)(^include_once.*\\R?)+";
+//    public static final String INCLUDE_REGEX = "(?m)^(\\s*)include_once.*";
 
     public static final String PLACEHOLDER = "{{SCRIPT_VARS_PLACEHOLDER}}";
 
@@ -113,6 +117,10 @@ public class AnalysisBehaviorFileUtil {
     public static final String PROCESSOR_NAME_PLACEHOLDER = "{{PROCESSOR_NAME_PLACEHOLDER}}";
 
     public static final String PROCESSOR_VARIABLES_PLACEHOLDER = "{{PROCESSOR_VARIABLES_PLACEHOLDER}}";
+
+    public static final String PROCESSOR_INCLUDE_PLACEHOLDER = "{{PROCESSOR_INCLUDE_PLACEHOLDER}}";
+
+    public static final String PROCESSOR_ADVANCED_BEHAVIOR_TREE_PLACEHOLDER = "{{ADVANCED_BEHAVIOR_TREE_PLACEHOLDER}}";
 
     private final IBehaviorLibraryService behaviorLibraryService;
 
@@ -178,12 +186,13 @@ public class AnalysisBehaviorFileUtil {
         rootPath = validateSetupTxtExist(rootPath);
         // 3.提取所有 include
         Path setupPath = rootPath.resolve(SET_UP);
+        rootPath = rootPath.toRealPath();
         List<String> lines = readTxtContent(setupPath);
         List<Path> processorPaths = extractProcessorPathFromSetup(setupPath,lines);
         // 4.逐个解析每个 processor
         for (int i = 0; i < processorPaths.size(); i++) {
             String setupContent = lines.get(i);
-            Path processorPath = processorPaths.get(i);
+            Path processorPath = processorPaths.get(i).toRealPath();
             parseProcessor(processorPath,rootPath,setupContent,groupId);
         }
     }
@@ -191,17 +200,21 @@ public class AnalysisBehaviorFileUtil {
     private void parseProcessor(Path processorPath,Path rootPath,String setupFileContent,Long groupId) throws Exception {
         String scriptContent = readTxtContentString(processorPath);
         // 收集 include_once 映射
-        Map<String,IncludeScript> includeMap = collectIncludeMap(processorPath,rootPath,scriptContent);
+        List<IncludeScript> normalScript = new ArrayList<>();
+        Map<String,IncludeScript> includeMap = collectIncludeMap(processorPath,rootPath,scriptContent,normalScript);
         // 提取 processor 名称
         String processorName = extractProcessorName(scriptContent);
         // 解析变量
         List<BehaviorParam> behaviorParams = parseVariables(scriptContent);
         // 替换占位符
+        scriptContent = scriptContent.replaceAll(INCLUDE_REGEX,PROCESSOR_INCLUDE_PLACEHOLDER);
         scriptContent = replaceBehaviorScript(scriptContent,processorName);
         // 保存主表
         Long behaviorId = saveBehaviorLibrary(groupId, processorName, "behavior",behaviorParams,scriptContent,rootPath.relativize(processorPath).toString());
         behaviorScriptFileService.create(rootPath.relativize(processorPath).toString(),behaviorId,behaviorId, BehaviorParamBusinessTypeEnum.BEHAVIOR.getBusinessType(),null);
         behaviorScriptFileService.create("setup.txt",behaviorId,behaviorId,BehaviorParamBusinessTypeEnum.BEHAVIOR.getBusinessType(),setupFileContent);
+        // 处理普通脚本
+        handlerNormalScript(behaviorId,normalScript);
         if (ObjectUtil.isNull(behaviorId)) {
             return;
         }
@@ -209,6 +222,14 @@ public class AnalysisBehaviorFileUtil {
         parseBehaviorTree(includeMap,scriptContent,behaviorId,rootPath);
     }
 
+    private void handlerNormalScript(Long behaviorId, List<IncludeScript> normalScript) {
+        if (CollUtils.isEmpty(normalScript)) {
+            return;
+        }
+        for (IncludeScript includeScript : normalScript) {
+            behaviorScriptFileService.create(includeScript.getFullPath(),behaviorId,behaviorId,BehaviorParamBusinessTypeEnum.NORMAL_SCRIPT.getBusinessType(), includeScript.getContent());
+        }
+    }
 
 
     private String replaceBehaviorScript(String scriptContent, String processorName) {
@@ -216,9 +237,9 @@ public class AnalysisBehaviorFileUtil {
         return scriptContent.replaceAll(VAR_BLOCK_REGEX, PROCESSOR_VARIABLES_PLACEHOLDER);
     }
 
-    private Map<String, IncludeScript> collectIncludeMap(Path processorPath,Path rootPath,String scriptContent) throws IOException {
+    private Map<String, IncludeScript> collectIncludeMap(Path processorPath,Path rootPath,String scriptContent,List<IncludeScript> normalScript) throws IOException {
         Map<String,IncludeScript> includeMap = new HashMap<>();
-
+        log.info("导入行为rootPath:{}",rootPath);
         for (String line : scriptContent.split("\n")) {
             String trimLine = line.trim();
             if (trimLine.isEmpty()) continue;
@@ -226,23 +247,16 @@ public class AnalysisBehaviorFileUtil {
             Matcher matcher = INCLUDE_ONCE_PATTERN.matcher(trimLine);
             if (matcher.find()) {
                 String fullPath = matcher.group(1);
-//                String fileName = matcher.group(2);
-//                String nodeName = fileName.replace(".txt", "");
-                Path path;
-                if (fullPath.startsWith(".")) {
-                    path = handlerNodePath(processorPath,fullPath);
-                    fullPath = rootPath.relativize(path).toString();
-                } else if (hasDirectory(fullPath)) {
-                    path = Paths.get(rootPath.toAbsolutePath().toString(), fullPath);
-                } else {
-                    path = Paths.get(processorPath.getParent().toAbsolutePath().toString(), fullPath);
 
-                    // 获取父级目录
-                    Path parent = processorPath.getParent();
-                    // 拼接全路径
-                    Path full = Paths.get(parent.toAbsolutePath().toString(), fullPath);
-                    fullPath = rootPath.relativize(full).toString();
+                Path path = PathUtil.joinPath(rootPath,processorPath,fullPath);
+                log.info("导入行为path:{}",path);
+
+                if (path.startsWith(rootPath)) {
+                    log.info("文件是在同一个目录下");
                 }
+
+                fullPath = rootPath.relativize(path).toString();
+                log.info("导入行为fullPath:{}",fullPath);
                 String content = readTxtContentString(path);
                 Matcher nameMatcher = ADVANCED_BEHAVIOR_NAME_PATTERN.matcher(content);
                 if (nameMatcher.find()) {
@@ -251,6 +265,12 @@ public class AnalysisBehaviorFileUtil {
                     includeScript.setContent(content);
                     includeScript.setFullPath(fullPath);
                     includeMap.put(name,includeScript);
+                } else {
+                    // 认为是普通脚本（脚本或变量）
+                    IncludeScript includeScript = new IncludeScript();
+                    includeScript.setFullPath(fullPath);
+                    includeScript.setContent(content);
+                    normalScript.add(includeScript);
                 }
             }
         }
@@ -346,9 +366,19 @@ public class AnalysisBehaviorFileUtil {
         if (!matcher.find()) {
             return;
         }
+        updateBehaviorLibraryScript(behaviorId,scriptContent);
+
         String script = matcher.group(0);
         BehaviorScript behaviorScript = doParseBehaviorTree(script);
         createBehaviorNodeLinkList(behaviorScript,includeMap,behaviorId,0L,new AtomicInteger(1),rootPath);
+    }
+
+    private void updateBehaviorLibraryScript(Long behaviorId, String scriptContent) {
+        scriptContent = scriptContent.replaceAll(ADVANCED_BEHAVIOR_TREE_PLACEHOLDER_REGEX,PROCESSOR_ADVANCED_BEHAVIOR_TREE_PLACEHOLDER);
+        BehaviorLibrary behaviorLibrary = new BehaviorLibrary();
+        behaviorLibrary.setId(behaviorId);
+        behaviorLibrary.setScript(scriptContent);
+        behaviorLibraryService.updateById(behaviorLibrary);
     }
 
     private void createBehaviorNodeLinkList(BehaviorScript behaviorScript, Map<String, IncludeScript> includeMap, Long behaviorId,Long parentId,AtomicInteger sort,Path rootPath) throws Exception {
@@ -358,7 +388,6 @@ public class AnalysisBehaviorFileUtil {
         behaviorScriptFileService.create(request.getFullPath(),behaviorId,behaviorParentId,BehaviorParamBusinessTypeEnum.NODE_LINK.getBusinessType(),null);
 
         List<BehaviorScript> children = behaviorScript.getChildren();
-        sort = new AtomicInteger(1);
         for (BehaviorScript child : children) {
             createBehaviorNodeLinkList(child,includeMap,behaviorId,behaviorParentId,sort,rootPath);
         }
@@ -373,6 +402,7 @@ public class AnalysisBehaviorFileUtil {
         request.setSort(sort.getAndIncrement());
         request.setVariables(behaviorScript.getVariables());
         request.setNodeType(behaviorScript.getNodeType());
+        request.setScript(behaviorScript.getContent());
         return request;
     }
 
@@ -459,6 +489,10 @@ public class AnalysisBehaviorFileUtil {
                 current.addChildren(behavior);
                 continue;
             }
+            BehaviorScript peek = stack.peek();
+            if (ObjectUtil.isNotNull(peek)) {
+                peek.setContent((StrUtils.isNotBlank(peek.getContent()) ? peek.getContent() + "\n" : "") + line);
+            }
         }
         return root;
     }
@@ -515,8 +549,7 @@ public class AnalysisBehaviorFileUtil {
         Matcher matcher = ADVANCED_BEHAVIOR_PATTERN.matcher(content);
         BehaviorScript behaviorScript = new BehaviorScript();
         if (!matcher.find()) {
-            behaviorScript.setContent(content);
-            return behaviorScript;
+            throw new ServiceException("节点脚本错误");
         }
         // 1.获取英文名
         String name = matcher.group(1);
@@ -700,6 +733,7 @@ public class AnalysisBehaviorFileUtil {
         behaviorLibrarySaveRequest.setVariables(behaviorParamList);
         behaviorLibrarySaveRequest.setScript(script);
         behaviorLibrarySaveRequest.setFullPath(fullPath);
+        behaviorLibrarySaveRequest.setIsExportOperator(Boolean.TRUE);
         return behaviorLibraryService.create(behaviorLibrarySaveRequest);
     }
 

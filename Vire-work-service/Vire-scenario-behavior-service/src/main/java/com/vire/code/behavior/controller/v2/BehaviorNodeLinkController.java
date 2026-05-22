@@ -1,6 +1,9 @@
 package com.vire.code.behavior.controller.v2;
 
+import com.vire.code.base.feign.entity.vo.BehaviorLibraryInfoVO;
 import com.vire.code.behavior.entity.form.v2.behavior.link.*;
+import com.vire.code.behavior.service.v2.BehaviorFacade;
+import com.vire.code.behavior.service.v2.IBehaviorLibraryService;
 import com.vire.code.behavior.service.v2.IBehaviorNodeLinkService;
 import com.vire.code.entity.vo.Result;
 import io.swagger.annotations.Api;
@@ -26,12 +29,15 @@ import javax.validation.Valid;
 public class BehaviorNodeLinkController {
 
     @Resource
-    private IBehaviorNodeLinkService behaviorNodeLinkService;
+    private BehaviorFacade behaviorFacade;
+
+    @Resource
+    private IBehaviorLibraryService behaviorLibraryService;
 
     @PostMapping
     @ApiOperation(value = "创建行为与节点关联")
-    public Result<?> create(@Valid @RequestBody BehaviorNodeLinkBatchSaveRequest saveRequest) {
-        behaviorNodeLinkService.create(saveRequest);
-        return Result.success();
+    public Result<BehaviorLibraryInfoVO> create(@Valid @RequestBody BehaviorNodeLinkBatchSaveRequest saveRequest) {
+        behaviorFacade.create(saveRequest);
+        return Result.success(behaviorLibraryService.getInfo(saveRequest.getBehaviorId()));
     }
 }

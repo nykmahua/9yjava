@@ -48,4 +48,10 @@ public interface IBehaviorLibraryService extends IService<BehaviorLibrary> {
      * @param validateScriptRequest 请求
      */
     void validateBehavior(BehaviorValidateScriptRequest validateScriptRequest);
+
+    /**
+     * 删除行为库
+     * @param groupId 组 ID
+     */
+    void deleteByGroupId(Long groupId);
 }

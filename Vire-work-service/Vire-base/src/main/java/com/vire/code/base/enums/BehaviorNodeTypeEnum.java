@@ -1,6 +1,6 @@
-package com.vire.code.behavior.enums.v2;
+package com.vire.code.base.enums;
 
-import com.vire.code.behavior.constant.DefaultBehaviorPathConstant;
+import com.vire.code.base.constants.DefaultBehaviorPathConstant;
 import com.vire.code.exception.ServiceException;
 import lombok.AllArgsConstructor;
 import lombok.Getter;

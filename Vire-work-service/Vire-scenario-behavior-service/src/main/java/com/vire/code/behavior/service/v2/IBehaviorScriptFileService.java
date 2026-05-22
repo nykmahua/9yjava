@@ -109,4 +109,30 @@ public interface IBehaviorScriptFileService extends IService<BehaviorScriptFile>
      * @return 存在
      */
     boolean validateExist(Long behaviorId, Long businessId, String businessType);
+
+    /**
+     * 校验并创建文件目录
+     * @param parentNodeType 父级节点类型
+     * @param nodeName 节点名称
+     * @param nodeLinkId 节点 ID
+     * @param behaviorId 行为 ID
+     */
+    void validateAndCreate(Integer parentNodeType, String nodeName, Long nodeLinkId, Long behaviorId,String scriptFileId);
+
+    /**
+     * 查询文件数据
+     * @param businessIdList 业务 ID
+     * @param businessType 业务类型
+     * @param behaviorId 行为 ID
+     * @return 文件数据
+     */
+    Map<Long, BehaviorScriptFile> selectMapByBusinessIdAndBusinessType(List<Long> businessIdList, String businessType,Long behaviorId);
+
+    /**
+     * 删除未使用到的文件 ID
+     * @param useScriptFileId 使用文件 ID
+     * @param behaviorId 行为 ID
+     * @param businessType 业务类型
+     */
+    void removeNotUseScriptFile(List<Long> useScriptFileId,Long behaviorId,String businessType);
 }

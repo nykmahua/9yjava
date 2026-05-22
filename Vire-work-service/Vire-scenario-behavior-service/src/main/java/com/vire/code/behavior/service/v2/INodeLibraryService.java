@@ -63,4 +63,10 @@ public interface INodeLibraryService extends IService<NodeLibrary> {
      * @return 脚本
      */
     String previewNodeScript(Long nodeId);
+
+    /**
+     * 删除节点库
+     * @param groupId 组ID
+     */
+    void deleteByGroupId(Long groupId);
 }

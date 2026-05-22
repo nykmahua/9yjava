@@ -75,6 +75,9 @@ public class BehaviorParamServiceImpl extends ServiceImpl<BehaviorParamMapper, B
 
     @Override
     public void deleteByBusinessIdAndBusinessType(List<Long> businessIds, String businessType) {
+        if (CollUtils.isEmpty(businessIds)) {
+            return;
+        }
         LambdaQueryWrapper<BehaviorParam> queryWrapper = Wrappers.lambdaQuery(BehaviorParam.class)
                 .in(BehaviorParam::getBusinessId, businessIds)
                 .eq(BehaviorParam::getBusinessType, businessType);

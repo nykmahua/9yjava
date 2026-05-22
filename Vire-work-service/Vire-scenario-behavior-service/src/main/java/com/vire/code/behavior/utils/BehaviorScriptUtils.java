@@ -4,6 +4,8 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.ObjectUtil;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.entity.WSFScript;
+import com.vire.code.base.enums.BehaviorNodeTypeEnum;
+import com.vire.code.base.feign.entity.vo.BehaviorNodeLinkTree;
 import com.vire.code.base.utils.CollUtils;
 import com.vire.code.base.utils.DSLBlock;
 import com.vire.code.base.utils.StrUtils;
@@ -14,6 +16,7 @@ import com.vire.code.behavior.entity.vo.v2.script.BehaviorNodeVO;
 import com.vire.code.base.feign.entity.vo.BehaviorScriptJSONVO;
 import com.vire.code.behavior.enums.v2.BehaviorParamBusinessTypeEnum;
 import com.vire.code.behavior.service.v2.*;
+import com.vire.code.exception.ServiceException;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
@@ -183,11 +186,13 @@ public class BehaviorScriptUtils {
             }
             // 1.替换节点名称
             script = script.replace(BEHAVIOR_NAME_PLACEHOLDER,node.getNodeName());
+            // 2.替换中文名称
             script = script.replace(BEHAVIOR_NAME_CN_PLACEHOLDER,node.getNodeNameCn());
+
             String variables = buildVariablesBlock(node.getVariables());
-            if (StringUtils.isNotBlank(variables)) {
-                script = script.replace(PLACEHOLDER,variables);
-            }
+            // 3.替换变量
+            script = script.replace(PLACEHOLDER,variables);
+
             nodeScriptMap.put(node.getId(),script);
         }
         return nodeScriptMap;
@@ -233,27 +238,33 @@ public class BehaviorScriptUtils {
     }
 
     private String replaceProcessorScript(BehaviorScriptJSONVO behaviorScriptJSONVO) {
-        return replaceProcessorScript(behaviorScriptJSONVO.getScript(),behaviorScriptJSONVO.getBehaviorName(),behaviorScriptJSONVO.getVariables());
+        return replaceProcessorScript(behaviorScriptJSONVO.getScript(),behaviorScriptJSONVO.getBehaviorName(),behaviorScriptJSONVO.getVariables(),behaviorScriptJSONVO.getNodes(),behaviorScriptJSONVO.getBehaviorId());
     }
 
-    public String replaceProcessorScript(String script,String behaviorName,List<BehaviorScriptJSONVO.BehaviorVariable> variables) {
+    public String replaceProcessorScript(String script,String behaviorName,List<BehaviorScriptJSONVO.BehaviorVariable> variables,List<BehaviorScriptJSONVO.BehaviorNodeLinkInfo> nodes,Long behaviorId) {
         if (StrUtils.isBlank(script)) {
             return script;
         }
-        // 1.替换行为节点脚本
-        String replace = script.replace(PROCESSOR_NAME_PLACEHOLDER,behaviorName);
-        // 2.替换参数
+
+        String includeOnceScript = buildIncludeOnceScript(behaviorId);
+        // 1.替换 include_once
+        String replace = script.replace(PROCESSOR_INCLUDE_PLACEHOLDER,includeOnceScript);
+        // 2.替换行为名称
+        replace = replace.replace(PROCESSOR_NAME_PLACEHOLDER,behaviorName);
+        // 3.替换参数
         String variablesScript = buildVariablesBlock(variables);
-        if (StringUtils.isNotBlank(variablesScript)) {
-            replace = replace.replace(PROCESSOR_VARIABLES_PLACEHOLDER,variablesScript);
-        }
+        replace = replace.replace(PROCESSOR_VARIABLES_PLACEHOLDER,variablesScript);
+        // 4.替换 tree 节点
+        String behaviorTree = buildAdvancedBehaviorTreeScript(nodes);
+        replace = replace.replace(PROCESSOR_ADVANCED_BEHAVIOR_TREE_PLACEHOLDER,behaviorTree);
+
         return replace;
     }
 
     private String buildVariablesBlock(List<BehaviorScriptJSONVO.BehaviorVariable> behaviorParamList) {
 
         if (CollUtils.isEmpty(behaviorParamList)) {
-            return null;
+            return "";
         }
         StringBuilder sb = new StringBuilder();
         sb.append("script_variables\n");
@@ -363,22 +374,107 @@ public class BehaviorScriptUtils {
         return behaviorLibraryService.validateExist(behaviorId);
     }
 
-
-    private List<BehaviorScriptFileTreeVO> buildBehaviorTree(List<BehaviorScriptFileTreeVO> list,Long rootParentId) {
-        if (CollUtils.isEmpty(list)) {
-            return Collections.emptyList();
+    public String buildAdvancedBehaviorTreeScript(Long behaviorId) {
+        List<BehaviorNodeLink> behaviorNodeLinkList = behaviorNodeLinkService.selectListByBehaviorId(behaviorId);
+        if (CollUtils.isEmpty(behaviorNodeLinkList)) {
+            return "";
         }
-        // 1.找根节点
-        List<BehaviorScriptFileTreeVO> rootList = CollUtils.filter(list, node -> rootParentId.equals(node.getParentId()));
-        // 2.递归设置子节点
-        rootList.forEach(root -> root.setChildren(getChildren(root,list)));
-        return rootList;
+        List<BehaviorScriptJSONVO.BehaviorNodeLinkInfo> behaviorNodeLinkInfos = BeanUtil.copyToList(behaviorNodeLinkList, BehaviorScriptJSONVO.BehaviorNodeLinkInfo.class);
+        return buildAdvancedBehaviorTreeScript(behaviorNodeLinkInfos);
     }
 
-    private List<BehaviorScriptFileTreeVO> getChildren(BehaviorScriptFileTreeVO parent, List<BehaviorScriptFileTreeVO> list) {
-        return list.stream()
-                .filter(node -> parent.getId().equals(node.getParentId()))
-                .peek(child -> child.setChildren(getChildren(child,list)))
-                .collect(Collectors.toList());
+    public String buildAdvancedBehaviorTreeScript(List<BehaviorScriptJSONVO.BehaviorNodeLinkInfo> behaviorNodeLinkInfos) {
+        if (CollUtils.isEmpty(behaviorNodeLinkInfos)) {
+            return "";
+        }
+        List<BehaviorNodeLinkTree> behaviorNodeLinkTrees = behaviorNodeLinkService.buildBehaviorNodeLinkTree(behaviorNodeLinkInfos);
+        BehaviorNodeLinkTree behaviorNodeLinkTree = behaviorNodeLinkTrees.get(0);
+        DSLBlock block = new DSLBlock();
+        block.setName("advanced_behavior_tree");
+        StringBuilder sb = new StringBuilder("advanced_behavior_tree\n");
+        Stack<DSLBlock> blockStack = new Stack<>();
+        blockStack.push(block);
+        doBuildAdvancedBehaviorTreeScript(behaviorNodeLinkTree,blockStack);
+        return block.format(0);
+    }
+
+    private void doBuildAdvancedBehaviorTreeScript(BehaviorNodeLinkTree behaviorNodeLinkTree,Stack<DSLBlock> blockStack) {
+        if (ObjectUtil.isEmpty(behaviorNodeLinkTree)) {
+            return;
+        }
+        DSLBlock parentBlock = blockStack.peek();
+        // 根节点
+        if (BehaviorNodeTypeEnum.ROOT.getCode().equals(behaviorNodeLinkTree.getNodeType())) {
+            if (StrUtils.isNotBlank(behaviorNodeLinkTree.getNodeNameCn())){
+                parentBlock.addField("name",behaviorNodeLinkTree.getNodeNameCn());
+            }
+            List<BehaviorNodeLinkTree> children = behaviorNodeLinkTree.getChildren();
+            if (CollUtils.isNotEmpty(children)) {
+                for (BehaviorNodeLinkTree child : children) {
+                    doBuildAdvancedBehaviorTreeScript(child,blockStack);
+                }
+            }
+        }
+
+        // 逻辑节点处理
+        else if (BehaviorNodeTypeEnum.isLogicalNode(behaviorNodeLinkTree.getNodeType())) {
+            // 逻辑节点
+            String script = BehaviorNodeTypeEnum.getScript(behaviorNodeLinkTree.getNodeType());
+            DSLBlock logicalNodeBlock = new DSLBlock();
+            parentBlock.addSubBlock(logicalNodeBlock);
+            logicalNodeBlock.setName(script);
+            if (StrUtils.isNotBlank(behaviorNodeLinkTree.getNodeNameCn())){
+                logicalNodeBlock.addField("name",behaviorNodeLinkTree.getNodeNameCn());
+            }
+            blockStack.push(logicalNodeBlock);
+            try {
+                List<BehaviorNodeLinkTree> children = behaviorNodeLinkTree.getChildren();
+                if (CollUtils.isNotEmpty(children)) {
+                    for (BehaviorNodeLinkTree child : children) {
+                        doBuildAdvancedBehaviorTreeScript(child,blockStack);
+                    }
+                }
+            }finally {
+                blockStack.pop();
+            }
+        }
+
+        else {
+            // 节点
+            parentBlock.addField("behavior_node",behaviorNodeLinkTree.getNodeName());
+        }
+    }
+
+    public String buildIncludeOnceScript(Long behaviorId) {
+        List<BehaviorScriptFile> behaviorScriptFiles = behaviorScriptFileService.selectListByBehaviorId(behaviorId);
+        Map<Long, BehaviorScriptFile> behaviorScriptFileMap = CollUtils.listToMap(behaviorScriptFiles, BehaviorScriptFile::getId);
+
+        // 过滤出行为树节点并且是文件的数据
+        List<BehaviorScriptFile> nodeLinkFileList = CollUtils.filterToList(behaviorScriptFiles, item -> item.getDirection().equals("1") && item.getBusinessType().equals(BehaviorParamBusinessTypeEnum.NODE_LINK.getBusinessType()));
+        List<Long> scriptFileId = CollUtils.mapToList(nodeLinkFileList,BehaviorScriptFile::getId);
+        StringBuilder sb = new StringBuilder();
+        return doBuildIncludeOnceScript(scriptFileId,behaviorScriptFileMap,sb);
+    }
+
+    private String doBuildIncludeOnceScript(List<Long> scriptFileId, Map<Long, BehaviorScriptFile> behaviorScriptFileMap,StringBuilder sb) {
+        for (Long id : scriptFileId) {
+            List<String> nameList = new ArrayList<>();
+            Long currId = id;
+            // 向上遍历
+            while (currId != null && currId != 0) {
+                BehaviorScriptFile node = behaviorScriptFileMap.get(currId);
+                if (node == null) {
+                    break;
+                }
+                nameList.add(node.getName());
+                currId = node.getParentId();
+            }
+            // 反转
+            Collections.reverse(nameList);
+
+            String fullPath = String.join("/",nameList);
+            sb.append("include_once ").append(fullPath).append("\n");
+        }
+        return sb.toString();
     }
 }

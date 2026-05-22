@@ -233,6 +233,7 @@ public class ScenarioCacheUtil {
 
     public static String getScenarioLocalCopy(String scenarioEditId) {
         String localPath = getScenarioLocalCache(scenarioEditId);
+
         Path path = cacheCopyPath.resolve(UUID.randomUUID().toString(true));
         ParallelUtil.copyFile(Paths.get(localPath), path);
         return path.toString();

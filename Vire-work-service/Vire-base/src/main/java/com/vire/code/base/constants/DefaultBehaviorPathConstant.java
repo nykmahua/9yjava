@@ -1,4 +1,4 @@
-package com.vire.code.behavior.constant;
+package com.vire.code.base.constants;
 
 public interface DefaultBehaviorPathConstant {
 

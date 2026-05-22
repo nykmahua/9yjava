@@ -30,4 +30,7 @@ public class BehaviorTreeWithPhaseVo {
     @ApiModelProperty(value = "行为树的actionJson")
     private String actionJson;
 
+    @ApiModelProperty(value = "行为树JSON")
+    private String behaviorJSON;
+
 }

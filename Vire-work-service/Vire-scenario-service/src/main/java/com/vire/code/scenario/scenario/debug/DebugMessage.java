@@ -11,6 +11,15 @@ public class DebugMessage {
     private List<Integer> lines = new ArrayList<>();
     private List<DebugBreakpointGroup> breakpoints = new ArrayList<>();
     private String command;
+    private Boolean runner = Boolean.FALSE;
+
+    public Boolean getRunner() {
+        return runner;
+    }
+
+    public void setRunner(Boolean runner) {
+        this.runner = runner;
+    }
 
     public String getType() {
         return type;

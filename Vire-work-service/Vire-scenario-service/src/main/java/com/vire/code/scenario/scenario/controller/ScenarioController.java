@@ -1,6 +1,8 @@
 package com.vire.code.scenario.scenario.controller;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.util.ObjectUtil;
+import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.lock.annotation.Lock4j;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -707,6 +709,17 @@ public class ScenarioController {
     public Result<?> restore(@RequestBody ScenarioHistoryEditRequest editRequest) {
         scenarioService.restore(editRequest);
         return Result.success();
+    }
+
+    @GetMapping("/get-local-scenario-file")
+    @ApiOperation(value = "获取本地想定文件")
+    @NoLogin
+    public Result<String> getLocalScenarioFile(@RequestParam(value = "scenarioEditId") String scenarioEditId) {
+        ScenarioCacheUtil.OpenScenarioInfo cacheInfo = ScenarioCacheUtil.getCacheInfo(scenarioEditId);
+        if (ObjectUtil.isNull(cacheInfo)) {
+            throw new ServiceException("缓存不存在,请刷新界面");
+        }
+        return Result.success(cacheInfo.getLocalPath());
     }
 
 }

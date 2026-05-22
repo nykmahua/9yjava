@@ -3,7 +3,11 @@ package com.vire.code.base.utils;
 import cn.hutool.core.util.StrUtil;
 import com.vire.code.exception.ServiceException;
 
+import java.util.regex.Pattern;
+
 public class StrUtils extends StrUtil {
+
+    public static String CHINESE_REGEX = "[\\u4e00-\\u9fa5]";
 
     public static String[] splitValidate(String str, String splitStr, int size) {
         String[] split = str.split(splitStr);
@@ -55,5 +59,13 @@ public class StrUtils extends StrUtil {
         String content = str.replaceAll("^\\[|\\]$", "");
         String noQuotes = content.replace("\"", "");
         return noQuotes.replaceAll(",\\s+", ",");
+    }
+
+
+    public static boolean hasChinese(String text) {
+        if (isBlank(text)) {
+            return false;
+        }
+        return Pattern.compile(CHINESE_REGEX).matcher(text).find();
     }
 }

@@ -8,9 +8,13 @@ import com.alibaba.fastjson.JSONObject;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.constants.ErrorConstants;
 import com.vire.code.base.entity.WSFScript;
+import com.vire.code.base.enums.BehaviorNodeTypeEnum;
+import com.vire.code.base.enums.BehaviorTypeEnum;
 import com.vire.code.base.enums.OperatorTypeEnum;
 import com.vire.code.base.feign.BehaviorFeignClient;
 import com.vire.code.base.feign.entity.vo.BehaviorLibraryInfoVO;
+import com.vire.code.base.feign.entity.vo.BehaviorNodeLinkInfoVO;
+import com.vire.code.base.feign.entity.vo.BehaviorParamInfoVO;
 import com.vire.code.base.feign.entity.vo.MAtomicActionSchemeDo;
 import com.vire.code.base.utils.CollUtils;
 import com.vire.code.base.utils.ResultHandleUtil;
@@ -79,6 +83,7 @@ public class TaskAssignService {
             behaviorTreeWithPhaseVo.setEndTime(behaviorTree.getEndTime());
             behaviorTreeWithPhaseVo.setPlatName(platformName);
             behaviorTreeWithPhaseVo.setActionJson(transferToActionJson(behaviorTree));
+            behaviorTreeWithPhaseVo.setBehaviorJSON(transferToActionJson(behaviorTree));
             return behaviorTreeWithPhaseVo;
         }).collect(Collectors.toList());
     }
@@ -198,25 +203,31 @@ public class TaskAssignService {
 
     public void batchTaskAssign(String scenarioEditId, BatchTaskAssignForm taskAssignForm) {
         for (String platName : taskAssignForm.getPlatformNameList()) {
-            taskAssignForm.setBehaviorId(22L);
             BehaviorLibraryInfoVO behaviorLibraryInfoVO = ResultHandleUtil.handle(() -> behaviorFeignClient.getInfo(taskAssignForm.getBehaviorId()), ErrorConstants.BEHAVIOR_FEIGN_ERROR_MESSAGE);
 
-            Map<String,String> variableMap = buildBehaviorVariableMap(taskAssignForm.getActionJson());
-//            List<WSFScript> scriptList = buildWSFScript(behaviorLibraryInfoVO.getScript(),variableMap);
+            Map<String,String> variableMap = buildBehaviorVariableMap(taskAssignForm.getActionJson(),behaviorLibraryInfoVO);
+
+            JSONObject data = new JSONObject();
+            List<WSFScript> wsfScripts;
+            if (CollUtils.isNotEmpty(behaviorLibraryInfoVO.getScript())) {
+                wsfScripts = CollUtils.filterToList(behaviorLibraryInfoVO.getScript(),item -> !item.getFileName().equals("setup.txt"));
+                List<WSFScript> setupWSFScript = CollUtils.filterToList(behaviorLibraryInfoVO.getScript(),item -> item.getFileName().equals("setup.txt"));
+                String script = setupWSFScript.get(0).getScript();
+                data.put("procText",wsfScripts);
+                data.put("setup",script);
+            }
 
             Long startTime = taskAssignForm.getStartTime();
             Long endTime = taskAssignForm.getEndTime();
-            JSONObject data = new JSONObject();
+
             data.put("startTime", startTime + " s");
             data.put("endTime", endTime + " s");
             data.put("platformName",platName);
-            data.put("procText",behaviorLibraryInfoVO.getScript());
             data.put("variables",variableMap);
             data.put("processorName", behaviorLibraryInfoVO.getBehaviorName());
-//            data.put("actionJson",taskAssignForm.getActionJson());
-            data.put("behaviorType",behaviorLibraryInfoVO.getBehaviorType());
+            data.put("behaviorType", BehaviorTypeEnum.getTypeByCode(behaviorLibraryInfoVO.getBehaviorType()));
 
-            String result = ScenarioNativeUtil.getInstance().AddProcessorLC(ScenarioCacheUtil.getNativeId(scenarioEditId), JSON.toJSONString(data));
+            String result = ScenarioNativeUtil.getInstance().AddTask(ScenarioCacheUtil.getNativeId(scenarioEditId), JSON.toJSONString(data));
             LibResultUtil.validate(result);
         }
     }
@@ -262,7 +273,9 @@ public class TaskAssignService {
     }
 
 
-    private Map<String, String> buildBehaviorVariableMap(String actionJson) {
+    private Map<String, String> buildBehaviorVariableMap(String actionJson, BehaviorLibraryInfoVO behaviorLibraryInfoVO) {
+//        List<BehaviorNodeLinkInfoVO> behaviorNodeLinkList = behaviorLibraryInfoVO.getBehaviorNodeLinkList();
+//        Map<Long, List<BehaviorParamInfoVO>> behaviorNodeLinkParamMap = CollUtils.listToMap(behaviorNodeLinkList, BehaviorNodeLinkInfoVO::getId, BehaviorNodeLinkInfoVO::getVariables);
         Map<String,String> resultMap = new HashMap<>();
         JSONObject jsonObject = JSON.parseObject(actionJson);
         JSONArray nodes = jsonObject.getJSONArray("nodes");
@@ -270,6 +283,8 @@ public class TaskAssignService {
             JSONObject nodeJSON = (JSONObject) node;
             String parentId = nodeJSON.getString("parentId");
             JSONArray variables = nodeJSON.getJSONArray("variables");
+            Long nodeId = nodeJSON.getLong("nodeId");
+            Integer nodeType = nodeJSON.getInteger("nodeType");
             if (variables == null || variables.isEmpty()) {
                 continue;
             }
@@ -291,14 +306,15 @@ public class TaskAssignService {
         if (ObjectUtil.isNull(variables) || variables.isEmpty()) {
             return "";
         }
+
         StringBuilder sb = new StringBuilder();
         sb.append("script_variables").append("\n").append("  ");
         for (Object variable : variables) {
             JSONObject varJSON = (JSONObject) variable;
             String declaration = varJSON.getString("declaration");
-            String type = varJSON.getString("type");
+
             String value = varJSON.getString("value");
-            sb.append(type).append(" ").append(declaration).append(" = ").append(value).append(";\n");
+            sb.append(declaration).append(" = ").append(value).append(";\n");
         }
         sb.append("end_script_variables");
         return sb.toString();

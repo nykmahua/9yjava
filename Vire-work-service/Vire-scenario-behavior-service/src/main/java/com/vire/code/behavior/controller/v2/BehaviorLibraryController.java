@@ -49,9 +49,9 @@ public class BehaviorLibraryController {
 
     @PutMapping
     @ApiOperation(value = "修改行为库")
-    public Result<?> update(@Valid @RequestBody BehaviorLibraryEditRequest editRequest) {
+    public Result<BehaviorLibraryInfoVO> update(@Valid @RequestBody BehaviorLibraryEditRequest editRequest) {
         behaviorLibraryService.update(editRequest);
-        return Result.success();
+        return Result.success(behaviorLibraryService.getInfo(editRequest.getId()));
     }
 
     @DeleteMapping
@@ -77,9 +77,9 @@ public class BehaviorLibraryController {
 
     @PostMapping("/edit-script")
     @ApiOperation(value = "编辑脚本")
-    public Result<?> editScript(@Valid @RequestBody BehaviorEditScriptRequest editScriptRequest) {
+    public Result<BehaviorLibraryInfoVO> editScript(@Valid @RequestBody BehaviorEditScriptRequest editScriptRequest) {
         behaviorFacade.editBehaviorLibraryScript(editScriptRequest);
-        return Result.success();
+        return Result.success(behaviorLibraryService.getInfo(editScriptRequest.getBehaviorId()));
     }
 
 }

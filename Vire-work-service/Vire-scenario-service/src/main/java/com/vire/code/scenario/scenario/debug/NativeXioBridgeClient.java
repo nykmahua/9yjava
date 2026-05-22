@@ -178,6 +178,7 @@ public class NativeXioBridgeClient implements DebugBridgeSession {
                 writer.flush();
             }
             JsonNode response = future.get(requestTimeoutMs + 1000, TimeUnit.MILLISECONDS);
+//            JsonNode response = future.get();
             if (response.has("ok") && !response.get("ok").asBoolean()) {
                 throw new IllegalStateException(response.has("error") ? response.get("error").asText() : "Native XIO bridge request failed");
             }

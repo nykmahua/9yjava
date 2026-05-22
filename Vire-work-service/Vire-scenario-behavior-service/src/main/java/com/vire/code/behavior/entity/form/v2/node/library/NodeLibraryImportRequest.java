@@ -11,7 +11,7 @@ public class NodeLibraryImportRequest {
 
     @ApiModelProperty(value = "文件")
     @NotNull(message = "文件不能为空")
-    private MultipartFile file;
+    private MultipartFile[] files;
 
     @ApiModelProperty(value = "组ID")
     @NotNull(message = "组ID不能为空")

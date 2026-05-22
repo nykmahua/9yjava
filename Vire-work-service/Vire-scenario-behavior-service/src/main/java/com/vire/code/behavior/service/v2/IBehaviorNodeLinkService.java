@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.vire.code.behavior.entity.form.v2.behavior.link.BehaviorNodeLinkBatchSaveRequest;
 import com.vire.code.behavior.entity.form.v2.behavior.link.BehaviorNodeLinkSaveRequest;
 import com.vire.code.behavior.entity.model.v2.BehaviorNodeLink;
-import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeLinkInfoVO;
+import com.vire.code.base.feign.entity.vo.BehaviorNodeLinkInfoVO;
 import com.vire.code.base.feign.entity.vo.BehaviorNodeLinkTree;
 import com.vire.code.base.feign.entity.vo.BehaviorScriptJSONVO;
 import com.vire.code.behavior.utils.AnalysisBehaviorFileUtil;

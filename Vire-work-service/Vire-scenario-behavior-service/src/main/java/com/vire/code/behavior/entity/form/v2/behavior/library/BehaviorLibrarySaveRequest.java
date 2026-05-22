@@ -46,4 +46,6 @@ public class BehaviorLibrarySaveRequest {
     @ApiModelProperty(value = "完整路径")
     private String fullPath;
 
+    private Boolean isExportOperator = Boolean.FALSE;
+
 }

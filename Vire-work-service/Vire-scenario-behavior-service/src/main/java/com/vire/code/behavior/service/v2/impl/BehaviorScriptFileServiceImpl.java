@@ -5,6 +5,7 @@ import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.base.enums.BehaviorNodeTypeEnum;
 import com.vire.code.base.utils.CollUtils;
 import com.vire.code.base.utils.StrUtils;
 import com.vire.code.behavior.entity.form.v2.behavior.file.BehaviorScriptFileEditRequest;
@@ -112,7 +113,8 @@ public class BehaviorScriptFileServiceImpl extends ServiceImpl<BehaviorScriptFil
     public List<BehaviorScriptFile> selectListByBehaviorId(Long behaviorId) {
         LambdaQueryWrapper<BehaviorScriptFile> queryWrapper = Wrappers.lambdaQuery(BehaviorScriptFile.class)
                 .eq(BehaviorScriptFile::getBehaviorId, behaviorId);
-        return list(queryWrapper);
+        List<BehaviorScriptFile> behaviorScriptFiles = list(queryWrapper);
+        return behaviorScriptFiles;
     }
 
     @Override
@@ -191,6 +193,75 @@ public class BehaviorScriptFileServiceImpl extends ServiceImpl<BehaviorScriptFil
                 .eq(BehaviorScriptFile::getBusinessId, businessId)
                 .eq(BehaviorScriptFile::getBusinessType, businessType);
         return count(queryWrapper) > 0;
+    }
+
+    @Override
+    public void validateAndCreate(Integer parentNodeType, String nodeName, Long nodeLinkId, Long behaviorId,String scriptFileId) {
+        // 文件 ID 为空说明是新增节点，解析目录并创建该文件
+        if (StrUtils.isBlank(scriptFileId)) {
+            // nodeName 包含中文使用 UUID 作为文件名称
+            if (StrUtils.hasChinese(nodeName)) {
+                nodeName = UUID.randomUUID().toString();
+            }
+            String fullPath = BehaviorNodeTypeEnum.getFullPath(parentNodeType,nodeName);
+            create(fullPath,behaviorId,nodeLinkId,BehaviorParamBusinessTypeEnum.NODE_LINK.getBusinessType(), null);
+            return;
+        }
+        // 否则说明已存在该文件，更改业务ID 即可
+        BehaviorScriptFile behaviorScriptFile = new BehaviorScriptFile();
+        behaviorScriptFile.setId(Long.valueOf(scriptFileId));
+        behaviorScriptFile.setBusinessId(nodeLinkId);
+        updateById(behaviorScriptFile);
+    }
+
+    @Override
+    public Map<Long, BehaviorScriptFile> selectMapByBusinessIdAndBusinessType(List<Long> businessIdList, String businessType, Long behaviorId) {
+        if (CollUtils.isEmpty(businessIdList)) {
+            return Collections.emptyMap();
+        }
+        LambdaQueryWrapper<BehaviorScriptFile> queryWrapper = Wrappers.lambdaQuery(BehaviorScriptFile.class)
+                .eq(BehaviorScriptFile::getBehaviorId, behaviorId)
+                .eq(BehaviorScriptFile::getBusinessType, businessType)
+                .in(BehaviorScriptFile::getBusinessId, businessIdList)
+                .eq(BehaviorScriptFile::getDirection,"1"); // 只查询文件
+        List<BehaviorScriptFile> behaviorScriptFiles = list(queryWrapper);
+        return CollUtils.listToMap(behaviorScriptFiles,BehaviorScriptFile::getBusinessId);
+    }
+
+    @Override
+    public void removeNotUseScriptFile(List<Long> useScriptFileId,Long behaviorId, String businessType) {
+        LambdaQueryWrapper<BehaviorScriptFile> queryWrapper = Wrappers.lambdaQuery(BehaviorScriptFile.class)
+                .eq(BehaviorScriptFile::getBehaviorId,behaviorId)
+                .eq(BehaviorScriptFile::getBusinessType,businessType);
+
+        // 使用文件 ID为空，则删除所有数据
+        if (CollUtils.isEmpty(useScriptFileId)) {
+            remove(queryWrapper);
+            return;
+        }
+        List<BehaviorScriptFile> behaviorScriptFiles = selectListByBehaviorId(behaviorId);
+        Map<Long, BehaviorScriptFile> behaviorScriptFileMap = CollUtils.listToMap(behaviorScriptFiles, BehaviorScriptFile::getId);
+        // 使用文件 ID不为空，则找出所有父级数据
+        Set<Long> useScriptFileIds = getAllUseScriptFileIds(useScriptFileId,behaviorScriptFileMap);
+        queryWrapper.notIn(BehaviorScriptFile::getId,useScriptFileIds);
+        remove(queryWrapper);
+    }
+
+    private Set<Long> getAllUseScriptFileIds(List<Long> targetIds, Map<Long, BehaviorScriptFile> nodeMap) {
+        Set<Long> resultIds = new HashSet<>(targetIds);
+        for (Long targetId : targetIds) {
+            Long currId = targetId;
+            // 向上遍历
+            while (currId != null && currId != 0) {
+                BehaviorScriptFile node = nodeMap.get(currId);
+                if (node == null) {
+                    break;
+                }
+                resultIds.add(node.getId());
+                currId = node.getParentId();
+            }
+        }
+        return resultIds;
     }
 
     @Override

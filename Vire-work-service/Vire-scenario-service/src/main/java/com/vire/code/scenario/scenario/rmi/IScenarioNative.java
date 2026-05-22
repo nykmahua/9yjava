@@ -358,7 +358,16 @@ public interface IScenarioNative extends RemoteLibrary {
 
     /*--------------------------行为树-----------------------------*/
 
+    @Deprecated
     String AddProcessorLC(int scenarioId, String data);
+
+    /**
+     * 新增任务分配(最新版)
+     * @param scenarioId 想定 ID
+     * @param data 数据
+     * @return 返回值
+     */
+    String AddTask(int scenarioId,String data);
 
     /**
      * 获取平台的行为树列表
@@ -590,5 +599,19 @@ public interface IScenarioNative extends RemoteLibrary {
     String GetAerItem(int nativeId);
 
     String SetAerItem(int nativeId, String jsonStr);
+
+    /**
+     * 往启动文件插入 XIO 代码
+     * @param scenarioId 想定 ID
+     * @return 返回结果
+     */
+    String InsertTempXIOInfo(int scenarioId,String rootPath,String startupFile);
+
+    /**
+     * 删除启动文件 XIO 代码
+     * @param scenarioId 想定 ID
+     * @return 返回结果
+     */
+    String DeleteTempXIOInfo(int scenarioId,String rootPath,String startupFile);
 
 }

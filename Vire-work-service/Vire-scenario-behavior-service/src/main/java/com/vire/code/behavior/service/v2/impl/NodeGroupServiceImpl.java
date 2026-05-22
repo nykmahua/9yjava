@@ -51,7 +51,7 @@ public class NodeGroupServiceImpl extends ServiceImpl<NodeGroupMapper, NodeGroup
 
     @Override
     public Long create(NodeGroupSaveRequest request) {
-        validateNameExist(request.getName(),null);
+        validateNameExist(request.getName(),request.getNodeGroupType(),null);
         NodeGroup nodeGroup = BeanUtil.toBean(request,NodeGroup.class);
         nodeGroup.setUniqueId(UUID.randomUUID().toString());
         save(nodeGroup);
@@ -60,7 +60,7 @@ public class NodeGroupServiceImpl extends ServiceImpl<NodeGroupMapper, NodeGroup
 
     @Override
     public void update(NodeGroupEditRequest request) {
-        validateNameExist(request.getName(),request.getId());
+        validateNameExist(request.getName(),request.getNodeGroupType(),request.getId());
         validateExist(request.getId());
         NodeGroup nodeGroup = BeanUtil.toBean(request,NodeGroup.class);
         updateById(nodeGroup);
@@ -69,6 +69,8 @@ public class NodeGroupServiceImpl extends ServiceImpl<NodeGroupMapper, NodeGroup
     @Override
     public void delete(Long id) {
         removeById(id);
+        // 删除节点库
+        nodeLibraryService.deleteByGroupId(id);
     }
 
     private List<NodeGroupVO> buildNodeGroupTree(List<NodeGroup> list, Map<Long, List<NodeLibraryVO>> nodeLibraryMap) {
@@ -89,9 +91,10 @@ public class NodeGroupServiceImpl extends ServiceImpl<NodeGroupMapper, NodeGroup
         return list(queryWrapper);
     }
 
-    private void validateNameExist(String name,Long id) {
+    private void validateNameExist(String name,String nodeGroupType,Long id) {
         LambdaQueryWrapper<NodeGroup> queryWrapper = Wrappers.lambdaQuery(NodeGroup.class)
                 .eq(NodeGroup::getName,name)
+                .eq(NodeGroup::getNodeGroupType,nodeGroupType)
                 .ne(ObjectUtil.isNotNull(id),NodeGroup::getId,id);
         if (count(queryWrapper) > 0) {
             throw new ServiceException("节点分组表名称已存在");

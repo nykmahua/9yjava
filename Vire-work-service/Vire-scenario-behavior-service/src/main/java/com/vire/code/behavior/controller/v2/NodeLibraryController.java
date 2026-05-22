@@ -53,9 +53,9 @@ public class NodeLibraryController {
 
     @PutMapping
     @ApiOperation(value = "修改节点库")
-    public Result<?> update(@Valid @RequestBody NodeLibraryEditRequest editRequest) {
+    public Result<NodeLibraryInfoVO> update(@Valid @RequestBody NodeLibraryEditRequest editRequest) {
         nodeLibraryService.update(editRequest);
-        return Result.success();
+        return Result.success(nodeLibraryService.getInfo(editRequest.getId()));
     }
 
     @DeleteMapping
@@ -74,8 +74,8 @@ public class NodeLibraryController {
 
     @PostMapping("/edit-script")
     @ApiOperation(value = "编辑脚本")
-    public Result<?> editScript(@RequestBody NodeLibraryEditScriptRequest editScriptRequest){
+    public Result<NodeLibraryInfoVO> editScript(@RequestBody NodeLibraryEditScriptRequest editScriptRequest){
         behaviorFacade.editNodeLibraryScript(editScriptRequest);
-        return Result.success();
+        return Result.success(nodeLibraryService.getInfo(editScriptRequest.getNodeId()));
     }
 }

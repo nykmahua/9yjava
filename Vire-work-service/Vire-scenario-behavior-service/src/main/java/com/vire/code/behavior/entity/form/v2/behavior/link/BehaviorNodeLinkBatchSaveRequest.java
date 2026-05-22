@@ -37,7 +37,16 @@ public class BehaviorNodeLinkBatchSaveRequest {
         private String nodeName;
 
         @ApiModelProperty(value = "节点名称(中文)")
-        private String nodeNameCn;
+        private String nodeNameChineseName;
+
+        @ApiModelProperty(value = "脚本")
+        private String originalScript;
+
+        @ApiModelProperty(value = "用于更新文件业务ID")
+        private String scriptFileId;
+
+        @ApiModelProperty(value = "顺序")
+        private Integer order;
 
         @ApiModelProperty(value = "参数")
         private List<BehaviorParamSaveRequest> variables;

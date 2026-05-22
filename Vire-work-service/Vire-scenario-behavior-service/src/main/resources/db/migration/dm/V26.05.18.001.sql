@@ -1,0 +1,7 @@
+alter table "BEHAVIOR_PARAM" modify "LABEL" VARCHAR(200);
+
+alter table "BEHAVIOR_PARAM" modify "PARAM_NAME" VARCHAR(200);
+
+alter table "BEHAVIOR_LIBRARY" add column("BEHAVIOR_TREE_EXTRA_SCRIPT" VARCHAR(200));
+
+comment on column "BEHAVIOR_LIBRARY"."BEHAVIOR_TREE_EXTRA_SCRIPT" is '树额外脚本';

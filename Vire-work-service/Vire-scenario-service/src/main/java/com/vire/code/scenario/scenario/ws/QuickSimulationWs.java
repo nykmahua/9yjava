@@ -22,7 +22,9 @@ import com.vire.code.scenario.scenario.entity.form.ReplayRecordAddReq;
 import com.vire.code.scenario.scenario.entity.form.ReplayRecordEmptyAddReq;
 import com.vire.code.scenario.scenario.service.IReplayRecordService;
 import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
+import com.vire.code.scenario.scenario.utils.ScenarioNativeUtil;
 import com.vire.code.scenario.scenario.utils.WsUtil;
+import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -80,7 +82,26 @@ public class QuickSimulationWs {
     private static final ConcurrentHashMap<String, NodeHeartBeatForm.TaskHeartBeatInfo> taskInfos = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<String, Boolean> debugSessions = new ConcurrentHashMap<>();
 
+    private static final ConcurrentHashMap<String,ScenarioCache> SCENARIO_MAP = new ConcurrentHashMap<>();
+
     private String cachePath;
+    private String startupFile;
+
+    @Data
+    private static class ScenarioCache {
+
+        private String scenarioEditId;
+
+        private String startupFile;
+
+        private Long scenarioFileId;
+
+        private String scenarioName;
+
+        private Long userId;
+
+    }
+
 
     @Value(value = "${server.port}")
     public void setPort(Integer port) {
@@ -155,6 +176,15 @@ public class QuickSimulationWs {
         String startUpFile = WsUtil.getStringQueryParam(session, "startUpFile", true);
         Integer runMode = WsUtil.getIntegerQueryParam(session, "runMode", false);
         Boolean debug = WsUtil.getBoolQueryParam(session, "debug", false);
+        Long scenarioFileId = WsUtil.getLongQueryParam(session, "scenarioFileId", false);
+        Long userId = WsUtil.getLongQueryParam(session, "userId", false);
+
+        ScenarioCache scenarioCache = new ScenarioCache();
+        scenarioCache.setScenarioEditId(scenarioEditId);
+        scenarioCache.setStartupFile(startUpFile);
+        scenarioCache.setScenarioFileId(scenarioFileId);
+        scenarioCache.setUserId(userId);
+        SCENARIO_MAP.put(session.getId(),scenarioCache);
 
         log.info("quick simulation websocket open, sessionId:{}, scenarioEditId:{}, scenarioId:{}, startUpFile:{}, debug:{}",
                 session.getId(), scenarioEditId, scenarioId, startUpFile, debug);
@@ -165,7 +195,6 @@ public class QuickSimulationWs {
         if (runMode != null) {
             startQuickSimulation(session, scenarioEditId, runMode, startUpFile);
         }
-
     }
 
     @OnMessage
@@ -179,12 +208,16 @@ public class QuickSimulationWs {
                 case "DEBUG_START":
                     handleDebugStart(session, debugMessage);
                     break;
+                case "DEBUG_STATE":
+                    sendWs(session, "DEBUG_STATE", debugSessionManager.state(session.getId()));
+                    break;
                 case "DEBUG_SET_BREAKPOINTS":
                     sendWs(session, "DEBUG_BREAKPOINTS",
                             debugSessionManager.setBreakpoints(session.getId(), debugMessage.getFilePath(), debugMessage.getLines()));
                     break;
                 case "DEBUG_COMMAND":
-                    sendWs(session, "DEBUG_STATE", debugSessionManager.command(session.getId(), debugMessage.getCommand()));
+                    debugSessionManager.command(session.getId(), debugMessage.getCommand());
+//                    sendWs(session, "DEBUG_STATE", );
                     break;
                 case "DEBUG_VARIABLES":
                     sendWs(session, "DEBUG_VARIABLES", debugSessionManager.variables(session.getId()));
@@ -226,12 +259,14 @@ public class QuickSimulationWs {
         cleanTempLog(session);
         uploadReplayIfPresent(session);
         cleanScenarioCache(session);
+        deleteXIO(session.getId());
     }
 
     @OnError
     public void onError(Session session, Throwable throwable) {
         log.error("quick simulation websocket error, session: {}", session, throwable);
         try {
+            deleteXIO(session.getId());
             session.close();
         } catch (IOException e) {
             throw new RuntimeException(e);
@@ -266,7 +301,9 @@ public class QuickSimulationWs {
 
     private void startDebugSimulationSession(Session session, String scenarioEditId, String startUpFile) {
         initDebugSessionManager();
-        String localPath = ScenarioCacheUtil.getScenarioLocalCopy(scenarioEditId);
+//        String localPath = ScenarioCacheUtil.getScenarioLocalCopy(scenarioEditId);
+        String localPath = ScenarioCacheUtil.getScenarioLocalCache(scenarioEditId);
+        startupFile = startUpFile;
         cachePath = localPath;
         cleanTempLog(session);
         debugSessions.put(session.getId(), true);
@@ -279,10 +316,13 @@ public class QuickSimulationWs {
             taskInfos.put(session.getId(), genTaskInfo(session));
             notifyStart(session);
         }
+        ScenarioCache scenarioCache = SCENARIO_MAP.get(session.getId());
         DebugModels.DebugSessionSnapshot snapshot = debugSessionManager.start(
-                session.getId(),
+                session,
                 debugMessage.getBreakpoints(),
-                (line, completed) -> sendSimulationOutput(session, line, completed));
+                (line, completed) -> sendSimulationOutput(session, line, completed),
+                debugMessage.getRunner(),
+                scenarioCache.getScenarioEditId());
         Process process = debugSessionManager.getProcess(session.getId());
         if (process != null) {
             processMap.put(session.getId(), process);
@@ -291,9 +331,11 @@ public class QuickSimulationWs {
     }
 
     private void handleDebugRestart(Session session) {
+        ScenarioCache scenarioCache = SCENARIO_MAP.get(session.getId());
         DebugModels.DebugSessionSnapshot snapshot = debugSessionManager.restart(
-                session.getId(),
-                (line, completed) -> sendSimulationOutput(session, line, completed));
+                session,
+                (line, completed) -> sendSimulationOutput(session, line, completed),
+                scenarioCache.getScenarioEditId());
         Process process = debugSessionManager.getProcess(session.getId());
         if (process != null) {
             processMap.put(session.getId(), process);
@@ -634,5 +676,11 @@ public class QuickSimulationWs {
                 ewxBinPath,
                 debugBridgeRequestTimeoutMs == null ? 30000L : debugBridgeRequestTimeoutMs);
         debugSessionManager = new DebugSessionManager(launcher, bridgeFactory);
+    }
+
+    private void deleteXIO(String sessionId) {
+        ScenarioCache scenarioCache = SCENARIO_MAP.get(sessionId);
+        String result = ScenarioNativeUtil.getInstance().DeleteTempXIOInfo(ScenarioCacheUtil.getNativeId(scenarioCache.getScenarioEditId()),cachePath,startupFile);
+        SCENARIO_MAP.remove(sessionId);
     }
 }

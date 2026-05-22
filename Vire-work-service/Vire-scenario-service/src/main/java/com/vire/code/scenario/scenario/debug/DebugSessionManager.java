@@ -1,5 +1,6 @@
 package com.vire.code.scenario.scenario.debug;
 
+import com.vire.code.base.utils.JacksonUtil;
 import com.vire.code.scenario.scenario.debug.DebugMissionLauncher.DebugLaunch;
 import com.vire.code.scenario.scenario.debug.DebugModels.BridgeStateResponse;
 import com.vire.code.scenario.scenario.debug.DebugModels.DebugBreakpointGroup;
@@ -7,18 +8,18 @@ import com.vire.code.scenario.scenario.debug.DebugModels.DebugDiagnostic;
 import com.vire.code.scenario.scenario.debug.DebugModels.DebugSessionSnapshot;
 import com.vire.code.scenario.scenario.debug.DebugModels.DebugStackFrame;
 import com.vire.code.scenario.scenario.debug.DebugModels.DebugVariable;
+import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
+import com.vire.code.scenario.scenario.utils.ScenarioNativeUtil;
+import com.vire.code.scenario.scenario.utils.WsUtil;
 
+import javax.websocket.Session;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.Charset;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 
@@ -41,15 +42,18 @@ public class DebugSessionManager {
         return snapshot(runtime);
     }
 
-    public DebugSessionSnapshot start(String sessionId,
+    public DebugSessionSnapshot start(Session session,
                                       List<DebugBreakpointGroup> breakpoints,
-                                      BiConsumer<String, Boolean> logConsumer) {
-        DebugRuntime runtime = require(sessionId);
+                                      BiConsumer<String, Boolean> logConsumer,
+                                      Boolean runner,
+                                      String scenarioEditId) {
+        DebugRuntime runtime = require(session.getId());
         synchronized (runtime) {
             stopProcesses(runtime);
             runtime.breakpoints = normalizeBreakpointGroups(breakpoints);
             try {
-                DebugLaunch launch = missionLauncher.start(sessionId, runtime.scenarioRoot, runtime.startup);
+
+                DebugLaunch launch = missionLauncher.start(session.getId(), runtime.scenarioRoot, runtime.startup,runner);
                 runtime.process = launch.getProcess();
                 runtime.mission = launch.getRecord();
                 runtime.state = "starting";
@@ -57,9 +61,17 @@ public class DebugSessionManager {
                         "mission started with Wizard-compatible XIO debug settings on port " + runtime.mission.getXioReceivePort() + "."));
                 streamMissionOutput(runtime, logConsumer);
 
+                if (runner) {
+                    String result = ScenarioNativeUtil.getInstance().InsertTempXIOInfo(ScenarioCacheUtil.getNativeId(scenarioEditId),runtime.scenarioRoot,runtime.startup);
+                    sendWs(session,"DEBUG_SIMULATION_INIT",null);
+                }
+
+//                Thread.sleep(10000);
+
                 runtime.bridge = bridgeFactory.start();
+
                 applyBridgeState(runtime, runtime.bridge.initialize(
-                        sessionId,
+                        session.getId(),
                         runtime.scenarioRoot,
                         runtime.startup,
                         runtime.mission.getXioReceivePort(),
@@ -148,14 +160,14 @@ public class DebugSessionManager {
         }
     }
 
-    public DebugSessionSnapshot restart(String sessionId, BiConsumer<String, Boolean> logConsumer) {
-        DebugRuntime runtime = require(sessionId);
+    public DebugSessionSnapshot restart(Session session, BiConsumer<String, Boolean> logConsumer, String scenarioEditId) {
+        DebugRuntime runtime = require(session.getId());
         List<DebugBreakpointGroup> breakpoints;
         synchronized (runtime) {
             breakpoints = normalizeBreakpointGroups(runtime.breakpoints);
             stopProcesses(runtime);
         }
-        return start(sessionId, breakpoints, logConsumer);
+        return start(session, breakpoints, logConsumer,false,scenarioEditId);
     }
 
     public DebugSessionSnapshot stop(String sessionId) {
@@ -422,5 +434,13 @@ public class DebugSessionManager {
             this.scenarioRoot = scenarioRoot;
             this.startup = startup;
         }
+    }
+
+
+    private void sendWs(Session session, String type, Object data) {
+        HashMap<String, Object> msgMap = new HashMap<>();
+        msgMap.put("type", type);
+        msgMap.put("msg", data);
+        WsUtil.sendMessage(session, JacksonUtil.toJsonStr(msgMap));
     }
 }

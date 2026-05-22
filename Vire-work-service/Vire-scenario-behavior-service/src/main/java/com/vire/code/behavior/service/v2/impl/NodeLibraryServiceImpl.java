@@ -15,6 +15,7 @@ import com.vire.code.behavior.entity.form.v2.node.library.NodeLibrarySaveRequest
 import com.vire.code.behavior.entity.model.v2.BehaviorParam;
 import com.vire.code.behavior.entity.model.v2.NodeLibrary;
 import com.vire.code.base.feign.entity.vo.BehaviorParamInfoVO;
+import com.vire.code.behavior.entity.vo.v2.behavior.library.BehaviorParamJSONVO;
 import com.vire.code.behavior.entity.vo.v2.behavior.library.BehaviorParamVO;
 import com.vire.code.behavior.entity.vo.v2.node.library.NodeLibraryInfoVO;
 import com.vire.code.behavior.entity.vo.v2.node.library.NodeLibraryVO;
@@ -26,6 +27,7 @@ import com.vire.code.exception.ServiceException;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -54,6 +56,9 @@ public class NodeLibraryServiceImpl extends ServiceImpl<NodeLibraryMapper, NodeL
         List<BehaviorParam> behaviorParamList = behaviorParamService.getInfo(nodeLibraryInfoVO.getId(),BehaviorParamBusinessTypeEnum.NODE.getBusinessType());
         List<BehaviorParamInfoVO> paramInfoList = BeanUtil.copyToList(behaviorParamList, BehaviorParamInfoVO.class);
         nodeLibraryInfoVO.setVariables(paramInfoList);
+
+        String content = buildNodeScript(nodeLibrary, behaviorParamList);
+        nodeLibraryInfoVO.setScript(content);
         return nodeLibraryInfoVO;
     }
 
@@ -65,8 +70,12 @@ public class NodeLibraryServiceImpl extends ServiceImpl<NodeLibraryMapper, NodeL
             String tags = JSON.toJSONString(request.getTags());
             nodeLibrary.setTags(tags);
         }
+        // 如果中文名称为空默认使用英文名称
+        if (StrUtils.isBlank(request.getNodeNameCn())) {
+            nodeLibrary.setNodeNameCn(request.getNodeName());
+        }
         nodeLibrary.setUniqueId(UUID.randomUUID().toString());
-        nodeLibrary.setNodeNameCn(nodeLibrary.getNodeName());
+
         save(nodeLibrary);
 
         behaviorParamService.saveBehaviorParam(request.getVariables(),nodeLibrary.getId(), BehaviorParamBusinessTypeEnum.NODE.getBusinessType());
@@ -108,7 +117,7 @@ public class NodeLibraryServiceImpl extends ServiceImpl<NodeLibraryMapper, NodeL
             NodeLibraryVO nodeLibraryVO = BeanUtil.toBean(item, NodeLibraryVO.class);
             if (behaviorParamMap.containsKey(nodeLibraryVO.getId())) {
                 List<BehaviorParam> behaviorParams = behaviorParamMap.get(nodeLibraryVO.getId());
-                List<BehaviorParamVO> behaviorParamList = BeanUtil.copyToList(behaviorParams, BehaviorParamVO.class);
+                List<BehaviorParamJSONVO> behaviorParamList = buildBehaviorParamJSONVO(behaviorParams);
                 nodeLibraryVO.setVariables(behaviorParamList);
             }
             if (StrUtils.isNotBlank(item.getTags())) {
@@ -116,9 +125,31 @@ public class NodeLibraryServiceImpl extends ServiceImpl<NodeLibraryMapper, NodeL
                 nodeLibraryVO.setTags(tags);
             }
             String content = previewNodeScript(item.getId());
+            nodeLibraryVO.setOriginalScript(item.getScript());
             nodeLibraryVO.setScript(content);
+            nodeLibraryVO.setNodeChineseName(item.getNodeNameCn());
             return nodeLibraryVO;
         }).collect(Collectors.toList());
+    }
+
+    private List<BehaviorParamJSONVO> buildBehaviorParamJSONVO(List<BehaviorParam> behaviorParams) {
+        if (CollUtils.isEmpty(behaviorParams)) {
+            return Collections.emptyList();
+        }
+        List<BehaviorParamJSONVO> result = new ArrayList<>();
+        BehaviorParamJSONVO behaviorParamJSONVO;
+        for (BehaviorParam behaviorParam : behaviorParams) {
+            behaviorParamJSONVO = new BehaviorParamJSONVO();
+            behaviorParamJSONVO.setType(behaviorParam.getParamType());
+            behaviorParamJSONVO.setDeclaration(behaviorParam.getParamName());
+            behaviorParamJSONVO.setValue(behaviorParam.getParamValue());
+            behaviorParamJSONVO.setUnit(behaviorParam.getParamUnit());
+            behaviorParamJSONVO.setIsExtern("1".equals(behaviorParam.getIsEditable()) ? "true" : "false");
+            behaviorParamJSONVO.setMax("");
+            behaviorParamJSONVO.setMin("");
+            result.add(behaviorParamJSONVO);
+        }
+        return result;
     }
 
     @Override
@@ -128,13 +159,20 @@ public class NodeLibraryServiceImpl extends ServiceImpl<NodeLibraryMapper, NodeL
         return buildNodeScript(nodeLibrary,behaviorParams);
     }
 
+    @Override
+    public void deleteByGroupId(Long groupId) {
+        LambdaQueryWrapper<NodeLibrary> queryWrapper = Wrappers.lambdaQuery(NodeLibrary.class)
+                .eq(NodeLibrary::getGroupId, groupId);
+        remove(queryWrapper);
+    }
+
     private String buildNodeScript(NodeLibrary nodeLibrary, List<BehaviorParam> behaviorParams) {
         String script = nodeLibrary.getScript();
         if (StrUtils.isBlank(script)) {
             return null;
         }
-        script = script.replace(BEHAVIOR_NAME_PLACEHOLDER,nodeLibrary.getNodeName());
-        script = script.replace(BEHAVIOR_NAME_CN_PLACEHOLDER,nodeLibrary.getNodeNameCn());
+        script = script.replace(BEHAVIOR_NAME_PLACEHOLDER,StrUtils.isNotBlank(nodeLibrary.getNodeName()) ? nodeLibrary.getNodeName() : "");
+        script = script.replace(BEHAVIOR_NAME_CN_PLACEHOLDER,StrUtils.isNotBlank(nodeLibrary.getNodeNameCn()) ? nodeLibrary.getNodeNameCn() : "");
         String variables = "";
         if (CollUtils.isNotEmpty(behaviorParams)) {
             DSLBlock paramBlock = new DSLBlock();

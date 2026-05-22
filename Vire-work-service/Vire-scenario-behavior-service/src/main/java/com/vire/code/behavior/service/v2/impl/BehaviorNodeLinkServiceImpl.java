@@ -9,6 +9,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.utils.CollUtils;
+import com.vire.code.base.utils.DSLBlock;
 import com.vire.code.base.utils.StrUtils;
 import com.vire.code.behavior.entity.form.v2.behavior.library.BehaviorParamSaveRequest;
 import com.vire.code.behavior.entity.form.v2.behavior.link.BehaviorNodeLinkBatchSaveRequest;
@@ -16,10 +17,10 @@ import com.vire.code.behavior.entity.form.v2.behavior.link.BehaviorNodeLinkSaveR
 import com.vire.code.behavior.entity.model.v2.BehaviorNodeLink;
 import com.vire.code.behavior.entity.model.v2.BehaviorParam;
 import com.vire.code.base.feign.entity.vo.BehaviorParamInfoVO;
-import com.vire.code.behavior.entity.vo.v2.behavior.link.BehaviorNodeLinkInfoVO;
+import com.vire.code.base.feign.entity.vo.BehaviorNodeLinkInfoVO;
 import com.vire.code.base.feign.entity.vo.BehaviorNodeLinkTree;
 import com.vire.code.base.feign.entity.vo.BehaviorScriptJSONVO;
-import com.vire.code.behavior.enums.v2.BehaviorNodeTypeEnum;
+import com.vire.code.base.enums.BehaviorNodeTypeEnum;
 import com.vire.code.behavior.enums.v2.BehaviorParamBusinessTypeEnum;
 import com.vire.code.behavior.mapper.v2.BehaviorNodeLinkMapper;
 import com.vire.code.behavior.service.v2.IBehaviorNodeLinkService;
@@ -53,9 +54,6 @@ public class BehaviorNodeLinkServiceImpl extends ServiceImpl<BehaviorNodeLinkMap
     private IBehaviorParamService behaviorParamService;
 
     @Resource
-    private INodeLibraryService nodeLibraryService;
-
-    @Resource
     private IBehaviorScriptFileService behaviorScriptFileService;
 
     @Override
@@ -64,11 +62,17 @@ public class BehaviorNodeLinkServiceImpl extends ServiceImpl<BehaviorNodeLinkMap
         // 删除
         delete(request.getBehaviorId());
 
-        BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest behaviorNodeLinkRequests = convertBehaviorLinkRequest(request.getBehaviorJSON());
+        // 收集使用到的文件 ID
+        List<Long> useScriptFileId = new ArrayList<>();
+        BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest behaviorNodeLinkRequests = convertBehaviorLinkRequest(request.getBehaviorJSON(),useScriptFileId);
+        // 删除未使用到的文件 ID
+        behaviorScriptFileService.removeNotUseScriptFile(useScriptFileId,request.getBehaviorId(),BehaviorParamBusinessTypeEnum.NODE_LINK.getBusinessType());
+
         recursionSaveBehaviorNodeLink(behaviorNodeLinkRequests,request.getBehaviorId(),0L,0);
+
     }
 
-    private BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest convertBehaviorLinkRequest(String behaviorJSON) {
+    private BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest convertBehaviorLinkRequest(String behaviorJSON,List<Long> useScriptFileId) {
         JSONObject jsonObject = JSON.parseObject(behaviorJSON);
         if (!jsonObject.containsKey("nodes")) {
             throw new ServiceException("节点数据为空");
@@ -86,6 +90,13 @@ public class BehaviorNodeLinkServiceImpl extends ServiceImpl<BehaviorNodeLinkMap
             String parentId = nodeJSON.getString("parentId");
             String nodeName = nodeJSON.getString("nodeName");
             String nodeChineseName = nodeJSON.getString("nodeChineseName");
+            String script = nodeJSON.getString("originalScript");
+            String scriptFileId = nodeJSON.getString("scriptFileId");
+            Integer order = nodeJSON.getInteger("order");
+
+            if (StrUtils.isNotBlank(scriptFileId)) {
+                useScriptFileId.add(Long.valueOf(scriptFileId));
+            }
 
             behaviorNodeLinkRequest = new BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest();
             requests.add(behaviorNodeLinkRequest);
@@ -93,7 +104,10 @@ public class BehaviorNodeLinkServiceImpl extends ServiceImpl<BehaviorNodeLinkMap
             behaviorNodeLinkRequest.setNodeType(nodeType);
             behaviorNodeLinkRequest.setParentId(parentId);
             behaviorNodeLinkRequest.setNodeName(nodeName);
-            behaviorNodeLinkRequest.setNodeNameCn(nodeChineseName);
+            behaviorNodeLinkRequest.setNodeNameChineseName(nodeChineseName);
+            behaviorNodeLinkRequest.setOriginalScript(script);
+            behaviorNodeLinkRequest.setScriptFileId(scriptFileId);
+            behaviorNodeLinkRequest.setOrder(order);
 
             if (variables == null || variables.isEmpty()) {
                 continue;
@@ -128,6 +142,8 @@ public class BehaviorNodeLinkServiceImpl extends ServiceImpl<BehaviorNodeLinkMap
             }
         }
 
+        requests.sort(Comparator.comparing(BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest::getOrder));
+
         List<BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest> nodeLinkRequests = buildBehaviorNodeLinkRequestTree(requests, "root");
         BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest result = nodeLinkRequests.get(0);
         if (result.getParentId().equals("root")) {
@@ -153,14 +169,19 @@ public class BehaviorNodeLinkServiceImpl extends ServiceImpl<BehaviorNodeLinkMap
         return CollUtils.filter(requests,node -> Objects.equals(node.getParentId(),rootParentId));
     }
 
-    private void recursionSaveBehaviorNodeLink(BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest behaviorNodeLinkRequests, Long behaviorId, Long parentId,Integer parentNodeType) {
+    private void recursionSaveBehaviorNodeLink(BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest behaviorNodeLinkRequests,
+                                               Long behaviorId,
+                                               Long parentId,
+                                               Integer parentNodeType) {
         if (ObjectUtil.isEmpty(behaviorNodeLinkRequests)) {
             return;
         }
+
         BehaviorNodeLink behaviorNodeLink = new BehaviorNodeLink();
         behaviorNodeLink.setNodeType(behaviorNodeLinkRequests.getNodeType());
         behaviorNodeLink.setNodeName(behaviorNodeLinkRequests.getNodeName());
-        behaviorNodeLink.setNodeNameCn(behaviorNodeLinkRequests.getNodeNameCn());
+        behaviorNodeLink.setNodeNameCn(behaviorNodeLinkRequests.getNodeNameChineseName());
+        behaviorNodeLink.setScript(behaviorNodeLinkRequests.getOriginalScript());
         behaviorNodeLink.setParentId(parentId);
         behaviorNodeLink.setBehaviorId(behaviorId);
         save(behaviorNodeLink);
@@ -168,8 +189,7 @@ public class BehaviorNodeLinkServiceImpl extends ServiceImpl<BehaviorNodeLinkMap
         if (BehaviorNodeTypeEnum.ROOT.getCode().equals(behaviorNodeLinkRequests.getNodeType())) {
             behaviorNodeLink.setNodeName("ROOT");
         } else if (!BehaviorNodeTypeEnum.isLogicalNode(behaviorNodeLinkRequests.getNodeType())) {
-            String fullPath = BehaviorNodeTypeEnum.getFullPath(parentNodeType,behaviorNodeLink.getNodeName());
-            behaviorScriptFileService.create(fullPath,behaviorId,behaviorNodeLink.getId(),BehaviorParamBusinessTypeEnum.NODE_LINK.getBusinessType(), null);
+            behaviorScriptFileService.validateAndCreate(parentNodeType,behaviorNodeLink.getNodeName(),behaviorNodeLink.getId(),behaviorId,behaviorNodeLinkRequests.getScriptFileId());
         }
         updateById(behaviorNodeLink);
 
