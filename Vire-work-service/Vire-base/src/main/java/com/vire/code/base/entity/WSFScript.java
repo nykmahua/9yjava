@@ -24,6 +24,9 @@ public class WSFScript {
     @ApiModelProperty(value = "脚本")
     private String script;
 
+    @ApiModelProperty(value = "完整路径")
+    private String fullPath;
+
     @ApiModelProperty(value = "子级")
     private List<WSFScript> children = new ArrayList<>();
 

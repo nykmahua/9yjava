@@ -241,8 +241,6 @@ public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMappe
 
             List<String> tags = JSON.parseArray(behaviorLibrary.getTags(), String.class);
             behaviorLibraryVO.setTags(tags);
-
-            behaviorLibraryVO.setUniqueId(UUID.randomUUID().toString());
         }
         return result;
     }
@@ -253,6 +251,7 @@ public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMappe
         behaviorLibraryVO.setBehaviorName(behaviorLibrary.getBehaviorName());
         behaviorLibraryVO.setBehaviorType(behaviorLibrary.getBehaviorType());
         behaviorLibraryVO.setGroupId(behaviorLibrary.getGroupId());
+        behaviorLibraryVO.setUniqueId(behaviorLibrary.getUniqueId());
         return behaviorLibraryVO;
     }
 
@@ -301,7 +300,7 @@ public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMappe
             nodeJSON.put("nodeType",behaviorNodeLink.getNodeType());
             nodeJSON.put("nodeId",behaviorNodeLink.getId());
             nodeJSON.put("parentId",behaviorNodeLink.getParentId());
-            nodeJSON.put("order",behaviorNodeLink.getSort());
+            nodeJSON.put("order",behaviorNodeLink.getOrder());
             nodeJSON.put("originalScript",behaviorNodeLink.getScript());
             nodeJSON.put("scriptFileId","");
             if (behaviorScriptFileMap.containsKey(behaviorNodeLink.getId())) {

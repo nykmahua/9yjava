@@ -184,6 +184,7 @@ public class BehaviorNodeLinkServiceImpl extends ServiceImpl<BehaviorNodeLinkMap
         behaviorNodeLink.setScript(behaviorNodeLinkRequests.getOriginalScript());
         behaviorNodeLink.setParentId(parentId);
         behaviorNodeLink.setBehaviorId(behaviorId);
+        behaviorNodeLink.setSort(behaviorNodeLinkRequests.getOrder());
         save(behaviorNodeLink);
 
         if (BehaviorNodeTypeEnum.ROOT.getCode().equals(behaviorNodeLinkRequests.getNodeType())) {
@@ -357,6 +358,7 @@ public class BehaviorNodeLinkServiceImpl extends ServiceImpl<BehaviorNodeLinkMap
 
         return CollUtils.mapToList(behaviorNodeLinkList,item -> {
             BehaviorNodeLinkInfoVO bean = BeanUtil.toBean(item, BehaviorNodeLinkInfoVO.class);
+            bean.setOrder(item.getSort());
             if (nodeLinkParamMap.containsKey(bean.getId())) {
                 List<BehaviorParam> behaviorParams = nodeLinkParamMap.get(bean.getId());
                 List<BehaviorParamInfoVO> paramInfoVOS = BeanUtil.copyToList(behaviorParams, BehaviorParamInfoVO.class);

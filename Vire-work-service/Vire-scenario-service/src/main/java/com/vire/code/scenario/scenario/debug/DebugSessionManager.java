@@ -272,7 +272,7 @@ public class DebugSessionManager {
                         runtime.mission.setState("stopped");
                     }
                     if (!"stopped".equals(runtime.state)) {
-                        runtime.state = exitCode == 0 ? "stopped" : "error";
+                        runtime.state = exitCode == 1 ? "stopped" : "error";
                     }
                 }
                 logConsumer.accept(String.valueOf(exitCode), true);

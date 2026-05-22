@@ -40,7 +40,7 @@ public class BehaviorNodeLinkInfoVO {
     private String fullPath;
 
     @ApiModelProperty("排序")
-    private Integer sort;
+    private Integer order;
 
     @ApiModelProperty("原始脚本")
     private String script;

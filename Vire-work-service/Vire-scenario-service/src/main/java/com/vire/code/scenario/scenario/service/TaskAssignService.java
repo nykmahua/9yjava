@@ -24,6 +24,7 @@ import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.scenario.entity.dto.BehaviorTree;
 import com.vire.code.scenario.scenario.entity.dto.BehaviorTreeWithPhaseDto;
 import com.vire.code.scenario.scenario.entity.form.*;
+import com.vire.code.scenario.scenario.entity.model.ScenarioBehavior;
 import com.vire.code.scenario.scenario.entity.vo.BehaviorTreeWithPhaseVo;
 import com.vire.code.scenario.scenario.utils.LibResultUtil;
 import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
@@ -32,6 +33,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
+import javax.validation.constraints.NotBlank;
+import javax.validation.constraints.NotNull;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -40,6 +43,9 @@ public class TaskAssignService {
 
     @Autowired
     private BehaviorFeignClient behaviorFeignClient;
+
+    @Autowired
+    private IScenarioBehaviorService scenarioBehaviorService;
 
     public static final String VAR_BLOCK_REGEX = "(?s)script_variables.*?end_script_variables";
 
@@ -72,20 +78,32 @@ public class TaskAssignService {
      * @return
      */
     public List<BehaviorTreeWithPhaseVo> platformBehaviorTrees(String scenarioEditId, String platformName, String processName) {
-        String result = ScenarioNativeUtil.getInstance().GetSinglePlatBTreeEditLC(ScenarioCacheUtil.getNativeId(scenarioEditId), platformName, processName);
-        List<BehaviorTree> behaviorTrees = LibResultUtil.handleList(result, BehaviorTree.class);
+        Long scenarioId = ScenarioCacheUtil.getScenarioId(scenarioEditId);
 
-        return behaviorTrees.stream().map(behaviorTree -> {
-            BehaviorTreeWithPhaseVo behaviorTreeWithPhaseVo = new BehaviorTreeWithPhaseVo();
-            behaviorTreeWithPhaseVo.setSchemeType(behaviorTree.getSchemeType());
-            behaviorTreeWithPhaseVo.setProcessorName(behaviorTree.getBehaviorTreeName());
-            behaviorTreeWithPhaseVo.setStartTime(behaviorTree.getStartTime());
-            behaviorTreeWithPhaseVo.setEndTime(behaviorTree.getEndTime());
-            behaviorTreeWithPhaseVo.setPlatName(platformName);
-            behaviorTreeWithPhaseVo.setActionJson(transferToActionJson(behaviorTree));
-            behaviorTreeWithPhaseVo.setBehaviorJSON(transferToActionJson(behaviorTree));
-            return behaviorTreeWithPhaseVo;
-        }).collect(Collectors.toList());
+        ScenarioBehavior scenarioBehavior = scenarioBehaviorService.getScenarioBehavior(scenarioId,platformName,processName);
+
+        BehaviorTreeWithPhaseVo behaviorTreeWithPhaseVo = new BehaviorTreeWithPhaseVo();
+        behaviorTreeWithPhaseVo.setBehaviorJSON(scenarioBehavior.getBehaviorJson());
+        behaviorTreeWithPhaseVo.setProcessorName(processName);
+        behaviorTreeWithPhaseVo.setPlatName(platformName);
+        behaviorTreeWithPhaseVo.setStartTime(scenarioBehavior.getStartTime());
+        behaviorTreeWithPhaseVo.setEndTime(scenarioBehavior.getEndTime());
+        return Collections.singletonList(behaviorTreeWithPhaseVo);
+//
+//        String result = ScenarioNativeUtil.getInstance().GetSinglePlatBTreeEditLC(ScenarioCacheUtil.getNativeId(scenarioEditId), platformName, processName);
+//        List<BehaviorTree> behaviorTrees = LibResultUtil.handleList(result, BehaviorTree.class);
+//
+//        return behaviorTrees.stream().map(behaviorTree -> {
+//            BehaviorTreeWithPhaseVo behaviorTreeWithPhaseVo = new BehaviorTreeWithPhaseVo();
+//            behaviorTreeWithPhaseVo.setSchemeType(behaviorTree.getSchemeType());
+//            behaviorTreeWithPhaseVo.setProcessorName(behaviorTree.getBehaviorTreeName());
+//            behaviorTreeWithPhaseVo.setStartTime(behaviorTree.getStartTime());
+//            behaviorTreeWithPhaseVo.setEndTime(behaviorTree.getEndTime());
+//            behaviorTreeWithPhaseVo.setPlatName(platformName);
+//            behaviorTreeWithPhaseVo.setActionJson(transferToActionJson(behaviorTree));
+//            behaviorTreeWithPhaseVo.setBehaviorJSON(transferToActionJson(behaviorTree));
+//            return behaviorTreeWithPhaseVo;
+//        }).collect(Collectors.toList());
     }
 
     /**
@@ -178,56 +196,52 @@ public class TaskAssignService {
         if (ObjectUtil.isNull(taskAssignForm.getBehaviorId()) && StrUtils.isBlank(taskAssignForm.getProcessorName())) {
             throw new ServiceException("参数错误");
         }
-        Long startTime = taskAssignForm.getStartTime();
-        Long endTime = taskAssignForm.getEndTime();
-        JSONObject data = new JSONObject();
-        data.put("startTime", startTime + " s");
-        data.put("endTime", endTime + " s");
-        data.put("platformName", taskAssignForm.getPlatformName());
-        data.put("actionJson",JSONObject.parseObject(taskAssignForm.getActionJson()));
+        BehaviorLibraryInfoVO behaviorLibraryInfoVO = ResultHandleUtil.handle(() -> behaviorFeignClient.getInfo(taskAssignForm.getBehaviorId()), ErrorConstants.BEHAVIOR_FEIGN_ERROR_MESSAGE);
+        String behaviorParam = buildBehaviorParam(taskAssignForm.getStartTime(),taskAssignForm.getEndTime(),taskAssignForm.getActionJson(),taskAssignForm.getPlatformName(),behaviorLibraryInfoVO);
+        Long scenarioId = ScenarioCacheUtil.getScenarioId(scenarioEditId);
+        scenarioBehaviorService.saveOrUpdateScenarioBehavior(scenarioId,taskAssignForm.getPlatformName(),taskAssignForm.getProcessorName(),taskAssignForm.getActionJson(),taskAssignForm.getStartTime(),taskAssignForm.getEndTime());
 
-        String result = "";
+        String result;
         if (ObjectUtil.isNotNull(taskAssignForm.getBehaviorId())) {
-            BehaviorLibraryInfoVO behaviorLibraryInfoVO = ResultHandleUtil.handle(() -> behaviorFeignClient.getInfo(taskAssignForm.getBehaviorId()), ErrorConstants.BEHAVIOR_FEIGN_ERROR_MESSAGE);
-            data.put("procText", behaviorLibraryInfoVO.getScript());
-            data.put("processorName", behaviorLibraryInfoVO.getBehaviorName());
-            data.put("behaviorType",behaviorLibraryInfoVO.getBehaviorType());
-            result = ScenarioNativeUtil.getInstance().AddProcessorLC(ScenarioCacheUtil.getNativeId(scenarioEditId), JSON.toJSONString(data));
+            result = ScenarioNativeUtil.getInstance().AddTask(ScenarioCacheUtil.getNativeId(scenarioEditId), JSON.toJSONString(behaviorParam));
         } else {
-            data.put("processorName", taskAssignForm.getProcessorName());
-            data.put("behaviorType",taskAssignForm.getSchemeType());
-            result = ScenarioNativeUtil.getInstance().EditBehaviorTreeLC(ScenarioCacheUtil.getNativeId(scenarioEditId), JSON.toJSONString(data));
+            result = ScenarioNativeUtil.getInstance().EditBehaviorTreeLC(ScenarioCacheUtil.getNativeId(scenarioEditId), JSON.toJSONString(behaviorParam));
         }
         LibResultUtil.validate(result);
     }
 
+    private String buildBehaviorParam(Long startTime,Long endTime, String actionJson,String platformName,BehaviorLibraryInfoVO behaviorLibraryInfoVO) {
+
+        Map<String,String> variableMap = buildBehaviorVariableMap(actionJson,behaviorLibraryInfoVO);
+
+        JSONObject data = new JSONObject();
+        List<WSFScript> wsfScripts;
+        if (CollUtils.isNotEmpty(behaviorLibraryInfoVO.getScript())) {
+            wsfScripts = CollUtils.filterToList(behaviorLibraryInfoVO.getScript(),item -> !item.getFileName().equals("setup.txt"));
+            List<WSFScript> setupWSFScript = CollUtils.filterToList(behaviorLibraryInfoVO.getScript(),item -> item.getFileName().equals("setup.txt"));
+            String script = setupWSFScript.get(0).getScript();
+            data.put("procText",wsfScripts);
+            data.put("setup",script);
+        }
+
+        data.put("startTime", startTime + " s");
+        data.put("endTime", endTime + " s");
+        data.put("platformName",platformName);
+        data.put("variables",variableMap);
+        data.put("processorName", behaviorLibraryInfoVO.getBehaviorName());
+        data.put("behaviorType", BehaviorTypeEnum.getTypeByCode(behaviorLibraryInfoVO.getBehaviorType()));
+
+
+        return JSON.toJSONString(data);
+    }
+
     public void batchTaskAssign(String scenarioEditId, BatchTaskAssignForm taskAssignForm) {
+        BehaviorLibraryInfoVO behaviorLibraryInfoVO = ResultHandleUtil.handle(() -> behaviorFeignClient.getInfo(taskAssignForm.getBehaviorId()), ErrorConstants.BEHAVIOR_FEIGN_ERROR_MESSAGE);
+        Long scenarioId = ScenarioCacheUtil.getScenarioId(scenarioEditId);
         for (String platName : taskAssignForm.getPlatformNameList()) {
-            BehaviorLibraryInfoVO behaviorLibraryInfoVO = ResultHandleUtil.handle(() -> behaviorFeignClient.getInfo(taskAssignForm.getBehaviorId()), ErrorConstants.BEHAVIOR_FEIGN_ERROR_MESSAGE);
-
-            Map<String,String> variableMap = buildBehaviorVariableMap(taskAssignForm.getActionJson(),behaviorLibraryInfoVO);
-
-            JSONObject data = new JSONObject();
-            List<WSFScript> wsfScripts;
-            if (CollUtils.isNotEmpty(behaviorLibraryInfoVO.getScript())) {
-                wsfScripts = CollUtils.filterToList(behaviorLibraryInfoVO.getScript(),item -> !item.getFileName().equals("setup.txt"));
-                List<WSFScript> setupWSFScript = CollUtils.filterToList(behaviorLibraryInfoVO.getScript(),item -> item.getFileName().equals("setup.txt"));
-                String script = setupWSFScript.get(0).getScript();
-                data.put("procText",wsfScripts);
-                data.put("setup",script);
-            }
-
-            Long startTime = taskAssignForm.getStartTime();
-            Long endTime = taskAssignForm.getEndTime();
-
-            data.put("startTime", startTime + " s");
-            data.put("endTime", endTime + " s");
-            data.put("platformName",platName);
-            data.put("variables",variableMap);
-            data.put("processorName", behaviorLibraryInfoVO.getBehaviorName());
-            data.put("behaviorType", BehaviorTypeEnum.getTypeByCode(behaviorLibraryInfoVO.getBehaviorType()));
-
-            String result = ScenarioNativeUtil.getInstance().AddTask(ScenarioCacheUtil.getNativeId(scenarioEditId), JSON.toJSONString(data));
+            scenarioBehaviorService.saveOrUpdateScenarioBehavior(scenarioId,platName,behaviorLibraryInfoVO.getBehaviorName(),taskAssignForm.getActionJson(),taskAssignForm.getStartTime(),taskAssignForm.getEndTime());
+            String behaviorParam = buildBehaviorParam(taskAssignForm.getStartTime(), taskAssignForm.getEndTime(), taskAssignForm.getActionJson(), platName, behaviorLibraryInfoVO);
+            String result = ScenarioNativeUtil.getInstance().AddTask(ScenarioCacheUtil.getNativeId(scenarioEditId), JSON.toJSONString(behaviorParam));
             LibResultUtil.validate(result);
         }
     }

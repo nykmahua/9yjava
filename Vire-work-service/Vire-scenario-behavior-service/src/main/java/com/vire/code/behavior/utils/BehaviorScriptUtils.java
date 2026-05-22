@@ -224,7 +224,23 @@ public class BehaviorScriptUtils {
                 }
             }
         }
+        // 3. 递归为所有节点设置完整路径
+        for (WSFScript root : rootList) {
+            setFullPathRecursively(root,root.getFileName());
+        }
         return rootList;
+    }
+
+    private void setFullPathRecursively(WSFScript node, String parentFullPath) {
+        node.setFullPath(parentFullPath);
+        List<WSFScript> children = node.getChildren();
+        if (CollUtils.isEmpty(children)) {
+            return;
+        }
+        for (WSFScript child : node.getChildren()) {
+            String childFullPath = parentFullPath + "/" + child.getFileName();
+            setFullPathRecursively(child,childFullPath);
+        }
     }
 
     private WSFScript convertSingleNode(BehaviorScriptFileConvertVO source) {

@@ -33,8 +33,6 @@ public class DebugMissionLauncher {
         Path ideConfPath = Paths.get(scenarioRoot, ideConfName);
         Files.write(ideConfPath, buildDebugSettings(xioPort).getBytes(StandardCharsets.UTF_8));
 
-
-
         Process process = null;
         List<String> command = new ArrayList<>();
 

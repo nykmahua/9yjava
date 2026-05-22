@@ -36,6 +36,7 @@ public class TaskAssignController {
 
     @ApiOperation(value = "任务分配")
     @PostMapping("/assign")
+    @Deprecated
     public Result<?> assign(@RequestParam String scenarioEditId, @RequestBody @Validated TaskAssignForm taskAssignForm) {
         taskAssignService.taskAssign(scenarioEditId, taskAssignForm);
         return Result.success();

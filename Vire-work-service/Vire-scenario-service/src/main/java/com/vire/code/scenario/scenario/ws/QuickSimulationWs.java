@@ -227,6 +227,7 @@ public class QuickSimulationWs {
                     break;
                 case "DEBUG_STOP":
                     stopDebugSession(session);
+                    deleteXIO(session.getId());
                     break;
                 case "DEBUG_RESTART":
                     handleDebugRestart(session);
@@ -260,6 +261,7 @@ public class QuickSimulationWs {
         uploadReplayIfPresent(session);
         cleanScenarioCache(session);
         deleteXIO(session.getId());
+        SCENARIO_MAP.remove(session.getId());
     }
 
     @OnError
@@ -373,7 +375,11 @@ public class QuickSimulationWs {
 
     private void sendSimulationOutput(Session session, String line, Boolean completed) {
         if (Boolean.TRUE.equals(completed)) {
-            sendSimulationCompleted(session, "0".equals(line));
+            if ("1".equals(line)) {
+                sendSimulationCompletedStop(session);
+            } else {
+                sendSimulationCompleted(session, false);
+            }
             return;
         }
         String localPath = StringUtils.defaultString(cachePath).replace("\\", "/");
@@ -401,6 +407,13 @@ public class QuickSimulationWs {
         HashMap<String, Object> msgMap = new HashMap<>();
         msgMap.put("type", "SIMULATION_COMPLETED");
         msgMap.put("msg", success);
+        WsUtil.sendMessage(session, JacksonUtil.toJsonStr(msgMap));
+    }
+
+    private void sendSimulationCompletedStop(Session session) {
+        HashMap<String, Object> msgMap = new HashMap<>();
+        msgMap.put("type", "DEBUG_OVER");
+        msgMap.put("msg", "debug_over");
         WsUtil.sendMessage(session, JacksonUtil.toJsonStr(msgMap));
     }
 
@@ -681,6 +694,5 @@ public class QuickSimulationWs {
     private void deleteXIO(String sessionId) {
         ScenarioCache scenarioCache = SCENARIO_MAP.get(sessionId);
         String result = ScenarioNativeUtil.getInstance().DeleteTempXIOInfo(ScenarioCacheUtil.getNativeId(scenarioCache.getScenarioEditId()),cachePath,startupFile);
-        SCENARIO_MAP.remove(sessionId);
     }
 }
