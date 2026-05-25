@@ -80,4 +80,12 @@ public class BehaviorParam extends BaseEntity {
     @TableField("VALIDATE")
     private String validate;
 
+    @ApiModelProperty(value = "排序")
+    @TableField("SORT")
+    private Integer sort;
+
+    @ApiModelProperty(value = "备注")
+    @TableField("REMARK")
+    private String remark;
+
 }

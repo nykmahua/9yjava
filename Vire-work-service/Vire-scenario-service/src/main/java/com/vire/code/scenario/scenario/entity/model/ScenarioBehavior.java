@@ -50,4 +50,8 @@ public class ScenarioBehavior{
     @TableField("END_TIME")
     private String endTime;
 
+//    @ApiModelProperty(value = "行为类型")
+//    @TableField("BEHAVIOR_TYPE")
+//    private String behaviorType;
+
 }

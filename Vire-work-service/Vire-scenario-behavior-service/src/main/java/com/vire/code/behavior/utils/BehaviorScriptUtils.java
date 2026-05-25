@@ -75,6 +75,7 @@ public class BehaviorScriptUtils {
 
         // 转换参数
         List<BehaviorScriptJSONVO.BehaviorVariable> variables = BeanUtil.copyToList(behaviorParamList,BehaviorScriptJSONVO.BehaviorVariable.class);
+        variables.sort(Comparator.comparing(BehaviorScriptJSONVO.BehaviorVariable::getSort));
         behaviorScriptJSONVO.setVariables(variables);
 
         // 转换
@@ -87,6 +88,7 @@ public class BehaviorScriptUtils {
             if (nodeLinkParamMap.containsKey(link.getId())) {
                 List<BehaviorParam> behaviorParams = nodeLinkParamMap.get(link.getId());
                 List<BehaviorScriptJSONVO.BehaviorVariable> variableList = BeanUtil.copyToList(behaviorParams,BehaviorScriptJSONVO.BehaviorVariable.class);
+                variables.sort(Comparator.comparing(BehaviorScriptJSONVO.BehaviorVariable::getSort));
                 linkInfo.setVariables(variableList);
             }
             result.add(linkInfo);
@@ -289,6 +291,7 @@ public class BehaviorScriptUtils {
                     .append(behaviorParam.getParamType()).append(" ")
                     .append(behaviorParam.getParamName())
                     .append(StrUtils.isNotBlank(behaviorParam.getParamValue()) ? CommonConstants.SPACE + CommonConstants.EQUALS + CommonConstants.SPACE + behaviorParam.getParamValue() : "")
+                    .append(StrUtils.isNotBlank(behaviorParam.getRemark()) ? CommonConstants.SPACE + behaviorParam.getRemark() : "")
                     .append(";\n");
 //            block.addField((behaviorParam.getIsEditable().equals("1") ? "extern " : " ") + behaviorParam.getParamType(),behaviorParam.getParamName() + (StrUtils.isNotBlank(behaviorParam.getParamValue()) ? CommonConstants.SPACE + CommonConstants.EQUALS + CommonConstants.SPACE + behaviorParam.getParamValue() : "") + ";");
         }
@@ -438,7 +441,7 @@ public class BehaviorScriptUtils {
             String script = BehaviorNodeTypeEnum.getScript(behaviorNodeLinkTree.getNodeType());
             DSLBlock logicalNodeBlock = new DSLBlock();
             parentBlock.addSubBlock(logicalNodeBlock);
-            logicalNodeBlock.setName(script);
+            logicalNodeBlock.setName(script + (StrUtils.isNotBlank(behaviorNodeLinkTree.getScript()) ? " " + behaviorNodeLinkTree.getScript() : ""));
             if (StrUtils.isNotBlank(behaviorNodeLinkTree.getNodeNameCn())){
                 logicalNodeBlock.addField("name",behaviorNodeLinkTree.getNodeNameCn());
             }

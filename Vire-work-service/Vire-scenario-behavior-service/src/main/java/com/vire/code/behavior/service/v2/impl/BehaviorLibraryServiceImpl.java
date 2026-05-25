@@ -39,10 +39,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 import static com.vire.code.behavior.utils.AnalysisBehaviorFileUtil.SET_UP;
 
@@ -310,6 +307,7 @@ public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMappe
 
             buildBehaviorParam(nodeJSON,behaviorNodeLink.getVariables());
         }
+        nodeArray.sort(Comparator.comparing(o -> ((JSONObject)o).getInteger("order")));
         return nodeArray;
     }
 

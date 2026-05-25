@@ -48,6 +48,12 @@ public class BehaviorScriptJSONVO {
         @ApiModelProperty(value = "是否可编辑")
         private String isEditable;
 
+        @ApiModelProperty(value = "备注")
+        private String remark;
+
+        @ApiModelProperty(value = "排序")
+        private Integer sort;
+
     }
 
     @Data

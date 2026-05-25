@@ -84,6 +84,7 @@ public class TaskAssignService {
 
         BehaviorTreeWithPhaseVo behaviorTreeWithPhaseVo = new BehaviorTreeWithPhaseVo();
         behaviorTreeWithPhaseVo.setBehaviorJSON(scenarioBehavior.getBehaviorJson());
+        behaviorTreeWithPhaseVo.setActionJson(scenarioBehavior.getBehaviorJson());
         behaviorTreeWithPhaseVo.setProcessorName(processName);
         behaviorTreeWithPhaseVo.setPlatName(platformName);
         behaviorTreeWithPhaseVo.setStartTime(scenarioBehavior.getStartTime());
@@ -196,27 +197,36 @@ public class TaskAssignService {
         if (ObjectUtil.isNull(taskAssignForm.getBehaviorId()) && StrUtils.isBlank(taskAssignForm.getProcessorName())) {
             throw new ServiceException("参数错误");
         }
-        BehaviorLibraryInfoVO behaviorLibraryInfoVO = ResultHandleUtil.handle(() -> behaviorFeignClient.getInfo(taskAssignForm.getBehaviorId()), ErrorConstants.BEHAVIOR_FEIGN_ERROR_MESSAGE);
-        String behaviorParam = buildBehaviorParam(taskAssignForm.getStartTime(),taskAssignForm.getEndTime(),taskAssignForm.getActionJson(),taskAssignForm.getPlatformName(),behaviorLibraryInfoVO);
+        BehaviorLibraryInfoVO behaviorLibraryInfoVO = null;
+        String processorName = taskAssignForm.getProcessorName();
+        if (ObjectUtil.isNotNull(taskAssignForm.getBehaviorId())) {
+            behaviorLibraryInfoVO = ResultHandleUtil.handle(() -> behaviorFeignClient.getInfo(taskAssignForm.getBehaviorId()), ErrorConstants.BEHAVIOR_FEIGN_ERROR_MESSAGE);
+            processorName = behaviorLibraryInfoVO.getBehaviorName();
+        }
+
+
+        String behaviorParam = buildBehaviorParam(taskAssignForm.getStartTime(),taskAssignForm.getEndTime(),taskAssignForm.getActionJson(),taskAssignForm.getPlatformName(),taskAssignForm.getProcessorName(),behaviorLibraryInfoVO);
         Long scenarioId = ScenarioCacheUtil.getScenarioId(scenarioEditId);
-        scenarioBehaviorService.saveOrUpdateScenarioBehavior(scenarioId,taskAssignForm.getPlatformName(),taskAssignForm.getProcessorName(),taskAssignForm.getActionJson(),taskAssignForm.getStartTime(),taskAssignForm.getEndTime());
+        scenarioBehaviorService.saveOrUpdateScenarioBehavior(scenarioId,taskAssignForm.getPlatformName(),processorName,taskAssignForm.getActionJson(),taskAssignForm.getStartTime(),taskAssignForm.getEndTime());
 
         String result;
         if (ObjectUtil.isNotNull(taskAssignForm.getBehaviorId())) {
-            result = ScenarioNativeUtil.getInstance().AddTask(ScenarioCacheUtil.getNativeId(scenarioEditId), JSON.toJSONString(behaviorParam));
+            result = ScenarioNativeUtil.getInstance().AddTask(ScenarioCacheUtil.getNativeId(scenarioEditId), behaviorParam);
         } else {
-            result = ScenarioNativeUtil.getInstance().EditBehaviorTreeLC(ScenarioCacheUtil.getNativeId(scenarioEditId), JSON.toJSONString(behaviorParam));
+            result = ScenarioNativeUtil.getInstance().EditTaskParam(ScenarioCacheUtil.getNativeId(scenarioEditId),behaviorParam);
         }
         LibResultUtil.validate(result);
     }
 
-    private String buildBehaviorParam(Long startTime,Long endTime, String actionJson,String platformName,BehaviorLibraryInfoVO behaviorLibraryInfoVO) {
+    private String buildBehaviorParam(Long startTime,Long endTime, String actionJson,String platformName,String processName,BehaviorLibraryInfoVO behaviorLibraryInfoVO) {
 
         Map<String,String> variableMap = buildBehaviorVariableMap(actionJson,behaviorLibraryInfoVO);
 
         JSONObject data = new JSONObject();
         List<WSFScript> wsfScripts;
-        if (CollUtils.isNotEmpty(behaviorLibraryInfoVO.getScript())) {
+
+        // 新增时传
+        if (ObjectUtil.isNotNull(behaviorLibraryInfoVO) && CollUtils.isNotEmpty(behaviorLibraryInfoVO.getScript())) {
             wsfScripts = CollUtils.filterToList(behaviorLibraryInfoVO.getScript(),item -> !item.getFileName().equals("setup.txt"));
             List<WSFScript> setupWSFScript = CollUtils.filterToList(behaviorLibraryInfoVO.getScript(),item -> item.getFileName().equals("setup.txt"));
             String script = setupWSFScript.get(0).getScript();
@@ -228,8 +238,8 @@ public class TaskAssignService {
         data.put("endTime", endTime + " s");
         data.put("platformName",platformName);
         data.put("variables",variableMap);
-        data.put("processorName", behaviorLibraryInfoVO.getBehaviorName());
-        data.put("behaviorType", BehaviorTypeEnum.getTypeByCode(behaviorLibraryInfoVO.getBehaviorType()));
+        data.put("processorName", ObjectUtil.isNotNull(behaviorLibraryInfoVO) ? behaviorLibraryInfoVO.getBehaviorName() : processName);
+        data.put("behaviorType", 4);
 
 
         return JSON.toJSONString(data);
@@ -240,8 +250,8 @@ public class TaskAssignService {
         Long scenarioId = ScenarioCacheUtil.getScenarioId(scenarioEditId);
         for (String platName : taskAssignForm.getPlatformNameList()) {
             scenarioBehaviorService.saveOrUpdateScenarioBehavior(scenarioId,platName,behaviorLibraryInfoVO.getBehaviorName(),taskAssignForm.getActionJson(),taskAssignForm.getStartTime(),taskAssignForm.getEndTime());
-            String behaviorParam = buildBehaviorParam(taskAssignForm.getStartTime(), taskAssignForm.getEndTime(), taskAssignForm.getActionJson(), platName, behaviorLibraryInfoVO);
-            String result = ScenarioNativeUtil.getInstance().AddTask(ScenarioCacheUtil.getNativeId(scenarioEditId), JSON.toJSONString(behaviorParam));
+            String behaviorParam = buildBehaviorParam(taskAssignForm.getStartTime(), taskAssignForm.getEndTime(), taskAssignForm.getActionJson(), platName,behaviorLibraryInfoVO.getBehaviorName(), behaviorLibraryInfoVO);
+            String result = ScenarioNativeUtil.getInstance().AddTask(ScenarioCacheUtil.getNativeId(scenarioEditId), behaviorParam);
             LibResultUtil.validate(result);
         }
     }
@@ -328,6 +338,7 @@ public class TaskAssignService {
             String declaration = varJSON.getString("declaration");
 
             String value = varJSON.getString("value");
+            value = value == null ? "" : value;
             sb.append(declaration).append(" = ").append(value).append(";\n");
         }
         sb.append("end_script_variables");

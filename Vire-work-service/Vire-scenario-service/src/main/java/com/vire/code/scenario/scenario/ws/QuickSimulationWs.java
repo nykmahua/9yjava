@@ -209,6 +209,8 @@ public class QuickSimulationWs {
                     handleDebugStart(session, debugMessage);
                     break;
                 case "DEBUG_STATE":
+                    sendWs(session, "DEBUG_VARIABLES", debugSessionManager.variables(session.getId()));
+                    sendWs(session, "DEBUG_CALL_STACK", debugSessionManager.callStack(session.getId()));
                     sendWs(session, "DEBUG_STATE", debugSessionManager.state(session.getId()));
                     break;
                 case "DEBUG_SET_BREAKPOINTS":

@@ -23,10 +23,12 @@ public enum BehaviorNodeTypeEnum {
     PARALLEL(1,"并行节点","parallel"),
     SEQUENCE(2,"顺序节点","sequence"),
     SELECTOR(3,"选择节点","selector"),
-    INVERTER(4,"逆变节点",""),
-    REPEATER(5,"重复节点",""),
-    NEGATOR(6,"否定节点",""),
-    SUCCEEDER(7,"成功节点",""),
+    INVERTER(4,"逆变节点","decorator inverter"),
+    REPEATER(5,"重复节点","decorator repeater"),
+    NEGATOR(6,"否定节点","decorator negator"),
+    SUCCEEDER(7,"成功节点","decorator succeeder"),
+    MEMORY_SELECTION(10,"记忆选择节点","selector_with_memory"),
+    MEMORY_SEQUENCE(11,"记忆顺序节点","sequence_with_memory"),
 
     // 类型为该节点时脚本从库里取
     NODE(9,"节点",""),
@@ -75,7 +77,9 @@ public enum BehaviorNodeTypeEnum {
                 INVERTER.getCode().equals(code) ||
                 REPEATER.getCode().equals(code) ||
                 NEGATOR.getCode().equals(code) ||
-                SUCCEEDER.getCode().equals(code);
+                SUCCEEDER.getCode().equals(code) ||
+                MEMORY_SELECTION.getCode().equals(code) ||
+                MEMORY_SEQUENCE.getCode().equals(code);
     }
 
     /**

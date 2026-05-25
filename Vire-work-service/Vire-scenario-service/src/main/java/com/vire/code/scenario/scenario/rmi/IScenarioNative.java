@@ -405,6 +405,14 @@ public interface IScenarioNative extends RemoteLibrary {
      */
     String EditBehaviorTreeLC(int aScenarioId, String aJsonStr);
 
+    /**
+     * 编辑任务分配
+     * @param scenarioId
+     * @param data
+     * @return
+     */
+    String  EditTaskParam(int scenarioId,String data);
+
     String DeleteProcessorLC(int scenarioId, String platName, String procName);
 
     /**

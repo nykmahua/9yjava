@@ -449,8 +449,20 @@ public class AnalysisBehaviorFileUtil {
                 break;
             }
 
-            // 3.控制节点
-            if (trimLine.matches(BehaviorCategoryConstant.CONTROL_NODE)) {
+            // 重复节点
+            if (trimLine.startsWith(BehaviorCategoryConstant.SPECIAL_CONTROL_NODE)) {
+                int index = trimLine.indexOf(BehaviorCategoryConstant.SPECIAL_CONTROL_NODE);
+                String content = trimLine.substring(index + BehaviorCategoryConstant.SPECIAL_CONTROL_NODE.length());
+                BehaviorScript child = new BehaviorScript();
+                child.setNodeType(BehaviorNodeTypeEnum.REPEATER.getCode());
+                child.setEnglishName(BehaviorCategoryConstant.SPECIAL_CONTROL_NODE);
+                child.setChineseName(BehaviorNodeTypeEnum.getInfo(child.getNodeType()));
+                child.setContent(content);
+                current.addChildren(child);
+                current = child;
+                stack.push(current);
+                continue;
+            } else if (trimLine.matches(BehaviorCategoryConstant.CONTROL_NODE)) {
                 BehaviorScript child = new BehaviorScript();
                 child.setNodeType(BehaviorNodeTypeEnum.getCode(trimLine));
                 child.setEnglishName(trimLine);
@@ -666,6 +678,7 @@ public class AnalysisBehaviorFileUtil {
 
         List<BehaviorParam> result = new ArrayList<>();
         BehaviorParam behaviorParam;
+        int sort = 1;
         for (String line : lines) {
             line = line.trim();
             if (line.isEmpty() || line.startsWith("#")) continue;
@@ -675,6 +688,7 @@ public class AnalysisBehaviorFileUtil {
 
             behaviorParam = new BehaviorParam();
             result.add(behaviorParam);
+            behaviorParam.setSort(sort++);
             behaviorParam.setIsEditable("0");
 
             String group = varMatcher.group(1);
@@ -693,6 +707,7 @@ public class AnalysisBehaviorFileUtil {
 
 
             String comment = varMatcher.group(5);
+            behaviorParam.setRemark(comment);
             // 为空说明不存在 #label
             if (StrUtils.isNotBlank(comment)) {
                 Matcher labelMatcher = LABEL_PATTERN.matcher(comment);
@@ -816,7 +831,10 @@ public class AnalysisBehaviorFileUtil {
         // 解析变量
         List<BehaviorParam> behaviorParams = parseVariables(processorScript);
         // 替换占位符
+        processorScript = processorScript.replaceAll(INCLUDE_REGEX,PROCESSOR_INCLUDE_PLACEHOLDER);
         processorScript = replaceBehaviorScript(processorScript,processorName);
+        String processorScriptVar = processorScript;
+        processorScript = processorScript.replaceAll(ADVANCED_BEHAVIOR_TREE_PLACEHOLDER_REGEX,PROCESSOR_ADVANCED_BEHAVIOR_TREE_PLACEHOLDER);
         // 更新主表
         BehaviorLibraryEditRequest request = new BehaviorLibraryEditRequest();
         request.setId(behaviorId);
@@ -828,7 +846,7 @@ public class AnalysisBehaviorFileUtil {
         // 删除节点数据(后续需重新生成,include_once 可能会变)
         behaviorScriptFileService.deleteByBehaviorIdAndBusinessType(behaviorId);
         // 更新节点信息
-        parseBehaviorTree(includeMap,processorScript,behaviorId);
+        parseBehaviorTree(includeMap,processorScriptVar,behaviorId);
     }
 
     private Map<String, BehaviorScript> buildBehaviorScriptFileMap(Long behaviorId) {

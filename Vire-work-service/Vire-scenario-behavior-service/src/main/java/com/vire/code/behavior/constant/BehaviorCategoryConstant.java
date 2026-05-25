@@ -21,7 +21,9 @@ public class BehaviorCategoryConstant {
     public final static String ADVANCED_BEHAVIOR_TREE = "advanced_behavior_tree";
     public final static String END_ADVANCED_BEHAVIOR_TREE = END + ADVANCED_BEHAVIOR_TREE;
 
-    public final static String CONTROL_NODE = "sequence|selector|parallel";
+    public final static String CONTROL_NODE = "sequence|selector|parallel|selector_with_memory|sequence_with_memory|priority_selector|weighted_random|decorator inverter|decorator negator|decorator succeeder";
+
+    public final static String SPECIAL_CONTROL_NODE = "decorator repeater";
 
     public final static String BEHAVIOR_NODE = "behavior_node";
 
