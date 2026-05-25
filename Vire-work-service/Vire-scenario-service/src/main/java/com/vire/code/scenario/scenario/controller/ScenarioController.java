@@ -14,6 +14,7 @@ import com.vire.code.scenario.config.CustomerLockExecutor;
 import com.vire.code.scenario.module.utils.JsonObjectUtil;
 import com.vire.code.scenario.scenario.consts.Constants;
 import com.vire.code.scenario.scenario.entity.dto.ScenarioConfig;
+import com.vire.code.scenario.scenario.entity.dto.ScenarioSimulationStopRequest;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.Scenario;
 import com.vire.code.scenario.scenario.entity.vo.*;
@@ -726,8 +727,8 @@ public class ScenarioController {
     @PostMapping("/notify-simulation-stop")
     @ApiOperation(value = "通知人在回路仿真结束")
     @NoLogin
-    public Result<?> notifySimulationStop(@RequestParam(value = "scenarioEditId") String scenarioEditId) {
-        QuickSimulationWs.notifyRunnerScenarioSuccess(scenarioEditId);
+    public Result<?> notifySimulationStop(@Valid @RequestBody ScenarioSimulationStopRequest request) {
+        QuickSimulationWs.notifyRunnerScenarioSuccess(request.getScenarioEditId());
         return Result.success();
     }
 
