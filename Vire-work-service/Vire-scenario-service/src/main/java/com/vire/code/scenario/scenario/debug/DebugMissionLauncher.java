@@ -52,14 +52,6 @@ public class DebugMissionLauncher {
             builder.directory(new File(scenarioRoot));
             builder.redirectErrorStream(true);
             process = builder.start();
-        } else {
-            Path startupFilePath = Paths.get(scenarioRoot, startupFile);
-            List<String> lines = Files.readAllLines(startupFilePath);
-            StringBuilder sb = new StringBuilder("include_once " + ideConfName + "\n");
-            for (String line : lines) {
-                sb.append(line).append("\n");
-            }
-            Files.write(startupFilePath,sb.toString().getBytes(StandardCharsets.UTF_8));
         }
 
         DebugMissionRecord record = new DebugMissionRecord();

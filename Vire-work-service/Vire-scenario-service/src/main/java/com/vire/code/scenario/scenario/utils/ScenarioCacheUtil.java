@@ -5,6 +5,7 @@ import cn.hutool.cache.impl.TimedCache;
 import cn.hutool.core.date.StopWatch;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.lang.UUID;
+import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.crypto.SecureUtil;
 import cn.hutool.extra.spring.SpringUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -203,6 +204,14 @@ public class ScenarioCacheUtil {
         scenarioEditCache.setScenarioEditId(scenarioEditId);
         scenarioEditCache.setStartFileName(startUpFile);
         bean.save(scenarioEditCache);
+    }
+
+    public static void setLocalCopyPath(String scenarioEditId,String localCopyPath) {
+        OpenScenarioInfo openScenarioInfo = getCacheInfo(scenarioEditId);
+        if (ObjectUtil.isNull(openScenarioInfo)) {
+            throw new ServiceException("缓存不存在");
+        }
+        openScenarioInfo.setLocalCopyPath(localCopyPath);
     }
 
     @SneakyThrows
@@ -521,6 +530,7 @@ public class ScenarioCacheUtil {
         private Long scenarioId;
         private String scenarioName;
         private String localPath;
+        private String localCopyPath;
         private String startUpFile;
         // 用户以及引用次数
         private Map<Long, Integer> userIds = new ConcurrentHashMap<>();

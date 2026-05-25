@@ -2,6 +2,7 @@ package com.vire.code.scenario.scenario.ws;
 
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.lang.UUID;
+import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.ZipUtil;
 import com.alibaba.fastjson.JSON;
 import com.vire.code.base.common.InputStreamMultipartFile;
@@ -54,6 +55,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -83,6 +85,9 @@ public class QuickSimulationWs {
     private static final ConcurrentHashMap<String, Boolean> debugSessions = new ConcurrentHashMap<>();
 
     private static final ConcurrentHashMap<String,ScenarioCache> SCENARIO_MAP = new ConcurrentHashMap<>();
+
+    /** 用于记录人在回路仿真运行 session id;  KEY:想定编辑ID；VALUE:sessionID */
+    private static final ConcurrentHashMap<String,Session> RUNNER_SCENARIO_MAP = new ConcurrentHashMap<>();
 
     private String cachePath;
     private String startupFile;
@@ -203,6 +208,9 @@ public class QuickSimulationWs {
             return;
         }
         DebugMessage debugMessage = JsonObjectUtil.readValue(message, DebugMessage.class);
+
+        handlerRunnerSimulation(debugMessage.getRunner(),session);
+
         try {
             switch (StringUtils.defaultString(debugMessage.getType())) {
                 case "DEBUG_START":
@@ -245,6 +253,14 @@ public class QuickSimulationWs {
         }
     }
 
+    private void handlerRunnerSimulation(Boolean runner, Session session) {
+        if (!runner) {
+            return;
+        }
+        ScenarioCache scenarioCache = SCENARIO_MAP.get(session.getId());
+        RUNNER_SCENARIO_MAP.put(scenarioCache.getScenarioEditId(),session);
+    }
+
     @OnClose
     public void onClose(Session session, CloseReason closeReason) {
         log.info("quick simulation websocket closed, sessionId:{}, reason:{}", session.getId(), closeReason);
@@ -263,7 +279,8 @@ public class QuickSimulationWs {
         uploadReplayIfPresent(session);
         cleanScenarioCache(session);
         deleteXIO(session.getId());
-        SCENARIO_MAP.remove(session.getId());
+
+        deleteScenarioCache(session.getId());
     }
 
     @OnError
@@ -271,9 +288,25 @@ public class QuickSimulationWs {
         log.error("quick simulation websocket error, session: {}", session, throwable);
         try {
             deleteXIO(session.getId());
+            deleteScenarioCache(session.getId());
             session.close();
         } catch (IOException e) {
             throw new RuntimeException(e);
+        }
+    }
+
+    private void deleteScenarioCache(String sessionId) {
+        ScenarioCache scenarioCache = SCENARIO_MAP.get(sessionId);
+        String scenarioEditId = scenarioCache.getScenarioEditId();
+
+        SCENARIO_MAP.remove(sessionId);
+        try {
+            Session session = RUNNER_SCENARIO_MAP.remove(scenarioEditId);
+            if (session != null) {
+                session.close();
+            }
+        }catch (Exception e) {
+            e.printStackTrace();
         }
     }
 
@@ -305,8 +338,9 @@ public class QuickSimulationWs {
 
     private void startDebugSimulationSession(Session session, String scenarioEditId, String startUpFile) {
         initDebugSessionManager();
-//        String localPath = ScenarioCacheUtil.getScenarioLocalCopy(scenarioEditId);
-        String localPath = ScenarioCacheUtil.getScenarioLocalCache(scenarioEditId);
+        String localPath = ScenarioCacheUtil.getScenarioLocalCopy(scenarioEditId);
+        ScenarioCacheUtil.setLocalCopyPath(scenarioEditId,localPath);
+//        String localPath = ScenarioCacheUtil.getScenarioLocalCache(scenarioEditId);
         startupFile = startUpFile;
         cachePath = localPath;
         cleanTempLog(session);
@@ -380,7 +414,7 @@ public class QuickSimulationWs {
             if ("1".equals(line)) {
                 sendSimulationCompletedStop(session);
             } else {
-                sendSimulationCompleted(session, false);
+                sendSimulationCompleted(session, "0".equals(line));
             }
             return;
         }
@@ -696,5 +730,17 @@ public class QuickSimulationWs {
     private void deleteXIO(String sessionId) {
         ScenarioCache scenarioCache = SCENARIO_MAP.get(sessionId);
         String result = ScenarioNativeUtil.getInstance().DeleteTempXIOInfo(ScenarioCacheUtil.getNativeId(scenarioCache.getScenarioEditId()),cachePath,startupFile);
+    }
+
+    public static void notifyRunnerScenarioSuccess(String scenarioEditId) {
+        Session session = RUNNER_SCENARIO_MAP.get(scenarioEditId);
+        if (ObjectUtil.isNull(session)) {
+            log.info("session为空，通知前端人在回路仿真完成失败");
+            return;
+        }
+        HashMap<String, Object> msgMap = new HashMap<>();
+        msgMap.put("type","SIMULATION_COMPLETED");
+        msgMap.put("msg",true);
+        WsUtil.sendMessage(session,JacksonUtil.toJsonStr(msgMap));
     }
 }

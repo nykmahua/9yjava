@@ -21,6 +21,7 @@ import com.vire.code.scenario.scenario.service.IScenarioCreateService;
 import com.vire.code.scenario.scenario.service.IScenarioService;
 import com.vire.code.scenario.scenario.service.IScenarioViewService;
 import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
+import com.vire.code.scenario.scenario.ws.QuickSimulationWs;
 import com.vire.code.scenario.scenario.ws.ScenarioEditWs;
 import com.vire.code.user_auth_starter.annotation.HasPermission;
 import com.vire.code.user_auth_starter.annotation.NoLogin;
@@ -719,7 +720,15 @@ public class ScenarioController {
         if (ObjectUtil.isNull(cacheInfo)) {
             throw new ServiceException("缓存不存在,请刷新界面");
         }
-        return Result.success(cacheInfo.getLocalPath());
+        return Result.success(cacheInfo.getLocalCopyPath());
+    }
+
+    @PostMapping("/notify-simulation-stop")
+    @ApiOperation(value = "通知人在回路仿真结束")
+    @NoLogin
+    public Result<?> notifySimulationStop(@RequestParam(value = "scenarioEditId") String scenarioEditId) {
+        QuickSimulationWs.notifyRunnerScenarioSuccess(scenarioEditId);
+        return Result.success();
     }
 
 }

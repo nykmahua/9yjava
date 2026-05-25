@@ -1,8 +1,10 @@
 package com.vire.code.user_auth_starter.utils;
 
 import cn.hutool.core.codec.Base64Encoder;
+import cn.hutool.core.lang.UUID;
 import cn.hutool.crypto.SecureUtil;
 import com.auth0.jwt.JWT;
+import com.auth0.jwt.JWTCreator;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.auth0.jwt.interfaces.DecodedJWT;
 import com.auth0.jwt.interfaces.Verification;
@@ -13,6 +15,7 @@ import com.vire.code.utils.AuthJwtUtils;
 import javax.xml.crypto.Data;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -45,8 +48,19 @@ public class PwdUtil {
     public static String creteJwtToken(Long userId) {
         HashMap<String, Object> data = new HashMap<>();
         data.put(AuthCommonConstant.JWT_USER_ID_KEY, userId);
-        String token = AuthJwtUtils.buildJWT(issuer, EXPIRE_TIME, data).sign(Algorithm.HMAC512(salt));
-        return token;
+        return buildJWT(issuer, data).sign(Algorithm.HMAC512(salt));
+    }
+
+    public static JWTCreator.Builder buildJWT(String issuer, Map<String, Object> payloadClaims) {
+        long currentTimeMillis = System.currentTimeMillis();
+        Date nowTime = new Date(currentTimeMillis);
+//        Date expireTime = new Date(currentTimeMillis + expire);
+        return JWT.create()
+                .withJWTId(UUID.randomUUID().toString(Boolean.TRUE))
+                .withPayload(payloadClaims)
+                .withIssuer(issuer)
+                .withIssuedAt(nowTime);
+//                .withExpiresAt(expireTime);
     }
 
     public static boolean verityToken(String token) {
