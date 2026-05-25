@@ -43,6 +43,8 @@ public class NativeXioBridgeClient implements DebugBridgeSession {
     private final StringBuilder stderrBuffer = new StringBuilder();
     private final long requestTimeoutMs;
 
+    private final long assignTimeOut = 10000L;
+
     private NativeXioBridgeClient(Process process, long requestTimeoutMs) {
         this.process = process;
         this.writer = new BufferedWriter(new OutputStreamWriter(process.getOutputStream(), StandardCharsets.UTF_8));
@@ -98,12 +100,12 @@ public class NativeXioBridgeClient implements DebugBridgeSession {
 
     @Override
     public BridgeStateResponse state() {
-        return sendForState("state", new HashMap<>());
+        return sendForStateAssignOvertime("state", new HashMap<>(),assignTimeOut);
     }
 
     @Override
     public List<DebugVariable> variables() {
-        JsonNode response = send("variables", new HashMap<>());
+        JsonNode response = sendAssignOverTime("variables", new HashMap<>(),assignTimeOut);
         List<DebugVariable> result = new ArrayList<>();
         JsonNode variables = response.get("variables");
         if (variables != null && variables.isArray()) {
@@ -116,7 +118,7 @@ public class NativeXioBridgeClient implements DebugBridgeSession {
 
     @Override
     public List<DebugStackFrame> callStack() {
-        JsonNode response = send("callStack", new HashMap<>());
+        JsonNode response = sendAssignOverTime("callStack", new HashMap<>(),assignTimeOut);
         List<DebugStackFrame> result = new ArrayList<>();
         JsonNode frames = response.get("callStack");
         if (frames != null && frames.isArray()) {
@@ -144,8 +146,8 @@ public class NativeXioBridgeClient implements DebugBridgeSession {
         }
     }
 
-    private BridgeStateResponse sendForState(String type, Map<String, Object> payload) {
-        JsonNode response = send(type, payload);
+    private BridgeStateResponse sendForStateAssignOvertime(String type, Map<String, Object> payload,Long timeout) {
+        JsonNode response = sendAssignOverTime(type, payload,timeout);
         BridgeStateResponse state = MAPPER.convertValue(response, BridgeStateResponse.class);
         List<DebugDiagnostic> diagnostics = takeStderrDiagnostics();
         if (!diagnostics.isEmpty()) {
@@ -157,19 +159,26 @@ public class NativeXioBridgeClient implements DebugBridgeSession {
         return state;
     }
 
-    private JsonNode send(String type, Map<String, Object> payload) {
+    private BridgeStateResponse sendForState(String type, Map<String, Object> payload) {
+        return sendForStateAssignOvertime(type,payload,null);
+    }
+
+    private JsonNode sendAssignOverTime(String type, Map<String, Object> payload,Long timeout) {
         int id = nextId.getAndIncrement();
         Map<String, Object> request = new HashMap<>(payload);
         request.put("id", id);
         request.put("type", type);
         CompletableFuture<JsonNode> future = new CompletableFuture<>();
         pending.put(id, future);
+
+        long requestTimeOut = timeout == null ? requestTimeoutMs : timeout;
+
         scheduler.schedule(() -> {
             CompletableFuture<JsonNode> removed = pending.remove(id);
             if (removed != null) {
                 removed.completeExceptionally(new TimeoutException("Native XIO bridge request timed out: " + type));
             }
-        }, requestTimeoutMs, TimeUnit.MILLISECONDS);
+        }, requestTimeOut, TimeUnit.MILLISECONDS);
 
         try {
             synchronized (writer) {
@@ -177,7 +186,7 @@ public class NativeXioBridgeClient implements DebugBridgeSession {
                 writer.newLine();
                 writer.flush();
             }
-            JsonNode response = future.get(requestTimeoutMs + 1000, TimeUnit.MILLISECONDS);
+            JsonNode response = future.get(requestTimeOut + 1000, TimeUnit.MILLISECONDS);
 //            JsonNode response = future.get();
             if (response.has("ok") && !response.get("ok").asBoolean()) {
                 throw new IllegalStateException(response.has("error") ? response.get("error").asText() : "Native XIO bridge request failed");
@@ -187,6 +196,10 @@ public class NativeXioBridgeClient implements DebugBridgeSession {
             pending.remove(id);
             throw new IllegalStateException(e.getMessage(), e);
         }
+    }
+
+    private JsonNode send(String type, Map<String, Object> payload) {
+        return sendAssignOverTime(type,payload,null);
     }
 
     private void startReaderThreads() {
