@@ -191,6 +191,11 @@ public class BehaviorScriptUtils {
             // 2.替换中文名称
             script = script.replace(BEHAVIOR_NAME_CN_PLACEHOLDER,node.getNodeNameCn());
 
+            // 重复节点特殊处理
+            if (BehaviorNodeTypeEnum.REPEATER.getCode().equals(node.getNodeType())) {
+                continue;
+            }
+
             String variables = buildVariablesBlock(node.getVariables());
             // 3.替换变量
             script = script.replace(PLACEHOLDER,variables);
@@ -290,9 +295,9 @@ public class BehaviorScriptUtils {
             sb.append("      ").append(behaviorParam.getIsEditable().equals("1") ? "extern " : "")
                     .append(behaviorParam.getParamType()).append(" ")
                     .append(behaviorParam.getParamName())
-                    .append(StrUtils.isNotBlank(behaviorParam.getParamValue()) ? CommonConstants.SPACE + CommonConstants.EQUALS + CommonConstants.SPACE + behaviorParam.getParamValue() : "")
+                    .append(StrUtils.isNotBlank(behaviorParam.getParamValue()) ? CommonConstants.SPACE + CommonConstants.EQUALS + CommonConstants.SPACE + behaviorParam.getParamValue() + ";" : ";")
                     .append(StrUtils.isNotBlank(behaviorParam.getRemark()) ? CommonConstants.SPACE + behaviorParam.getRemark() : "")
-                    .append(";\n");
+                    .append("\n");
 //            block.addField((behaviorParam.getIsEditable().equals("1") ? "extern " : " ") + behaviorParam.getParamType(),behaviorParam.getParamName() + (StrUtils.isNotBlank(behaviorParam.getParamValue()) ? CommonConstants.SPACE + CommonConstants.EQUALS + CommonConstants.SPACE + behaviorParam.getParamValue() : "") + ";");
         }
         sb.append("   end_script_variables");
@@ -410,7 +415,6 @@ public class BehaviorScriptUtils {
         BehaviorNodeLinkTree behaviorNodeLinkTree = behaviorNodeLinkTrees.get(0);
         DSLBlock block = new DSLBlock();
         block.setName("advanced_behavior_tree");
-        StringBuilder sb = new StringBuilder("advanced_behavior_tree\n");
         Stack<DSLBlock> blockStack = new Stack<>();
         blockStack.push(block);
         doBuildAdvancedBehaviorTreeScript(behaviorNodeLinkTree,blockStack);
@@ -439,9 +443,10 @@ public class BehaviorScriptUtils {
         else if (BehaviorNodeTypeEnum.isLogicalNode(behaviorNodeLinkTree.getNodeType())) {
             // 逻辑节点
             String script = BehaviorNodeTypeEnum.getScript(behaviorNodeLinkTree.getNodeType());
+//            script = BehaviorNodeTypeEnum.handlerRepeaterNodeScript(script,behaviorNodeLinkTree.getNodeType(),behaviorNodeLinkTree.getVariables());
             DSLBlock logicalNodeBlock = new DSLBlock();
             parentBlock.addSubBlock(logicalNodeBlock);
-            logicalNodeBlock.setName(script + (StrUtils.isNotBlank(behaviorNodeLinkTree.getScript()) ? " " + behaviorNodeLinkTree.getScript() : ""));
+            logicalNodeBlock.setName(script);
             if (StrUtils.isNotBlank(behaviorNodeLinkTree.getNodeNameCn())){
                 logicalNodeBlock.addField("name",behaviorNodeLinkTree.getNodeNameCn());
             }

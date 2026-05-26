@@ -43,7 +43,7 @@ public class NativeXioBridgeClient implements DebugBridgeSession {
     private final StringBuilder stderrBuffer = new StringBuilder();
     private final long requestTimeoutMs;
 
-    private final long assignTimeOut = 10000L;
+    private final long assignTimeOut = 30000L;
 
     private NativeXioBridgeClient(Process process, long requestTimeoutMs) {
         this.process = process;

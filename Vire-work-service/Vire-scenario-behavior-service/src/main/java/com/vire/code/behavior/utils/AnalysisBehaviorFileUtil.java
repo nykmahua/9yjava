@@ -247,16 +247,8 @@ public class AnalysisBehaviorFileUtil {
             Matcher matcher = INCLUDE_ONCE_PATTERN.matcher(trimLine);
             if (matcher.find()) {
                 String fullPath = matcher.group(1);
-
                 Path path = PathUtil.joinPath(rootPath,processorPath,fullPath);
-                log.info("导入行为path:{}",path);
-
-                if (path.startsWith(rootPath)) {
-                    log.info("文件是在同一个目录下");
-                }
-
                 fullPath = rootPath.relativize(path).toString();
-                log.info("导入行为fullPath:{}",fullPath);
                 String content = readTxtContentString(path);
                 Matcher nameMatcher = ADVANCED_BEHAVIOR_NAME_PATTERN.matcher(content);
                 if (nameMatcher.find()) {
@@ -453,6 +445,7 @@ public class AnalysisBehaviorFileUtil {
             if (trimLine.startsWith(BehaviorCategoryConstant.SPECIAL_CONTROL_NODE)) {
                 int index = trimLine.indexOf(BehaviorCategoryConstant.SPECIAL_CONTROL_NODE);
                 String content = trimLine.substring(index + BehaviorCategoryConstant.SPECIAL_CONTROL_NODE.length());
+
                 BehaviorScript child = new BehaviorScript();
                 child.setNodeType(BehaviorNodeTypeEnum.REPEATER.getCode());
                 child.setEnglishName(BehaviorCategoryConstant.SPECIAL_CONTROL_NODE);

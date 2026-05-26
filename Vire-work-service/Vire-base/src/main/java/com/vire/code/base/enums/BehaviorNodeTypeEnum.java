@@ -1,11 +1,17 @@
 package com.vire.code.base.enums;
 
+import cn.hutool.core.util.ObjectUtil;
+import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.constants.DefaultBehaviorPathConstant;
+import com.vire.code.base.feign.entity.vo.BehaviorScriptJSONVO;
+import com.vire.code.base.utils.CollUtils;
 import com.vire.code.exception.ServiceException;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -94,5 +100,41 @@ public enum BehaviorNodeTypeEnum {
     public static String getFullPath(Integer parentNodeType,String nodeName) {
         String script = getScript(parentNodeType);
         return DefaultBehaviorPathConstant.DEFAULT_BEHAVIOR_PATH_PREFIX + script + "_nodes/" + nodeName + ".txt";
+    }
+
+    /**
+     * 拼接重复节点脚本
+     * @param script 脚本
+     * @param nodeType 节点类型
+     * @param variables 变量
+     * @return
+     */
+    public static String handlerRepeaterNodeScript(String script, Integer nodeType, List<BehaviorScriptJSONVO.BehaviorVariable> variables) {
+        // 非重复节点返回
+        if (!BehaviorNodeTypeEnum.REPEATER.getCode().equals(nodeType)) {
+            return script;
+        }
+        Map<String, BehaviorScriptJSONVO.BehaviorVariable> paramNameMap = CollUtils.listToMap(variables, BehaviorScriptJSONVO.BehaviorVariable::getParamName);
+        BehaviorScriptJSONVO.BehaviorVariable type = paramNameMap.get("repeater_type");
+        if (ObjectUtil.isNull(type)) {
+            throw new ServiceException("重复节点类型为空");
+        }
+
+        String repeaterTypeParam = type.getParamValue();
+
+        String repeaterValue = null;
+        if (paramNameMap.containsKey("repeater_value")) {
+            BehaviorScriptJSONVO.BehaviorVariable repeaterValueParam = paramNameMap.get("repeater_value");
+            repeaterValue = repeaterValueParam.getParamValue();
+        }
+
+
+        String repeaterUnit = null;
+        if (paramNameMap.containsKey("repeater_unit")) {
+            BehaviorScriptJSONVO.BehaviorVariable repeaterUnitParam = paramNameMap.get("repeater_unit");
+            repeaterUnit = repeaterUnitParam.getParamValue();
+        }
+        String repeaterNodeScript = BehaviorRepeaterNodeTypeEnum.getRepeaterNodeScript(repeaterTypeParam, repeaterValue, repeaterUnit);
+        return script + CommonConstants.SPACE + repeaterNodeScript;
     }
 }
