@@ -5,6 +5,7 @@ import com.vire.code.evaluate.entity.model.EvaluationDataInfo;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 /**
  * <p>
@@ -24,4 +25,10 @@ public interface IEvaluationDataInfoService extends IService<EvaluationDataInfo>
      */
     List<EvaluationDataInfo> listByIdsFromSet(Integer dataSetId, Collection<Integer> itemIds);
 
+    /**
+     * 查询数据项
+     * @param dataSetId 数据集 ID
+     * @return 数据项
+     */
+    Map<Integer, EvaluationDataInfo> selectMapByDataSetId(Integer dataSetId);
 }

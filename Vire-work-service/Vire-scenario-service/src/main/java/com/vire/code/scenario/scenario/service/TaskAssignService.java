@@ -81,6 +81,9 @@ public class TaskAssignService {
         Long scenarioId = ScenarioCacheUtil.getScenarioId(scenarioEditId);
 
         ScenarioBehavior scenarioBehavior = scenarioBehaviorService.getScenarioBehavior(scenarioId,platformName,processName);
+        if (ObjectUtil.isNull(scenarioBehavior)) {
+            return Collections.emptyList();
+        }
 
         BehaviorTreeWithPhaseVo behaviorTreeWithPhaseVo = new BehaviorTreeWithPhaseVo();
         behaviorTreeWithPhaseVo.setBehaviorJSON(scenarioBehavior.getBehaviorJson());
@@ -198,14 +201,14 @@ public class TaskAssignService {
             throw new ServiceException("参数错误");
         }
         BehaviorLibraryInfoVO behaviorLibraryInfoVO = null;
-        String processorName = taskAssignForm.getProcessorName().toLowerCase();
+        String processorName = taskAssignForm.getProcessorName();
         if (ObjectUtil.isNotNull(taskAssignForm.getBehaviorId())) {
             behaviorLibraryInfoVO = ResultHandleUtil.handle(() -> behaviorFeignClient.getInfo(taskAssignForm.getBehaviorId()), ErrorConstants.BEHAVIOR_FEIGN_ERROR_MESSAGE);
-            processorName = behaviorLibraryInfoVO.getBehaviorName().toLowerCase();
+            processorName = behaviorLibraryInfoVO.getBehaviorName();
         }
+        processorName = processorName.toLowerCase();
 
-
-        String behaviorParam = buildBehaviorParam(taskAssignForm.getStartTime(),taskAssignForm.getEndTime(),taskAssignForm.getActionJson(),taskAssignForm.getPlatformName(),taskAssignForm.getProcessorName(),behaviorLibraryInfoVO);
+        String behaviorParam = buildBehaviorParam(taskAssignForm.getStartTime(),taskAssignForm.getEndTime(),taskAssignForm.getActionJson(),taskAssignForm.getPlatformName(),processorName,behaviorLibraryInfoVO);
         Long scenarioId = ScenarioCacheUtil.getScenarioId(scenarioEditId);
         scenarioBehaviorService.saveOrUpdateScenarioBehavior(scenarioId,taskAssignForm.getPlatformName(),processorName,taskAssignForm.getActionJson(),taskAssignForm.getStartTime(),taskAssignForm.getEndTime());
 

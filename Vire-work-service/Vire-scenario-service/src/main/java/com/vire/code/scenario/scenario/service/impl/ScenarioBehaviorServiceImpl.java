@@ -26,11 +26,7 @@ public class ScenarioBehaviorServiceImpl extends ServiceImpl<ScenarioBehaviorMap
 
     @Override
     public ScenarioBehavior getScenarioBehavior(Long scenarioId, String platformName, String processName) {
-        ScenarioBehavior scenarioBehavior = doGetScenarioBehavior(scenarioId, platformName, processName);
-        if (ObjectUtil.isNull(scenarioBehavior)) {
-            throw new ServiceException("该行为数据为空");
-        }
-        return scenarioBehavior;
+        return doGetScenarioBehavior(scenarioId, platformName, processName);
     }
 
     @Override

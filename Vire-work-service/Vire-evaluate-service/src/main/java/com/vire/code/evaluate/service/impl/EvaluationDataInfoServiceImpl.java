@@ -1,16 +1,16 @@
 package com.vire.code.evaluate.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.base.utils.CollUtils;
 import com.vire.code.evaluate.entity.model.EvaluationDataInfo;
 import com.vire.code.evaluate.mapper.EvalutionDataInfoMapper;
 import com.vire.code.evaluate.service.IEvaluationDataInfoService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
+import java.util.*;
 
 /**
  * <p>
@@ -33,5 +33,13 @@ public class EvaluationDataInfoServiceImpl extends ServiceImpl<EvalutionDataInfo
                 .eq(EvaluationDataInfo::getDataSetId, dataSetId)
                 .in(EvaluationDataInfo::getDataItemId, itemIds);
         return list(queryWrapper);
+    }
+
+    @Override
+    public Map<Integer, EvaluationDataInfo> selectMapByDataSetId(Integer dataSetId) {
+        LambdaQueryWrapper<EvaluationDataInfo> queryWrapper = Wrappers.lambdaQuery(EvaluationDataInfo.class)
+                .eq(EvaluationDataInfo::getDataSetId, dataSetId);
+        List<EvaluationDataInfo> list = list(queryWrapper);
+        return CollUtils.listToMap(list,EvaluationDataInfo::getDataItemId);
     }
 }

@@ -4,6 +4,8 @@ import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
+import java.util.List;
+
 /**
  * <p>
  * 指标-数据集配置 VO 实体类
@@ -84,5 +86,7 @@ public class IndicatorSystemDataSetConfigVo{
      */
     @ApiModelProperty(value = "任务名称")
     private String taskName;
+
+    private List<DataItemInfoVo> dataItemList;
 
 }

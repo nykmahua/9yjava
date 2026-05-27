@@ -38,6 +38,17 @@ public class DataItemInfoVo {
     @ApiModelProperty(value = "数据项类型")
     private DataItemTypeEnum itemType;
 
+    @ApiModelProperty(value = "表头名称")
+    private String headerName;
+
+    public String getHeaderName() {
+        return headerName;
+    }
+
+    public void setHeaderName(String headerName) {
+        this.headerName = headerName;
+    }
+
     public Integer getId() {
         return id;
     }

@@ -39,6 +39,7 @@ import com.vire.code.exception.ServiceException;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.openxml4j.exceptions.InvalidFormatException;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
+import org.hibernate.validator.constraints.Range;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -48,6 +49,7 @@ import org.springframework.util.CollectionUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
+import javax.validation.constraints.NotNull;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -148,48 +150,27 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void saveConfig(IndicatorSystemDataSetConfigSaveForm form) {
-        DataSetInfo dataSetInfo;
-        if (Objects.equals(form.getDataSource(), DataSetSourceType.EXTERNAL)) {
-            //外部数据，直接新建数据源
-            DataSetInfo info = new DataSetInfo();
-            info.setDataSource(DataSetSourceType.EXTERNAL);
-            info.setName("外部数据_" + DateUtil.format(LocalDateTime.now(), "yyyyMMddHHmmss"));
-            info.setTaskName(form.getTaskName());
-            dataSetInfoService.save(info);
-            dataSetInfo = info;
-        } else {
-            Integer dataSetId = form.getDataSetId();
-            dataSetInfo = dataSetInfoService.getById(dataSetId);
-            if (dataSetInfo == null) {
-                throw new EeServiceException("数据源不存在");
-            }
-        }
-
-        String itemMapStr = form.getItemMap();
-        Map<String, Integer> itemMap = null;
-        if (itemMapStr != null) {
-            ObjectMapper mapper = new ObjectMapper();
-            try {
-                itemMap = mapper.readValue(itemMapStr,
-                        TypeFactory.defaultInstance().constructMapType(Map.class, String.class, Integer.class)
-                );
-            } catch (JsonProcessingException e) {
-                throw new ServiceException("itemMap 解析失败");
-            }
-        }
-
+        // 1.处理信息集实体类
+        DataSetInfo dataSetInfo = handlerDataSetInfo(form.getDataSource(),form.getTaskName(),form.getDataSetId());
+        // 2.关联数据
+        Map<String, Integer> itemMap = convertItemMap(form.getItemMap());
+        // 3.保存
         IndicatorSystemDataSetConfig config = new IndicatorSystemDataSetConfig();
         config.setDataSetId(dataSetInfo.getId());
         config.setConfigType(form.getConfigType());
         config.setIndicatorSystemId(form.getIndicatorSystemId());
         config.setTaskName(form.getTaskName());
-        save(config);
+        config.setId(form.getId());
+        saveOrUpdate(config);
 
+        // 4.关联
+        relationData(form.getDataSource(),form.getFileId(),form.getFile(),itemMap,config);
+    }
+
+    private void relationData(Integer dataSource, Long fileId, MultipartFile file,Map<String, Integer> itemMap, IndicatorSystemDataSetConfig config) {
         // 进行默认的关联
-        if (Objects.equals(form.getDataSource(), DataSetSourceType.EXTERNAL)) {
+        if (Objects.equals(dataSource, DataSetSourceType.EXTERNAL)) {
             InputStream is;
-            Long fileId = form.getFileId();
-            MultipartFile file = form.getFile();
             if (fileId != null) {
                 is = minioFeignClient.downloadFile(fileId);
             } else if (file != null) {
@@ -210,11 +191,12 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
                 throw new ServiceException("处理Excel数据异常");
             }
         } else {
+            // 指标体系3级节点 ID
             List<Integer> nodeIds = nodeService.nodeVosBySystemId(config.getIndicatorSystemId(), Collections.singletonList(3))
                     .stream().map(IndicatorSystemNodeVo::getId).collect(Collectors.toList());
 
             LambdaQueryWrapper<EvaluationDataInfo> query = Wrappers.<EvaluationDataInfo>lambdaQuery()
-                    .eq(EvaluationDataInfo::getDataSetId, dataSetInfo.getId());
+                    .eq(EvaluationDataInfo::getDataSetId, config.getDataSetId());
 
             List<EvaluationDataInfo> dataInfoList = evaluationDataInfoService.list(query);
             List<Integer> dataInfoIds = new ArrayList<>();
@@ -247,6 +229,43 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
         }
     }
 
+    private Map<String, Integer> convertItemMap(String itemMapStr) {
+        Map<String, Integer> itemMap = null;
+        if (itemMapStr != null) {
+            ObjectMapper mapper = new ObjectMapper();
+            try {
+                itemMap = mapper.readValue(itemMapStr,
+                        TypeFactory.defaultInstance().constructMapType(Map.class, String.class, Integer.class)
+                );
+            } catch (JsonProcessingException e) {
+                throw new ServiceException("itemMap 解析失败");
+            }
+        }
+        return itemMap;
+    }
+
+    private DataSetInfo handlerDataSetInfo(Integer dataSource, String taskName, Integer dataSetId) {
+        DataSetInfo dataSetInfo;
+        if (Objects.equals(dataSource, DataSetSourceType.EXTERNAL)) {
+            //外部数据，直接新建数据源
+            DataSetInfo info = new DataSetInfo();
+            info.setDataSource(DataSetSourceType.EXTERNAL);
+            info.setName("外部数据_" + DateUtil.format(LocalDateTime.now(), "yyyyMMddHHmmss"));
+            info.setTaskName(taskName);
+            dataSetInfoService.save(info);
+            dataSetInfo = info;
+        } else {
+            dataSetInfo = dataSetInfoService.getById(dataSetId);
+            if (dataSetInfo == null) {
+                throw new EeServiceException("数据源不存在");
+            }
+            dataSetInfo.setDataSource(DataSetSourceType.SCENARIO);
+            dataSetInfoService.updateById(dataSetInfo);
+        }
+        return dataSetInfo;
+    }
+
+
     @Override
     public ResultPage<IndicatorSystemDataSetConfigVo> listAll(Long current, Long size) {
         List<IndicatorSystemDataSetConfig> list = list();
@@ -259,6 +278,8 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
         }
         List<Integer> systemIds = list.stream().map(IndicatorSystemDataSetConfig::getIndicatorSystemId).collect(Collectors.toList());
         List<Integer> dataSetIds = list.stream().map(IndicatorSystemDataSetConfig::getDataSetId).collect(Collectors.toList());
+
+
         Map<Integer, IndicatorSystem> systemMap = systemService.listByIds(systemIds)
                 .stream()
                 .collect(Collectors.toMap(IndicatorSystem::getId, d -> d));
@@ -296,6 +317,20 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
                         vo.setScenarioId(scenario.getId());
                         vo.setScenarioName(scenario.getScenarioName());
                     }
+
+                    List<DataItemInfoVo> systemDataItems = nodeService.getSystemDataItems(e.getIndicatorSystemId());
+                    if (CollUtils.isNotEmpty(systemDataItems)) {
+                        Integer dataSetId = e.getDataSetId();
+                        Map<Integer,EvaluationDataInfo> evaluationDataInfoMap = evaluationDataInfoService.selectMapByDataSetId(dataSetId);
+                        for (DataItemInfoVo systemDataItem : systemDataItems) {
+                            if (evaluationDataInfoMap.containsKey(systemDataItem.getId())) {
+                                EvaluationDataInfo evaluationDataInfo = evaluationDataInfoMap.get(systemDataItem.getId());
+                                systemDataItem.setHeaderName(evaluationDataInfo.getName());
+                            }
+                        }
+                    }
+                    vo.setDataItemList(systemDataItems);
+
                     return vo;
                 })
                 .collect(Collectors.toList());
