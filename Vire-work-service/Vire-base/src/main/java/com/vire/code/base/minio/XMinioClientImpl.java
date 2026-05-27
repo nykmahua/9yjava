@@ -265,6 +265,11 @@ public class XMinioClientImpl implements XMinioClient {
     }
 
     @Override
+    public MinioFileCommonVo upload(String bucket, String name, InputStream input) {
+        return upload(bucket,name,-1L,"application/octet-stream",input);
+    }
+
+    @Override
     public MinioFileCommonVo upload(String bucket, String name, Long size, String contentType, InputStream input) {
         if (StringUtils.isBlank(bucket)) {
             throw new RuntimeException("bucket 不可为空");
@@ -299,6 +304,8 @@ public class XMinioClientImpl implements XMinioClient {
                     .stream(input, size, 5242880L)
                     .contentType(contentType);
             minioClient.putObject(builder.build());
+            StatObjectResponse stat = minioClient.statObject(StatObjectArgs.builder().bucket(bucket).object(object).build());
+            size = stat.size();
         } catch (Exception e) {
             log.error("上传文件失败", e);
             throw new ServiceException("文件上传失败");

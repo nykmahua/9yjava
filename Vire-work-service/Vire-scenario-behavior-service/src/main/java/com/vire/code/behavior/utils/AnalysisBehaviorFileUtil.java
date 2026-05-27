@@ -4,6 +4,7 @@ import cn.hutool.core.util.ObjectUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
+import com.vire.code.base.enums.BehaviorRepeaterNodeTypeEnum;
 import com.vire.code.base.utils.CollUtils;
 import com.vire.code.base.utils.PathUtil;
 import com.vire.code.base.utils.StrUtils;
@@ -445,12 +446,12 @@ public class AnalysisBehaviorFileUtil {
             if (trimLine.startsWith(BehaviorCategoryConstant.SPECIAL_CONTROL_NODE)) {
                 int index = trimLine.indexOf(BehaviorCategoryConstant.SPECIAL_CONTROL_NODE);
                 String content = trimLine.substring(index + BehaviorCategoryConstant.SPECIAL_CONTROL_NODE.length());
-
+                List<BehaviorParam> behaviorParams = buildRepeaterVariables(content);
                 BehaviorScript child = new BehaviorScript();
                 child.setNodeType(BehaviorNodeTypeEnum.REPEATER.getCode());
                 child.setEnglishName(BehaviorCategoryConstant.SPECIAL_CONTROL_NODE);
                 child.setChineseName(BehaviorNodeTypeEnum.getInfo(child.getNodeType()));
-                child.setContent(content);
+                child.setVariables(behaviorParams);
                 current.addChildren(child);
                 current = child;
                 stack.push(current);
@@ -500,6 +501,45 @@ public class AnalysisBehaviorFileUtil {
             }
         }
         return root;
+    }
+
+    private List<BehaviorParam> buildRepeaterVariables(String content) {
+        if (StrUtils.isBlank(content.trim())) {
+            throw new ServiceException("重复节点脚本异常");
+        }
+        String[] split = content.trim().split(" ");
+
+        int sort = 1;
+        List<BehaviorParam> result = new ArrayList<>();
+        String repeaterType = BehaviorRepeaterNodeTypeEnum.compareScriptGetCode(split[0]);
+        BehaviorParam behaviorParam = new BehaviorParam();
+        behaviorParam.setIsEditable("0");
+        behaviorParam.setParamName("repeater_type");
+        behaviorParam.setParamValue(repeaterType);
+        behaviorParam.setSort(sort++);
+        result.add(behaviorParam);
+
+        // 按次数重复获取 split[1]
+        if (BehaviorRepeaterNodeTypeEnum.NUMBER_REPEAT.getCode().equals(repeaterType) || BehaviorRepeaterNodeTypeEnum.TIME_REPEAT.getCode().equals(repeaterType)) {
+            behaviorParam = new BehaviorParam();
+            behaviorParam.setIsEditable("0");
+            behaviorParam.setParamName("repeater_value");
+            behaviorParam.setParamValue(split[1]);
+            behaviorParam.setSort(sort++);
+            result.add(behaviorParam);
+        }
+
+        // 按时间重复获取 split[2]
+        if (BehaviorRepeaterNodeTypeEnum.TIME_REPEAT.getCode().equals(repeaterType)) {
+            behaviorParam = new BehaviorParam();
+            behaviorParam.setIsEditable("0");
+            behaviorParam.setParamName("repeater_unit");
+            behaviorParam.setParamValue(split[2]);
+            behaviorParam.setSort(sort);
+            result.add(behaviorParam);
+        }
+
+        return result;
     }
 
 

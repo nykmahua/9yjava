@@ -117,7 +117,7 @@ public enum BehaviorNodeTypeEnum {
         Map<String, BehaviorScriptJSONVO.BehaviorVariable> paramNameMap = CollUtils.listToMap(variables, BehaviorScriptJSONVO.BehaviorVariable::getParamName);
         BehaviorScriptJSONVO.BehaviorVariable type = paramNameMap.get("repeater_type");
         if (ObjectUtil.isNull(type)) {
-            throw new ServiceException("重复节点类型为空");
+            return script + CommonConstants.SPACE + BehaviorRepeaterNodeTypeEnum.DEFAULT_SCRIPT.getScript();
         }
 
         String repeaterTypeParam = type.getParamValue();

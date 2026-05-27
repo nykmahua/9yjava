@@ -116,9 +116,11 @@ public class BehaviorNodeLinkServiceImpl extends ServiceImpl<BehaviorNodeLinkMap
             List<BehaviorParamSaveRequest> paramList = new ArrayList<>();
             behaviorNodeLinkRequest.setVariables(paramList);
             BehaviorParamSaveRequest param;
+            int varSort = 1;
             for (Object variable : variables) {
                 JSONObject variableJSON = (JSONObject) variable;
                 param = new BehaviorParamSaveRequest();
+                param.setSort(varSort++);
 
                 if (variableJSON.containsKey("value")) {
                     param.setParamValue(variableJSON.getString("value"));
@@ -362,6 +364,7 @@ public class BehaviorNodeLinkServiceImpl extends ServiceImpl<BehaviorNodeLinkMap
             if (nodeLinkParamMap.containsKey(bean.getId())) {
                 List<BehaviorParam> behaviorParams = nodeLinkParamMap.get(bean.getId());
                 List<BehaviorParamInfoVO> paramInfoVOS = BeanUtil.copyToList(behaviorParams, BehaviorParamInfoVO.class);
+                paramInfoVOS.sort(Comparator.comparing(BehaviorParamInfoVO::getSort));
                 bean.setVariables(paramInfoVOS);
             }
             return bean;

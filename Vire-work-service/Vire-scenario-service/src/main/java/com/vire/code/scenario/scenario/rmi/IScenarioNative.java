@@ -622,4 +622,18 @@ public interface IScenarioNative extends RemoteLibrary {
      */
     String DeleteTempXIOInfo(int scenarioId,String rootPath,String startupFile);
 
+    /**
+     * 获取蒙特卡路参数
+     * @param scenarioId 想定ID
+     * @return 蒙特卡路参数
+     */
+    String GetMonteCarloParams(int scenarioId);
+
+    /**
+     * 设置蒙特卡路参数
+     * @param scenarioId 想定 ID
+     * @return 蒙特卡路参数
+     */
+    String SetMonteCarloParams(int scenarioId,String dataJSON);
+
 }

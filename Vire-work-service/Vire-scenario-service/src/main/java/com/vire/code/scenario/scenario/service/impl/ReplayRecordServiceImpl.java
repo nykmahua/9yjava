@@ -70,6 +70,7 @@ import org.apache.commons.compress.archivers.zip.ZipArchiveInputStream;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.io.IOUtils;
+import org.apache.commons.io.input.CountingInputStream;
 import org.apache.poi.util.BoundedInputStream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -541,6 +542,21 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
             log.error(message + ", 返回数据为空");
             throw new ServiceException(message + ", 返回数据为空");
         }
+        long fileId = resultData.getId();
+
+        ReplayFileInfoDto tmp = fileMap.computeIfAbsent(suffix, (key) -> {
+            ReplayFileInfoDto replayFileInfoDto = new ReplayFileInfoDto();
+            replayFileInfoDto.setFileType(suffix);
+            replayFileInfoDto.setFiles(new ArrayList<>());
+            return replayFileInfoDto;
+        });
+        tmp.getFiles().add(new ReplayFileInfoDto.FileInfo(originalFilename, fileId));
+    }
+
+    private void saveFileWithInputStream(Map<String, ReplayFileInfoDto> fileMap,
+                                         InputStream inputStream, String originalFilename) {
+        String suffix = PicUtil.isValidReplayFileName(originalFilename);
+        MinioFileCommonVo resultData = xMinioClient.upload(Constants.REPLAY_FILE_BUCKET, originalFilename, inputStream);
         long fileId = resultData.getId();
 
         ReplayFileInfoDto tmp = fileMap.computeIfAbsent(suffix, (key) -> {

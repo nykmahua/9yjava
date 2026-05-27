@@ -544,9 +544,11 @@ public class QuickSimulationWs {
             replayRecordService.emptyAddReplayRecord(emptyAddReq, 0L);
 
             ReplayRecordAddReq req = new ReplayRecordAddReq();
+            long fileSize = -1;
             if (saveToMinio == null || saveToMinio) {
                 File zipFile = new File(cachePath, "output-" + UUID.fastUUID().toString(true) + ".zip");
                 ZipUtil.zip(outputDir.getAbsolutePath(), zipFile.getAbsolutePath(), false);
+                fileSize = zipFile.length();
                 req.setFile(Collections.singletonList(new InputStreamMultipartFile("file", zipFile)));
             } else {
                 req.setOutputLocalPath(outputDir.getAbsolutePath());
@@ -555,6 +557,7 @@ public class QuickSimulationWs {
             req.setSourceId(scenarioId);
             req.setDescribed("");
             req.setUserId(userId);
+            req.setFileSize(fileSize);
             replayRecordService.addReplayFileForScenario(req, 0L);
         } catch (Exception e) {
             log.warn("upload replay failed", e);

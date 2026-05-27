@@ -44,4 +44,7 @@ public class BehaviorParamInfoVO {
 
     @ApiModelProperty("校验条件")
     private String validate;
+
+    @ApiModelProperty(value = "排序")
+    private Integer sort = 1;
 }

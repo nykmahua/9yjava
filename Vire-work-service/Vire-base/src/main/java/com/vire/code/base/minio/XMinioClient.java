@@ -49,6 +49,8 @@ public interface XMinioClient {
 
     MinioFileCommonVo upload(String bucket, String name, Long size, InputStream input);
 
+    MinioFileCommonVo upload(String bucket, String name, InputStream input);
+
     MinioFileCommonVo upload(String bucket, String name, Long size, String contentType, InputStream input);
 
 }

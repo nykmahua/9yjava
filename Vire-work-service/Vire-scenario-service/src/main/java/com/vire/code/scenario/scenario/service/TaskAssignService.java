@@ -198,10 +198,10 @@ public class TaskAssignService {
             throw new ServiceException("参数错误");
         }
         BehaviorLibraryInfoVO behaviorLibraryInfoVO = null;
-        String processorName = taskAssignForm.getProcessorName();
+        String processorName = taskAssignForm.getProcessorName().toLowerCase();
         if (ObjectUtil.isNotNull(taskAssignForm.getBehaviorId())) {
             behaviorLibraryInfoVO = ResultHandleUtil.handle(() -> behaviorFeignClient.getInfo(taskAssignForm.getBehaviorId()), ErrorConstants.BEHAVIOR_FEIGN_ERROR_MESSAGE);
-            processorName = behaviorLibraryInfoVO.getBehaviorName();
+            processorName = behaviorLibraryInfoVO.getBehaviorName().toLowerCase();
         }
 
 
@@ -250,7 +250,7 @@ public class TaskAssignService {
         Long scenarioId = ScenarioCacheUtil.getScenarioId(scenarioEditId);
         for (String platName : taskAssignForm.getPlatformNameList()) {
             scenarioBehaviorService.saveOrUpdateScenarioBehavior(scenarioId,platName,behaviorLibraryInfoVO.getBehaviorName(),taskAssignForm.getActionJson(),taskAssignForm.getStartTime(),taskAssignForm.getEndTime());
-            String behaviorParam = buildBehaviorParam(taskAssignForm.getStartTime(), taskAssignForm.getEndTime(), taskAssignForm.getActionJson(), platName,behaviorLibraryInfoVO.getBehaviorName(), behaviorLibraryInfoVO);
+            String behaviorParam = buildBehaviorParam(taskAssignForm.getStartTime(), taskAssignForm.getEndTime(), taskAssignForm.getActionJson(), platName,behaviorLibraryInfoVO.getBehaviorName().toLowerCase(), behaviorLibraryInfoVO);
             String result = ScenarioNativeUtil.getInstance().AddTask(ScenarioCacheUtil.getNativeId(scenarioEditId), behaviorParam);
             LibResultUtil.validate(result);
         }
@@ -338,7 +338,9 @@ public class TaskAssignService {
             String declaration = varJSON.getString("declaration");
 
             String value = varJSON.getString("value");
-            value = value == null ? "" : value;
+            if (StrUtils.isBlank(value)) {
+                continue;
+            }
             sb.append(declaration).append(" = ").append(value).append(";\n");
         }
         sb.append("end_script_variables");

@@ -17,4 +17,6 @@ public class SetEventCsvItemReq {
     @ApiModelProperty(value = "输出格式(evt: 输出evt, csv: 输出csv, both: 全输出, none: 不输出")
     private String output;
 
+    private Boolean isMonteCarlo;
+
 }

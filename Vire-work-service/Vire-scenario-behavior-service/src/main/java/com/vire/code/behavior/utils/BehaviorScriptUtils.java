@@ -443,7 +443,7 @@ public class BehaviorScriptUtils {
         else if (BehaviorNodeTypeEnum.isLogicalNode(behaviorNodeLinkTree.getNodeType())) {
             // 逻辑节点
             String script = BehaviorNodeTypeEnum.getScript(behaviorNodeLinkTree.getNodeType());
-//            script = BehaviorNodeTypeEnum.handlerRepeaterNodeScript(script,behaviorNodeLinkTree.getNodeType(),behaviorNodeLinkTree.getVariables());
+            script = BehaviorNodeTypeEnum.handlerRepeaterNodeScript(script,behaviorNodeLinkTree.getNodeType(),behaviorNodeLinkTree.getVariables());
             DSLBlock logicalNodeBlock = new DSLBlock();
             parentBlock.addSubBlock(logicalNodeBlock);
             logicalNodeBlock.setName(script);

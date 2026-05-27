@@ -17,4 +17,6 @@ public class SetAerItemReq {
     @ApiModelProperty(value = "是否启用回放录制")
     private boolean aer;
 
+    private Boolean isMonteCarlo;
+
 }
