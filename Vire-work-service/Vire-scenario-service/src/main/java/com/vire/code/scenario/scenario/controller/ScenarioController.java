@@ -2,7 +2,8 @@ package com.vire.code.scenario.scenario.controller;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.ObjectUtil;
-import com.alibaba.fastjson2.JSONObject;
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONObject;
 import com.baomidou.lock.annotation.Lock4j;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -22,6 +23,8 @@ import com.vire.code.scenario.scenario.service.IScenarioCreateService;
 import com.vire.code.scenario.scenario.service.IScenarioService;
 import com.vire.code.scenario.scenario.service.IScenarioViewService;
 import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
+import com.vire.code.scenario.scenario.utils.ScenarioNativeUtil;
+import com.vire.code.scenario.scenario.utils.StrUtils;
 import com.vire.code.scenario.scenario.ws.QuickSimulationWs;
 import com.vire.code.scenario.scenario.ws.ScenarioEditWs;
 import com.vire.code.user_auth_starter.annotation.HasPermission;
@@ -729,6 +732,33 @@ public class ScenarioController {
     @NoLogin
     public Result<?> notifySimulationStop(@Valid @RequestBody ScenarioSimulationStopRequest request) {
         QuickSimulationWs.notifyRunnerScenarioSuccess(request.getScenarioEditId());
+        return Result.success();
+    }
+
+    @GetMapping("/get-monte-calo-param")
+    @ApiOperation(value = "获取蒙特卡路参数")
+    public Result<ScenarioMonteCaloParamVO> getMonteCaloParam(@RequestParam(value = "scenarioEditId")String scenarioEditId) {
+        int nativeId = ScenarioCacheUtil.getNativeId(scenarioEditId);
+        String monteCarloJSON = ScenarioNativeUtil.getInstance().GetMonteCarloParams(nativeId);
+        JSONObject jsonObject = JSON.parseObject(monteCarloJSON);
+        Integer code = jsonObject.getInteger("state");
+        if (code != 0) {
+            throw new ServiceException("获取参数失败");
+        }
+        String dataJSON = jsonObject.getString("data");
+        if (StrUtils.isBlank(dataJSON)) {
+            return Result.success(null);
+        }
+        ScenarioMonteCaloParamVO scenarioMonteCaloParamVO = JSON.parseObject(dataJSON, ScenarioMonteCaloParamVO.class);
+        return Result.success(scenarioMonteCaloParamVO);
+    }
+
+    @PostMapping("/set-monte-calo-param")
+    @ApiOperation(value = "设置蒙特卡路参数")
+    public Result<?> setMonteCaloParam(@RequestBody ScenarioMonteCaloParamRequest request) {
+        int nativeId = ScenarioCacheUtil.getNativeId(request.getScenarioEditId());
+        String dataJSON = JSON.toJSONString(request);
+        String monteCarloJSON = ScenarioNativeUtil.getInstance().SetMonteCarloParams(nativeId,dataJSON);
         return Result.success();
     }
 
