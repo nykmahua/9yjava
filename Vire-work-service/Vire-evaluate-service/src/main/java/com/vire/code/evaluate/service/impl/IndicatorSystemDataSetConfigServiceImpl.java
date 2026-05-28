@@ -321,11 +321,15 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
                     List<DataItemInfoVo> systemDataItems = nodeService.getSystemDataItems(e.getIndicatorSystemId());
                     if (CollUtils.isNotEmpty(systemDataItems)) {
                         Integer dataSetId = e.getDataSetId();
-                        Map<Integer,EvaluationDataInfo> evaluationDataInfoMap = evaluationDataInfoService.selectMapByDataSetId(dataSetId);
+                        // 根据数据集ID查询数据
+                        List<EvaluationDataInfo> evaluationDataInfos = evaluationDataInfoService.selectListByDataSetId(dataSetId);
+                        evaluationDataInfos = CollUtils.filterToList(evaluationDataInfos,item -> ObjectUtil.isNotNull(item.getDataItemId()));
+//                        Map<Integer, EvaluationDataInfo> evaluationDataInfoMap = CollUtils.listToMap(evaluationDataInfos, EvaluationDataInfo::getDataItemId);
+                        Map<Integer, List<EvaluationDataInfo>> evaluationMap = CollUtils.groupBy(evaluationDataInfos, EvaluationDataInfo::getDataItemId);
                         for (DataItemInfoVo systemDataItem : systemDataItems) {
-                            if (evaluationDataInfoMap.containsKey(systemDataItem.getId())) {
-                                EvaluationDataInfo evaluationDataInfo = evaluationDataInfoMap.get(systemDataItem.getId());
-                                systemDataItem.setHeaderName(evaluationDataInfo.getName());
+                            if (evaluationMap.containsKey(systemDataItem.getId())) {
+                                List<EvaluationDataInfo> evaluationDatas = evaluationMap.get(systemDataItem.getId());
+                                systemDataItem.setHeaderName(evaluationDatas.get(0).getName());
                             }
                         }
                     }

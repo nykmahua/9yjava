@@ -73,6 +73,7 @@ import com.vire.code.scenario.scenario.entity.dto.TerrainDTO;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.*;
 import com.vire.code.scenario.scenario.entity.vo.*;
+import com.vire.code.scenario.scenario.enums.scenario.MonteCarloRandomSeedTypeEnum;
 import com.vire.code.scenario.scenario.mapper.MetricsInfoMapper;
 import com.vire.code.scenario.scenario.mapper.ScenarioLibraryLinkMapper;
 import com.vire.code.scenario.scenario.mapper.ScenarioMapper;
@@ -237,6 +238,9 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
     @Autowired
     private IScenarioHistoryService scenarioHistoryService;
+
+    @Autowired
+    private IExperimentMonteCaloService experimentMonteCaloService;
 
     @Value("${scenario.terrain}")
     private String terrain;
@@ -917,7 +921,17 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     @Transactional(rollbackFor = Exception.class)
     @Override
     public Page<ScenarioListInfoVo> listInGroup(ScenarioSearchInGroupForm req) {
+        StringBuilder sb = new StringBuilder();
         Long groupId = req.getGroupId();
+        if (ObjectUtil.isNotNull(groupId)) {
+            Group group = groupService.getById(groupId);
+            if (ObjectUtil.isNull(group)) {
+                throw new ServiceException("分组不存在");
+            }
+
+            sb.append(group.getIsCase().equals(0) ? "项目/" : "案例库/");
+            sb.append(group.getName());
+        }
         String keyword = null;
         if (StringUtils.isNoneBlank(req.getKeyword())) {
             keyword = "%" + req.getKeyword().trim().toLowerCase() + "%";
@@ -1011,7 +1025,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         data.forEach(inner -> {
             Long authorId = inner.getAuthorId();
             String authorName = inner.getAuthorName();
-
+            inner.setSceneSource(sb.toString());
             inner.setGroupName(groupInfoMap.get(groupId));
             if (StringUtils.isBlank(authorName)) {
                 inner.setAuthorName(userInfoMap.get(authorId));
@@ -2102,7 +2116,10 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             replaceToMacro(design.getId(), design, localPath, dataMap);
 
             String startupFileName = FileUtil.getPrefix(design.getStartupFile());
-            writeMultiSimpleFiles(startupFileName, projectDir, dataMap, simpleIndexArray);
+//            writeMultiSimpleFiles(startupFileName, projectDir, dataMap, simpleIndexArray);
+
+
+//            writeMonteCarlo(design.getId(),design.getScenarioId(),localPath,design.getStartupFile());
 
             // 替换启动脚本仿真时长及蒙特卡洛仿真次数
             if (Objects.nonNull(fzsc)) {
@@ -2125,6 +2142,52 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             //删除复制的文件夹
             ScenarioCacheUtil.safeCleanCache(localPath);
         }
+    }
+
+    private void writeMonteCarlo(Long designId, Long scenarioId, String localPath, String startupFile) throws IOException {
+        ExperimentMonteCaloInfoVO info = experimentMonteCaloService.getInfo(designId, scenarioId);
+        if (ObjectUtil.isNull(info)) {
+            return;
+        }
+        String monteCarloScript = buildMonteCarloScript(info);
+        if (StrUtils.isBlank(monteCarloScript)) {
+            return;
+        }
+
+        Path startupPath = Paths.get(localPath, startupFile);
+        List<String> startupLines = Files.readAllLines(startupPath);
+        startupLines.add(monteCarloScript);
+
+        Files.write(startupPath,startupLines,StandardCharsets.UTF_8);
+    }
+
+    private String buildMonteCarloScript(ExperimentMonteCaloInfoVO info) {
+        Integer randomSeedType = info.getRandomSeedType();
+        // 不生成随机种子无脚本代码
+        if (MonteCarloRandomSeedTypeEnum.NO_RANDOM_SEED.getType().equals(randomSeedType)) {
+            return null;
+        }
+
+        Boolean isMonteCarlo = info.getIsMonteCarlo();
+        String script = MonteCarloRandomSeedTypeEnum.getScript(randomSeedType, info.getRandomSeedGenerator(), info.getRandomSeed(), info.getRandomSeeds());
+        if (!isMonteCarlo || StrUtils.isBlank(script)) {
+            return script;
+        }
+
+        StringBuilder sb = new StringBuilder(script).append("\n");
+        if (ObjectUtil.isNotNull(info.getInitialRunNumber())) {
+            sb.append("initial_run_number ").append(info.getInitialRunNumber()).append("\n");
+        }
+
+        if (ObjectUtil.isNotNull(info.getFinalRunNumber())) {
+            sb.append("final_run_number ").append(info.getFinalRunNumber()).append("\n");
+        }
+
+        if (ObjectUtil.isNotNull(info.getRunNumberIncrement())) {
+            sb.append("run_number_increment ").append(info.getRunNumberIncrement()).append("\n");
+        }
+
+        return sb.toString();
     }
 
     private void fileReplacerEndTime(String filepath, String newContent) {

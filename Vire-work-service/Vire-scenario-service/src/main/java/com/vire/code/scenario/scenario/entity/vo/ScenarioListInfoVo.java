@@ -117,4 +117,7 @@ public class ScenarioListInfoVo {
     @ApiModelProperty(value = "图片访问地址")
     private List<String> imagePath;
 
+    @ApiModelProperty(value = "场景来源")
+    private String sceneSource;
+
 }

@@ -16,8 +16,8 @@ public class MainV3 {
     private static final String MODULE_NAME = "/Vire-work-service/Vire-scenario-service";
     private static final String PACKAGE_NAME = "scenario.scenario";
 
-    private static final List<String> TABLES = Arrays.asList("SXD_SCENARIO_BEHAVIOR");
-    private static final List<String> TABLE_PREFIXES = Arrays.asList("");
+    private static final List<String> TABLES = Arrays.asList("SXD_EXPERIMENT_MONTE_CALO");
+    private static final List<String> TABLE_PREFIXES = Arrays.asList("SXD");
 
     public static void main(String[] args) {
         ConfigV3 config = (ConfigV3) new ConfigV3()

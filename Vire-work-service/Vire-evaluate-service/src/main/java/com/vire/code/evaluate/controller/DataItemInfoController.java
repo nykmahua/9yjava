@@ -2,6 +2,7 @@ package com.vire.code.evaluate.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.vire.code.base.utils.StrUtils;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.evaluate.entity.model.DataItemInfo;
 import com.vire.code.evaluate.entity.model.IndicatorInfo;
@@ -75,7 +76,7 @@ public class DataItemInfoController {
         for (OperatorInfo info : list) {
             String data = info.getData();
             String s = byId.getId().toString();
-            if (data.contains(s)) {
+            if (StrUtils.isNotBlank(data) && data.contains(s)) {
                 throw new ServiceException("与指标关联暂不支持删除");
             }
         }

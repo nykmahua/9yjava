@@ -184,7 +184,7 @@ public class DataSetInfoServiceImpl extends ServiceImpl<DataSetInfoMapper, DataS
     public ResultPage<DataSetInfoVo> query(DataSetQueryRequest request) {
         String keyword = request.getKeyword();
 
-        LambdaQueryWrapper<DataSetInfo> query = Wrappers.lambdaQuery();
+        LambdaQueryWrapper<DataSetInfo> query = Wrappers.lambdaQuery(DataSetInfo.class).orderByDesc(DataSetInfo::getId);
         if (StringUtils.isNotBlank(keyword)) {
             query.like(DataSetInfo::getName, keyword);
         }

@@ -26,9 +26,9 @@ public interface IEvaluationDataInfoService extends IService<EvaluationDataInfo>
     List<EvaluationDataInfo> listByIdsFromSet(Integer dataSetId, Collection<Integer> itemIds);
 
     /**
-     * 查询数据项
+     * 查询数据项信息
      * @param dataSetId 数据集 ID
      * @return 数据项
      */
-    Map<Integer, EvaluationDataInfo> selectMapByDataSetId(Integer dataSetId);
+    List<EvaluationDataInfo> selectListByDataSetId(Integer dataSetId);
 }

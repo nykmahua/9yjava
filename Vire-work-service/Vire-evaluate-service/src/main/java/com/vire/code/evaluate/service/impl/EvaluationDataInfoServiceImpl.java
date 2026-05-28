@@ -36,10 +36,10 @@ public class EvaluationDataInfoServiceImpl extends ServiceImpl<EvalutionDataInfo
     }
 
     @Override
-    public Map<Integer, EvaluationDataInfo> selectMapByDataSetId(Integer dataSetId) {
+    public List<EvaluationDataInfo> selectListByDataSetId(Integer dataSetId) {
         LambdaQueryWrapper<EvaluationDataInfo> queryWrapper = Wrappers.lambdaQuery(EvaluationDataInfo.class)
                 .eq(EvaluationDataInfo::getDataSetId, dataSetId);
-        List<EvaluationDataInfo> list = list(queryWrapper);
-        return CollUtils.listToMap(list,EvaluationDataInfo::getDataItemId);
+        return list(queryWrapper);
     }
+
 }
