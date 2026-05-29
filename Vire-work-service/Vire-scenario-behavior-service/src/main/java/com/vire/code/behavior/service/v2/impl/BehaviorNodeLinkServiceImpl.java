@@ -67,9 +67,19 @@ public class BehaviorNodeLinkServiceImpl extends ServiceImpl<BehaviorNodeLinkMap
         BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest behaviorNodeLinkRequests = convertBehaviorLinkRequest(request.getBehaviorJSON(),useScriptFileId);
         // 删除未使用到的文件 ID
         behaviorScriptFileService.removeNotUseScriptFile(useScriptFileId,request.getBehaviorId(),BehaviorParamBusinessTypeEnum.NODE_LINK.getBusinessType());
+        // 更新根节点参数
+        updateRootVariables(behaviorNodeLinkRequests.getVariables(),request.getBehaviorId());
 
         recursionSaveBehaviorNodeLink(behaviorNodeLinkRequests,request.getBehaviorId(),0L,0);
 
+    }
+
+    private void updateRootVariables(List<BehaviorParamSaveRequest> variables, Long behaviorId) {
+        if (CollUtils.isEmpty(variables)) {
+            return;
+        }
+        List<BehaviorParam> behaviorParams = BeanUtil.copyToList(variables, BehaviorParam.class);
+        behaviorParamService.updateBehaviorParam(behaviorParams,behaviorId,BehaviorParamBusinessTypeEnum.BEHAVIOR.getBusinessType());
     }
 
     private BehaviorNodeLinkBatchSaveRequest.BehaviorNodeLinkRequest convertBehaviorLinkRequest(String behaviorJSON,List<Long> useScriptFileId) {

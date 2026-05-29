@@ -7,6 +7,8 @@ import cn.hutool.core.date.StopWatch;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.ObjectUtil;
 import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONArray;
+import com.alibaba.fastjson.JSONObject;
 import com.aspose.words.*;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -420,20 +422,30 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
                 .eq(ExperimentSimpleSet::getId, sampleSetId));
         String data = experimentSimpleSet.getData();
 
-        List<EnvironmentParamDTO> environmentParamDTOS = JacksonUtil.readListValue(data, EnvironmentParamDTO.class);
-        for (int i = 0; i < environmentParamDTOS.size(); i++) {
+//        List<EnvironmentParamDTO> environmentParamDTOS = JacksonUtil.readListValue(data, EnvironmentParamDTO.class);
+        JSONArray jsonArray = JSONArray.parseArray(data);
+        for (int i = 0; i < jsonArray.size(); i++) {
             if (i == seq) {
-                EnvironmentParamDTO environmentParamDTO = environmentParamDTOS.get(i);
-                environmentParamDTO.setReplayRecordId(recordId);
-                log.info("序号:{},回放ID:{}", seq, recordId);
-                break;
+                JSONObject json = (JSONObject)jsonArray.get(i);
+                json.put("replayRecordId",recordId);
             }
         }
+
+
+//        for (int i = 0; i < environmentParamDTOS.size(); i++) {
+//            if (i == seq) {
+//                EnvironmentParamDTO environmentParamDTO = environmentParamDTOS.get(i);
+//                environmentParamDTO.setReplayRecordId(recordId);
+//                log.info("序号:{},回放ID:{}", seq, recordId);
+//                break;
+//            }
+//        }
 
         ObjectMapper objectMapper = new ObjectMapper();
         objectMapper.setSerializationInclusion(JsonInclude.Include.NON_NULL);
         objectMapper.enable(SerializationFeature.INDENT_OUTPUT);
-        String updateData = objectMapper.writeValueAsString(environmentParamDTOS);
+//        String updateData = objectMapper.writeValueAsString(environmentParamDTOS);
+        String updateData = JSON.toJSONString(jsonArray);
         experimentSimpleSet.setData(updateData);
         simpleSetProvider.update(experimentSimpleSet, new LambdaQueryWrapper<ExperimentSimpleSet>()
                 .eq(ExperimentSimpleSet::getId, experimentSimpleSet.getId()));

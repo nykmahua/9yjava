@@ -276,14 +276,15 @@ public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMappe
 
         behaviorJSON.put("processorType",behaviorLibrary.getBehaviorType());
         behaviorJSON.put("processorName",behaviorLibrary.getBehaviorName());
+        List<BehaviorParam> behaviorParams = behaviorParamService.selectBehaviorParamByBusinessIdAndBusinessType(behaviorLibrary.getId(), BehaviorParamBusinessTypeEnum.BEHAVIOR.getBusinessType());
 
-        JSONArray nodeArray = buildBehaviorNodeJSON(behaviorNodeLinkList,behaviorScriptFileMap);
+        JSONArray nodeArray = buildBehaviorNodeJSON(behaviorNodeLinkList,behaviorScriptFileMap,behaviorParams);
         behaviorJSON.put("nodes",nodeArray);
 
         return JSONObject.toJSONString(behaviorJSON);
     }
 
-    private JSONArray buildBehaviorNodeJSON(List<BehaviorNodeLinkInfoVO> behaviorNodeLinkList,Map<Long, BehaviorScriptFile> behaviorScriptFileMap) {
+    private JSONArray buildBehaviorNodeJSON(List<BehaviorNodeLinkInfoVO> behaviorNodeLinkList,Map<Long, BehaviorScriptFile> behaviorScriptFileMap,List<BehaviorParam> behaviorParams) {
         if (ObjectUtil.isNull(behaviorNodeLinkList)) {
             return new JSONArray();
         }
@@ -305,7 +306,14 @@ public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMappe
                 nodeJSON.put("scriptFileId",behaviorScriptFile.getId());
             }
 
-            buildBehaviorParam(nodeJSON,behaviorNodeLink.getVariables());
+            Long parentId = behaviorNodeLink.getParentId();
+            if (parentId == 0L) {
+                List<BehaviorParamInfoVO> behaviorParamInfos = BeanUtil.copyToList(behaviorParams, BehaviorParamInfoVO.class);
+                buildBehaviorParam(nodeJSON,behaviorParamInfos);
+            } else {
+                buildBehaviorParam(nodeJSON,behaviorNodeLink.getVariables());
+            }
+
         }
         nodeArray.sort(Comparator.comparing(o -> ((JSONObject)o).getInteger("order")));
         return nodeArray;
@@ -315,6 +323,12 @@ public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMappe
         if (CollUtils.isEmpty(variables)) {
             return;
         }
+        JSONArray jsonArray = doBuildBehaviorParam(variables);
+
+        nodeJSON.put("variables",jsonArray);
+    }
+
+    private JSONArray doBuildBehaviorParam(List<BehaviorParamInfoVO> variables) {
         JSONArray jsonArray = new JSONArray();
         JSONObject variablesJSON;
         for (BehaviorParamInfoVO variable : variables) {
@@ -329,6 +343,6 @@ public class BehaviorLibraryServiceImpl extends ServiceImpl<BehaviorLibraryMappe
             variablesJSON.put("min","");
             variablesJSON.put("max","");
         }
-        nodeJSON.put("variables",jsonArray);
+        return jsonArray;
     }
 }
