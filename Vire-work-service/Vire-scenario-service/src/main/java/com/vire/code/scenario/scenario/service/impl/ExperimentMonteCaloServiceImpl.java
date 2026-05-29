@@ -9,12 +9,15 @@ import com.vire.code.scenario.scenario.entity.model.ExperimentMonteCalo;
 import com.vire.code.scenario.scenario.entity.vo.ExperimentMonteCaloInfoVO;
 import com.vire.code.scenario.scenario.mapper.ExperimentMonteCaloMapper;
 import com.vire.code.scenario.scenario.service.IExperimentMonteCaloService;
+import com.vire.code.scenario.scenario.service.IScenarioService;
 import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
 import com.vire.code.scenario.scenario.utils.ScenarioNativeUtil;
 import org.springframework.stereotype.Service;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.ObjectUtil;
 import org.springframework.transaction.annotation.Transactional;
+
+import javax.annotation.Resource;
 
 /**
  * <p>
@@ -26,6 +29,9 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class ExperimentMonteCaloServiceImpl extends ServiceImpl<ExperimentMonteCaloMapper, ExperimentMonteCalo> implements IExperimentMonteCaloService {
+
+    @Resource
+    private IScenarioService scenarioService;
 
 
     @Override
@@ -50,6 +56,8 @@ public class ExperimentMonteCaloServiceImpl extends ServiceImpl<ExperimentMonteC
         int nativeId = ScenarioCacheUtil.getNativeId(request.getScenarioEditId());
         String dataJSON = JSON.toJSONString(request);
         ScenarioNativeUtil.getInstance().SetMonteCarloParams(nativeId,dataJSON);
+        scenarioService.saveToFile(request.getScenarioEditId());
+
     }
 
 

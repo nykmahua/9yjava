@@ -72,7 +72,8 @@ public class AnalysisBehaviorFileUtil {
     private static final Pattern SCRIPT_VARS_PATTERN = Pattern.compile("(?s)script_variables\\s*(.*?)\\s*end_script_variables");
 
     /** 变量正则 */
-    private static final Pattern VARIABLES_PATTERN = Pattern.compile("^\\s*(extern\\s+)?(\\w+)\\s+(\\w+)\\s*=?\\s*(.*?);?\\s*(#.*)?$");
+//    private static final Pattern VARIABLES_PATTERN = Pattern.compile("^\\s*(extern\\s+)?(\\w+)\\s+(\\w+)\\s*=?\\s*(.*?);?\\s*(#.*)?$");
+    private static final Pattern VARIABLES_PATTERN = Pattern.compile("^\\s*(extern\\s+)?([\\w<>,\\s]+)\\s+(\\w+)\\s*=?\\s*(.*?);\\s*(#.*)?$");
 
     private static final Pattern LABEL_PATTERN = Pattern.compile("#label\\s+(.*?)(?=#|$)");
 

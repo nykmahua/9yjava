@@ -8,4 +8,6 @@ public class CombatStatisticsReqDTO {
     private String scenarioId;
 
     private String recordId;
+
+    private String evtName;
 }

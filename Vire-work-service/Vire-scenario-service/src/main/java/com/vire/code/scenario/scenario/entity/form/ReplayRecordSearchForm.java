@@ -37,4 +37,7 @@ public class ReplayRecordSearchForm extends BaseQueryForm {
 
     @ApiModelProperty(value = "试验方案批次ID")
     private String experimentBatchId;
+
+    @ApiModelProperty(value = "类型;1:普通仿真运行回放文件；3：蒙特卡洛仿真运行回放文件")
+    private Integer type;
 }

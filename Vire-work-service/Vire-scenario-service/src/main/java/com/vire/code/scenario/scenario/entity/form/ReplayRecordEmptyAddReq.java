@@ -34,4 +34,6 @@ public class ReplayRecordEmptyAddReq {
      */
     private String uniqueId;
 
+    private Integer type;
+
 }

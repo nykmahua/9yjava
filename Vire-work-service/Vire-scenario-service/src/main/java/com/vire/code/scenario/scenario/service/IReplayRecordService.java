@@ -70,6 +70,8 @@ public interface IReplayRecordService extends IService<ReplayRecord> {
 
     InputStream downloadEvtFile(long id);
 
+    InputStream downloadEvtFile(long id,String evtName);
+
     String getLocalOutputDir(long id);
 
     /**
@@ -125,4 +127,12 @@ public interface IReplayRecordService extends IService<ReplayRecord> {
      * @param response 响应
      */
     void convertAERData0(Long id, Long aerAnalysisScriptId, HttpServletResponse response) throws Exception;
+
+    ReplayRecordVo getReplayRecordVO(Long replayRecordId);
+
+    /**
+     * 删除回放文件
+     * @param batchIds 批次 ID
+     */
+    void deleteReplayFileByExperimentBatchId(List<String> batchIds);
 }

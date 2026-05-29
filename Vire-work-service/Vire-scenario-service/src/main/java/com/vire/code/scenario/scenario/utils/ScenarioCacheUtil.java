@@ -179,7 +179,7 @@ public class ScenarioCacheUtil {
      * @param startUpFile
      * @param userId
      */
-    public static void putInfoCache(String scenarioEditId, Long scenarioId, String scenarioName, String localPath, String startUpFile, List<String> libraryPaths, Long userId, boolean alreadyOpened) {
+    public static void putInfoCache(String scenarioEditId, Long scenarioId, String scenarioName, String localPath, String startUpFile, List<String> libraryPaths, Long userId, boolean alreadyOpened,boolean isMonteCarlo) {
         OpenScenarioInfo openScenarioInfo = getCacheInfo(scenarioEditId);
         if (openScenarioInfo == null) {
             openScenarioInfo = new OpenScenarioInfo();
@@ -192,6 +192,7 @@ public class ScenarioCacheUtil {
         openScenarioInfo.setNativeId(counter.getAndAdd(1));
         openScenarioInfo.setLibraryPaths(libraryPaths);
         openScenarioInfo.setSavedFileMd5(genFilesMds(localPath));
+        openScenarioInfo.setIsMonteCarlo(isMonteCarlo);
         if (!alreadyOpened) {
             openScenarioInfo.addUser(userId);
         }
@@ -525,6 +526,11 @@ public class ScenarioCacheUtil {
         return null;
     }
 
+    public static void setIsMonteCarlo(String scenarioEditId,boolean isMonteCarlo) {
+        OpenScenarioInfo openScenarioInfo = getCacheInfo(scenarioEditId);
+        openScenarioInfo.setIsMonteCarlo(isMonteCarlo);
+    }
+
     @Data
     public static class OpenScenarioInfo {
         private Long scenarioId;
@@ -532,6 +538,7 @@ public class ScenarioCacheUtil {
         private String localPath;
         private String localCopyPath;
         private String startUpFile;
+        private Boolean isMonteCarlo;
         // 用户以及引用次数
         private Map<Long, Integer> userIds = new ConcurrentHashMap<>();
         private int nativeId;

@@ -73,6 +73,7 @@ import com.vire.code.scenario.scenario.entity.dto.TerrainDTO;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.*;
 import com.vire.code.scenario.scenario.entity.vo.*;
+import com.vire.code.scenario.scenario.enums.ReplayRecordTypeEnum;
 import com.vire.code.scenario.scenario.enums.scenario.MonteCarloRandomSeedTypeEnum;
 import com.vire.code.scenario.scenario.mapper.MetricsInfoMapper;
 import com.vire.code.scenario.scenario.mapper.ScenarioLibraryLinkMapper;
@@ -929,8 +930,8 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
                 throw new ServiceException("分组不存在");
             }
 
-            sb.append(group.getIsCase().equals(0) ? "项目/" : "案例库/");
-            sb.append(group.getName());
+            sb.append(group.getIsCase().equals(0) ? "我的项目/" : "案例库/");
+            sb.append(group.getName()).append("/").append("\n");
         }
         String keyword = null;
         if (StringUtils.isNoneBlank(req.getKeyword())) {
@@ -1022,10 +1023,12 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
         String proxyUrl = minioFeignClient.getProxyUrl("/").getData();
 
+
         data.forEach(inner -> {
+            String str = sb + inner.getScenarioName();
             Long authorId = inner.getAuthorId();
             String authorName = inner.getAuthorName();
-            inner.setSceneSource(sb.toString());
+            inner.setSceneSource(str);
             inner.setGroupName(groupInfoMap.get(groupId));
             if (StringUtils.isBlank(authorName)) {
                 inner.setAuthorName(userInfoMap.get(authorId));
@@ -1500,7 +1503,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
 
         // 重新加入缓存
-        ScenarioCacheUtil.putInfoCache(scenarioEditId, scenarioId, scenario.getScenarioName(), localPath, startUpFile, libraryPaths, userId, alreadyOpened);
+        ScenarioCacheUtil.putInfoCache(scenarioEditId, scenarioId, scenario.getScenarioName(), localPath, startUpFile, libraryPaths, userId, alreadyOpened, isMonteCarlo(scenario.getIsMonteCarlo()));
         try {
             int nativeId = ScenarioCacheUtil.getNativeId(scenarioEditId);
             try {
@@ -1520,6 +1523,13 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
         stopWatch.stop();
         LOGGER.info("加载想定耗时: {} ms", stopWatch.getTotalTimeMillis());
+    }
+
+    private boolean isMonteCarlo(String isMonteCarlo) {
+        if (StrUtils.isBlank(isMonteCarlo)) {
+            return false;
+        }
+        return !CommonConstants.FALSE.toString().equals(isMonteCarlo);
     }
 
 
@@ -2116,7 +2126,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             replaceToMacro(design.getId(), design, localPath, dataMap);
 
             String startupFileName = FileUtil.getPrefix(design.getStartupFile());
-//            writeMultiSimpleFiles(startupFileName, projectDir, dataMap, simpleIndexArray);
+            writeMultiSimpleFiles(startupFileName, projectDir, dataMap, simpleIndexArray);
 
 
 //            writeMonteCarlo(design.getId(),design.getScenarioId(),localPath,design.getStartupFile());

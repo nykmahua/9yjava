@@ -112,4 +112,7 @@ public interface ScenarioFeignClient {
 
     @PostMapping("/inner-feign/get-project-design-playback")
     Result<ProjectDesignPlaybackVO> getProjectDesignAndPlayback(@RequestBody ProjectDesignPlaybackForm projectDesignPlaybackForm);
+
+    @PostMapping("/replayFile/deleteReplayFileByExperimentBatchId")
+    void deleteReplayFileByExperimentBatchId(@RequestBody List<String> batchIds);
 }

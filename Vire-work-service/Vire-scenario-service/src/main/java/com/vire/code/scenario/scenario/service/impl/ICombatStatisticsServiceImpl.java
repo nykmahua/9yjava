@@ -27,7 +27,7 @@ public class ICombatStatisticsServiceImpl implements ICombatStatisticsService {
 
         InputStream is;
         try {
-            is = replayRecordService.downloadEvtFile(Long.parseLong(reqDTO.getRecordId()));
+            is = replayRecordService.downloadEvtFile(Long.parseLong(reqDTO.getRecordId()),reqDTO.getEvtName());
         } catch (Exception e) {
             log.info("获取evt文件失败，", e);
             return new ArrayList<>();

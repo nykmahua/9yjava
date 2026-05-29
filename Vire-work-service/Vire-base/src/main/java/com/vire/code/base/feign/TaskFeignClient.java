@@ -44,4 +44,6 @@ public interface TaskFeignClient {
     @PostMapping("/task/runDesignTask")
     Result<List<Long>> runDesignTask(@RequestBody SimpleSetTaskAddForm simpleSetTaskAddForm);
 
+    @GetMapping("/get-task-m")
+    TaskMForm getTaskMBySimpleSetId(Long simpleSetId);
 }

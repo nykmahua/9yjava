@@ -53,4 +53,6 @@ public class ReplayRecordAddReq {
 
     @ApiModelProperty(value = "本地output输出路径")
     private String outputLocalPath;
+
+    private Integer type;
 }

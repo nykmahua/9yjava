@@ -21,6 +21,7 @@ import com.vire.code.scenario.scenario.debug.DebugSessionManager;
 import com.vire.code.scenario.scenario.debug.NativeXioBridgeFactory;
 import com.vire.code.scenario.scenario.entity.form.ReplayRecordAddReq;
 import com.vire.code.scenario.scenario.entity.form.ReplayRecordEmptyAddReq;
+import com.vire.code.scenario.scenario.enums.ReplayRecordTypeEnum;
 import com.vire.code.scenario.scenario.service.IReplayRecordService;
 import com.vire.code.scenario.scenario.utils.ScenarioCacheUtil;
 import com.vire.code.scenario.scenario.utils.ScenarioNativeUtil;
@@ -55,7 +56,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -539,11 +539,14 @@ public class QuickSimulationWs {
             String scenarioName = WsUtil.getStringQueryParam(session, "scenarioName", true);
             String name = scenarioName + "_" + scenarioId + "_" + System.currentTimeMillis();
 
+            Integer replayRecordType = getReplayRecordType(session);
+
             ReplayRecordEmptyAddReq emptyAddReq = new ReplayRecordEmptyAddReq();
             emptyAddReq.setName(name);
             emptyAddReq.setSourceId(scenarioId);
             emptyAddReq.setDescribed("");
             emptyAddReq.setUserId(userId);
+            emptyAddReq.setType(replayRecordType);
             replayRecordService.emptyAddReplayRecord(emptyAddReq, 0L);
 
             ReplayRecordAddReq req = new ReplayRecordAddReq();
@@ -561,10 +564,22 @@ public class QuickSimulationWs {
             req.setDescribed("");
             req.setUserId(userId);
             req.setFileSize(fileSize);
+
+
+            req.setType(replayRecordType);
+
             replayRecordService.addReplayFileForScenario(req, 0L);
         } catch (Exception e) {
             log.warn("upload replay failed", e);
         }
+    }
+
+    private Integer getReplayRecordType(Session session) {
+        String scenarioEditId = WsUtil.getStringQueryParam(session, "scenarioEditId", true);
+
+        ScenarioCacheUtil.OpenScenarioInfo cacheInfo = ScenarioCacheUtil.getCacheInfo(scenarioEditId);
+        Boolean isMonteCarlo = cacheInfo.getIsMonteCarlo();
+        return isMonteCarlo ? ReplayRecordTypeEnum.MONTE_CARLO.getType() : ReplayRecordTypeEnum.SIMULATION_RUN.getType();
     }
 
     private void cleanScenarioCache(Session session) {

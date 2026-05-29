@@ -180,6 +180,7 @@ public class ReplayRecordController {
         return Result.success(replayRecordId);
     }
 
+
     @ApiOperation(value = "生成空回放文件, 后续进行更新")
     @PostMapping("/emptySave")
     @NoLogin
@@ -451,6 +452,11 @@ public class ReplayRecordController {
                            @ApiParam("AER解析脚本ID") @RequestParam Long aerAnalysisScriptId,
                            HttpServletResponse response) throws Exception {
         replayRecordService.convertAERData0(id, aerAnalysisScriptId, response);
+    }
+
+    @PostMapping("/deleteReplayFileByExperimentBatchId")
+    public void deleteReplayFileByExperimentBatchId(@RequestBody List<String> batchIds) {
+        replayRecordService.deleteReplayFileByExperimentBatchId(batchIds);
     }
 
 }

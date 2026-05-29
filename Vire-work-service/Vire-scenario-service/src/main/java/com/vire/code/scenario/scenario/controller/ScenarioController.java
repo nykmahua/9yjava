@@ -759,6 +759,20 @@ public class ScenarioController {
         int nativeId = ScenarioCacheUtil.getNativeId(request.getScenarioEditId());
         String dataJSON = JSON.toJSONString(request);
         String monteCarloJSON = ScenarioNativeUtil.getInstance().SetMonteCarloParams(nativeId,dataJSON);
+
+        // 保存进表
+        Boolean isMonteCarlo = request.getIsMonteCarlo();
+        if (isMonteCarlo) {
+            Long scenarioId = ScenarioCacheUtil.getScenarioId(request.getScenarioEditId());
+            Scenario scenario = new Scenario();
+            scenario.setId(scenarioId);
+            scenario.setIsMonteCarlo("1");
+            scenarioService.updateById(scenario);
+            ScenarioCacheUtil.setIsMonteCarlo(request.getScenarioEditId(),true);
+        } else {
+            ScenarioCacheUtil.setIsMonteCarlo(request.getScenarioEditId(),false);
+        }
+
         return Result.success();
     }
 

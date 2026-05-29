@@ -15,6 +15,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.constants.ErrorConstants;
 import com.vire.code.base.entity.form.ProjectDesignPlaybackForm;
+import com.vire.code.base.entity.form.TaskMForm;
 import com.vire.code.base.entity.vo.ExperimentDesignVo;
 import com.vire.code.base.entity.vo.ProjectDesignPlaybackVO;
 import com.vire.code.base.enums.TaskStatusEnum;
@@ -30,6 +31,7 @@ import com.vire.code.base.utils.ResultHandleUtil;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.task.constants.Constants;
+import com.vire.code.task.entity.dto.TaskMDeleteForm;
 import com.vire.code.task.entity.form.ExperimentBatchQueryForm;
 import com.vire.code.task.entity.form.SimpleSetTaskAddForm;
 import com.vire.code.task.entity.form.TaskMessageForm;
@@ -316,5 +318,41 @@ public class TaskMServiceImpl extends ServiceImpl<TaskMMapper, TaskM> implements
             i++;
         }
         return messageForms;
+    }
+
+    @Override
+    public TaskMForm getTaskM(Long simpleSetId) {
+        List<TaskM> list = list();
+
+        TaskM finalTaskM = null;
+        for (TaskM taskM : list) {
+            String extra = taskM.getExtra();
+            SimpleSetTaskAddForm simpleSetTaskAddForm = JacksonUtil.readValue(extra, SimpleSetTaskAddForm.class);
+            if (simpleSetTaskAddForm.getSimpleSetId().equals(simpleSetId)) {
+                finalTaskM = taskM;
+                break;
+            }
+        }
+        if (ObjectUtil.isNull(finalTaskM)) {
+            throw new ServiceException("未找到任务");
+        }
+
+        return BeanUtil.toBean(finalTaskM,TaskMForm.class);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void removeBatchExperimentBatch(TaskMDeleteForm taskMDeleteForm) {
+        List<Long> ids = taskMDeleteForm.getIds();
+        List<TaskM> taskMS = listByIds(ids);
+        if (CollUtils.isEmpty(taskMS)) {
+            return;
+        }
+
+        for (Long id : ids) {
+            removeExperimentBatch(id);
+        }
+        List<String> batchIds = CollUtils.mapToList(taskMS, TaskM::getBatchId);
+        scenarioFeignClient.deleteReplayFileByExperimentBatchId(batchIds);
     }
 }

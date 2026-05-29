@@ -42,7 +42,8 @@ public class BehaviorParamServiceImpl extends ServiceImpl<BehaviorParamMapper, B
     public List<BehaviorParam> selectBehaviorParamByBusinessIdAndBusinessType(Long id, String businessType) {
         LambdaQueryWrapper<BehaviorParam> queryWrapper = Wrappers.lambdaQuery(BehaviorParam.class)
                 .eq(BehaviorParam::getBusinessId, id)
-                .eq(BehaviorParam::getBusinessType, businessType);
+                .eq(BehaviorParam::getBusinessType, businessType)
+                .orderByAsc(BehaviorParam::getSort);
         return list(queryWrapper);
     }
 
@@ -53,7 +54,8 @@ public class BehaviorParamServiceImpl extends ServiceImpl<BehaviorParamMapper, B
         }
         LambdaQueryWrapper<BehaviorParam> queryWrapper = Wrappers.lambdaQuery(BehaviorParam.class)
                 .in(BehaviorParam::getBusinessId, businessIdList)
-                .eq(BehaviorParam::getBusinessType, businessType);
+                .eq(BehaviorParam::getBusinessType, businessType)
+                .orderByAsc(BehaviorParam::getSort);
         List<BehaviorParam> paramList = list(queryWrapper);
         return CollUtils.groupBy(paramList,BehaviorParam::getBusinessId);
     }

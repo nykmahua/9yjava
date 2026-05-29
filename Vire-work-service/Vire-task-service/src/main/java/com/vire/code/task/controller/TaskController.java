@@ -2,10 +2,12 @@ package com.vire.code.task.controller;
 
 import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.vire.code.base.entity.form.TaskMForm;
 import com.vire.code.base.entity.form.TaskResultNotifyForm;
 import com.vire.code.base.entity.vo.ResultPage;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
+import com.vire.code.task.entity.dto.TaskMDeleteForm;
 import com.vire.code.task.entity.form.ExperimentBatchQueryForm;
 import com.vire.code.task.entity.form.SimpleSetTaskAddForm;
 import com.vire.code.task.entity.form.TaskQueryForm;
@@ -24,6 +26,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import javax.validation.Valid;
 import java.util.List;
 import java.util.Objects;
 
@@ -148,6 +151,14 @@ public class TaskController {
         return Result.success();
     }
 
+    @ApiOperation(value = "批量删除大样本试验方案批次")
+    @DeleteMapping(value = "/removeBatchExperimentBatch")
+    @HasPermission(permission = PermissionConstants.TASK_EXPERIMENT_DEL)
+    public Result<?> removeBatchExperimentBatch(@RequestBody @Valid TaskMDeleteForm taskMDeleteForm) {
+        taskMService.removeBatchExperimentBatch(taskMDeleteForm);
+        return Result.success();
+    }
+
     @GetMapping(value = "/getTaskMDataByBatchId")
     @NoLogin//禁用登录校验
     public Result<?> getTaskMDataByBatchId(@RequestParam String batchId) {
@@ -158,6 +169,11 @@ public class TaskController {
     @NoLogin//禁用登录校验
     public Result<?> getTaskMDataBySimpleSetId(@RequestParam Long simpleSetId) {
         return Result.success(taskMService.getTaskMDataBySimpleSetId(simpleSetId));
+    }
+
+    @GetMapping("/get-task-m")
+    public Result<?> getTaskM(@RequestParam(value = "simpleSetId") Long simpleSetId) {
+        return Result.success(taskMService.getTaskM(simpleSetId));
     }
 
 }

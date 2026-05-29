@@ -1,6 +1,7 @@
 package com.vire.code.scenario.scenario.entity.model;
 
 import com.baomidou.mybatisplus.annotation.*;
+import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -87,6 +88,10 @@ public class Scenario implements Serializable {
     private Long fileId;
     @TableField(value = "IS_CASE")
     private Integer isCase;
+
+    @ApiModelProperty(name = "是否蒙特卡洛")
+    @TableField("IS_MONTE_CALO")
+    private String isMonteCarlo;
 
     public Integer getIsCase() {
         return isCase;

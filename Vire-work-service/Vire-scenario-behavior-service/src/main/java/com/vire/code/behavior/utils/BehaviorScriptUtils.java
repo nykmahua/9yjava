@@ -75,7 +75,6 @@ public class BehaviorScriptUtils {
 
         // 转换参数
         List<BehaviorScriptJSONVO.BehaviorVariable> variables = BeanUtil.copyToList(behaviorParamList,BehaviorScriptJSONVO.BehaviorVariable.class);
-        variables.sort(Comparator.comparing(BehaviorScriptJSONVO.BehaviorVariable::getSort));
         behaviorScriptJSONVO.setVariables(variables);
 
         // 转换
@@ -88,7 +87,6 @@ public class BehaviorScriptUtils {
             if (nodeLinkParamMap.containsKey(link.getId())) {
                 List<BehaviorParam> behaviorParams = nodeLinkParamMap.get(link.getId());
                 List<BehaviorScriptJSONVO.BehaviorVariable> variableList = BeanUtil.copyToList(behaviorParams,BehaviorScriptJSONVO.BehaviorVariable.class);
-                variables.sort(Comparator.comparing(BehaviorScriptJSONVO.BehaviorVariable::getSort));
                 linkInfo.setVariables(variableList);
             }
             result.add(linkInfo);

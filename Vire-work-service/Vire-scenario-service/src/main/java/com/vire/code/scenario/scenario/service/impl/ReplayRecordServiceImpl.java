@@ -5,9 +5,11 @@ import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.collection.ListUtil;
 import cn.hutool.core.date.StopWatch;
 import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.util.ObjectUtil;
 import com.alibaba.fastjson.JSON;
 import com.aspose.words.*;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -205,7 +207,7 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
             }
             fileMap = addReplayFileInternal(req);
         }
-        return saveReplayFile(req, fileMap, userId, Constants.REPLAY_FILE_SCENARIO, false);
+        return saveReplayFile(req, fileMap, userId, ObjectUtil.isNotNull(req.getType()) ? req.getType() : Constants.REPLAY_FILE_SCENARIO, false);
     }
 
     private Map<String, ReplayFileInfoDto> dealFileStorageByLocalLMode(ReplayRecordAddReq req) {
@@ -298,7 +300,11 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
     @Override
     public Long emptyAddReplayRecord(ReplayRecordEmptyAddReq req, Long userId) {
         ReplayRecord replayRecord = BeanUtil.copyProperties(req, ReplayRecord.class);
-        replayRecord.setType(Constants.REPLAY_FILE_SCENARIO);
+
+        if (ObjectUtil.isNull(replayRecord.getType())) {
+            replayRecord.setType(Constants.REPLAY_FILE_SCENARIO);
+        }
+
         // 默认为私有
         replayRecord.setIsCommon(0);
         replayRecord.setCreatedBy(userId);
@@ -1147,6 +1153,28 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
 
     @Override
     public InputStream downloadEvtFile(long id) {
+        ReplayFileInfoDto evtFileInfo = getReplayFileInfoDto(id);
+        Long fileId = evtFileInfo.getFiles().get(0).getFileId();
+        return minioFeignClient.downloadFile(fileId);
+    }
+
+    @Override
+    public InputStream downloadEvtFile(long id, String evtName) {
+        ReplayFileInfoDto evtFileInfo = getReplayFileInfoDto(id);
+
+        Long fileId = evtFileInfo.getFiles().get(0).getFileId();
+        if (StrUtils.isNotBlank(evtName)) {
+            List<ReplayFileInfoDto.FileInfo> files = evtFileInfo.getFiles();
+            List<ReplayFileInfoDto.FileInfo> fileInfos = CollUtils.filterToList(files, item -> item.getFileName().equals(evtName));
+            if (CollUtils.isEmpty(fileInfos)) {
+                throw new ServiceException("未找到该回放文件");
+            }
+            fileId = fileInfos.get(0).getFileId();
+        }
+        return minioFeignClient.downloadFile(fileId);
+    }
+
+    private ReplayFileInfoDto getReplayFileInfoDto(long id) {
         ReplayRecord replayRecord = getById(id);
         if (Objects.isNull(replayRecord)) {
             throw new ServiceException("回放记录不存在");
@@ -1161,10 +1189,7 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
         if (CollectionUtils.isEmpty(evtFileInfo.getFiles())) {
             throw new ServiceException("evt 文件不存在");
         }
-
-        Long fileId = evtFileInfo.getFiles().get(0).getFileId();
-
-        return minioFeignClient.downloadFile(fileId);
+        return evtFileInfo;
     }
 
     @Override
@@ -1966,6 +1991,31 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
                 FileUtils.deleteQuietly(outputFile.toFile());
             }
             FileUtils.deleteQuietly(pyFile.toFile());
+        }
+    }
+
+    @Override
+    public ReplayRecordVo getReplayRecordVO(Long replayRecordId) {
+        ReplayRecord replayRecord = getById(replayRecordId);
+        Map<Long, List<ReplayFileInfo>> replayFileInfoMap = getReplayFileInfo(Collections.singletonList(replayRecord));
+
+        ReplayRecordVo replayRecordVo = replayRecordConvert.toVo(replayRecord);
+        replayRecordVo.setFileList(replayFileInfoMap.get(replayRecordId));
+        return replayRecordVo;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteReplayFileByExperimentBatchId(List<String> batchIds) {
+        LambdaQueryWrapper<ReplayRecord> queryWrapper = Wrappers.lambdaQuery(ReplayRecord.class)
+                .in(ReplayRecord::getExperimentBatchId, batchIds);
+        List<ReplayRecord> list = list(queryWrapper);
+        if (CollUtils.isEmpty(list)) {
+            return;
+        }
+        Long userId = LoginUtil.currentUserId();
+        for (ReplayRecord replayRecord : list) {
+            delete(replayRecord.getId(),userId);
         }
     }
 
