@@ -7,6 +7,7 @@ import com.alibaba.fastjson.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.base.enums.BehaviorNodeTypeEnum;
 import com.vire.code.base.utils.CollUtils;
 import com.vire.code.base.utils.DSLBlock;
 import com.vire.code.base.utils.StrUtils;
@@ -20,6 +21,7 @@ import com.vire.code.behavior.entity.vo.v2.behavior.library.BehaviorParamVO;
 import com.vire.code.behavior.entity.vo.v2.node.library.NodeLibraryInfoVO;
 import com.vire.code.behavior.entity.vo.v2.node.library.NodeLibraryVO;
 import com.vire.code.behavior.enums.v2.BehaviorParamBusinessTypeEnum;
+import com.vire.code.behavior.enums.v2.NodeTypeEnum;
 import com.vire.code.behavior.mapper.v2.NodeLibraryMapper;
 import com.vire.code.behavior.service.v2.IBehaviorParamService;
 import com.vire.code.behavior.service.v2.INodeLibraryService;
@@ -27,6 +29,7 @@ import com.vire.code.exception.ServiceException;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
+import javax.validation.constraints.NotBlank;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -76,10 +79,35 @@ public class NodeLibraryServiceImpl extends ServiceImpl<NodeLibraryMapper, NodeL
         }
         nodeLibrary.setUniqueId(UUID.randomUUID().toString());
 
+        String script = buildInitNodeScript(request.getNodeType());
+        nodeLibrary.setScript(script);
         save(nodeLibrary);
 
         behaviorParamService.saveBehaviorParam(request.getVariables(),nodeLibrary.getId(), BehaviorParamBusinessTypeEnum.NODE.getBusinessType());
         return nodeLibrary.getId();
+    }
+
+    private String buildInitNodeScript(String nodeType) {
+        DSLBlock block = new DSLBlock();
+        block.setName("advanced_behavior " + BEHAVIOR_NAME_PLACEHOLDER);
+        block.addField("name",BEHAVIOR_NAME_CN_PLACEHOLDER);
+        block.addField(PLACEHOLDER);
+        DSLBlock preConditionBlock = new DSLBlock();
+        block.addSubBlock(preConditionBlock);
+        preConditionBlock.setName("precondition");
+
+        if (NodeTypeEnum.ACTION.getNodeType().equals(nodeType)) {
+            preConditionBlock.addField("return Success();");
+        }
+
+        DSLBlock executeBlock = new DSLBlock();
+        block.addSubBlock(executeBlock);
+        executeBlock.setName("execute");
+
+        if (NodeTypeEnum.CONDITION.getNodeType().equals(nodeType)) {
+            executeBlock.addField("return Success();");
+        }
+        return block.format(0);
     }
 
     @Override
@@ -173,15 +201,19 @@ public class NodeLibraryServiceImpl extends ServiceImpl<NodeLibraryMapper, NodeL
         }
         script = script.replace(BEHAVIOR_NAME_PLACEHOLDER,StrUtils.isNotBlank(nodeLibrary.getNodeName()) ? nodeLibrary.getNodeName() : "");
         script = script.replace(BEHAVIOR_NAME_CN_PLACEHOLDER,StrUtils.isNotBlank(nodeLibrary.getNodeNameCn()) ? nodeLibrary.getNodeNameCn() : "");
-        String variables = "";
+
+        StringBuilder sb = new StringBuilder("script_variables\n");
+        DSLBlock paramBlock = new DSLBlock();
+        paramBlock.setName("script_variables");
         if (CollUtils.isNotEmpty(behaviorParams)) {
-            DSLBlock paramBlock = new DSLBlock();
-            paramBlock.setName("script_variables");
             for (BehaviorParam behaviorParam : behaviorParams) {
-                paramBlock.addField((behaviorParam.getIsEditable().equals("0") ? " " : "extern ") + behaviorParam.getParamType() + " " + behaviorParam.getParamName() + (StrUtils.isNotBlank(behaviorParam.getParamValue()) ? " = " + behaviorParam.getParamValue() + ";" : ";"));
+                sb.append("       ").append(behaviorParam.getIsEditable().equals("0") ? " " : "extern ").append(behaviorParam.getParamType()).append(" ").append(behaviorParam.getParamName()).append(StrUtils.isNotBlank(behaviorParam.getParamValue()) ? " = " + behaviorParam.getParamValue() + ";" : ";").append("\n");
+//                paramBlock.addField((behaviorParam.getIsEditable().equals("0") ? " " : "extern ") + behaviorParam.getParamType() + " " + behaviorParam.getParamName() + (StrUtils.isNotBlank(behaviorParam.getParamValue()) ? " = " + behaviorParam.getParamValue() + ";" : ";"));
             }
-            variables = paramBlock.format(4);
         }
+        sb.append("    end_script_variables");
+//        String variables = paramBlock.format(0);
+        String variables = sb.toString();
         if (!script.contains(PLACEHOLDER)) {
             return script;
         }
