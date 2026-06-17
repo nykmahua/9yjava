@@ -53,6 +53,7 @@ public class ScenarioController {
     @GetMapping
     @ApiOperation(value = "想定列表")
     public Result<List<ScenarioVO>> list(ScenarioSearchForm scenarioSearchForm) {
+
         return Result.success(scenarioFacade.selectScenarioVOList(scenarioSearchForm));
     }
 
