@@ -74,7 +74,6 @@ public class ScenarioController {
     public Result<?> edit(@Valid @RequestBody ScenarioEditForm scenarioEditForm) {
         scenarioEditForm.setIsCase(CommConstants.IS_CASE_NO);
         scenarioService.editScenario(scenarioEditForm);
-
         return Result.success();
     }
 
