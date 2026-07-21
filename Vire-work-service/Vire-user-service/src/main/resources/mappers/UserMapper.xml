@@ -9,6 +9,7 @@
                u.create_time as registerDate,
                u.expire_time,
                u.remark,
+               u.is_student,
                ur.role_id, ur.role_name
         from u_user u left join u_user_role ur on u.id = ur.user_id
         <where>

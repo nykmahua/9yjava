@@ -50,6 +50,9 @@ public class UserUpdateReq {
     @ApiModelProperty(value = "简介")
     private String remark;
 
+    @ApiModelProperty(value = "是否为学员")
+    private Integer isStudent;
+
     public Long getId() {
         return id;
     }
@@ -120,5 +123,13 @@ public class UserUpdateReq {
 
     public void setRemark(String remark) {
         this.remark = remark;
+    }
+
+    public Integer getIsStudent() {
+        return isStudent;
+    }
+
+    public void setIsStudent(Integer isStudent) {
+        this.isStudent = isStudent;
     }
 }

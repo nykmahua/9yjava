@@ -50,6 +50,9 @@ public class User {
     @TableField("EXPIRE_TIME")
     private Date expireTime;
 
+    @TableField("IS_STUDENT")
+    private Integer isStudent;
+
     public Long getId() {
         return id;
     }
@@ -152,5 +155,13 @@ public class User {
 
     public void setExpireTime(Date expireTime) {
         this.expireTime = expireTime;
+    }
+
+    public Integer getIsStudent() {
+        return isStudent;
+    }
+
+    public void setIsStudent(Integer isStudent) {
+        this.isStudent = isStudent;
     }
 }

@@ -69,6 +69,17 @@ public class UserInfoResp {
     @ApiModelProperty(value = "是否内置")
     private boolean inner;
 
+    @ApiModelProperty(value = "是否为学员")
+    private Integer isStudent;
+
+    public Integer getIsStudent() {
+        return isStudent;
+    }
+
+    public void setIsStudent(Integer isStudent) {
+        this.isStudent = isStudent;
+    }
+
     public boolean isInner() {
         return inner;
     }

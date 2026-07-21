@@ -23,6 +23,17 @@ public class UserLoginInfoResp {
     @ApiModelProperty(value = "签发的令牌")
     private String token;
 
+    @ApiModelProperty(value = "是否为学员")
+    private Integer isStudent;
+
+    public Integer getIsStudent() {
+        return isStudent;
+    }
+
+    public void setIsStudent(Integer isStudent) {
+        this.isStudent = isStudent;
+    }
+
     public Long getId() {
         return id;
     }

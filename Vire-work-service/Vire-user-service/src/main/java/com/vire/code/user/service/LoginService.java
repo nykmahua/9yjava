@@ -109,6 +109,7 @@ public class LoginService extends ServiceImpl<UserMapper, User> {
         userLoginInfoResp.setRoleName(roleName);
         userLoginInfoResp.setToken(token);
         userLoginInfoResp.setId(userId);
+        userLoginInfoResp.setIsStudent(user.getIsStudent());
 
         return userLoginInfoResp;
     }
