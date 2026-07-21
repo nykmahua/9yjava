@@ -20,6 +20,7 @@ import com.alibaba.fastjson.JSON;
 import com.baomidou.lock.LockInfo;
 import com.baomidou.lock.LockTemplate;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -242,6 +243,9 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
     @Autowired
     private IExperimentMonteCaloService experimentMonteCaloService;
+
+    @Autowired
+    private IReplayRecordService  replayRecordService;
 
     @Value("${scenario.terrain}")
     private String terrain;
@@ -958,6 +962,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         List<Scenario> scenarioList = baseMapper.listInGroup(groupId, keyword, tagJson,
                 startTime, endTime, req.isCase(), userId, req.getOrderBy(), req.isAsc());
 
+        scenarioList.sort(Comparator.comparing(scenario -> BaseUtils.isEmpty(scenario.getIsTop()) ? 0 : scenario.getIsTop()));
         //标签二次过滤
         if (StringUtils.isNotEmpty(req.getKeyword())) {
             scenarioList = scenarioList.stream()
@@ -1023,6 +1028,12 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
         String proxyUrl = minioFeignClient.getProxyUrl("/").getData();
 
+        // 提取所有想定id
+        List<Long> ids = data.stream().map(ScenarioListInfoVo::getId).collect(Collectors.toList());
+        // 获取所有回访文件
+        List<ReplayRecord> recordList = replayRecordService.list(new QueryWrapper<ReplayRecord>().lambda().in(ReplayRecord::getSourceId, ids));
+        // 按照id进行分组
+        Map<Long, List<ReplayRecord>> collect = recordList.stream().collect(Collectors.groupingBy(ReplayRecord::getSourceId));
 
         data.forEach(inner -> {
             String str = sb + inner.getScenarioName();
@@ -1058,7 +1069,18 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             } else {
                 inner.setActivated(true);
             }
+
+            List<ReplayRecord> recordInfoList = collect.get(inner.getId());
+
+            if(recordInfoList != null && recordInfoList.size() > 0){
+                inner.setReplayNumber(recordInfoList.size());
+            }
+
+            if (BaseUtils.isEmpty(inner.getIsTop())) {
+                inner.setIsTop(0);
+            }
         });
+        data.sort(Comparator.comparing(ScenarioListInfoVo::getIsTop).reversed());
 
         page.setRecords(data);
         return page;

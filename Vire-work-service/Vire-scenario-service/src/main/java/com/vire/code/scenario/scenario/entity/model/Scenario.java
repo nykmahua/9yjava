@@ -151,4 +151,10 @@ public class Scenario implements Serializable {
 
     @TableField(value = "SCENARIO_IMAGE")
     private String scenarioImage;
+
+    /**
+     * 置顶标记 1=置顶
+     */
+    @TableField(value = "IS_TOP")
+    private Integer isTop = 0;
 }

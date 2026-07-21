@@ -120,4 +120,10 @@ public class ScenarioListInfoVo {
     @ApiModelProperty(value = "场景来源")
     private String sceneSource;
 
+    @ApiModelProperty(value = "回放次数")
+    private Integer replayNumber = 0;
+
+    @ApiModelProperty(value = "置顶标记 1=置顶")
+    private Integer isTop = 0;
+
 }

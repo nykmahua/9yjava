@@ -5,6 +5,7 @@ import cn.hutool.core.util.ObjectUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.lock.annotation.Lock4j;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.vire.code.base.config.GlobalConst;
@@ -776,4 +777,12 @@ public class ScenarioController {
         return Result.success();
     }
 
+    @PostMapping("/set-top")
+    @ApiOperation(value = "设置/取消置顶")
+    public Result setTop(@RequestBody ScenarioTopForm editForm) throws Exception {
+        scenarioService.update(new UpdateWrapper<Scenario>().lambda()
+                .eq(Scenario::getId, editForm.getId())
+                .set(Scenario::getIsTop, editForm.getIsTop()));
+        return Result.success();
+    }
 }
