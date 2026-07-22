@@ -6,6 +6,7 @@ import com.vire.code.evaluate.entity.model.IndicatorSystem;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import java.util.List;
 
 /**
@@ -52,4 +53,8 @@ public interface IIndicatorSystemService extends IService<IndicatorSystem> {
     void exportXml(Integer id, HttpServletResponse response);
 
     void importXml(Integer parentId, MultipartFile file);
+
+    void importIndicatorSystem(MultipartFile file);
+
+    void exportIndicatorSystem(Integer classId, HttpServletResponse response);
 }

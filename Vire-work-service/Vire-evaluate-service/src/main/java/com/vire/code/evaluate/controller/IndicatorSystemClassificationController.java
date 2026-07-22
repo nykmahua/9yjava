@@ -9,6 +9,7 @@ import com.vire.code.entity.vo.Result;
 import com.vire.code.evaluate.entity.model.IndicatorSystemClassificationTarget;
 import com.vire.code.evaluate.service.IIndicatorSystemClassificationService;
 import com.vire.code.evaluate.service.IIndicatorSystemService;
+import com.vire.code.user_auth_starter.annotation.NoLogin;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiImplicitParam;
 import io.swagger.annotations.ApiImplicitParams;
@@ -16,7 +17,9 @@ import io.swagger.annotations.ApiOperation;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
 import java.util.List;
 import java.util.Map;
@@ -95,4 +98,19 @@ public class IndicatorSystemClassificationController {
         return Result.success();
     }
 
+    @PostMapping("/importIndicatorSystem")
+    @ApiOperation("导入指标体系模板")
+    @NoLogin
+    public Result updateIndicatorSystem(@RequestParam(value = "file") MultipartFile file) {
+        indicatorSystemService.importIndicatorSystem(file);
+        return Result.success();
+    }
+
+    @ApiOperation("导出指标体系模板")
+    @GetMapping("/exportIndicatorSystem")
+    @NoLogin
+    public void exportWeightExcel(@RequestParam Integer classId,
+                                  HttpServletResponse response) {
+        indicatorSystemService.exportIndicatorSystem(classId, response);
+    }
 }
