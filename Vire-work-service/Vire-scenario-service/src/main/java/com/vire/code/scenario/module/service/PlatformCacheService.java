@@ -88,7 +88,7 @@ public class PlatformCacheService {
         return modelLibraryService.checkLibrary(libraryId);
     }
 
-    private void saveInternal(Long platformModelId, ParaModule paraModule, PlatformInfo platformInfo) {
+    private void saveInternal(Long platformModelId, ParaModule paraModule, PlatformInfo platformInfo, String commitMsg) {
         Long libraryId = paraModule.getLibraryId();
         log.debug("平台保存开始, modelId:{}, libraryId:{}", platformModelId, libraryId);
 
@@ -322,7 +322,8 @@ public class PlatformCacheService {
             FileUtil.del(randomCachePath);
         }
 
-        saveInternal(platformModelId, paraModule, platformInfo);
+        String commitMsg = "平台【" + paraModule.getModule() + "】添加组件【" + req.getComponentCustomName() + "】";
+        saveInternal(platformModelId, paraModule, platformInfo, commitMsg);
     }
 
     public void delComponent(Long platformModelId, PlatformDelComponentReq req) {
@@ -363,7 +364,8 @@ public class PlatformCacheService {
 
         // 内存中的组件信息删除
         delComponentToPlatformInCache(platformInfo, componentInfo, tgtComponentName);
-        saveInternal(platformModelId, paraModule, platformInfo);
+        String commitMsg = "平台【" + paraModule.getModule() + "】删除组件【" + req.getComponentCustomName() + "】";
+        saveInternal(platformModelId, paraModule, platformInfo, commitMsg);
     }
 
     public void addInternalLink(Long platformModelId, PlatformAddInternalLinkReq req) {
@@ -390,7 +392,8 @@ public class PlatformCacheService {
         PlatformComponentOperUtil.addInternalLink(dbRoot, tgtPlatType, tgtPlatPath, srcComponentName, tgtComponentName);
 
         addInternalLinkToPlatformInCache(platformInfo, srcComponentName, tgtComponentName);
-        saveInternal(platformModelId, paraModule, platformInfo);
+        String commitMsg = "平台【" + paraModule.getModule() + "】添加内部链接【" + srcComponentName + "】-【" + tgtComponentName + "】";
+        saveInternal(platformModelId, paraModule, platformInfo, commitMsg);
     }
 
     public void delInternalLink(Long platformModelId, PlatformDelInternalLinkReq req) {
@@ -414,7 +417,8 @@ public class PlatformCacheService {
         PlatformComponentOperUtil.delInternalLink(dbRoot, tgtPlatType, tgtPlatPath, srcComponentName, tgtComponentName);
 
         delInternalLinkToPlatformInCache(platformInfo, srcComponentName, tgtComponentName);
-        saveInternal(platformModelId, paraModule, platformInfo);
+        String commitMsg = "平台【" + paraModule.getModule() + "】删除内部链接【" + srcComponentName + "】-【" + tgtComponentName + "】";
+        saveInternal(platformModelId, paraModule, platformInfo, commitMsg);
     }
 
     public List<ModuleParameterInfo> editComponentParam(Long platformModelId, PlatformEditComponentParamReq req) {
@@ -516,7 +520,8 @@ public class PlatformCacheService {
             currentParameterInfo.setUnit(parentParameterInfo.getUnit());
             currentParameterInfo.setLevel(parentParameterInfo.getLevel());
         }
-        saveInternal(platformModelId, paraModule, platformInfo);
+        String commitMsg = "平台【" + paraModule.getModule() + "】编辑组件【" + tgtComponentName + "】参数";
+        saveInternal(platformModelId, paraModule, platformInfo, commitMsg);
         return findPlatformComponentParameters(platformInfo, tgtComponentName, req.getTgtComponentType());
     }
 
@@ -569,7 +574,8 @@ public class PlatformCacheService {
 
         PlatformComponentOperUtil.editSigInfo(dbRoot, tgtPlatPath, tgtSigType, tgtSigName, jsonData);
 
-        saveInternal(platformModelId, paraModule, platformInfo);
+        String commitMsg = "平台【" + paraModule.getModule() + "】编辑目标特性【" + tgtSigName + "】参数";
+        saveInternal(platformModelId, paraModule, platformInfo, commitMsg);
     }
 
 
@@ -1158,5 +1164,48 @@ public class PlatformCacheService {
 
             }
         }
+    }
+
+    public void loadDelComponent(Long platformModelId, PlatformDelComponentReq req) {
+        Long libraryId = req.getLibraryId();
+        ModelJniInvokeManager.setCurrentUsedModelLibraryId(libraryId);
+
+        log.debug("平台删除组件, 平台模型ID:{}, 模型库ID:{}, 平台名称:{}, 组件名称:{}, 组件类型:{}",
+                platformModelId, libraryId, req.getPlatformName(), req.getComponentCustomName(), req.getComponentName());
+        checkLibraryExist(libraryId);
+
+        PlatformInfo platformInfo = getPlatformInfo(platformModelId);
+        ParaModule paraModule = getParaModule(platformModelId);
+        String dbRoot = modelLibraryService.getModuleLibraryLocalPath(libraryId);
+
+        String tgtPlatType = platformInfo.getParaModule().getModule();
+        String sourceFile = platformInfo.getParaModule().getSourceFile();
+        String tgtPlatPath = Paths.get(dbRoot, sourceFile).toAbsolutePath().toString();
+        String tgtComponentName = req.getComponentCustomName();
+        String componentName = req.getComponentName();
+        String platformName = paraModule.getModule();
+
+        Map<String, String> componentParentFileInPlatform = ModelLibraryUtil.getComponentParentFileInPlatform(platformInfo);
+        String parentFileJsonStr = JSON.toJSONString(componentParentFileInPlatform);
+
+        ComponentInfo componentInfo = obtainMountComponentJsonInfoIncludeNative(req.getNativeComponent(), componentName, req.getType(), libraryId);
+
+        IntegrationModelDto integrationModelDto = obtainMountComponentIntegrationInfo(req.getNativeComponent(), componentName, req.getType(), libraryId);
+        boolean isIntegration = integrationModelDto.isIntegration();
+
+        // 调用exe执行文件级别的删除组件
+        log.debug("平台删除组件, 调用dll执行组件删除, 平台名称:{}, 模型库目录:{}, 平台类型:{}, 平台路径:{}, 组件名称:{}",
+                platformName, dbRoot, tgtPlatType, tgtPlatPath, tgtComponentName);
+        if (isIntegration) {
+            PlatformComponentOperUtil.delIntegrationComponent(dbRoot, parentFileJsonStr, tgtPlatType, tgtPlatPath, tgtComponentName);
+        } else {
+            PlatformComponentOperUtil.delComponent(dbRoot, parentFileJsonStr, tgtPlatType, tgtPlatPath, tgtComponentName);
+        }
+
+        // 内存中的组件信息删除
+        delComponentToPlatformInCache(platformInfo, componentInfo, tgtComponentName);
+        String commitMsg = "平台【" + paraModule.getModule() + "】删除组件【" + req.getComponentCustomName() + "】";
+        saveInternal(platformModelId, paraModule, platformInfo, commitMsg);
+
     }
 }

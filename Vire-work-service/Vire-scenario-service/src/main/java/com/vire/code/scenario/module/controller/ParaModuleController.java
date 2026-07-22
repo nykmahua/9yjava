@@ -205,6 +205,34 @@ public class ParaModuleController {
         return Result.success(vo);
     }
 
+    @ApiOperation(value = "平台添加组件")
+    @PostMapping("/addComponent2")
+    @Lock4j(name = CustomerLockExecutor.MODEL_LIBRARY_LOCK, keys = {"#req.libraryId"}, acquireTimeout = 2000L)
+    public Result<ParaModuleJsonVo> addComponent2(@RequestBody @Validated PlatformAddComponentReq req) {
+
+        //同样先判断是否
+        platformCacheService.addComponent(req.getPlatformModelId(), req);
+
+        ParaModule paraModule = paraModuleService.checkParaModule(req.getPlatformModelId());
+        if (Objects.isNull(paraModule)) {
+            throw new ServiceException("模型已删除, 请刷新页面后尝试");
+        }
+
+        // 实时数据查询
+        ParaModuleJson moduleJson = paraModuleJsonService.getByModuleId(req.getPlatformModelId());
+        ParaModuleJsonVo vo = BeanUtil.copyProperties(moduleJson, ParaModuleJsonVo.class);
+
+        // 填充基本信息
+        List<ParaModule> paraModuleList = new ArrayList<>();
+        paraModuleList.add(paraModule);
+        List<ParaModuleVo> paraModuleVos = paraModuleService.fillInfo(paraModuleList);
+        vo.setBaseInfo(paraModuleVos.get(0));
+
+        paraModuleService.dealDisplay(vo, paraModule.getLibraryId());
+
+        return Result.success(vo);
+    }
+
     @ApiOperation(value = "平台删除组件")
     @PostMapping("/delComponent")
     @Lock4j(name = CustomerLockExecutor.MODEL_LIBRARY_LOCK, keys = {"#req.libraryId"}, acquireTimeout = 2000L)
