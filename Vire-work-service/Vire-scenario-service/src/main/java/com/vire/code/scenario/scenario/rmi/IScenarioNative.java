@@ -94,6 +94,11 @@ public interface IScenarioNative extends RemoteLibrary {
     String GetPlatforms(int scenarioId);
 
     /**
+     * 获取场景中的平台列表
+     */
+    String  EditChoosePlatformWeapon(int scenarioId,String params);
+
+    /**
      * 获取可被分配路径的平台名字列表
      */
     String GetPlatsWithMover(int scenarioId);
