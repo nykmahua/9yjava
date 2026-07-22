@@ -26,6 +26,7 @@ import com.vire.code.scenario.scenario.service.IGroupService;
 import com.vire.code.scenario.scenario.service.IReplayRecordService;
 import com.vire.code.scenario.scenario.service.IScenarioService;
 import com.vire.code.scenario.scenario.service.IWorkoutLogService;
+import com.vire.code.utils.BaseUtils;
 import dm.jdbc.util.StringUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -77,7 +78,7 @@ public class WorkoutLogServiceImpl extends ServiceImpl<WorkoutLogMapper, Workout
     public List<WorkoutLogVO> list(WorkoutLogSearchRequest searchRequest) {
 
         // 根据想定id查询回访信息
-        List<ReplayRecord> list = replayRecordService.list(new QueryWrapper<ReplayRecord>().lambda().eq(ReplayRecord::getSourceId, searchRequest.getScenarioId()));
+        List<ReplayRecord> list = replayRecordService.list(new QueryWrapper<ReplayRecord>().lambda().eq(BaseUtils.isNotEmpty(searchRequest.getScenarioId()), ReplayRecord::getSourceId, searchRequest.getScenarioId()));
 
         if(list == null || list.isEmpty() ){
             return new ArrayList<>();

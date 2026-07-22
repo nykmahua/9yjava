@@ -217,6 +217,18 @@ public class ReplayRecordController {
     }
 
     /**
+     * 回放文件列表搜索
+     *
+     * @return
+     */
+    @ApiOperation(value = "查询用户下全部回放文件")
+    @PostMapping("/listAll")
+    public Result<List<ReplayRecordVo>> listAll() {
+        List<ReplayRecordVo> search = replayRecordService.listAll(new ReplayRecordSearchForm(), LoginUtil.currentUserId());
+        return Result.success(search);
+    }
+
+    /**
      * 回放库的想定列表
      *
      * @param form

@@ -11,6 +11,7 @@ import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.aspose.words.*;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -64,6 +65,7 @@ import com.vire.code.scenario.scenario.utils.UuidUtil;
 import com.vire.code.scenario.scenario.utils.networkreplay.NetworkComm;
 import com.vire.code.scenario.scenario.utils.networkreplay.NetworkData;
 import com.vire.code.scenario.scenario.utils.networkreplay.NetworkTypology;
+import com.vire.code.utils.BaseUtils;
 import com.vire.code.utils.StringUtils;
 import feign.Response;
 import lombok.Data;
@@ -2029,6 +2031,50 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
         for (ReplayRecord replayRecord : list) {
             delete(replayRecord.getId(),userId);
         }
+    }
+
+    @Override
+    public List<ReplayRecordVo> listAll(ReplayRecordSearchForm form, Long userId) {
+        List<ReplayRecord> records = this.list(
+                new QueryWrapper<ReplayRecord>().lambda()
+                        .eq(ReplayRecord::getIsDelete, 0)
+                        .eq(BaseUtils.isNotEmpty(form.getExperimentBatchId()), ReplayRecord::getExperimentBatchId, form.getExperimentBatchId())
+                        .like(BaseUtils.isNotEmpty(form.getKeyword()), ReplayRecord::getName, form.getKeyword())
+                        .eq(ReplayRecord::getUserId, userId));
+
+        Set<Long> designIds = records.parallelStream().filter(a -> StringUtils.isNotBlank(a.getExperimentBatchId())).map(a -> {
+            String experimentBatchId = a.getExperimentBatchId();
+            return Long.parseLong(experimentBatchId.substring(0, experimentBatchId.indexOf("#")));
+        }).collect(Collectors.toSet());
+        Map<Long, ExperimentDesignVo> designInfoMap = new HashMap<>();
+        if (CollectionUtil.isNotEmpty(designIds)) {
+            designInfoMap.putAll(designProvider.listByIds(designIds).stream()
+                    .map(a -> BeanUtil.copyProperties(a, ExperimentDesignVo.class))
+                    .collect(Collectors.toMap(ExperimentDesignVo::getId, a -> a)));
+        }
+
+        // 补充groupName
+        Map<Long, String> groupMap = getGroupMap(records);
+        Map<Long, List<ReplayFileInfo>> replayFileInfo = getReplayFileInfo(records);
+
+        List<ReplayRecordVo> voList = records.stream().map(record -> {
+            Long recordId = record.getId();
+
+            ReplayRecordVo vo = replayRecordConvert.toVo(record);
+            vo.setFileList(replayFileInfo.get(recordId));
+            vo.setGroupName(groupMap.get(recordId));
+
+            String experimentBatchId = record.getExperimentBatchId();
+            if (StringUtils.isNotBlank(experimentBatchId)) {
+                Long designId = Long.parseLong(experimentBatchId.substring(0, experimentBatchId.indexOf("#")));
+                ExperimentDesignVo experimentDesignVo = designInfoMap.get(designId);
+                if (Objects.nonNull(experimentDesignVo)) {
+                    vo.setExperimentName(experimentDesignVo.getName());
+                }
+            }
+            return vo;
+        }).collect(Collectors.toList());
+        return voList;
     }
 
     public File downloadAER(long id) {
