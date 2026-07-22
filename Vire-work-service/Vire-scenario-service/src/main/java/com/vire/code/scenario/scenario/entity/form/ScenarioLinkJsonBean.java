@@ -14,6 +14,11 @@ public class ScenarioLinkJsonBean {
     private String label;
 
     /**
+     * 链路配置名称
+     */
+    private String linkEditName;
+
+    /**
      * 链路编辑
      */
     private List<Map<String,String>> linkTableData;
@@ -22,6 +27,16 @@ public class ScenarioLinkJsonBean {
      * 平台配置
      */
     private List<Map<String,String>> platTableData;
+
+    /**
+     *
+     */
+    private List<Map<String,String>> platTableDataColumnList;
+
+    /**
+     *
+     */
+    private List<Map<String,String>> linkTableDataColumnList;
 
 
 

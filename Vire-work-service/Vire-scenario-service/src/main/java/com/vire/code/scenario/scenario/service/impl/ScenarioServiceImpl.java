@@ -21,6 +21,7 @@ import com.baomidou.lock.LockInfo;
 import com.baomidou.lock.LockTemplate;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -3520,6 +3521,57 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         bean.setId(scenario.getId());
         bean.setVersionId(scenario.getVersionId());
         updateById(bean);
+    }
+
+    @Override
+    public void saveTaskFromSim(ScenarioTaskSaveForm saveForm) {
+        // 结束训练后保存任务
+        Scenario scenario = this.getById(saveForm.getScenarioId());
+        Long needOpenScenarioId = saveForm.getScenarioId();
+        if (saveForm.getIsSaveNew() == 1) {
+            // 如果选择另存为，则复制当前想定，并对复制后的想定进行编辑
+            ScenarioSaveAsReq saveAsReq = new ScenarioSaveAsReq();
+            saveAsReq.setScenarioId(saveForm.getScenarioId());
+            saveAsReq.setEdit(false);
+            saveAsReq.setToGroupId(scenario.getGroupId());
+            saveAsReq.setNewScenarioName(saveForm.getNewScenarioName());
+            saveAsReq.setNewDescribed(scenario.getDescribed());
+            ScenarioVo scenarioVo = saveAs(saveAsReq);
+            needOpenScenarioId = scenarioVo.getId();
+        }
+
+        if (BaseUtils.isNotEmpty(saveForm.getPlatformAddForms())) {
+            // 添加训练过程中注入的平台
+            String scenarioEditId = open(needOpenScenarioId, scenario.getUsedStartTxt(), "");
+
+            saveForm.getPlatformAddForms().forEach(platformAddForm -> {
+                platformAddForm.setScenarioEditId(scenarioEditId);
+//                iPlatformService.savePlatformFromLibrary(platformAddForm);
+                iPlatformService.savePlatform(platformAddForm);
+
+                // 心跳 防止平台加得多 缓存的editId过期
+                heartBeat(scenarioEditId);
+            });
+
+            saveToFile(scenarioEditId);
+
+            close(scenarioEditId);
+        }
+    }
+
+    @Override
+    public void setScenarioImage(Long scenarioId, MultipartFile file) {
+        MinioFileCommonVo uploadedCoverFile = xMinioClient.upload(Constants.SCENARIO_COVER_BUCKET, file);
+        String fullPath = uploadedCoverFile.getFullPath();
+        update(new UpdateWrapper<Scenario>().lambda()
+                .eq(Scenario::getId, scenarioId)
+                .set(Scenario::getCoverUrl, fullPath));
+    }
+
+    @Override
+    public String uploadImage(MultipartFile file) {
+        MinioFileCommonVo uploadedCoverFile = xMinioClient.upload(Constants.SCENARIO_COVER_BUCKET, file);
+        return uploadedCoverFile.getFullPath();
     }
 
     private Scenario validateExist(Long scenarioId) {

@@ -785,4 +785,25 @@ public class ScenarioController {
                 .set(Scenario::getIsTop, editForm.getIsTop()));
         return Result.success();
     }
+
+    @PostMapping("/saveTaskFromSim")
+    @ApiOperation(value = "结束训练时保存训练任务")
+    public Result saveTaskFromSim(@RequestBody ScenarioTaskSaveForm saveForm) throws Exception {
+        scenarioService.saveTaskFromSim(saveForm);
+        return Result.success();
+    }
+
+    @PostMapping("/setScenarioImage")
+    @ApiOperation(value = "设置单个想定封面")
+    public Result setScenarioImage(@RequestParam(value = "scenarioId") Long scenarioId,
+                                  @RequestParam(value = "file") MultipartFile file) throws Exception {
+        scenarioService.setScenarioImage(scenarioId, file);
+        return Result.success();
+    }
+
+    @PostMapping("/uploadImage")
+    @ApiOperation(value = "上传想定封面")
+    public Result<String> uploadImage(@RequestParam(value = "file") MultipartFile file) throws Exception {
+        return Result.success(scenarioService.uploadImage(file));
+    }
 }

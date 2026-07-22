@@ -1,0 +1,3 @@
+SET IDENTITY_INSERT "SXD_SCENARIO_LINK_RULE" ON;
+INSERT INTO "SXD_SCENARIO_LINK_RULE"("ID","RULE_JSON") VALUES(1,'[{"id":1784708357172,"label":"link_1","table":{"name":"link_1","projectNames":[{"name":"FH-95"},{"name":"FH-95_GROUND"}],"dataLinkType":[{"name":"L"},{"name":"S"}],"tableData":[{"name":"交互规则","name0":"L","name1":"S"},{"name":"交互规则","name0":"L","name1":"L"}]}}]');
+SET IDENTITY_INSERT "SXD_SCENARIO_LINK_RULE" OFF;

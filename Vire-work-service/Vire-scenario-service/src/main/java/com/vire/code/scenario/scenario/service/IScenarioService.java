@@ -227,4 +227,19 @@ public interface IScenarioService extends IService<Scenario> {
      * @param editRequest 还原数据
      */
     void restore(ScenarioHistoryEditRequest editRequest);
+
+    /**
+     * 结束训练时保存任务
+     * @param saveForm
+     */
+    void saveTaskFromSim(ScenarioTaskSaveForm saveForm);
+
+    /**
+     * 设置想定封面
+     * @param scenarioId
+     * @param file
+     */
+    void setScenarioImage(Long scenarioId, MultipartFile file);
+
+    String uploadImage(MultipartFile file);
 }
