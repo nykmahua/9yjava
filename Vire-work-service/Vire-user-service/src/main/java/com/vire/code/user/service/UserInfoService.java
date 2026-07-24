@@ -16,6 +16,7 @@ import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.enums.SystemErrorType;
 import com.vire.code.exception.ServiceException;
+import com.vire.code.redis.RedisService;
 import com.vire.code.user.config.UserInfoConfig;
 import com.vire.code.user.config.UserTokenConfig;
 import com.vire.code.user.constants.CommonConstants;
@@ -33,14 +34,17 @@ import com.vire.code.user.mapper.UserMapper;
 import com.vire.code.user.mapper.UserRoleMapper;
 import com.vire.code.user.utils.UserUtil;
 import com.vire.code.user_auth_starter.utils.PwdUtil;
+import com.vire.code.utils.BaseUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
 
+import java.time.Duration;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -74,6 +78,9 @@ public class UserInfoService extends ServiceImpl<UserMapper, User> {
 
     @Autowired
     private PermissionService permissionService;
+
+    @Autowired
+    private RedisTemplate<String, String> redisTemplate;
 
     /**
      * 用户自己进行注册
@@ -489,5 +496,25 @@ public class UserInfoService extends ServiceImpl<UserMapper, User> {
             }
         }
         return licenseInfo.getData();
+    }
+
+    public void setSimState(Long userId, Integer simState) {
+        if (simState == 1) {
+            redisTemplate.opsForValue().set("simUserId", userId.toString(), Duration.ofSeconds(2));
+        } else {
+            String simUserIdStr = redisTemplate.opsForValue().get("simUserId");
+            if (BaseUtils.isNotEmpty(simUserIdStr) && simUserIdStr.equals(userId.toString())) {
+                redisTemplate.delete("simUserId");
+            }
+        }
+    }
+
+    public Long getSimState() {
+        String userId = redisTemplate.opsForValue().get("simUserId");
+        if (BaseUtils.isNotEmpty(userId)) {
+            return Long.parseLong(userId);
+        } else {
+            return null;
+        }
     }
 }

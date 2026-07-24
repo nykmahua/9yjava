@@ -148,4 +148,17 @@ public class UserController {
         userInfoService.verifyLicense(userId);
         return Result.success();
     }
+
+    @ApiOperation(value = "设置用户使用仿真运行工具状态")
+    @PostMapping("/setSimState")
+    public Result setSimState(@RequestParam("userId") Long userId, @RequestParam Integer simState) {
+        userInfoService.setSimState(userId, simState);
+        return Result.success();
+    }
+
+    @ApiOperation(value = "查看使用仿真运行工具的用户")
+    @GetMapping("/getSimState")
+    public Result<Long> getSimState() {
+        return Result.success(userInfoService.getSimState());
+    }
 }
