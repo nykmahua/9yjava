@@ -23,10 +23,21 @@ public class SetEnvironmentParamReq {
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String scenarioEditId;
 
-    @ApiModelProperty(value = "参数列表", required = true)
-    @NotEmpty(message = "参数列表不能为空")
-    @Valid
-    private List<NameValueParam> paramList = new ArrayList<>();
+//    @ApiModelProperty(value = "参数列表", required = true)
+//    @NotEmpty(message = "参数列表不能为空")
+//    @Valid
+//    private List<NameValueParam> paramList = new ArrayList<>();
+
+    private Integer weatherType;
+    private Integer weatherDensity;
+    private Integer visiableDis;
+    private Integer windSpeed;
+    private Integer windDirection;
+    private Integer onflowState;
+    private Integer gustState;
+    private Integer windShearState;
+    private Integer seaTemperature;
+    private Integer seaState;
 
     @Data
     @ApiModel("SetEnvironmentParamReq-NameValueParam")
