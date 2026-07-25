@@ -6,11 +6,13 @@ import cn.hutool.core.io.IoUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson.serializer.SerializerFeature;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vire.code.base.utils.CommonUtil;
+import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.evaluate.consts.IndicatorInfoType;
 import com.vire.code.evaluate.entity.dto.WeightItemDto;
 import com.vire.code.evaluate.entity.form.IndicatorInfoAddForm;
@@ -39,6 +41,7 @@ import javax.xml.bind.Unmarshaller;
 import java.io.ByteArrayInputStream;
 import java.io.StringWriter;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -70,6 +73,9 @@ public class IndicatorSystemServiceImpl extends ServiceImpl<IndicatorSystemMappe
 
     @Override
     public Integer add(IndicatorSystemAddForm para) {
+
+        Long userId = LoginUtil.currentUserId();
+
         //校验指标体系分类ID是否存在
         boolean exists = classificationService.existsById(para.getClassificationId());
         if (!exists) {
@@ -77,6 +83,7 @@ public class IndicatorSystemServiceImpl extends ServiceImpl<IndicatorSystemMappe
         }
 
         Integer count = lambdaQuery().eq(IndicatorSystem::getName, para.getName())
+                .eq(IndicatorSystem::getUserId, userId)
                 .eq(IndicatorSystem::getClassificationId, para.getClassificationId()).count();
         if (count > 0) {
             throw new EeServiceException("存在同名指标体系");
@@ -91,6 +98,7 @@ public class IndicatorSystemServiceImpl extends ServiceImpl<IndicatorSystemMappe
         //保存数据
         IndicatorSystem entity = new IndicatorSystem();
         BeanUtil.copyProperties(para, entity);
+        entity.setUserId(userId);
         save(entity);
 
         return entity.getId();
@@ -443,6 +451,7 @@ public class IndicatorSystemServiceImpl extends ServiceImpl<IndicatorSystemMappe
     @Override
     public void importIndicatorSystem(MultipartFile file) {
         IndicatorClassExportVo exportVo = null;
+        Long userId = LoginUtil.currentUserId();
         try {
             byte[] bytes = file.getBytes();
             exportVo = new ObjectMapper().readValue(bytes, IndicatorClassExportVo.class);
@@ -454,14 +463,15 @@ public class IndicatorSystemServiceImpl extends ServiceImpl<IndicatorSystemMappe
         List<IndicatorSystemExportVo> systemVoList = exportVo.getSystemVoList();
         if (CollectionUtil.isEmpty(systemVoList)) return;
 
-        // TODO 6.添加指标体系分组
+        // 添加指标体系分组
         Integer parentId = null;
         List<IndicatorSystemClassification> classifications = classificationService.list(
                 new QueryWrapper<IndicatorSystemClassification>().lambda()
                         .eq(IndicatorSystemClassification::getName, exportVo.getClassName())
+                        .eq(IndicatorSystemClassification::getUserId, userId)
                         .isNull(IndicatorSystemClassification::getParentId));
         if (CollectionUtil.isNotEmpty(classifications)) {
-            parentId = classifications.get(0).getParentId();
+            parentId = classifications.get(0).getId();
         } else {
             IndicatorSystemClassificationAddForm classificationAddForm = new IndicatorSystemClassificationAddForm();
             classificationAddForm.setName(exportVo.getClassName());
@@ -471,18 +481,20 @@ public class IndicatorSystemServiceImpl extends ServiceImpl<IndicatorSystemMappe
             // 1.添加元数据
             List<DataItemInfo> dataItemInfos = systemVo.getDataItemInfos();
             Map<Integer, Integer> dataItemIdMap = new HashMap<>();
-            dataItemInfos.stream().forEach(a -> {
-                List<DataItemInfo> itemInfos = dataItemInfoService.list(new QueryWrapper<DataItemInfo>().lambda().eq(DataItemInfo::getName, a.getName()));
-                if (CollectionUtil.isNotEmpty(itemInfos)) {
-                    dataItemIdMap.put(a.getId(), itemInfos.get(0).getId());
-                } else {
-                    DataItemInfo info = new DataItemInfo();
-                    BeanUtils.copyProperties(a, info);
-                    info.setId(null);
-                    dataItemInfoService.addDataItemInfo(info);
-                    dataItemIdMap.put(a.getId(), info.getId());
-                }
-            });
+            if (CollectionUtil.isNotEmpty(dataItemInfos)) {
+                dataItemInfos.stream().forEach(a -> {
+                    List<DataItemInfo> itemInfos = dataItemInfoService.list(new QueryWrapper<DataItemInfo>().lambda().eq(DataItemInfo::getName, a.getName()));
+                    if (CollectionUtil.isNotEmpty(itemInfos)) {
+                        dataItemIdMap.put(a.getId(), itemInfos.get(0).getId());
+                    } else {
+                        DataItemInfo info = new DataItemInfo();
+                        BeanUtils.copyProperties(a, info);
+                        info.setId(null);
+                        dataItemInfoService.addDataItemInfo(info);
+                        dataItemIdMap.put(a.getId(), info.getId());
+                    }
+                });
+            }
 
             Map<Integer, List<IndicatorInfoVo>> levelInfoMap = systemVo.getIndicatorInfoVoList().stream().collect(Collectors.groupingBy(IndicatorInfoVo::getLevel));
             Map<Integer, Integer> infoIdMap = new HashMap<>();
@@ -573,8 +585,33 @@ public class IndicatorSystemServiceImpl extends ServiceImpl<IndicatorSystemMappe
                 IndicatorSystemNode node = nodeService.saveTreeNode(nodeSaveForm);
                 nodeIdMap.put(rootNode.getId(), node.getId());
                 addNodes.add(node);
-                saveChildrenNodes(rootNode.getId(), node.getId(), childNodeMap, systemId, infoIdMap, nodeIdMap);
+                saveChildrenNodes(rootNode.getId(), node.getId(), childNodeMap, systemId, infoIdMap, nodeIdMap, addNodes);
             }
+            // 添加权重表数据
+            List<WeightAllocation> weightAllocations = systemVo.getWeightAllocations();
+            if (BaseUtils.isEmpty(weightAllocations)) continue;
+
+            Map<Integer, Integer> weightIdMap = new HashMap<>();
+            weightAllocations.stream().forEach(weightAllocation -> {
+                String data = weightAllocation.getData();
+                List<WeightItemDto> itemDtos = JSON.parseArray(data, WeightItemDto.class);
+                itemDtos.stream().forEach(item -> {
+                    item.setNodeId(nodeIdMap.get(item.getNodeId()));
+                });
+                weightAllocation.setData(JSON.toJSONString(itemDtos));
+                Integer weightId = weightAllocation.getId();
+                weightAllocation.setId(null);
+                weightAllocationService.save(weightAllocation);
+                weightIdMap.put(weightId, weightAllocation.getId());
+            });
+
+            // 修改节点表中的权重ID
+            addNodes.forEach(node -> {
+                if (BaseUtils.isNotEmpty(node.getWeightAllocationId())) {
+                    node.setWeightAllocationId(weightIdMap.get(node.getWeightAllocationId()));
+                    nodeService.updateById(node);
+                }
+            });
         }
     }
 
@@ -621,20 +658,22 @@ public class IndicatorSystemServiceImpl extends ServiceImpl<IndicatorSystemMappe
 
             systemExportVo.setSystemNodes(nodeList);
             systemExportVo.setIndicatorInfoVoList(infoList);
-//            systemExportVo.setWeightAllocations(weightAllocations);
+            systemExportVo.setWeightAllocations(weightAllocations);
 
-            List<DataItemInfo> dataItemInfos = dataItemInfoService.listByIds(dataItemIds);
-            systemExportVo.setDataItemInfos(dataItemInfos);
+            if (BaseUtils.isNotEmpty(dataItemIds)) {
+                List<DataItemInfo> dataItemInfos = dataItemInfoService.listByIds(dataItemIds);
+                systemExportVo.setDataItemInfos(dataItemInfos);
+            }
 
             systemExportVos.add(systemExportVo);
         }
 
         exportVo.setSystemVoList(systemExportVos);
 
-        String jsonString = JSON.toJSONString(exportVo);
+        String jsonString = JSON.toJSONString(exportVo, SerializerFeature.DisableCircularReferenceDetect);
         try {
             CommonUtil.setHeaderFileName(response, exportVo.getClassName() + ".json");
-            IoUtil.copy(new ByteArrayInputStream(jsonString.getBytes()), response.getOutputStream());
+            IoUtil.copy(new ByteArrayInputStream(jsonString.getBytes(StandardCharsets.UTF_8)), response.getOutputStream());
             response.getOutputStream().flush();
         } catch (Exception e) {
             log.error("文件导出异常", e);
@@ -644,7 +683,7 @@ public class IndicatorSystemServiceImpl extends ServiceImpl<IndicatorSystemMappe
 
     private void saveChildrenNodes(Integer oldParentId, Integer newParentId,
                                    Map<Integer, List<IndicatorSystemNode>> childNodeMap, Integer systemId,
-                                   Map<Integer, Integer> infoIdMap, Map<Integer, Integer> nodeIdMap) {
+                                   Map<Integer, Integer> infoIdMap, Map<Integer, Integer> nodeIdMap, List<IndicatorSystemNode> addNodes) {
         List<IndicatorSystemNode> nodeList = childNodeMap.get(oldParentId);
         if (CollectionUtil.isNotEmpty(nodeList)) {
             for (IndicatorSystemNode node : nodeList) {
@@ -654,7 +693,8 @@ public class IndicatorSystemServiceImpl extends ServiceImpl<IndicatorSystemMappe
                 nodeSaveForm.setParentId(newParentId);
                 IndicatorSystemNode systemNode = nodeService.saveTreeNode(nodeSaveForm);
                 nodeIdMap.put(node.getId(), systemNode.getId());
-                saveChildrenNodes(node.getId(), systemNode.getId(), childNodeMap, systemId, infoIdMap, nodeIdMap);
+                addNodes.add(systemNode);
+                saveChildrenNodes(node.getId(), systemNode.getId(), childNodeMap, systemId, infoIdMap, nodeIdMap, addNodes);
             }
         }
     }
@@ -684,6 +724,7 @@ public class IndicatorSystemServiceImpl extends ServiceImpl<IndicatorSystemMappe
         indicatorSystem.setClassificationId(classificationId);
         indicatorSystem.setName(targetName);
         indicatorSystem.setDescription(description);
+        indicatorSystem.setUserId(LoginUtil.currentUserId());
         save(indicatorSystem);
         return indicatorSystem.getId();
     }

@@ -35,7 +35,7 @@ public interface IIndicatorSystemDataSetConfigService extends IService<Indicator
      * 保存任务配置
      * @param form 配置参数
      */
-    void saveConfig(IndicatorSystemDataSetConfigSaveForm form);
+    Integer saveConfig(IndicatorSystemDataSetConfigSaveForm form);
 
     /**
      * 列出所有任务配置

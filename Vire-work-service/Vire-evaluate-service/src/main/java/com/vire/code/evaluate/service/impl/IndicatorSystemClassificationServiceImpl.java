@@ -2,7 +2,9 @@ package com.vire.code.evaluate.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.evaluate.entity.form.IndicatorSystemClassificationAddForm;
 import com.vire.code.evaluate.entity.form.IndicatorSystemClassificationMoveForm;
 import com.vire.code.evaluate.entity.model.IndicatorSystem;
@@ -47,12 +49,16 @@ public class IndicatorSystemClassificationServiceImpl extends ServiceImpl<Indica
     @Override
     public Integer add(IndicatorSystemClassificationAddForm para) {
 
-        Integer count = lambdaQuery().eq(IndicatorSystemClassification::getName, para.getName()).count();
+        Long userId = LoginUtil.currentUserId();
+
+        Integer count = lambdaQuery().eq(IndicatorSystemClassification::getName, para.getName()).eq(IndicatorSystemClassification::getUserId, userId).count();
         if (count > 0) {
             throw new EeServiceException("存在同名指标体系");
         }
         IndicatorSystemClassification classification = new IndicatorSystemClassification();
         BeanUtil.copyProperties(para, classification);
+
+        classification.setUserId(userId);
         save(classification);
 
         return classification.getId();
@@ -66,7 +72,10 @@ public class IndicatorSystemClassificationServiceImpl extends ServiceImpl<Indica
         HashMap<String, Object> map = new HashMap<>();
 
         //获取所有体系分类
-        List<IndicatorSystemClassification> classificationList = list();
+        Long userId = LoginUtil.currentUserId();
+        List<IndicatorSystemClassification> classificationList = list(
+                new QueryWrapper<IndicatorSystemClassification>().lambda()
+                        .eq(IndicatorSystemClassification::getUserId, userId));
         List<IndicatorSystemClassificationVo> classificationVoList = BeanUtil.copyToList(classificationList, IndicatorSystemClassificationVo.class);
         map.put("classifications", classificationVoList);
 
@@ -75,7 +84,8 @@ public class IndicatorSystemClassificationServiceImpl extends ServiceImpl<Indica
                 //模糊查询
                 .like(StringUtils.isNotBlank(key), IndicatorSystem::getName, key)
                 // 不查询出来复制的数据
-                .eq(IndicatorSystem::getIsCopy, 0);
+                .eq(IndicatorSystem::getIsCopy, 0)
+                .eq(IndicatorSystem::getUserId, LoginUtil.currentUserId());
         List<IndicatorSystem> systemList = systemService.list(queryWrapper);
         List<IndicatorSystemVo> systemVoList = BeanUtil.copyToList(systemList, IndicatorSystemVo.class);
         map.put("systems", systemVoList);

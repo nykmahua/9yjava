@@ -3,9 +3,7 @@ package com.vire.code.evaluate.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.date.DateUtil;
-import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.ObjectUtil;
-import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -17,7 +15,6 @@ import com.vire.code.base.feign.MinioFeignClient;
 import com.vire.code.base.feign.ScenarioFeignClient;
 import com.vire.code.base.feign.entity.para.ScenarioListByIdsPara;
 import com.vire.code.base.feign.entity.vo.ScenarioVo;
-import com.vire.code.base.function.WordChartGenerator;
 import com.vire.code.base.utils.*;
 import com.vire.code.evaluate.consts.DataSetSourceType;
 import com.vire.code.evaluate.consts.EvaluationType;
@@ -33,13 +30,10 @@ import com.vire.code.evaluate.exceptionhandler.EeServiceException;
 import com.vire.code.evaluate.mapper.IndicatorSystemDataSetConfigMapper;
 import com.vire.code.evaluate.service.*;
 import com.vire.code.evaluate.utils.PDFUtils;
-import com.vire.code.evaluate.utils.TmpUtil;
 import com.vire.code.evaluate.utils.TreeNodeUtil;
 import com.vire.code.exception.ServiceException;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.poi.openxml4j.exceptions.InvalidFormatException;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
-import org.hibernate.validator.constraints.Range;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,11 +43,8 @@ import org.springframework.util.CollectionUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
-import javax.validation.constraints.NotNull;
-import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -149,7 +140,7 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void saveConfig(IndicatorSystemDataSetConfigSaveForm form) {
+    public Integer saveConfig(IndicatorSystemDataSetConfigSaveForm form) {
         // 1.处理信息集实体类
         DataSetInfo dataSetInfo = handlerDataSetInfo(form.getDataSource(),form.getTaskName(),form.getDataSetId());
         // 2.关联数据
@@ -164,10 +155,11 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
         saveOrUpdate(config);
 
         // 4.关联
-        relationData(form.getDataSource(),form.getFileId(),form.getFile(),itemMap,config);
+        relationData(form.getDataSource(),form.getFileId(),form.getFile(),itemMap,config, form.getImportFlag());
+        return config.getId();
     }
 
-    private void relationData(Integer dataSource, Long fileId, MultipartFile file,Map<String, Integer> itemMap, IndicatorSystemDataSetConfig config) {
+    private void relationData(Integer dataSource, Long fileId, MultipartFile file,Map<String, Integer> itemMap, IndicatorSystemDataSetConfig config, Integer importFlag) {
         // 进行默认的关联
         if (Objects.equals(dataSource, DataSetSourceType.EXTERNAL)) {
             InputStream is;
@@ -184,7 +176,7 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
             }
             try {
                 if (itemMap != null) {
-                    relationService.importEvaluateDataByExcel(config.getId(), itemMap, is);
+                    relationService.importEvaluateDataByExcel(config.getId(), itemMap, is, importFlag);
                 }
             } catch (Exception e) {
                 log.error("处理Excel数据异常", e);

@@ -1,5 +1,6 @@
 package com.vire.code.scenario.scenario.controller;
 
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.scenario.scenario.entity.form.WorkoutLogDeleteRequest;
@@ -10,6 +11,7 @@ import com.vire.code.scenario.scenario.entity.model.WorkoutLog;
 import com.vire.code.scenario.scenario.entity.vo.WorkoutLogInfoVO;
 import com.vire.code.scenario.scenario.entity.vo.WorkoutLogVO;
 import com.vire.code.scenario.scenario.service.IWorkoutLogService;
+import com.vire.code.utils.BaseUtils;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import io.swagger.annotations.ApiParam;
@@ -82,6 +84,14 @@ public class WorkoutLogController {
     public Result<?> deleteBatch(@Valid @RequestBody WorkoutLogDeleteRequest deleteRequest) {
         workoutLogService.deleteBatch(deleteRequest);
         return Result.success();
+    }
+
+    @PostMapping("/getWorkoutLogByUniqueIds")
+    @ApiOperation(value = "创建训练记录")
+    public Result<List<WorkoutLog>> getWorkoutLogByUniqueIds(@RequestBody List<String> uniqueIds) {
+        return Result.success(workoutLogService.list(
+                new QueryWrapper<WorkoutLog>().lambda()
+                        .in(BaseUtils.isNotEmpty(uniqueIds), WorkoutLog::getUniqueId, uniqueIds)));
     }
 
 }

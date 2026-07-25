@@ -47,7 +47,7 @@ public interface IIndicatorDataRelationService extends IService<IndicatorDataRel
      */
     List<EvaluateDataImport> importEvaluateDataByExcel(Integer configId, Integer nodeId, MultipartFile file) throws Exception;
 
-    List<EvaluateDataImport> importEvaluateDataByExcel(Integer configId, Map<String, Integer> itemMap, InputStream is) throws Exception;
+    List<EvaluateDataImport> importEvaluateDataByExcel(Integer configId, Map<String, Integer> itemMap, InputStream is, Integer importFlag) throws Exception;
 
     /**
      * 查询节点关联的外部数据

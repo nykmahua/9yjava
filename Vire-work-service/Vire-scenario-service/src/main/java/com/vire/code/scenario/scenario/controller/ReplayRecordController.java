@@ -11,10 +11,10 @@ import com.vire.code.scenario.scenario.entity.dto.DetectStrikeInterval;
 import com.vire.code.scenario.scenario.entity.dto.DetectStrikeSequence;
 import com.vire.code.scenario.scenario.entity.dto.ReplayConfig;
 import com.vire.code.scenario.scenario.entity.form.*;
+import com.vire.code.scenario.scenario.entity.model.ReplayRecord;
 import com.vire.code.scenario.scenario.entity.vo.CollectDataGetResponse;
 import com.vire.code.scenario.scenario.entity.vo.ReplayRecordSourceInfoVo;
 import com.vire.code.scenario.scenario.entity.vo.ReplayRecordVo;
-import com.vire.code.scenario.scenario.enums.AERConvertType;
 import com.vire.code.scenario.scenario.service.IReplayRecordService;
 import com.vire.code.scenario.scenario.utils.networkreplay.NetworkComm;
 import com.vire.code.scenario.scenario.utils.networkreplay.NetworkTypology;
@@ -471,4 +471,13 @@ public class ReplayRecordController {
         replayRecordService.deleteReplayFileByExperimentBatchId(batchIds);
     }
 
+    @PostMapping("/getEvaDataFileId")
+    Result<Long> getEvaDataFileId(@RequestParam Long replayId) {
+        return Result.success(replayRecordService.getEvaDataFileId(replayId));
+    }
+
+    @PostMapping("/getReplayRecordByIds")
+    Result<List<ReplayRecord>> getReplayRecordByIds(@RequestBody List<Long> replayIds) {
+        return Result.success(replayRecordService.listByIds(replayIds));
+    }
 }

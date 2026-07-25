@@ -75,4 +75,6 @@ public class IndicatorSystemDataSetConfigSaveForm implements Serializable {
     @ApiModelProperty(value = "任务id")
     private String taskName;
 
+    private Integer importFlag = 0;
+
 }

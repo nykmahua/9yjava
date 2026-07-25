@@ -1,6 +1,7 @@
 package com.vire.code.evaluate.controller;
 
 import cn.hutool.core.bean.BeanUtil;
+import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.evaluate.entity.form.IndicatorSystemClassificationAddForm;
 import com.vire.code.evaluate.entity.form.IndicatorSystemClassificationMoveForm;
 import com.vire.code.evaluate.entity.model.IndicatorSystem;
@@ -87,6 +88,7 @@ public class IndicatorSystemClassificationController {
     @PostMapping("/updateClassification")
     @ApiOperation("修改体系分类")
     public Result<String> updateClassification(@RequestBody IndicatorSystemClassification addForm) {
+        addForm.setUserId(LoginUtil.currentUserId());
         classificationService.updateById(addForm);
         return Result.success();
     }
@@ -94,13 +96,13 @@ public class IndicatorSystemClassificationController {
     @PostMapping("/updateIndicatorSystem")
     @ApiOperation("修改体系分类")
     public Result<String> updateIndicatorSystem(@RequestBody IndicatorSystem addForm) {
+        addForm.setUserId(LoginUtil.currentUserId());
         indicatorSystemService.updateById(addForm);
         return Result.success();
     }
 
     @PostMapping("/importIndicatorSystem")
     @ApiOperation("导入指标体系模板")
-    @NoLogin
     public Result updateIndicatorSystem(@RequestParam(value = "file") MultipartFile file) {
         indicatorSystemService.importIndicatorSystem(file);
         return Result.success();
@@ -108,9 +110,8 @@ public class IndicatorSystemClassificationController {
 
     @ApiOperation("导出指标体系模板")
     @GetMapping("/exportIndicatorSystem")
-    @NoLogin
-    public void exportWeightExcel(@RequestParam Integer classId,
-                                  HttpServletResponse response) {
+    public Result exportWeightExcel(@RequestParam Integer classId, HttpServletResponse response) {
         indicatorSystemService.exportIndicatorSystem(classId, response);
+        return Result.success();
     }
 }

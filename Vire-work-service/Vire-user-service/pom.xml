@@ -40,11 +40,16 @@
                     <groupId>cn.afterturn</groupId>
                     <artifactId>easypoi-web</artifactId>
                 </exclusion>
-                <exclusion>
-                    <artifactId>spring-boot-starter-data-redis</artifactId>
-                    <groupId>org.springframework.boot</groupId>
-                </exclusion>
+<!--                <exclusion>-->
+<!--                    <artifactId>spring-boot-starter-data-redis</artifactId>-->
+<!--                    <groupId>org.springframework.boot</groupId>-->
+<!--                </exclusion>-->
             </exclusions>
+        </dependency>
+
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-pool2</artifactId>
         </dependency>
 
         <dependency>

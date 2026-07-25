@@ -137,4 +137,6 @@ public interface IReplayRecordService extends IService<ReplayRecord> {
     void deleteReplayFileByExperimentBatchId(List<String> batchIds);
 
     List<ReplayRecordVo> listAll(ReplayRecordSearchForm form, Long userId);
+
+    Long getEvaDataFileId(Long replayId);
 }

@@ -6,6 +6,8 @@ import com.vire.code.base.entity.form.ProjectDesignPlaybackForm;
 import com.vire.code.base.entity.req.RecycleAddForm;
 import com.vire.code.base.entity.vo.ExperimentDesignVo;
 import com.vire.code.base.entity.vo.ProjectDesignPlaybackVO;
+import com.vire.code.base.feign.entity.model.ReplayRecord;
+import com.vire.code.base.feign.entity.model.WorkoutLog;
 import com.vire.code.base.feign.entity.para.ScenarioListByIdsPara;
 import com.vire.code.base.feign.entity.para.SetPluginAutoLoadReq;
 import com.vire.code.base.feign.entity.vo.ExperimentSimpleSetVo;
@@ -115,4 +117,13 @@ public interface ScenarioFeignClient {
 
     @PostMapping("/replayFile/deleteReplayFileByExperimentBatchId")
     void deleteReplayFileByExperimentBatchId(@RequestBody List<String> batchIds);
+
+    @PostMapping("/replayFile/getEvaDataFileId")
+    Result<Long> getEvaDataFileId(@RequestParam Long replayId);
+
+    @PostMapping("/replayFile/getReplayRecordByIds")
+    Result<List<ReplayRecord>> getReplayRecordByIds(@RequestBody List<Long> replayIds);
+
+    @PostMapping("/workout-log/getWorkoutLogByUniqueIds")
+    Result<List<WorkoutLog>> getWorkoutLogByUniqueIds(@RequestBody List<String> uniqueIds);
 }

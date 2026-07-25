@@ -76,7 +76,6 @@ import org.apache.commons.compress.archivers.zip.ZipArchiveInputStream;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.io.IOUtils;
-import org.apache.commons.io.input.CountingInputStream;
 import org.apache.poi.util.BoundedInputStream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -2075,6 +2074,21 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
             return vo;
         }).collect(Collectors.toList());
         return voList;
+    }
+
+    @Override
+    public Long getEvaDataFileId(Long replayId) {
+        ReplayRecord byId = getById(replayId);
+        List<ReplayFileInfoDto> replayFiles = JSON.parseArray(byId.getFileList(), ReplayFileInfoDto.class);
+
+        for (ReplayFileInfoDto replayFile : replayFiles) {
+            for (ReplayFileInfoDto.FileInfo file : replayFile.getFiles()) {
+                if (org.apache.commons.lang3.StringUtils.endsWith(file.getFileName(), ".csv")) {
+                    return file.getFileId();
+                }
+            }
+        }
+        return null;
     }
 
     public File downloadAER(long id) {

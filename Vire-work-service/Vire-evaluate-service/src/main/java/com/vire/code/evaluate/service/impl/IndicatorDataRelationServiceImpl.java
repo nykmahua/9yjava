@@ -25,6 +25,7 @@ import com.vire.code.evaluate.exceptionhandler.EeServiceException;
 import com.vire.code.evaluate.mapper.IndicatorDataRelationMapper;
 import com.vire.code.evaluate.service.*;
 import com.vire.code.evaluate.utils.EvtParseUtil;
+import com.vire.code.utils.BaseUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
@@ -264,7 +265,7 @@ public class IndicatorDataRelationServiceImpl extends ServiceImpl<IndicatorDataR
      * @throws Exception
      */
     @Override
-    public List<EvaluateDataImport> importEvaluateDataByExcel(Integer configId, Map<String, Integer> itemMap, InputStream is) throws Exception {
+    public List<EvaluateDataImport> importEvaluateDataByExcel(Integer configId, Map<String, Integer> itemMap, InputStream is, Integer importFlag) throws Exception {
         List<EvaluateDataImport> importList = new ArrayList<>();
         EasyExcel.read(is, EvaluateDataImport.class, new ReadListener<EvaluateDataImport>() {
             @Override
@@ -276,7 +277,7 @@ public class IndicatorDataRelationServiceImpl extends ServiceImpl<IndicatorDataR
             public void doAfterAllAnalysed(AnalysisContext analysisContext) {
 
             }
-        }).excelType(ExcelTypeEnum.XLSX).sheet(0).doRead();
+        }).excelType(BaseUtils.isEmpty(importFlag) || importFlag == 0 ? ExcelTypeEnum.XLSX : ExcelTypeEnum.CSV).sheet(0).doRead();
 
         //按数据项分组，方便写入数据
         Map<String, List<EvaluateDataImport>> itemNameGroup = importList.stream().collect(Collectors.groupingBy(EvaluateDataImport::getDataItemName));
