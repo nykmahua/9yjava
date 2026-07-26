@@ -493,11 +493,13 @@ public interface IScenarioNative extends RemoteLibrary {
      * 获取环境参数设置
      */
     String GetEnvironmentParam(int scenarioId);
+    String GetEnvironmentParam_SpritClass(int scenarioId);
 
     /**
      * 环境参数设置
      */
     String SetEnvironmentParam(int scenarioId, String jsonStr);
+    String SetEnvironmentParam_SpritClass(int scenarioId, String jsonStr);
 
     /**
      * 地形配置

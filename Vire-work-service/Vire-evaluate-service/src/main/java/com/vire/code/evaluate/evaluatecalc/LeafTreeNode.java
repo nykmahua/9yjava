@@ -4,6 +4,7 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.text.csv.CsvData;
 import cn.hutool.core.text.csv.CsvReadConfig;
 import cn.hutool.core.text.csv.CsvUtil;
+import com.alibaba.fastjson.JSON;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.vire.code.base.components.ApplicationContext;
 import com.vire.code.base.utils.CommonUtil;
@@ -17,6 +18,7 @@ import com.vire.code.evaluate.service.IEvaluationDataService;
 import com.vire.code.evaluate.service.IIndicatorSystemNodeService;
 import com.vire.code.evaluate.utils.OperatorUtil;
 import com.vire.code.exception.ServiceException;
+import com.vire.code.utils.BaseUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -51,6 +53,8 @@ public class LeafTreeNode extends CalcTreeNode {
      * itemId - variableName
      */
     Map<Integer, String> idNameMap = new HashMap<>();
+
+    Map<Integer, Double> itemScore =  new HashMap<>();
 
     /**
      * 静态文件数据，itemId - [fileData]
@@ -92,17 +96,27 @@ public class LeafTreeNode extends CalcTreeNode {
         HashMap<String, Object> map = new HashMap<>();
         map.put(name, doubleList);
 
-        //计算基础算子，在运算过程中某些情况可能返回默认的0值(如无数据)
-        double res = Formula.calc(operatorFormula, map);
+//        //计算基础算子，在运算过程中某些情况可能返回默认的0值(如无数据)
+//        double res = Formula.calc(operatorFormula, map);
+//
+//        //正负相关性
+//        res = handleCorrelation(res);
+//
+//        //归一化
+//        double normalized = normalize(res);
 
-        //正负相关性
-        res = handleCorrelation(res);
-
-        //归一化
-        double normalized = normalize(res);
+        double normalized = 100.0;
+        if (BaseUtils.isNotEmpty(doubleList)) {
+            normalized = doubleList.get(doubleList.size() - 1);
+        }
 
         //生成指标评估结果
         IndicatorEvaluationRecord record = generateRecord(recordId, normalized, weight);
+        if (BaseUtils.isNotEmpty(itemScore)) {
+            String jsonString = JSON.toJSONString(itemScore);
+            record.setScoreJson(jsonString);
+            itemScore.clear();
+        }
         indicatorEvaluationRecords.add(record);
 
         LOGGER.info("节点`{}`计算结果：{}", nodeFullDto.getName(), normalized);
@@ -213,6 +227,15 @@ public class LeafTreeNode extends CalcTreeNode {
                 Map<String, Object> map = timeDataMap.getOrDefault(ed.getTime(), new HashMap<>());
                 map.put(idNameMap.get(k), ed.getData());
                 timeDataMap.put(ed.getTime(), map);
+            });
+        });
+
+        itemIdDataMap.forEach((k, v) -> {
+            v.forEach(ed -> {
+                Double score = itemScore.getOrDefault(k, 100D);
+                if (ed.getData() < score) {
+                    itemScore.put(k, ed.getData());
+                }
             });
         });
 

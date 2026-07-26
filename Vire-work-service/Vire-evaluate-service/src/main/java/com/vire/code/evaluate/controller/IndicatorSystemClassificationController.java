@@ -103,14 +103,14 @@ public class IndicatorSystemClassificationController {
 
     @PostMapping("/importIndicatorSystem")
     @ApiOperation("导入指标体系模板")
-    public Result updateIndicatorSystem(@RequestParam(value = "file") MultipartFile file) {
+    public Result importIndicatorSystem(@RequestParam(value = "file") MultipartFile file) {
         indicatorSystemService.importIndicatorSystem(file);
         return Result.success();
     }
 
     @ApiOperation("导出指标体系模板")
     @GetMapping("/exportIndicatorSystem")
-    public Result exportWeightExcel(@RequestParam Integer classId, HttpServletResponse response) {
+    public Result exportIndicatorSystem(@RequestParam Integer classId, HttpServletResponse response) {
         indicatorSystemService.exportIndicatorSystem(classId, response);
         return Result.success();
     }

@@ -66,6 +66,17 @@ public class IndicatorEvaluationRecord implements Serializable {
     @TableField("SENSITIVE")
     private Double sensitive;
 
+    @TableField("SCORE_JSON")
+    private String scoreJson;
+
+    public String getScoreJson() {
+        return scoreJson;
+    }
+
+    public void setScoreJson(String scoreJson) {
+        this.scoreJson = scoreJson;
+    }
+
     public Integer getId() {
         return id;
     }

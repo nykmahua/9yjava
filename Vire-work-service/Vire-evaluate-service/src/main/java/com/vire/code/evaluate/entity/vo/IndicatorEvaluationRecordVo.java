@@ -3,6 +3,9 @@ package com.vire.code.evaluate.entity.vo;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /**
  * <p>
  * 指标数据项计算结果 VO 实体类
@@ -82,7 +85,15 @@ public class IndicatorEvaluationRecordVo {
     @ApiModelProperty("指标灵敏度 权重乘以指标评估值")
     private Double sensitive;
 
+    private Map<String, Double> scoreMap = new HashMap<>();
 
+    public Map<String, Double> getScoreMap() {
+        return scoreMap;
+    }
+
+    public void setScoreMap(Map<String, Double> scoreMap) {
+        this.scoreMap = scoreMap;
+    }
 
     public Integer getId() {
         return id;

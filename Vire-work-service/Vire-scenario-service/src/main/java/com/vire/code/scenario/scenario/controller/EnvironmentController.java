@@ -13,6 +13,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
+import java.util.List;
 
 /**
  * @author limeijin@vire.cn
@@ -27,16 +28,16 @@ public class EnvironmentController {
     @GetMapping("/getEnvironmentParam")
     public Result<EnvironmentParamVo> getEnvironmentParam(@RequestParam String scenarioEditId) {
         int nativeId = ScenarioCacheUtil.getNativeId(scenarioEditId);
-        String s = ScenarioNativeUtil.getInstance().GetEnvironmentParam(nativeId);
+        String s = ScenarioNativeUtil.getInstance().GetEnvironmentParam_SpritClass(nativeId);
         EnvironmentParamVo vo = LibResultUtil.handleObject(s, EnvironmentParamVo.class);
         return Result.success(vo);
     }
 
     @ApiOperation("环境参数设置")
     @PostMapping("/setEnvironmentParam")
-    public Result<String> setEnvironmentParam(@Validated @RequestBody SetEnvironmentParamReq req) {
-        int nativeId = ScenarioCacheUtil.getNativeId(req.getScenarioEditId());
-        String s = ScenarioNativeUtil.getInstance().SetEnvironmentParam(nativeId, JacksonUtil.toJsonStr(req));
+    public Result<String> setEnvironmentParam(@RequestParam String scenarioEditId, @Validated @RequestBody List<SetEnvironmentParamReq> req) {
+        int nativeId = ScenarioCacheUtil.getNativeId(scenarioEditId);
+        String s = ScenarioNativeUtil.getInstance().SetEnvironmentParam_SpritClass(nativeId, JacksonUtil.toJsonStr(req));
         LibResultUtil.validate(s);
         return Result.success("设置成功");
     }

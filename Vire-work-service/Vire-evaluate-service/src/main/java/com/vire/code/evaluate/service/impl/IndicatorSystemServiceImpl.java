@@ -9,6 +9,7 @@ import com.alibaba.fastjson.JSONObject;
 import com.alibaba.fastjson.serializer.SerializerFeature;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vire.code.base.utils.CommonUtil;
@@ -478,7 +479,7 @@ public class IndicatorSystemServiceImpl extends ServiceImpl<IndicatorSystemMappe
             parentId = classificationService.add(classificationAddForm);
         }
         for (IndicatorSystemExportVo systemVo : systemVoList) {
-            // 1.添加元数据
+            // 添加元数据
             List<DataItemInfo> dataItemInfos = systemVo.getDataItemInfos();
             Map<Integer, Integer> dataItemIdMap = new HashMap<>();
             if (CollectionUtil.isNotEmpty(dataItemInfos)) {
@@ -496,9 +497,24 @@ public class IndicatorSystemServiceImpl extends ServiceImpl<IndicatorSystemMappe
                 });
             }
 
+            // 提取算子，如果当前不存在该算子则添加
+            List<OperatorInfo> operatorInfoList = systemVo.getOperatorInfos();
+            Map<Integer, Integer> operatorIdMap = new HashMap<>();
+            for (OperatorInfo operatorInfo : operatorInfoList) {
+                List<OperatorInfo> operatorInfos = operatorInfoService.list(new QueryWrapper<OperatorInfo>().lambda().eq(OperatorInfo::getName, operatorInfo.getName()));
+                if (CollectionUtil.isNotEmpty(operatorInfos)) {
+                    operatorIdMap.put(operatorInfo.getId(), operatorInfos.get(0).getId());
+                } else {
+                    Integer oldId = operatorInfo.getId();
+                    operatorInfo.setId(null);
+                    operatorInfoService.save(operatorInfo);
+                    operatorIdMap.put(oldId, operatorInfo.getId());
+                }
+            }
+
             Map<Integer, List<IndicatorInfoVo>> levelInfoMap = systemVo.getIndicatorInfoVoList().stream().collect(Collectors.groupingBy(IndicatorInfoVo::getLevel));
             Map<Integer, Integer> infoIdMap = new HashMap<>();
-            // 2.添加一级指标
+            // 添加一级指标
             List<IndicatorInfoVo> levelOneInfos = levelInfoMap.get(1);
             levelOneInfos.stream().forEach(a -> {
                 List<IndicatorInfo> list = iIndicatorInfoService.list(new QueryWrapper<IndicatorInfo>().lambda().eq(IndicatorInfo::getName, a.getName()));
@@ -511,7 +527,7 @@ public class IndicatorSystemServiceImpl extends ServiceImpl<IndicatorSystemMappe
                     infoIdMap.put(a.getId(), indicatorInfo.getId());
                 }
             });
-            // 3.添加二级指标
+            // 添加二级指标
             List<IndicatorInfoVo> levelTwoInfos = levelInfoMap.get(2);
             levelTwoInfos.stream().forEach(a -> {
                 List<IndicatorInfo> list = iIndicatorInfoService.list(new QueryWrapper<IndicatorInfo>().lambda().eq(IndicatorInfo::getName, a.getName()));
@@ -524,8 +540,7 @@ public class IndicatorSystemServiceImpl extends ServiceImpl<IndicatorSystemMappe
                     infoIdMap.put(a.getId(), indicatorInfo.getId());
                 }
             });
-            // 4.三级指标中提取算子，如果当前不存在该算子则添加
-            // 5.添加三级指标和指标计算图
+            // 添加三级指标和指标计算图
             List<IndicatorInfoVo> levelThreeInfos = levelInfoMap.get(3);
             levelThreeInfos.stream().forEach(a -> {
                 List<IndicatorInfo> list = iIndicatorInfoService.list(new QueryWrapper<IndicatorInfo>().lambda().eq(IndicatorInfo::getName, a.getName()));
@@ -545,15 +560,9 @@ public class IndicatorSystemServiceImpl extends ServiceImpl<IndicatorSystemMappe
                     }
                     addForm.setDataBinding(dataBinding);
                     // 处理算子
-                    if (BaseUtils.isNotEmpty(a.getIndicatorOperator())) {
-                        List<OperatorInfo> operatorInfos = operatorInfoService.list(new QueryWrapper<OperatorInfo>().lambda().eq(OperatorInfo::getName, a.getIndicatorOperator().getName()));
-                        if (CollectionUtil.isNotEmpty(operatorInfos)) {
-                            addForm.setIndicatorOperatorId(operatorInfos.get(0).getId());
-                        } else {
-                            OperatorInfo operator = new OperatorInfo();
-                            BeanUtils.copyProperties(a.getIndicatorOperator(), operator);
-                            operatorInfoService.save(operator);
-                            addForm.setIndicatorOperatorId(operator.getId());
+                    if (BaseUtils.isNotEmpty(a.getIndicatorOperatorId())) {
+                        if (operatorIdMap.containsKey(a.getIndicatorOperatorId())) {
+                            addForm.setIndicatorOperatorId(operatorIdMap.get(a.getIndicatorOperatorId()));
                         }
                     }
 
@@ -605,13 +614,21 @@ public class IndicatorSystemServiceImpl extends ServiceImpl<IndicatorSystemMappe
                 weightIdMap.put(weightId, weightAllocation.getId());
             });
 
+            Map<Integer, IndicatorSystemNode> newNodeMap = addNodes.stream().collect(Collectors.toMap(
+                    IndicatorSystemNode::getId, a -> a, (a1, a2) -> a2));
             // 修改节点表中的权重ID
-            addNodes.forEach(node -> {
-                if (BaseUtils.isNotEmpty(node.getWeightAllocationId())) {
-                    node.setWeightAllocationId(weightIdMap.get(node.getWeightAllocationId()));
-                    nodeService.updateById(node);
+            for (Map.Entry<Integer, IndicatorSystemNode> nodeEntry : systemNodeMap.entrySet()) {
+                IndicatorSystemNode oldNode = nodeEntry.getValue();
+                Integer newNodeId = nodeIdMap.get(nodeEntry.getKey());
+                IndicatorSystemNode systemNode = newNodeMap.get(newNodeId);
+                if (BaseUtils.isNotEmpty(systemNode)) {
+                    Integer newWeightId = weightIdMap.get(oldNode.getWeightAllocationId());
+                    if (BaseUtils.isNotEmpty(newWeightId)) {
+                        systemNode.setWeightAllocationId(newWeightId);
+                        nodeService.updateById(systemNode);
+                    }
                 }
-            });
+            }
         }
     }
 
@@ -628,25 +645,42 @@ public class IndicatorSystemServiceImpl extends ServiceImpl<IndicatorSystemMappe
             IndicatorSystemExportVo systemExportVo = new IndicatorSystemExportVo();
             systemExportVo.setName(system.getName());
 
+            // 获取节点图VO数据
             List<IndicatorSystemNodeVo> nodeVos = nodeService.nodeVosBySystemId(system.getId(), Arrays.asList(1, 2, 3));
+            // 需要组装的节点数据
             List<IndicatorSystemNode> nodeList = new ArrayList<>();
+            // 需要组装的指标数据
             List<IndicatorInfoVo> infoList = new ArrayList<>();
+            // 需要组装的算子数据
+            List<OperatorInfo> operatorInfos = new ArrayList<>();
             List<Integer> dataItemIds = new ArrayList<>();
             List<WeightAllocation> weightAllocations = new ArrayList<>();
             for (IndicatorSystemNodeVo indicatorSystemNodeVo : nodeVos) {
                 String name = nodeService.etDataItemNameById(indicatorSystemNodeVo.getOperatorId());
                 indicatorSystemNodeVo.setOperatorName(name);
+                // 节点数据转换
                 IndicatorSystemNode indicatorSystemNode = new IndicatorSystemNode();
                 BeanUtils.copyProperties(indicatorSystemNodeVo, indicatorSystemNode);
                 indicatorSystemNode.setIndicatorId(indicatorSystemNodeVo.getIndicatorInfoVo().getId());
+                if (BaseUtils.isNotEmpty(indicatorSystemNodeVo.getWeightAllocationVo())) {
+                    indicatorSystemNode.setWeightAllocationId(indicatorSystemNodeVo.getWeightAllocationVo().getId());
+                }
                 nodeList.add(indicatorSystemNode);
+                // 指标数据
                 infoList.add(indicatorSystemNodeVo.getIndicatorInfoVo());
+                // 算子数据
+                if (BaseUtils.isNotEmpty(indicatorSystemNodeVo.getIndicatorInfoVo().getIndicatorOperatorId())) {
+                    OperatorInfo operatorInfo = operatorInfoService.getById(indicatorSystemNodeVo.getIndicatorInfoVo().getIndicatorOperatorId());
+                    operatorInfos.add(operatorInfo);
+                }
+                // 绑定的元数据ID
                 IndicatorInfo.DataBinding dataBinding = indicatorSystemNodeVo.getIndicatorInfoVo().getDataBinding();
                 if (BaseUtils.isNotEmpty(dataBinding)) {
                     dataBinding.getBindings().stream().forEach(b -> {
                         dataItemIds.add(b.getDataItemId());
                     });
                 }
+                // 权重信息
                 WeightAllocationVo weightAllocationVo = indicatorSystemNodeVo.getWeightAllocationVo();
                 if (BaseUtils.isNotEmpty(weightAllocationVo)) {
                     WeightAllocation weightAllocation = new WeightAllocation();
@@ -659,7 +693,9 @@ public class IndicatorSystemServiceImpl extends ServiceImpl<IndicatorSystemMappe
             systemExportVo.setSystemNodes(nodeList);
             systemExportVo.setIndicatorInfoVoList(infoList);
             systemExportVo.setWeightAllocations(weightAllocations);
+            systemExportVo.setOperatorInfos(operatorInfos);
 
+            // 设置元数据
             if (BaseUtils.isNotEmpty(dataItemIds)) {
                 List<DataItemInfo> dataItemInfos = dataItemInfoService.listByIds(dataItemIds);
                 systemExportVo.setDataItemInfos(dataItemInfos);

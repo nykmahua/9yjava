@@ -118,6 +118,7 @@ public class LoadPlatformWeaponServiceImpl extends ServiceImpl<LoadPlatformWeapo
             //保存挂载
             boolean save = this.save(loadPlatformWeapon);
             if(save){
+                // TODO 07.23 武器装配接口有问题 先注释
                 String platformsJson = ScenarioNativeUtil.getInstance().EditChoosePlatformWeapon(ScenarioCacheUtil.getNativeId(scenarioEditId),JSONObject.toJSONString(req));
             }
 

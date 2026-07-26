@@ -4,6 +4,7 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.ObjectUtil;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -190,9 +191,9 @@ public class IndicatorSystemTaskServiceImpl extends ServiceImpl<IndicatorSystemT
         Long fileId;
         Path tmpFile;
         if (BaseUtils.isEmpty(fileIdResult) || BaseUtils.isEmpty(fileIdResult.getData())) {
-//            throw new ServiceException("回放文件获取失败或被删除！");
+//            throw new ServiceException("回放文件获取失败！");
             // TODO 测试数据，后续回放通了删除，使用回放文件
-            fileId = 1255L;
+            fileId = 1359L;
         } else {
             fileId = fileIdResult.getData();
         }
@@ -210,10 +211,9 @@ public class IndicatorSystemTaskServiceImpl extends ServiceImpl<IndicatorSystemT
         JSONObject jsonObject = new JSONObject();
         // TODO 测试数据，具体的数据映射待定
         dataItems.forEach(dataItem -> {
-            if (dataItem.getName().contains("发现目标数量")) {
-                jsonObject.put("findTargetNum", dataItem.getId());
-            } else if (dataItem.getName().contains("目标总数量")) {
-                jsonObject.put("targetCount", dataItem.getId());
+            String headerName = CsvItemMappingEnum.getHeaderItemMap().get(dataItem.getName());
+            if (BaseUtils.isNotEmpty(headerName)) {
+                jsonObject.put(headerName, dataItem.getId());
             }
         });
         saveForm.setItemMap(JSONObject.toJSONString(jsonObject));
@@ -296,7 +296,12 @@ public class IndicatorSystemTaskServiceImpl extends ServiceImpl<IndicatorSystemT
         IndicatorSystemTask systemTask = getById(id);
         if (BaseUtils.isEmpty(systemTask)) return;
 
-        configService.del(systemTask.getInfoId());
+        int count = configService.count(
+                new QueryWrapper<IndicatorSystemDataSetConfig>().lambda()
+                        .eq(IndicatorSystemDataSetConfig::getId, systemTask.getInfoId()));
+        if (count > 0) {
+            configService.del(systemTask.getInfoId());
+        }
         removeById(id);
     }
 
@@ -307,7 +312,12 @@ public class IndicatorSystemTaskServiceImpl extends ServiceImpl<IndicatorSystemT
         if (BaseUtils.isEmpty(systemTasks)) return;
         for (IndicatorSystemTask systemTask : systemTasks) {
             if (BaseUtils.isEmpty(systemTask) || BaseUtils.isEmpty(systemTask.getInfoId())) continue;
-            configService.del(systemTask.getInfoId());
+            int count = configService.count(
+                    new QueryWrapper<IndicatorSystemDataSetConfig>().lambda()
+                            .eq(IndicatorSystemDataSetConfig::getId, systemTask.getInfoId()));
+            if (count > 0) {
+                configService.del(systemTask.getInfoId());
+            }
         }
         removeByIds(idList);
     }

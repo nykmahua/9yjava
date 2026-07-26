@@ -2,6 +2,7 @@ package com.vire.code.evaluate.entity.vo;
 
 import com.vire.code.evaluate.entity.model.DataItemInfo;
 import com.vire.code.evaluate.entity.model.IndicatorSystemNode;
+import com.vire.code.evaluate.entity.model.OperatorInfo;
 import com.vire.code.evaluate.entity.model.WeightAllocation;
 import lombok.Data;
 
@@ -34,5 +35,10 @@ public class IndicatorSystemExportVo {
      * 权重
      */
     private List<WeightAllocation> weightAllocations;
+
+    /**
+     * 算子
+     */
+    private List<OperatorInfo> operatorInfos;
 
 }

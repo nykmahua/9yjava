@@ -37,6 +37,7 @@ import com.vire.code.evaluate.mapper.IndicatorEvaluationRecordMapper;
 import com.vire.code.evaluate.service.*;
 import com.vire.code.evaluate.utils.TreeNodeUtil;
 import com.vire.code.exception.ServiceException;
+import com.vire.code.utils.BaseUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -48,6 +49,7 @@ import javax.xml.bind.JAXBContext;
 import javax.xml.bind.Marshaller;
 import java.io.ByteArrayInputStream;
 import java.io.StringWriter;
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -304,6 +306,9 @@ public class IndicatorEvaluationRecordServiceImpl extends ServiceImpl<IndicatorE
                 .stream()
                 .collect(Collectors.toMap(IndicatorSystemNode::getId, e -> e));
 
+        List<DataItemInfo> itemInfos = dataItemInfoService.list();
+        Map<Integer, DataItemInfo> itemMap = itemInfos.stream().collect(Collectors.toMap(DataItemInfo::getId, a -> a, (a1, a2) -> a2));
+
         return list.stream().map(e -> {
             IndicatorEvaluationRecordVo vo = BeanUtil.copyProperties(e, IndicatorEvaluationRecordVo.class);
             IndicatorSystemNode node = nodeMap.get(e.getIndicatorNodeId());
@@ -313,6 +318,16 @@ public class IndicatorEvaluationRecordServiceImpl extends ServiceImpl<IndicatorE
             vo.setParentIndicatorNodeId(node.getParentId());
             IndicatorEvaluateResultLevelEnum resultLevelEnum = IndicatorEvaluateResultLevelEnum.valueOf(e.getResultLevel());
             vo.setResultLevelStr(resultLevelEnum.getName());
+            if (BaseUtils.isNotEmpty(e.getScoreJson())) {
+                Map<String, Double> scoreMap = new HashMap<>();
+                Map<Integer, BigDecimal> map = JSONObject.parseObject(e.getScoreJson(), Map.class);
+                map.entrySet().forEach(entry -> {
+                    if (itemMap.containsKey(entry.getKey())) {
+                        scoreMap.put(itemMap.get(entry.getKey()).getName(), entry.getValue().doubleValue());
+                    }
+                });
+                vo.setScoreMap(scoreMap);
+            }
             return vo;
         }).filter(e -> (levels.contains(e.getIndicatorLevel()))
                 && (resultLevel == null || resultLevel.equals(e.getResultLevel()))

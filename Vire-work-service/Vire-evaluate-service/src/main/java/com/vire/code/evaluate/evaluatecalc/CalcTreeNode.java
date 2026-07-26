@@ -8,6 +8,7 @@ import com.vire.code.evaluate.entity.model.IndicatorEvaluationRecord;
 import com.vire.code.evaluate.entity.model.IndicatorSystemDataSetConfig;
 
 import java.math.BigDecimal;
+import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -82,6 +83,8 @@ public abstract class CalcTreeNode {
                 .map(SystemNodePropertiesDto::getAimValue)
                 .map(BigDecimal::doubleValue)
                 .orElse(1D);
+        // 2026.07.25 满分修改为100
+        aimValue = 100D;
         record.setAimValue(aimValue);
         record.setEvaluateValue(v);
         //指标等级标准
@@ -89,7 +92,10 @@ public abstract class CalcTreeNode {
         record.setWeight(weight);
         //敏感度
         double sensitive = v * weight;
-        record.setSensitive(sensitive);
+
+        // 限制小数精度
+        DecimalFormat df = new DecimalFormat("0.00");
+        record.setSensitive(Double.parseDouble(df.format(sensitive)));
         return record;
     }
 

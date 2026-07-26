@@ -13,6 +13,7 @@ import com.vire.code.base.common.ResultPage;
 import com.vire.code.base.utils.CommonUtil;
 import com.vire.code.base.utils.ExcelUtil;
 import com.vire.code.evaluate.consts.DataInfoSourceType;
+import com.vire.code.evaluate.consts.enums.CsvItemMappingEnum;
 import com.vire.code.evaluate.consts.enums.DataItemTypeEnum;
 import com.vire.code.evaluate.entity.excel.EvaluateDataImport;
 import com.vire.code.evaluate.entity.form.IndicatorDataRelationAddForm;
@@ -36,10 +37,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -278,6 +276,19 @@ public class IndicatorDataRelationServiceImpl extends ServiceImpl<IndicatorDataR
 
             }
         }).excelType(BaseUtils.isEmpty(importFlag) || importFlag == 0 ? ExcelTypeEnum.XLSX : ExcelTypeEnum.CSV).sheet(0).doRead();
+
+        // TODO C++目前如果没有某项数据时，不会写数据到文件里，由于效能评估执行校验又需要有数据，此处对于没有的数据项，加入一条默认数据
+        Set<String> itemNames = importList.stream().map(EvaluateDataImport::getDataItemName).collect(Collectors.toSet());
+        List<String> keys = CsvItemMappingEnum.getKeys();
+        for (String key : keys) {
+            if (!itemNames.contains(key)) {
+                EvaluateDataImport anImport = new EvaluateDataImport();
+                anImport.setDataItemName(key);
+                anImport.setTime(0D);
+                anImport.setValue(100D);
+                importList.add(anImport);
+            }
+        }
 
         //按数据项分组，方便写入数据
         Map<String, List<EvaluateDataImport>> itemNameGroup = importList.stream().collect(Collectors.groupingBy(EvaluateDataImport::getDataItemName));
