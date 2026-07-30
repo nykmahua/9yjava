@@ -63,7 +63,7 @@ resource:
   dir: ..\..\..\..\..\resources\scenario-data
 
 ewx:
-  bin-path: C:\cpb\dasim_cloud_2025R1_lc\services\server\engine\EWX\bin
+  bin-path: 'D:\vire\chanping\services\server\engine\EWX\bin'
 
 scenario:
   mode:

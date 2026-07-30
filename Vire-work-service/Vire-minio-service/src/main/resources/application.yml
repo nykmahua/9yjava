@@ -36,12 +36,12 @@ mybatis-plus:
 #    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
 
 minio:
-  endpoint: http://localhost:9000
-  accesskey: minioadmin
-  secretkey: minioadmin
+  endpoint: http://localhost:39000
+  accesskey: ewxminioadmin
+  secretkey: ewxminioadmin
   url:
     realm:
-      address: http://localhost:9000
+      address: http://localhost:39000
   proxy:
     #开启nginx代理
     enable: true

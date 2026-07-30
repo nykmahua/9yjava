@@ -2091,6 +2091,14 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
         return null;
     }
 
+    @Override
+    public Long queryScenarioId(String fileName) {
+        LambdaQueryWrapper<ReplayRecord> wrapper = new LambdaQueryWrapper<ReplayRecord>()
+                .eq(ReplayRecord::getName, fileName);
+        ReplayRecord one = getOne(wrapper);
+        return one.getSourceId();
+    }
+
     public File downloadAER(long id) {
         ReplayRecord replayRecord = getById(id);
         if (Objects.isNull(replayRecord)) {

@@ -74,7 +74,7 @@ scenario:
     retain-count: 10
 
 ewx:
-  bin-path:
+  bin-path: 'D:\vire\chanping\services\server\engine\EWX\bin'
 
 vcs:
   # 模式，远程/本地 remote/local

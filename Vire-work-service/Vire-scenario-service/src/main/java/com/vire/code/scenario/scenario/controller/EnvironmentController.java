@@ -35,7 +35,7 @@ public class EnvironmentController {
 
     @ApiOperation("环境参数设置")
     @PostMapping("/setEnvironmentParam")
-    public Result<String> setEnvironmentParam(@RequestParam String scenarioEditId, @Validated @RequestBody List<SetEnvironmentParamReq> req) {
+    public Result<String> setEnvironmentParam(@RequestParam String scenarioEditId, @Validated @RequestBody SetEnvironmentParamReq req) {
         int nativeId = ScenarioCacheUtil.getNativeId(scenarioEditId);
         String s = ScenarioNativeUtil.getInstance().SetEnvironmentParam_SpritClass(nativeId, JacksonUtil.toJsonStr(req));
         LibResultUtil.validate(s);

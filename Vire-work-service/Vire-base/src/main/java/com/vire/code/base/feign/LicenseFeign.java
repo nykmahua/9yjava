@@ -19,27 +19,27 @@ import org.springframework.web.bind.annotation.RequestBody;
         configuration = FeignInterceptor.class)
 public interface LicenseFeign {
 
-//    default Result<?> verifyLicense() {
-//        return Result.success();
-//    }
+    default Result<?> verifyLicense() {
+        return Result.success();
+    }
+
+    default Result<LicenseGenForm> getLicenseInfo() {
+        LicenseGenForm form = new LicenseGenForm();
+        form.setUserLimit(0);
+        form.setDateLimit(0);
+        form.setProductLimit(0);
+        form.setVersion(1);
+        form.setDeployEnv(0);
+        // 设定为最后一天
+        form.setExpireDate("2099-12-31");
+        return Result.success(form);
+    }
+
+//    @GetMapping("/license/verifyLicense")
+//    Result<?> verifyLicense();
 //
-//    default Result<LicenseGenForm> getLicenseInfo() {
-//        LicenseGenForm form = new LicenseGenForm();
-//        form.setUserLimit(0);
-//        form.setDateLimit(0);
-//        form.setProductLimit(0);
-//        form.setVersion(1);
-//        form.setDeployEnv(0);
-//        // 设定为最后一天
-//        form.setExpireDate("2099-12-31");
-//        return Result.success(form);
-//    }
-
-    @GetMapping("/license/verifyLicense")
-    Result<?> verifyLicense();
-
-    @GetMapping("/license/getLicense")
-    Result<LicenseGenForm> getLicenseInfo();
+//    @GetMapping("/license/getLicense")
+//    Result<LicenseGenForm> getLicenseInfo();
 
     @PostMapping("/verifySolution")
     Result<Boolean> verifySolution(@RequestBody @Validated SolutionVerifyForm form);

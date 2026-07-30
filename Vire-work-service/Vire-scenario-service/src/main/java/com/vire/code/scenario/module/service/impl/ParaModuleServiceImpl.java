@@ -790,6 +790,14 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
 
     private void writeExcelParaModule(String localPath, ParaModule paraModule) throws Exception {
         String excelPath = Paths.get(localPath, GlobalConst.DESCRIPTION_FILE_PATH).toAbsolutePath().toString();
+        File excelFile = FileUtil.file(excelPath);
+        if (!FileUtil.exist(excelFile)) {
+            FileUtil.mkdir(excelFile.getParentFile());
+            ClassPathResource template = new ClassPathResource("templates/model_description_template.xlsx");
+            try (InputStream inputStream = template.getInputStream()) {
+                FileUtil.writeFromStream(inputStream, excelFile);
+            }
+        }
 
         String classification = paraModule.getClassification();
 

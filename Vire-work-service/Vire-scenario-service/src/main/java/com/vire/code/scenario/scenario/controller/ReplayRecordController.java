@@ -480,4 +480,12 @@ public class ReplayRecordController {
     Result<List<ReplayRecord>> getReplayRecordByIds(@RequestBody List<Long> replayIds) {
         return Result.success(replayRecordService.listByIds(replayIds));
     }
+
+
+    @ApiOperation(value = "根据想定回放文件查询想定Id")
+    @GetMapping("/queryScenarioId")
+    @NoLogin
+    public Result<Long> queryScenarioId(@RequestParam String fileName)  {
+        return Result.success( replayRecordService.queryScenarioId(fileName));
+    }
 }

@@ -9,15 +9,15 @@ import java.util.List;
 public class MainV3 {
 
     private static final String AUTHOR = "xuek@vire.cn";
-    private static final String SCHEMA = "EWX_CLOUD_SCENARIO_XK";
-    private static final String USERNAME = "EWX_CLOUD_SCENARIO_XK";
+    private static final String SCHEMA = "EWX_CLOUD_EVALUATE";
+    private static final String USERNAME = "EWX_CLOUD_EVALUATE";
     private static final String PASSWORD = "product_123456";
 
-    private static final String MODULE_NAME = "/Vire-work-service/Vire-scenario-service";
-    private static final String PACKAGE_NAME = "scenario.scenario";
+    private static final String MODULE_NAME = "/Vire-work-service/Vire-evaluate-service";
+    private static final String PACKAGE_NAME = "evaluate";
 
-    private static final List<String> TABLES = Arrays.asList("SXD_EXPERIMENT_MONTE_CALO");
-    private static final List<String> TABLE_PREFIXES = Arrays.asList("SXD");
+    private static final List<String> TABLES = Arrays.asList("EE_INDICATOR_SYSTEM_TASK");
+    private static final List<String> TABLE_PREFIXES = Arrays.asList("EE");
 
     public static void main(String[] args) {
         ConfigV3 config = (ConfigV3) new ConfigV3()

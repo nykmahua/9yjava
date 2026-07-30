@@ -1,6 +1,8 @@
 package com.vire.code.evaluate.controller;
 
 import cn.hutool.core.bean.BeanUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.evaluate.entity.form.IndicatorSystemClassificationAddForm;
 import com.vire.code.evaluate.entity.form.IndicatorSystemClassificationMoveForm;
@@ -8,6 +10,7 @@ import com.vire.code.evaluate.entity.model.IndicatorSystem;
 import com.vire.code.evaluate.entity.model.IndicatorSystemClassification;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.evaluate.entity.model.IndicatorSystemClassificationTarget;
+import com.vire.code.evaluate.entity.vo.IndicatorSystemClassificationVo;
 import com.vire.code.evaluate.service.IIndicatorSystemClassificationService;
 import com.vire.code.evaluate.service.IIndicatorSystemService;
 import com.vire.code.user_auth_starter.annotation.NoLogin;
@@ -44,6 +47,11 @@ public class IndicatorSystemClassificationController {
     @Autowired
     private IIndicatorSystemService indicatorSystemService;
 
+    @Autowired
+    private IIndicatorSystemService systemService;
+
+
+
     @PostMapping("/add")
     @ApiOperation("新增指标体系分类")
     public Result<?> add(@Valid @RequestBody IndicatorSystemClassificationAddForm para) {
@@ -61,6 +69,14 @@ public class IndicatorSystemClassificationController {
     @PostMapping("/deleteById/{id}")
     @ApiOperation("根据id删除体系分类")
     public Result<?> deleteById(@PathVariable Integer id) {
+        //子级 deleteIndicatorSystemById
+        LambdaQueryWrapper<IndicatorSystem> eq = new QueryWrapper<IndicatorSystem>().lambda()
+                .eq(IndicatorSystem::getClassificationId, id);
+        List<IndicatorSystem> systems = indicatorSystemService.list(eq);
+        for (int i = 0; i < systems.size(); i++) {
+            IndicatorSystem indicatorSystem = systems.get(i);
+            systemService.deleteIndicatorSystemById(indicatorSystem.getId());
+        }
         classificationService.removeById(id);
         return Result.success();
     }

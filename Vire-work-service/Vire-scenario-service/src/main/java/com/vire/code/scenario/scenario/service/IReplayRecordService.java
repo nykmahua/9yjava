@@ -139,4 +139,6 @@ public interface IReplayRecordService extends IService<ReplayRecord> {
     List<ReplayRecordVo> listAll(ReplayRecordSearchForm form, Long userId);
 
     Long getEvaDataFileId(Long replayId);
+
+    Long queryScenarioId(String fileName);
 }

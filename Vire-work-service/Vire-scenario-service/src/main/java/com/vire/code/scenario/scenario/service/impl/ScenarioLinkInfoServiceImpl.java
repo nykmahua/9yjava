@@ -55,8 +55,8 @@ public class ScenarioLinkInfoServiceImpl extends ServiceImpl<ScenarioLinkInfoMap
         String createFileRes = ScenarioNativeUtil.getInstance().ChangeDirOrFile(
                 ScenarioCacheUtil.getNativeId(scenarioEditId),
                 FileOptionEnum.CreateFile.ordinal(),
-                "mmLink_9Y.txt",
-                "mmLink_9Y.txt");
+                "comm_relation.txt",
+                "comm_relation.txt");
         LibResultUtil.validate(createFileRes);
 
         if (BaseUtils.isEmpty(request.getLinkInfoJson())) return;
@@ -71,7 +71,7 @@ public class ScenarioLinkInfoServiceImpl extends ServiceImpl<ScenarioLinkInfoMap
             String fileData = appendLinkConfigData(platTableData, linkTableData, linkConfig.getLabel(), linkConfig.getLinkEditName());
             fileDataBuffer.append(fileData);
         }
-        ScenarioNativeUtil.getInstance().EditFile(ScenarioCacheUtil.getNativeId(scenarioEditId), "mmLink_9Y.txt", fileDataBuffer.toString());
+        ScenarioNativeUtil.getInstance().EditFile(ScenarioCacheUtil.getNativeId(scenarioEditId), "comm_relation.txt", fileDataBuffer.toString());
     }
 
     private String appendLinkConfigData(List<Map<String, String>> platTableData,
@@ -138,7 +138,7 @@ public class ScenarioLinkInfoServiceImpl extends ServiceImpl<ScenarioLinkInfoMap
 //            return scenarioLinkInfoVO;
 //        }
 
-        String res = ScenarioNativeUtil.getInstance().GetFilePath(ScenarioCacheUtil.getNativeId(scenarioEditId), "mmLink_9Y.txt");
+        String res = ScenarioNativeUtil.getInstance().GetFilePath(ScenarioCacheUtil.getNativeId(scenarioEditId), "comm_relation.txt");
         try {
             LibResultUtil.handleStr(res);
         } catch (Exception e) {
