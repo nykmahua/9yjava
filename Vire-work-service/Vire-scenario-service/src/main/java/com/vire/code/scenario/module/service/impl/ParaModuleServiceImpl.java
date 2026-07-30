@@ -492,11 +492,6 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
 
         String tgtPlatType = newModuleName;
         String tgtPlatPath = Paths.get(dbRoot, sourceFile).toAbsolutePath().toString();
-        String tgtCompName = "";
-        String label;
-        String tgtParamName;
-        String tgtParamLevel;
-        String tgtParamVal;
         // 分类的变更不用同步到模型库文件中
         try {
             // 名称修改
@@ -506,21 +501,14 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
 
             // 三维模型名称变更
             if (Objects.nonNull(newIcon) && !newIcon.equals(paraModuleOld.getResources3d())) {
-                label = "三维模型";
-                tgtParamName = "icon";
-                tgtParamLevel = "icon";
-                tgtParamVal = newIcon;
-                PlatformComponentOperUtil.editComponentParam(label, dbRoot, tgtPlatType, tgtPlatPath, tgtCompName, tgtParamName, tgtParamVal, tgtParamLevel);
+                upsertPlatformSimpleParam(tgtPlatPath, tgtPlatType, "icon", newIcon);
             }
 
             // 阵营变更
             if (Objects.nonNull(newSide) && !newSide.equals(paraModuleOld.getSide())) {
-                label = "阵营";
-                tgtParamName = "side";
-                tgtParamLevel = "side";
                 String tmpCode = SideTypeEnum.getCodeByMsg(newSide);
-                tgtParamVal = StringUtils.isBlank(tmpCode) ? "" : tmpCode;
-                PlatformComponentOperUtil.editComponentParam(label, dbRoot, tgtPlatType, tgtPlatPath, tgtCompName, tgtParamName, tgtParamVal, tgtParamLevel);
+                String tgtParamVal = StringUtils.isBlank(tmpCode) ? "" : tmpCode;
+                upsertPlatformSimpleParam(tgtPlatPath, tgtPlatType, "side", tgtParamVal);
             }
         } catch (Throwable e) {
             // 抛出异常前，将文件恢复至未编辑的状态
@@ -535,6 +523,72 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
 
             }
         }
+    }
+
+    /**
+     * Updates a simple parameter directly under the target platform block.
+     * The native edit API crashes when the parameter does not exist, so this
+     * method supports update, insert and delete without calling the native DLL.
+     */
+    private void upsertPlatformSimpleParam(String filePath, String platformType,
+                                           String paramName, String paramValue) {
+        List<String> lines = FileUtil.readLines(new File(filePath), StandardCharsets.UTF_8);
+        int platformStart = -1;
+        int platformEnd = -1;
+        int paramIndex = -1;
+
+        for (int i = 0; i < lines.size(); i++) {
+            String trimmedLine = lines.get(i).trim();
+            if (platformStart < 0) {
+                String[] tokens = trimmedLine.split("\\s+");
+                if (tokens.length >= 2
+                        && "platform_type".equals(tokens[0])
+                        && platformType.equals(tokens[1])) {
+                    platformStart = i;
+                }
+                continue;
+            }
+
+            if (paramIndex < 0 && isSimpleParamLine(trimmedLine, paramName)) {
+                paramIndex = i;
+            }
+            if ("end_platform_type".equals(trimmedLine)) {
+                platformEnd = i;
+                break;
+            }
+        }
+
+        if (platformStart < 0 || platformEnd < 0) {
+            throw new ServiceException("模型文件中未找到平台定义: " + platformType);
+        }
+
+        String value = paramValue == null ? "" : paramValue.trim();
+        if (StringUtils.isBlank(value)) {
+            if (paramIndex >= 0) {
+                lines.remove(paramIndex);
+            }
+        } else if (paramIndex >= 0) {
+            String originalLine = lines.get(paramIndex);
+            lines.set(paramIndex, leadingWhitespace(originalLine) + paramName + " " + value);
+        } else {
+            lines.add(platformEnd, "   " + paramName + " " + value);
+        }
+
+        FileUtil.writeLines(lines, new File(filePath), StandardCharsets.UTF_8);
+    }
+
+    private boolean isSimpleParamLine(String line, String paramName) {
+        return line.equals(paramName)
+                || line.startsWith(paramName + " ")
+                || line.startsWith(paramName + "\t");
+    }
+
+    private String leadingWhitespace(String line) {
+        int index = 0;
+        while (index < line.length() && Character.isWhitespace(line.charAt(index))) {
+            index++;
+        }
+        return line.substring(0, index);
     }
 
     @Override
