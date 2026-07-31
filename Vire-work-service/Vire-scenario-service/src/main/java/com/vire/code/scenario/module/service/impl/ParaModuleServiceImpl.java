@@ -2154,6 +2154,10 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                 response.setId(newPlatIdList[0]);
             } catch (Exception e) {
                 log.error("导入模型失败", e);
+                if (e instanceof ServiceException) {
+                    throw (ServiceException) e;
+                }
+                throw new ServiceException("导入模型失败");
             } finally {
                 if (jsonFilePath != null) {
                     FileUtils.deleteQuietly(new File(jsonFilePath));
@@ -2484,19 +2488,7 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
             if (model instanceof PlatformInfo) {
                 // 从descriptionMap中查询
                 LibraryModelInfoImport libraryModelInfoImport = descriptionMap.get(module);
-                if (Objects.isNull(libraryModelInfoImport)) {
-                    // 如果是空，则warning
-                    log.error("模型【{}】未在模型配置表中配置", module);
-                    libraryModelInfoImport = defaultCategoryStrategy(paraModule.getClassification(), libraryId, libraryUniqueId);
-                } else {
-                    // showClassification 描述文件中指定的分类
-                    String showClassification = libraryModelInfoImport.getClassification();
-                    String tmp = modelCategoryFormService.showToEngineMap(Collections.singleton(showClassification), libraryId).get(showClassification);
-                    if (StringUtils.isBlank(tmp)) {
-                        log.error("模型【{}】的分类【{}】不属于现有模型体系分类", module, showClassification);
-                        throw new ServiceException(String.format("模型【%s】的分类【%s】不属于现有模型体系分类", module, showClassification));
-                    }
-                }
+                libraryModelInfoImport = resolveCategoryWhenImport(module, paraModule, libraryModelInfoImport, libraryId, libraryUniqueId);
                 paraModule.read(libraryModelInfoImport);
             } else {
                 String classification = modelParaModuleInfo.getClassification();
@@ -2566,6 +2558,26 @@ public class ParaModuleServiceImpl extends ServiceImpl<ParaModuleMapper, ParaMod
                 paraModuleJsonService.save(moduleJson);
             }
         };
+    }
+
+    LibraryModelInfoImport resolveCategoryWhenImport(String module, ParaModule paraModule,
+                                                     LibraryModelInfoImport libraryModelInfoImport,
+                                                     Long libraryId, String libraryUniqueId) {
+        if (Objects.isNull(libraryModelInfoImport)) {
+            log.warn("模型【{}】未在模型配置表中配置, 采用默认分类处理", module);
+            return defaultCategoryStrategy(paraModule.getClassification(), libraryId, libraryUniqueId);
+        }
+
+        // showClassification 描述文件中指定的分类
+        String showClassification = libraryModelInfoImport.getClassification();
+        String engineClassification = modelCategoryFormService
+                .showToEngineMap(Collections.singleton(showClassification), libraryId)
+                .get(showClassification);
+        if (StringUtils.isBlank(engineClassification)) {
+            log.warn("模型【{}】的分类【{}】不属于现有模型体系分类, 采用默认分类处理", module, showClassification);
+            return defaultCategoryStrategy(paraModule.getClassification(), libraryId, libraryUniqueId);
+        }
+        return libraryModelInfoImport;
     }
 
     private static BehaviorProcessorMap getBehaviorProcessorMap(ParaModule paraModule) {
