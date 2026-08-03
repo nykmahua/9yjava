@@ -36,5 +36,7 @@ public interface IIndicatorSystemTaskService extends IService<IndicatorSystemTas
 
     void deleteBatch(IndicatorSystemTaskDeleteRequest request);
 
+    void deleteByRecordIds(List<Long> recordIds);
+
     void runEvaluate(Integer taskId);
 }

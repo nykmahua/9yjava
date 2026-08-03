@@ -366,6 +366,12 @@ public class ScenarioController {
         return Result.success(scenarioService.deleteByIds(ids, LoginUtil.currentUserId(), false));
     }
 
+    @ApiOperation(value = "删除想定及关联数据", notes = "删除想定，同时删除其全部回放记录和评估任务")
+    @PostMapping("/delete-with-related-data")
+    public Result<Boolean> deleteWithRelatedData(@RequestBody List<Long> ids) {
+        return Result.success(scenarioService.deleteWithRelatedData(ids, LoginUtil.currentUserId()));
+    }
+
 
     @ApiOperation(value = "查询想定库想定列表")
     @PostMapping("/listInGroup")

@@ -42,6 +42,11 @@ public interface IScenarioService extends IService<Scenario> {
      */
     Boolean deleteByIds(List<Long> ids, Long userId, boolean force);
 
+    /**
+     * 删除想定及其关联的回放记录、评估任务
+     */
+    Boolean deleteWithRelatedData(List<Long> ids, Long userId);
+
 
     /**
      * 组内的场景列表搜索

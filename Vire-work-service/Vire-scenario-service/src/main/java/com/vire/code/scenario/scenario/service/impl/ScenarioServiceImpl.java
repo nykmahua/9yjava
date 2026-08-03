@@ -870,19 +870,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             return false;
         }
 
-        //检查是否在占用
-        if (!force) {
-            for (Long id : ids) {
-                //检查想定是否正在编辑
-                if (isOpen(id)) {
-                    Scenario scenario = getById(id);
-                    if (scenario == null) {
-                        throw new ServiceException("需要删除的想定不存在");
-                    }
-                    throw new ServiceException("想定(" + scenario.getScenarioName() + ")正在编辑，不能删除");
-                }
-            }
-        }
+        validateScenarioCanDelete(ids, force);
 
         Long randomId = ids.get(0);
         Scenario randomScenario = getById(randomId);
@@ -921,6 +909,31 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         recycleService.addBatch(forms);
 
         return result;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Boolean deleteWithRelatedData(List<Long> ids, Long userId) {
+        if (CollectionUtil.isEmpty(ids)) {
+            return false;
+        }
+
+        // 先校验想定，避免远程评估任务已经删除后才发现想定不能删除
+        validateScenarioCanDelete(ids, false);
+        replayRecordService.deleteByScenarioIds(ids, userId);
+        return deleteByIds(ids, userId, true);
+    }
+
+    private void validateScenarioCanDelete(List<Long> ids, boolean force) {
+        for (Long id : ids) {
+            Scenario scenario = getById(id);
+            if (scenario == null) {
+                throw new ServiceException("需要删除的想定不存在");
+            }
+            if (!force && isOpen(id)) {
+                throw new ServiceException("想定(" + scenario.getScenarioName() + ")正在编辑，不能删除");
+            }
+        }
     }
 
     @SuppressWarnings({"unchecked"})

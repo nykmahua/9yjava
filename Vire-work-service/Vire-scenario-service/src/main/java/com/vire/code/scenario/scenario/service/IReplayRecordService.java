@@ -56,6 +56,14 @@ public interface IReplayRecordService extends IService<ReplayRecord> {
     void deleteAll(ReplayRecordDeleteForm form, Long userId);
 
     /**
+     * 根据想定ID批量删除回放记录及关联评估任务
+     *
+     * @param scenarioIds 想定ID
+     * @param userId 操作用户ID
+     */
+    void deleteByScenarioIds(List<Long> scenarioIds, Long userId);
+
+    /**
      * 删除指定的回放文件
      *
      * @param replayFileId

@@ -8,6 +8,9 @@ import com.vire.code.entity.vo.Result;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+
+import java.util.List;
 
 @FeignClient(value = "evaluate-service",
         fallback = EvaluateFeignClientFallback.class,
@@ -19,5 +22,8 @@ public interface EvaluateFeignClient {
 
     @PostMapping(value = "/origin-data-set/import-multi-data-set", consumes = MediaType.APPLICATION_JSON_VALUE)
     void importMultiDataSets(MultiOriginDataSetImportRequest request);
+
+    @PostMapping(value = "/indicator-system-task/delete-by-record-ids")
+    Result<Void> deleteIndicatorSystemTaskByRecordIds(@RequestBody List<Long> recordIds);
 
 }

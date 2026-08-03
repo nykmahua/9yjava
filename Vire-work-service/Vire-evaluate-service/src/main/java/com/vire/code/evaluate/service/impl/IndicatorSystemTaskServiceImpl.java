@@ -31,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -294,32 +295,49 @@ public class IndicatorSystemTaskServiceImpl extends ServiceImpl<IndicatorSystemT
     @Transactional(rollbackFor = Exception.class)
     public void delete(Long id) {
         IndicatorSystemTask systemTask = getById(id);
-        if (BaseUtils.isEmpty(systemTask)) return;
-
-        int count = configService.count(
-                new QueryWrapper<IndicatorSystemDataSetConfig>().lambda()
-                        .eq(IndicatorSystemDataSetConfig::getId, systemTask.getInfoId()));
-        if (count > 0) {
-            configService.del(systemTask.getInfoId());
-        }
-        removeById(id);
+        deleteTasks(systemTask == null ? Collections.emptyList() : Collections.singletonList(systemTask));
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void deleteBatch(IndicatorSystemTaskDeleteRequest request) {
         List<Long> idList = request.getIdList();
         List<IndicatorSystemTask> systemTasks = listByIds(idList);
-        if (BaseUtils.isEmpty(systemTasks)) return;
-        for (IndicatorSystemTask systemTask : systemTasks) {
-            if (BaseUtils.isEmpty(systemTask) || BaseUtils.isEmpty(systemTask.getInfoId())) continue;
-            int count = configService.count(
-                    new QueryWrapper<IndicatorSystemDataSetConfig>().lambda()
-                            .eq(IndicatorSystemDataSetConfig::getId, systemTask.getInfoId()));
-            if (count > 0) {
-                configService.del(systemTask.getInfoId());
-            }
+        deleteTasks(systemTasks);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteByRecordIds(List<Long> recordIds) {
+        if (BaseUtils.isEmpty(recordIds)) {
+            return;
         }
-        removeByIds(idList);
+        List<IndicatorSystemTask> systemTasks = list(
+                Wrappers.<IndicatorSystemTask>lambdaQuery()
+                        .in(IndicatorSystemTask::getRecordId, recordIds));
+        deleteTasks(systemTasks);
+    }
+
+    private void deleteTasks(List<IndicatorSystemTask> systemTasks) {
+        if (BaseUtils.isEmpty(systemTasks)) {
+            return;
+        }
+        systemTasks.stream()
+                .map(IndicatorSystemTask::getInfoId)
+                .filter(ObjectUtil::isNotNull)
+                .distinct()
+                .forEach(infoId -> {
+                    int count = configService.count(
+                            new QueryWrapper<IndicatorSystemDataSetConfig>().lambda()
+                                    .eq(IndicatorSystemDataSetConfig::getId, infoId));
+                    if (count > 0) {
+                        configService.del(infoId);
+                    }
+                });
+        List<Long> taskIds = systemTasks.stream()
+                .map(IndicatorSystemTask::getId)
+                .collect(Collectors.toList());
+        removeByIds(taskIds);
     }
 
     @Override

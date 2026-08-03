@@ -951,6 +951,42 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    public void deleteByScenarioIds(List<Long> scenarioIds, Long userId) {
+        if (CollectionUtil.isEmpty(scenarioIds)) {
+            return;
+        }
+
+        LambdaQueryWrapper<ReplayRecord> queryWrapper = new LambdaQueryWrapper<ReplayRecord>()
+                .in(ReplayRecord::getSourceId, scenarioIds)
+                .eq(ReplayRecord::getIsDelete, CommonConstants.FALSE);
+        List<Long> replayRecordIds = list(queryWrapper).stream()
+                .map(ReplayRecord::getId)
+                .collect(Collectors.toList());
+        if (CollectionUtil.isEmpty(replayRecordIds)) {
+            return;
+        }
+
+        ResultHandleUtil.handle(
+                () -> evaluateFeignClient.deleteIndicatorSystemTaskByRecordIds(replayRecordIds),
+                "删除想定关联评估任务失败");
+
+        ReplayRecord update = new ReplayRecord();
+        update.setIsDelete(CommonConstants.TRUE);
+        update.setUpdatedBy(userId);
+        update(update, new LambdaQueryWrapper<ReplayRecord>()
+                .in(ReplayRecord::getId, replayRecordIds));
+
+        List<RecycleAddForm> forms = replayRecordIds.stream().map(id -> {
+            RecycleAddForm form = new RecycleAddForm();
+            form.setSourceId(id);
+            form.setType(RecycleEnum.REPLAY_FILE_LOG.getCode());
+            return form;
+        }).collect(Collectors.toList());
+        recycleService.addBatch(forms);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
     public void delete(Long replayFileId, Long userId) {
         ReplayRecord update = new ReplayRecord();
         update.setId(replayFileId);

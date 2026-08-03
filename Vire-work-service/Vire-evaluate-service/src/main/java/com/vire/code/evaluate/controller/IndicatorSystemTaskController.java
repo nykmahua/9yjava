@@ -84,6 +84,13 @@ public class IndicatorSystemTaskController {
         return Result.success();
     }
 
+    @PostMapping("/delete-by-record-ids")
+    @ApiOperation(value = "根据回放记录ID批量删除评估任务")
+    public Result<Void> deleteByRecordIds(@RequestBody List<Long> recordIds) {
+        indicatorSystemTaskService.deleteByRecordIds(recordIds);
+        return Result.success();
+    }
+
     @PostMapping("/runTask/{taskId}")
     @ApiOperation("执行评估任务")
     public Result<String> runEvaluate(@PathVariable Integer taskId) {

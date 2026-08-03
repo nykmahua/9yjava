@@ -6,6 +6,8 @@ import com.vire.code.base.feign.entity.para.SaveSimulationDataCsvZipRequest;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
 
+import java.util.List;
+
 
 public class EvaluateFeignClientFallback implements EvaluateFeignClient {
 
@@ -15,6 +17,11 @@ public class EvaluateFeignClientFallback implements EvaluateFeignClient {
 
     @Override
     public void importMultiDataSets(MultiOriginDataSetImportRequest request) {
+        throw new ServiceException("远程调用失败");
+    }
+
+    @Override
+    public Result<Void> deleteIndicatorSystemTaskByRecordIds(List<Long> recordIds) {
         throw new ServiceException("远程调用失败");
     }
 
