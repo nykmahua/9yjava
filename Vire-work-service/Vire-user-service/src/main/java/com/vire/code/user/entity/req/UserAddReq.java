@@ -51,6 +51,9 @@ public class UserAddReq {
     @ApiModelProperty(value = "简介")
     private String remark;
 
+    @ApiModelProperty(value = "用户类型 [0:超级管理员, 1:教员, 2:学员]")
+    private Integer isStudent;
+
     public String getUserName() {
         return userName;
     }
@@ -121,5 +124,13 @@ public class UserAddReq {
 
     public void setRemark(String remark) {
         this.remark = remark;
+    }
+
+    public Integer getIsStudent() {
+        return isStudent;
+    }
+
+    public void setIsStudent(Integer isStudent) {
+        this.isStudent = isStudent;
     }
 }

@@ -16,6 +16,10 @@ public final class FixedRoleConstants {
     public static final Long TEACHER_ROLE_ID = 2L;
     public static final Long STUDENT_ROLE_ID = 3L;
 
+    public static final Integer SUPER_ADMIN_ACCOUNT_TYPE = 0;
+    public static final Integer TEACHER_ACCOUNT_TYPE = 1;
+    public static final Integer STUDENT_ACCOUNT_TYPE = 2;
+
     public static final String SUPER_ADMIN_ROLE_NAME = "超级管理员";
     public static final String TEACHER_ROLE_NAME = "教员用户";
     public static final String STUDENT_ROLE_NAME = "学员用户";
@@ -68,6 +72,36 @@ public final class FixedRoleConstants {
             return STUDENT_ROLE_NAME;
         }
         return "";
+    }
+
+    public static Long getRoleIdByAccountType(Integer accountType) {
+        if (SUPER_ADMIN_ACCOUNT_TYPE.equals(accountType)) {
+            return SUPER_ADMIN_ROLE_ID;
+        }
+        if (TEACHER_ACCOUNT_TYPE.equals(accountType)) {
+            return TEACHER_ROLE_ID;
+        }
+        if (STUDENT_ACCOUNT_TYPE.equals(accountType)) {
+            return STUDENT_ROLE_ID;
+        }
+        return null;
+    }
+
+    public static String getRoleNameByAccountType(Integer accountType) {
+        return getRoleName(getRoleIdByAccountType(accountType));
+    }
+
+    public static Integer getAccountTypeByRoleId(Long roleId) {
+        if (SUPER_ADMIN_ROLE_ID.equals(roleId)) {
+            return SUPER_ADMIN_ACCOUNT_TYPE;
+        }
+        if (TEACHER_ROLE_ID.equals(roleId)) {
+            return TEACHER_ACCOUNT_TYPE;
+        }
+        if (STUDENT_ROLE_ID.equals(roleId)) {
+            return STUDENT_ACCOUNT_TYPE;
+        }
+        return null;
     }
 
     public static Set<String> getPermissionRootCodes(Long roleId) {

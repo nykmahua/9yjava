@@ -14,8 +14,11 @@ import com.vire.code.user.mapper.RoleMapper;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -42,11 +45,20 @@ public class RoleService extends ServiceImpl<RoleMapper, Role> {
         LambdaQueryWrapper<Role> roleQueryWrapper = new LambdaQueryWrapper<Role>()
                 .in(Role::getId, FixedRoleConstants.ROLE_IDS)
                 .orderByAsc(Role::getId);
-        List<Role> list = list(roleQueryWrapper);
-        return list.stream().map(role -> {
+        Map<Long, Role> roleMap = list(roleQueryWrapper).stream()
+                .collect(Collectors.toMap(Role::getId, Function.identity()));
+        return Arrays.asList(
+                FixedRoleConstants.SUPER_ADMIN_ROLE_ID,
+                FixedRoleConstants.TEACHER_ROLE_ID,
+                FixedRoleConstants.STUDENT_ROLE_ID
+        ).stream().map(roleId -> {
             RoleInfoResp roleInfoResp = new RoleInfoResp();
-            BeanUtils.copyProperties(role, roleInfoResp);
-            String fixedRoleName = FixedRoleConstants.getRoleName(role.getId());
+            Role role = roleMap.get(roleId);
+            if (role != null) {
+                BeanUtils.copyProperties(role, roleInfoResp);
+            }
+            roleInfoResp.setId(roleId);
+            String fixedRoleName = FixedRoleConstants.getRoleName(roleId);
             roleInfoResp.setName(fixedRoleName);
             roleInfoResp.setRemark(fixedRoleName);
             roleInfoResp.setInner(true);

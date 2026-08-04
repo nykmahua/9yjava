@@ -4,10 +4,11 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.user.constants.FixedRoleConstants;
 import com.vire.code.user.entity.model.Permission;
-import com.vire.code.user.entity.model.UserRole;
+import com.vire.code.user.entity.model.User;
 import com.vire.code.user.entity.response.PermissionNodeResp;
 import com.vire.code.user.mapper.PermissionMapper;
-import com.vire.code.user.mapper.UserRoleMapper;
+import com.vire.code.user.mapper.UserMapper;
+import com.vire.code.user.utils.UserUtil;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -28,7 +29,7 @@ import java.util.stream.Collectors;
 public class PermissionService extends ServiceImpl<PermissionMapper, Permission> {
 
     @Autowired
-    private UserRoleMapper userRoleMapper;
+    private UserMapper userMapper;
 
     public List<PermissionNodeResp> allPermissionList() {
         LambdaQueryWrapper<Permission> queryWrapper = new LambdaQueryWrapper<>();
@@ -41,12 +42,17 @@ public class PermissionService extends ServiceImpl<PermissionMapper, Permission>
     }
 
     public List<Long> selectUserPermissionIds(Long userId) {
-        UserRole userRole = userRoleMapper.selectOne(new LambdaQueryWrapper<UserRole>()
-                .eq(UserRole::getUserId, userId));
-        if (userRole == null) {
+        User user = userMapper.selectById(userId);
+        if (user == null) {
             return Collections.emptyList();
         }
-        return selectRolePermissionIds(userRole.getRoleId());
+        if (UserUtil.isAdmin(user.getUserName())) {
+            return selectRolePermissionIds(FixedRoleConstants.SUPER_ADMIN_ROLE_ID);
+        }
+        Long logicalRoleId = FixedRoleConstants.getRoleIdByAccountType(user.getIsStudent());
+        return logicalRoleId == null
+                ? Collections.emptyList()
+                : selectRolePermissionIds(logicalRoleId);
     }
 
     public List<String> selectUserPermissionCodes(Long userId) {

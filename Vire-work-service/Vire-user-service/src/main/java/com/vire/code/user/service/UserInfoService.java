@@ -135,22 +135,10 @@ public class UserInfoService extends ServiceImpl<UserMapper, User> {
             return userInfoDto;
         }
 
-        UserRole userRole = userRoleMapper.selectOne(Wrappers.<UserRole>lambdaQuery().eq(UserRole::getUserId, userId));
-        if (userRole == null) {
-            userInfoDto.setAdmin(false);
-        } else {
-            Role role = roleMapper.selectById(userRole.getRoleId());
-            if (role == null) {
-                userInfoDto.setAdmin(false);
-            } else {
-                userInfoDto.setAdmin(org.apache.commons.lang3.StringUtils.equals(role.getName(), "超级管理员"));
-            }
-        }
-
-        if (!userInfoDto.isAdmin()) {
-            User userInfo = getById(userId);
-            userInfoDto.setAdmin(UserUtil.isAdmin(userInfo.getUserName()));
-        }
+        User userInfo = getById(userId);
+        userInfoDto.setAdmin(userInfo != null
+                && (UserUtil.isAdmin(userInfo.getUserName())
+                || FixedRoleConstants.SUPER_ADMIN_ACCOUNT_TYPE.equals(userInfo.getIsStudent())));
 
         return userInfoDto;
     }
@@ -172,7 +160,11 @@ public class UserInfoService extends ServiceImpl<UserMapper, User> {
         BeanUtils.copyProperties(userInfo, userInfoResp);
         userInfoResp.setRegisterDate(userInfo.getCreateTime());
         UserRole userRole = userRoleMapper.selectOne(Wrappers.<UserRole>lambdaQuery().eq(UserRole::getUserId, userId));
-        if (userRole != null) {
+        Long logicalRoleId = FixedRoleConstants.getRoleIdByAccountType(userInfo.getIsStudent());
+        if (logicalRoleId != null) {
+            userInfoResp.setRoleId(logicalRoleId);
+            userInfoResp.setRoleName(FixedRoleConstants.getRoleName(logicalRoleId));
+        } else if (userRole != null) {
             userInfoResp.setRoleId(userRole.getRoleId());
             userInfoResp.setRoleName(FixedRoleConstants.getRoleName(userRole.getRoleId()));
         }
@@ -223,7 +215,11 @@ public class UserInfoService extends ServiceImpl<UserMapper, User> {
         List<UserInfoResp> list = this.baseMapper.userList(keyword);
         list.forEach(info -> {
             info.setInner(userInfoConfig.isInnerUser(info.getUserName()));
-            if (FixedRoleConstants.isFixedRole(info.getRoleId())) {
+            Long logicalRoleId = FixedRoleConstants.getRoleIdByAccountType(info.getIsStudent());
+            if (logicalRoleId != null) {
+                info.setRoleId(logicalRoleId);
+                info.setRoleName(FixedRoleConstants.getRoleName(logicalRoleId));
+            } else if (FixedRoleConstants.isFixedRole(info.getRoleId())) {
                 info.setRoleName(FixedRoleConstants.getRoleName(info.getRoleId()));
             }
         });
@@ -238,13 +234,13 @@ public class UserInfoService extends ServiceImpl<UserMapper, User> {
 
         judgeUserExist(null, req.getUserName());
 
-        // 校验角色是否存在
-        Role role = roleMapper.selectById(req.getRoleId());
-        if (Objects.isNull(role)) {
-            throw new ServiceException(SystemErrorType.SYSTEM_ERROR, "角色不存在");
-        }
+        Integer accountType = req.getIsStudent() == null
+                ? FixedRoleConstants.getAccountTypeByRoleId(req.getRoleId())
+                : req.getIsStudent();
+        Role role = resolvePersistentRole(req.getRoleId());
         User user = new User();
         BeanUtils.copyProperties(req, user);
+        user.setIsStudent(accountType);
         user.setPassword(PwdUtil.md5Password(req.getInitPassword()));
         user.setExpireTime(userTokenConfig.getOneExpiredTime());
         // 判断数据库是否存在userName
@@ -306,32 +302,30 @@ public class UserInfoService extends ServiceImpl<UserMapper, User> {
 
         judgeUserExist(userId, req.getUserName());
 
-        // 检查角色是否变更
-        boolean isRoleChange = !Objects.equals(req.getRoleId(), getRoleId(userId));
-
-        // 校验角色是否存在
-        Role role = roleMapper.selectById(req.getRoleId());
-        if (Objects.isNull(role)) {
-            throw new ServiceException(SystemErrorType.SYSTEM_ERROR, "角色不存在");
-        }
-
         User user = new User();
         BeanUtils.copyProperties(req, user);
+        if (user.getIsStudent() == null) {
+            user.setIsStudent(FixedRoleConstants.getAccountTypeByRoleId(req.getRoleId()));
+        }
         user.setId(null);
         update(user, new LambdaQueryWrapper<User>().eq(User::getId, userId));
-
-        if (isRoleChange) {
-            userRoleMapper.delete(new LambdaQueryWrapper<UserRole>().eq(UserRole::getUserId, userId));
-            // 插入 用户与角色的关联
-            insertUserRole(userId, role.getId(), role.getName());
-
-            expireUser(userId);
-        }
     }
 
-    private Long getRoleId(Long userId) {
-        LambdaQueryWrapper<UserRole> wrapper = new LambdaQueryWrapper<UserRole>().eq(UserRole::getUserId, userId);
-        return userRoleMapper.selectOne(wrapper).getRoleId();
+    private Role resolvePersistentRole(Long requestedRoleId) {
+        Role role = requestedRoleId == null ? null : roleMapper.selectById(requestedRoleId);
+        if (role == null) {
+            role = roleMapper.selectById(FixedRoleConstants.SUPER_ADMIN_ROLE_ID);
+        }
+        if (role == null) {
+            role = roleMapper.selectList(new LambdaQueryWrapper<Role>().orderByAsc(Role::getId))
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
+        }
+        if (role == null) {
+            throw new ServiceException(SystemErrorType.SYSTEM_ERROR, "没有可用的数据库角色记录");
+        }
+        return role;
     }
 
     private void expireUser(Long userId) {

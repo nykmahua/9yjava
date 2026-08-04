@@ -1,7 +1,6 @@
 package com.vire.code.user.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.constants.AuthErrorType;
 import com.vire.code.base.constants.LicenseErrorType;
@@ -12,11 +11,9 @@ import com.vire.code.user.config.UserTokenConfig;
 import com.vire.code.user.constants.FixedRoleConstants;
 import com.vire.code.user.constants.ValidConstant;
 import com.vire.code.user.entity.model.User;
-import com.vire.code.user.entity.model.UserRole;
 import com.vire.code.user.entity.req.LoginRequest;
 import com.vire.code.user.entity.response.UserLoginInfoResp;
 import com.vire.code.user.mapper.UserMapper;
-import com.vire.code.user.mapper.UserRoleMapper;
 import com.vire.code.user.utils.UserUtil;
 import com.vire.code.user_auth_starter.utils.PwdUtil;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,9 +39,6 @@ public class LoginService extends ServiceImpl<UserMapper, User> {
 
     @Autowired
     private UserSessionLogService userSessionLogService;
-
-    @Autowired
-    private UserRoleMapper userRoleMapper;
 
     /**
      * 登录请求
@@ -91,10 +85,9 @@ public class LoginService extends ServiceImpl<UserMapper, User> {
             throw new ServiceException("用户无效");
         }
 
-        String roleName = "";
-        UserRole userRole = userRoleMapper.selectOne(Wrappers.<UserRole>lambdaQuery().eq(UserRole::getUserId, user.getId()));
-        if (userRole != null) {
-            roleName = FixedRoleConstants.getRoleName(userRole.getRoleId());
+        String roleName = FixedRoleConstants.getRoleNameByAccountType(user.getIsStudent());
+        if (roleName.isEmpty() && UserUtil.isAdmin(user.getUserName())) {
+            roleName = FixedRoleConstants.SUPER_ADMIN_ROLE_NAME;
         }
 
         Long userId = user.getId();
