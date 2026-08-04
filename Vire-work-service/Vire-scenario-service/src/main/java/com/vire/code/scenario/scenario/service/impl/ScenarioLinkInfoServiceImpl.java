@@ -139,23 +139,21 @@ public class ScenarioLinkInfoServiceImpl extends ServiceImpl<ScenarioLinkInfoMap
 //        }
 
         String res = ScenarioNativeUtil.getInstance().GetFilePath(ScenarioCacheUtil.getNativeId(scenarioEditId), "comm_relation.txt");
+        String data;
         try {
-            LibResultUtil.handleStr(res);
+            data = LibResultUtil.handleStr(res);
         } catch (Exception e) {
             return null;
         }
 
-        if (BaseUtils.isEmpty(res)) return null;
-
-        JSONObject jsonObject = JSON.parseObject(res);
-        String data = jsonObject.getString("data");
+        if (BaseUtils.isEmpty(data)) return null;
 
         String[] split = data.split("\n");
 
         Map<String, List<String>> configMap = new HashMap<>();
         for (String s : split) {
             String[] split1 = s.split(",");
-            if (BaseUtils.isEmpty(split1)) continue;
+            if (split1.length < 2) continue;
 
             String name = split1[split1.length - 1];
             String ruleName = split1[split1.length - 2];
