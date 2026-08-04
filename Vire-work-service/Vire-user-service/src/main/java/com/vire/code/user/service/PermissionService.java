@@ -2,14 +2,22 @@ package com.vire.code.user.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.user.constants.FixedRoleConstants;
 import com.vire.code.user.entity.model.Permission;
+import com.vire.code.user.entity.model.UserRole;
 import com.vire.code.user.entity.response.PermissionNodeResp;
 import com.vire.code.user.mapper.PermissionMapper;
+import com.vire.code.user.mapper.UserRoleMapper;
 import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -18,6 +26,9 @@ import java.util.stream.Collectors;
  */
 @Service
 public class PermissionService extends ServiceImpl<PermissionMapper, Permission> {
+
+    @Autowired
+    private UserRoleMapper userRoleMapper;
 
     public List<PermissionNodeResp> allPermissionList() {
         LambdaQueryWrapper<Permission> queryWrapper = new LambdaQueryWrapper<>();
@@ -30,11 +41,52 @@ public class PermissionService extends ServiceImpl<PermissionMapper, Permission>
     }
 
     public List<Long> selectUserPermissionIds(Long userId) {
-        return baseMapper.selectUserPermissionIds(userId);
+        UserRole userRole = userRoleMapper.selectOne(new LambdaQueryWrapper<UserRole>()
+                .eq(UserRole::getUserId, userId));
+        if (userRole == null) {
+            return Collections.emptyList();
+        }
+        return selectRolePermissionIds(userRole.getRoleId());
     }
 
     public List<String> selectUserPermissionCodes(Long userId) {
-        return baseMapper.selectUserPermissionCodes(userId);
+        Set<Long> permissionIds = selectUserPermissionIds(userId).stream().collect(Collectors.toSet());
+        if (permissionIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return listByIds(permissionIds).stream()
+                .map(Permission::getCode)
+                .collect(Collectors.toList());
     }
 
+    public List<Long> selectRolePermissionIds(Long roleId) {
+        if (!FixedRoleConstants.isFixedRole(roleId)) {
+            return Collections.emptyList();
+        }
+
+        List<Permission> permissions = list();
+        if (FixedRoleConstants.SUPER_ADMIN_ROLE_ID.equals(roleId)) {
+            return permissions.stream()
+                    .filter(permission -> Integer.valueOf(2).equals(permission.getType()))
+                    .map(Permission::getId)
+                    .collect(Collectors.toList());
+        }
+
+        Set<String> permissionRootCodes = FixedRoleConstants.getPermissionRootCodes(roleId);
+        Map<Long, Permission> permissionMap = permissions.stream()
+                .collect(Collectors.toMap(Permission::getId, Function.identity()));
+        return permissions.stream()
+                .filter(permission -> Integer.valueOf(2).equals(permission.getType()))
+                .filter(permission -> permissionRootCodes.contains(resolveRootCode(permission, permissionMap)))
+                .map(Permission::getId)
+                .collect(Collectors.toList());
+    }
+
+    private String resolveRootCode(Permission permission, Map<Long, Permission> permissionMap) {
+        Permission current = permission;
+        while (current != null && current.getParentId() != null && !Long.valueOf(0L).equals(current.getParentId())) {
+            current = permissionMap.get(current.getParentId());
+        }
+        return current == null ? "" : current.getCode();
+    }
 }

@@ -9,6 +9,7 @@ import com.vire.code.base.feign.LicenseFeign;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.user.config.UserTokenConfig;
+import com.vire.code.user.constants.FixedRoleConstants;
 import com.vire.code.user.constants.ValidConstant;
 import com.vire.code.user.entity.model.User;
 import com.vire.code.user.entity.model.UserRole;
@@ -93,7 +94,7 @@ public class LoginService extends ServiceImpl<UserMapper, User> {
         String roleName = "";
         UserRole userRole = userRoleMapper.selectOne(Wrappers.<UserRole>lambdaQuery().eq(UserRole::getUserId, user.getId()));
         if (userRole != null) {
-            roleName = userRole.getRoleName();
+            roleName = FixedRoleConstants.getRoleName(userRole.getRoleId());
         }
 
         Long userId = user.getId();

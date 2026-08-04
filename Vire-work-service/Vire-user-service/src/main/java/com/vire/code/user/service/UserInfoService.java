@@ -20,6 +20,7 @@ import com.vire.code.redis.RedisService;
 import com.vire.code.user.config.UserInfoConfig;
 import com.vire.code.user.config.UserTokenConfig;
 import com.vire.code.user.constants.CommonConstants;
+import com.vire.code.user.constants.FixedRoleConstants;
 import com.vire.code.user.constants.UserErrorType;
 import com.vire.code.user.constants.ValidConstant;
 import com.vire.code.user.entity.convert.UserConvert;
@@ -170,6 +171,11 @@ public class UserInfoService extends ServiceImpl<UserMapper, User> {
         UserInfoResp userInfoResp = new UserInfoResp();
         BeanUtils.copyProperties(userInfo, userInfoResp);
         userInfoResp.setRegisterDate(userInfo.getCreateTime());
+        UserRole userRole = userRoleMapper.selectOne(Wrappers.<UserRole>lambdaQuery().eq(UserRole::getUserId, userId));
+        if (userRole != null) {
+            userInfoResp.setRoleId(userRole.getRoleId());
+            userInfoResp.setRoleName(FixedRoleConstants.getRoleName(userRole.getRoleId()));
+        }
         return userInfoResp;
     }
 
@@ -217,6 +223,9 @@ public class UserInfoService extends ServiceImpl<UserMapper, User> {
         List<UserInfoResp> list = this.baseMapper.userList(keyword);
         list.forEach(info -> {
             info.setInner(userInfoConfig.isInnerUser(info.getUserName()));
+            if (FixedRoleConstants.isFixedRole(info.getRoleId())) {
+                info.setRoleName(FixedRoleConstants.getRoleName(info.getRoleId()));
+            }
         });
         return list;
     }
