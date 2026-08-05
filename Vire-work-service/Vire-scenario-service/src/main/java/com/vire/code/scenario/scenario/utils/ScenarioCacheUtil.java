@@ -428,10 +428,24 @@ public class ScenarioCacheUtil {
             throw new ServiceException("模型库不存在");
         }
 
-        Path dir = projectDir.toPath().resolve(libraryPath);
-        if (!Files.exists(dir)) {
-            ModelLibraryCacheUtil.copyToTarget(library.getLocalPath(), dir.toString());
+        String libraryLocalPath = library.getLocalPath();
+        if (StringUtils.isBlank(libraryLocalPath)) {
+            throw new ServiceException("模型库本地目录不存在");
         }
+
+        Path sourceDir = Paths.get(libraryLocalPath).toAbsolutePath().normalize();
+        if (!Files.isDirectory(sourceDir)) {
+            throw new ServiceException("模型库本地目录不存在");
+        }
+
+        Path projectPath = projectDir.toPath().toAbsolutePath().normalize();
+        Path dir = projectPath.resolve(libraryPath).normalize();
+        if (dir.equals(projectPath) || !dir.startsWith(projectPath)) {
+            throw new ServiceException("模型库缓存目录不合法");
+        }
+
+        com.vire.code.scenario.scenario.utils.FileUtil.deleteDirectoryForce(dir);
+        ModelLibraryCacheUtil.copyToTarget(sourceDir.toString(), dir.toString());
         libraryPaths.add(libraryPath);
 
         watch.stop();
