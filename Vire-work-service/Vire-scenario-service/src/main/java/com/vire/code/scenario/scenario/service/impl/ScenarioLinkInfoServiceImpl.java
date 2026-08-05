@@ -5,6 +5,8 @@ import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.vire.code.exception.ServiceException;
+import com.vire.code.scenario.scenario.consts.Constants;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.model.ScenarioLinkInfo;
 import com.vire.code.scenario.scenario.entity.model.ScenarioLinkRule;
@@ -22,10 +24,18 @@ import cn.hutool.core.bean.BeanUtil;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * <p>
@@ -44,6 +54,14 @@ public class ScenarioLinkInfoServiceImpl extends ServiceImpl<ScenarioLinkInfoMap
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void update(String scenarioEditId, ScenarioLinkInfoEditRequest request) {
+        JSONArray linkConfigArray = null;
+        if (BaseUtils.isNotEmpty(request.getLinkInfoJson())) {
+            JSONObject jsonObject = JSON.parseObject(request.getLinkInfoJson());
+            linkConfigArray = jsonObject.getJSONArray("linkConfig");
+            if (linkConfigArray == null) linkConfigArray = new JSONArray();
+            ensureCommunicationTypeIncludes(scenarioEditId, linkConfigArray);
+        }
+
         ScenarioLinkInfo scenarioLinkInfo = BeanUtil.toBean(request,ScenarioLinkInfo.class);
         scenarioLinkInfo.setId(null);
         this.remove(new QueryWrapper<ScenarioLinkInfo>().lambda().eq(ScenarioLinkInfo::getScenarioId, scenarioLinkInfo.getScenarioId()));
@@ -61,9 +79,7 @@ public class ScenarioLinkInfoServiceImpl extends ServiceImpl<ScenarioLinkInfoMap
 
         if (BaseUtils.isEmpty(request.getLinkInfoJson())) return;
 
-        JSONObject jsonObject = JSON.parseObject(request.getLinkInfoJson());
         StringBuffer fileDataBuffer = new StringBuffer();
-        JSONArray linkConfigArray = jsonObject.getJSONArray("linkConfig");
         for (int i = 0; i < linkConfigArray.size(); i++) {
             ScenarioLinkJsonBean linkConfig = linkConfigArray.getObject(i, ScenarioLinkJsonBean.class);
             List<Map<String, String>> linkTableData = linkConfig.getLinkTableData();
@@ -72,6 +88,94 @@ public class ScenarioLinkInfoServiceImpl extends ServiceImpl<ScenarioLinkInfoMap
             fileDataBuffer.append(fileData);
         }
         ScenarioNativeUtil.getInstance().EditFile(ScenarioCacheUtil.getNativeId(scenarioEditId), "comm_relation.txt", fileDataBuffer.toString());
+    }
+
+    private void ensureCommunicationTypeIncludes(String scenarioEditId, JSONArray linkConfigArray) {
+        Set<String> communicationTypes = getCommunicationTypes(linkConfigArray);
+        if (communicationTypes.isEmpty()) return;
+
+        Path projectPath = Paths.get(ScenarioCacheUtil.getScenarioLocalCache(scenarioEditId));
+        Path includeFilePath = projectPath.resolve(Constants.SCENARIO_LINK_LIB_DIR_NAME);
+        if (!Files.isRegularFile(includeFilePath)) {
+            throw new ServiceException("想定未生成模型库引用文件，请先关联模型库");
+        }
+
+        try {
+            List<String> includeLines = Files.readAllLines(includeFilePath, StandardCharsets.UTF_8);
+            List<Path> libraryPaths = getLinkedLibraryPaths(projectPath, includeLines);
+            boolean changed = false;
+            for (String communicationType : communicationTypes) {
+                Path communicationFile = findCommunicationFile(libraryPaths, communicationType);
+                if (communicationFile == null) {
+                    throw new ServiceException("关联模型库中不存在通信类型文件：" + communicationType + ".txt");
+                }
+
+                String relativePath = projectPath.relativize(communicationFile).toString().replace(File.separatorChar, '/');
+                String includeLine = "include_once " + relativePath;
+                boolean exists = includeLines.stream().anyMatch(line -> includeLine.equalsIgnoreCase(line.trim()));
+                if (!exists) {
+                    includeLines.add(includeLine);
+                    changed = true;
+                }
+            }
+            if (changed) {
+                Files.write(includeFilePath, includeLines, StandardCharsets.UTF_8);
+            }
+        } catch (IOException e) {
+            throw new ServiceException("写入通信类型引用失败：" + e.getMessage());
+        }
+    }
+
+    private Set<String> getCommunicationTypes(JSONArray linkConfigArray) {
+        Set<String> communicationTypes = new LinkedHashSet<>();
+        if (linkConfigArray == null) return communicationTypes;
+
+        for (int i = 0; i < linkConfigArray.size(); i++) {
+            ScenarioLinkJsonBean linkConfig = linkConfigArray.getObject(i, ScenarioLinkJsonBean.class);
+            if (linkConfig.getLinkTableData() == null) continue;
+            for (Map<String, String> linkData : linkConfig.getLinkTableData()) {
+                if (linkData == null) continue;
+                for (String value : linkData.values()) {
+                    if (value != null && value.trim().matches("(?i)^[a-z0-9-]+_COMM$")) {
+                        communicationTypes.add(value.trim());
+                    }
+                }
+            }
+        }
+        return communicationTypes;
+    }
+
+    private List<Path> getLinkedLibraryPaths(Path projectPath, List<String> includeLines) {
+        List<Path> libraryPaths = new ArrayList<>();
+        for (String line : includeLines) {
+            String trimmedLine = line.trim();
+            if (!trimmedLine.startsWith("file_path ")) continue;
+
+            String libraryPathValue = trimmedLine.substring("file_path ".length()).trim();
+            Path libraryPath = projectPath.resolve(libraryPathValue).normalize();
+            if (libraryPath.startsWith(projectPath) && Files.isDirectory(libraryPath)) {
+                libraryPaths.add(libraryPath);
+            }
+        }
+        return libraryPaths;
+    }
+
+    private Path findCommunicationFile(List<Path> libraryPaths, String communicationType) throws IOException {
+        String fileName = communicationType + ".txt";
+        for (Path libraryPath : libraryPaths) {
+            Path communicationDirectory = libraryPath.resolve("comms");
+            if (!Files.isDirectory(communicationDirectory)) continue;
+
+            try (java.util.stream.Stream<Path> files = Files.list(communicationDirectory)) {
+                Path communicationFile = files
+                        .filter(Files::isRegularFile)
+                        .filter(file -> file.getFileName().toString().equalsIgnoreCase(fileName))
+                        .findFirst()
+                        .orElse(null);
+                if (communicationFile != null) return communicationFile;
+            }
+        }
+        return null;
     }
 
     private String appendLinkConfigData(List<Map<String, String>> platTableData,
