@@ -430,14 +430,8 @@ public class ScenarioCacheUtil {
 
         Path dir = projectDir.toPath().resolve(libraryPath);
         if (!Files.exists(dir)) {
-            try {
-                FileUtils.forceMkdir(dir.toFile());
-            } catch (IOException e) {
-                log.info("创建目录失败", e);
-            }
+            ModelLibraryCacheUtil.copyToTarget(library.getLocalPath(), dir.toString());
         }
-
-//        ModelLibraryCacheUtil.copyToTarget(library.getLocalPath(), projectDir.toPath().resolve(libraryPath).toString());
         libraryPaths.add(libraryPath);
 
         watch.stop();
