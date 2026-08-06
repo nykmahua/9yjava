@@ -35,13 +35,13 @@ public class ScenarioBehaviorServiceImpl extends ServiceImpl<ScenarioBehaviorMap
         ScenarioBehavior scenarioBehavior = doGetScenarioBehavior(scenarioId, platformName, processName);
         if (ObjectUtil.isNull(scenarioBehavior)) {
             scenarioBehavior = new ScenarioBehavior();
-            scenarioBehavior.setScenarioId(scenarioId);
-            scenarioBehavior.setBehaviorJson(behaviorJSON);
-            scenarioBehavior.setStartTime(startTime.toString());
-            scenarioBehavior.setEndTime(endTime.toString());
-            scenarioBehavior.setPlatformName(platformName);
-            scenarioBehavior.setProcessName(processName);
         }
+        scenarioBehavior.setScenarioId(scenarioId);
+        scenarioBehavior.setBehaviorJson(behaviorJSON);
+        scenarioBehavior.setStartTime(startTime.toString());
+        scenarioBehavior.setEndTime(endTime.toString());
+        scenarioBehavior.setPlatformName(platformName);
+        scenarioBehavior.setProcessName(processName);
         saveOrUpdate(scenarioBehavior);
     }
 

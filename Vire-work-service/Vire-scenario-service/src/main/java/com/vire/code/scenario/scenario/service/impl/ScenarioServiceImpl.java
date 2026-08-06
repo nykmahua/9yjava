@@ -930,9 +930,9 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             if (scenario == null) {
                 throw new ServiceException("需要删除的想定不存在");
             }
-            if (!force && isOpen(id)) {
-                throw new ServiceException("想定(" + scenario.getScenarioName() + ")正在编辑，不能删除");
-            }
+//            if (!force && isOpen(id)) {
+//                throw new ServiceException("想定(" + scenario.getScenarioName() + ")正在编辑，不能删除");
+//            }
         }
     }
 

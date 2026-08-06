@@ -328,7 +328,7 @@
                         <NACOS_SERVER_ADDR>192.168.1.6:8848</NACOS_SERVER_ADDR>
                     </env>
                     <entryPoint>
-                        ["java","-XX:MetaspaceSize=128m","-XX:MaxMetaspaceSize=128m","-Xms1024m","-Xmx1024m", "-Dfile.encoding=utf-8", "-Dspring.cloud.nacos.discovery.namespace=c220728", "-Dspring.profiles.active=test", "-Dspring.cloud.nacos.discovery.server-addr=192.168.1.6:8848", "-jar","${project.build.finalName}.jar"]
+                            ["java","-XX:MetaspaceSize=128m","-XX:MaxMetaspaceSize=128m","-Xms1024m","-Xmx1024m", "-Dfile.encoding=utf-8", "-Dspring.cloud.nacos.discovery.namespace=c220728", "-Dspring.profiles.active=test", "-Dspring.cloud.nacos.discovery.server-addr=192.168.1.6:8848", "-jar","${project.build.finalName}.jar"]
                     </entryPoint>
                     <resources>
                         <resource>
