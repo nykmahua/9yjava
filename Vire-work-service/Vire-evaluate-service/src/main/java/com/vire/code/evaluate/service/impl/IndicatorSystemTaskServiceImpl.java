@@ -29,7 +29,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -188,16 +187,7 @@ public class IndicatorSystemTaskServiceImpl extends ServiceImpl<IndicatorSystemT
         config.setTaskName(indicatorSystemTask.getName());
         config.setId(request.getInfoId());
         // TODO 上传文件
-        Result<Long> fileIdResult = scenarioFeignClient.getEvaDataFileId(request.getRecordId());
-        Long fileId;
-        Path tmpFile;
-        if (BaseUtils.isEmpty(fileIdResult) || BaseUtils.isEmpty(fileIdResult.getData())) {
-//            throw new ServiceException("回放文件获取失败！");
-            // TODO 测试数据，后续回放通了删除，使用回放文件
-            fileId = 1359L;
-        } else {
-            fileId = fileIdResult.getData();
-        }
+        Long fileId = getEvaluationDataFileId(request.getRecordId());
 
         List<DataItemInfoVo> dataItems = nodeService.getSystemDataItems(indicatorSystemTask.getSystemId());
 
@@ -232,16 +222,7 @@ public class IndicatorSystemTaskServiceImpl extends ServiceImpl<IndicatorSystemT
         validateExist(request.getId());
 
         // TODO 上传文件
-        Result<Long> fileIdResult = scenarioFeignClient.getEvaDataFileId(request.getRecordId());
-        Long fileId;
-        Path tmpFile;
-        if (BaseUtils.isEmpty(fileIdResult) || BaseUtils.isEmpty(fileIdResult.getData())) {
-//            throw new ServiceException("回放文件获取失败或被删除！");
-            // TODO 测试数据，后续回放通了删除，使用回放文件
-            fileId = 1255L;
-        } else {
-            fileId = fileIdResult.getData();
-        }
+        Long fileId = getEvaluationDataFileId(request.getRecordId());
 
         List<DataItemInfoVo> dataItems = nodeService.getSystemDataItems(request.getSystemId());
 
@@ -274,6 +255,18 @@ public class IndicatorSystemTaskServiceImpl extends ServiceImpl<IndicatorSystemT
         indicatorSystemTask.setUserId(LoginUtil.currentUserId());
         indicatorSystemTask.setInfoId(configId);
         updateById(indicatorSystemTask);
+    }
+
+    private Long getEvaluationDataFileId(Long recordId) {
+        if (BaseUtils.isEmpty(recordId)) {
+            throw new ServiceException("请选择训练记录");
+        }
+
+        Result<Long> fileIdResult = scenarioFeignClient.getEvaDataFileId(recordId);
+        if (BaseUtils.isEmpty(fileIdResult) || BaseUtils.isEmpty(fileIdResult.getData())) {
+            throw new ServiceException("该训练记录未生成评估数据CSV文件，请检查回放数据是否完整");
+        }
+        return fileIdResult.getData();
     }
 
     private void validateNameExist(String name,Long id) {
