@@ -65,7 +65,7 @@ mybatis-plus:
   mapper-locations: classpath*:/mappers/**/*.xml
 
 python:
-  bin: D:\project\9Y\dasimcloud9y\dependencies\soft-env\python\python.exe
+  bin: D:\vire\chanping\dependencies\soft-env\python\python.exe
 
 minio:
   endpoint: http://127.0.0.1:39000
