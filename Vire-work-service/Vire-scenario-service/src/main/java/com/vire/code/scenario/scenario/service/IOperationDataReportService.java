@@ -1,0 +1,8 @@
+package com.vire.code.scenario.scenario.service;
+
+import com.vire.code.scenario.scenario.entity.vo.OperationDataReportVO;
+
+public interface IOperationDataReportService {
+
+    OperationDataReportVO getOperationData(long replayId);
+}

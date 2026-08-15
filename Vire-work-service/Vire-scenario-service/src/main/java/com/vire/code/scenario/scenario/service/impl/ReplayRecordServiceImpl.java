@@ -110,6 +110,8 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
 
     private static final Logger log = LoggerFactory.getLogger(ReplayRecordServiceImpl.class);
 
+    private static final String OPERATION_DATA_CSV_PREFIX = "ZRAutoFlightCMDEvent_";
+
     @Autowired
     private MinioFeignClient minioFeignClient;
 
@@ -1221,6 +1223,74 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
             fileId = fileInfos.get(0).getFileId();
         }
         return minioFeignClient.downloadFile(fileId);
+    }
+
+    @Override
+    public InputStream downloadOperationDataCsv(long id) {
+        ReplayRecord replayRecord = getById(id);
+        if (Objects.isNull(replayRecord)) {
+            throw new ServiceException("回放记录不存在");
+        }
+
+        String localOutputDir = replayRecord.getLocalOutputDir();
+        if (StringUtils.isNotBlank(localOutputDir)) {
+            return downloadOperationDataCsvFromLocal(localOutputDir);
+        }
+        return downloadOperationDataCsvFromMinio(replayRecord.getFileList());
+    }
+
+    private InputStream downloadOperationDataCsvFromLocal(String localOutputDir) {
+        File outputDir = new File(localOutputDir);
+        if (!outputDir.isDirectory()) {
+            throw new ServiceException("回放输出目录不存在");
+        }
+
+        File[] csvFiles = outputDir.listFiles(file -> file.isFile() && isOperationDataCsv(file.getName()));
+        if (csvFiles == null || csvFiles.length == 0) {
+            throw new ServiceException("未找到指令操作数据CSV文件");
+        }
+
+        File csvFile = Arrays.stream(csvFiles)
+                .max(Comparator.comparingLong(File::lastModified))
+                .orElseThrow(() -> new ServiceException("未找到指令操作数据CSV文件"));
+        try {
+            return Files.newInputStream(csvFile.toPath());
+        } catch (IOException e) {
+            log.error("读取指令操作数据CSV文件失败, file:{}", csvFile.getAbsolutePath(), e);
+            throw new ServiceException("读取指令操作数据CSV文件失败");
+        }
+    }
+
+    private InputStream downloadOperationDataCsvFromMinio(String fileListJson) {
+        if (StringUtils.isBlank(fileListJson)) {
+            throw new ServiceException("未找到指令操作数据CSV文件");
+        }
+
+        List<ReplayFileInfoDto> replayFiles = JSON.parseArray(fileListJson, ReplayFileInfoDto.class);
+        if (CollectionUtil.isEmpty(replayFiles)) {
+            throw new ServiceException("未找到指令操作数据CSV文件");
+        }
+        ReplayFileInfoDto.FileInfo csvFile = replayFiles.stream()
+                .filter(Objects::nonNull)
+                .map(ReplayFileInfoDto::getFiles)
+                .filter(CollectionUtil::isNotEmpty)
+                .flatMap(Collection::stream)
+                .filter(Objects::nonNull)
+                .filter(file -> isOperationDataCsv(file.getFileName()))
+                .filter(file -> file.getFileId() != null)
+                .max(Comparator.comparing(ReplayFileInfoDto.FileInfo::getFileName))
+                .orElseThrow(() -> new ServiceException("未找到指令操作数据CSV文件"));
+        return minioFeignClient.downloadFile(csvFile.getFileId());
+    }
+
+    private boolean isOperationDataCsv(String fileName) {
+        String name = FilenameUtils.getName(fileName);
+        if (StringUtils.isBlank(name)) {
+            return false;
+        }
+        String lowerCaseName = name.toLowerCase(Locale.ROOT);
+        return lowerCaseName.startsWith(OPERATION_DATA_CSV_PREFIX.toLowerCase(Locale.ROOT))
+                && lowerCaseName.endsWith(".csv");
     }
 
     private ReplayFileInfoDto getReplayFileInfoDto(long id) {

@@ -80,6 +80,14 @@ public interface IReplayRecordService extends IService<ReplayRecord> {
 
     InputStream downloadEvtFile(long id,String evtName);
 
+    /**
+     * 获取指令操作数据 CSV 文件流
+     *
+     * @param id 回放记录 ID
+     * @return 指令操作数据 CSV 文件流
+     */
+    InputStream downloadOperationDataCsv(long id);
+
     String getLocalOutputDir(long id);
 
     /**
