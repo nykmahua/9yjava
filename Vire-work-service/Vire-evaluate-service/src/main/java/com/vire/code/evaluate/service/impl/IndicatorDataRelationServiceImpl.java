@@ -1,6 +1,10 @@
 package com.vire.code.evaluate.service.impl;
 
 import cn.hutool.core.collection.CollectionUtil;
+import cn.hutool.core.text.csv.CsvData;
+import cn.hutool.core.text.csv.CsvReadConfig;
+import cn.hutool.core.text.csv.CsvRow;
+import cn.hutool.core.text.csv.CsvUtil;
 import com.alibaba.excel.EasyExcel;
 import com.alibaba.excel.context.AnalysisContext;
 import com.alibaba.excel.read.listener.ReadListener;
@@ -36,7 +40,9 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.function.Function;
 import java.util.regex.Pattern;
@@ -265,17 +271,22 @@ public class IndicatorDataRelationServiceImpl extends ServiceImpl<IndicatorDataR
     @Override
     public List<EvaluateDataImport> importEvaluateDataByExcel(Integer configId, Map<String, Integer> itemMap, InputStream is, Integer importFlag) throws Exception {
         List<EvaluateDataImport> importList = new ArrayList<>();
-        EasyExcel.read(is, EvaluateDataImport.class, new ReadListener<EvaluateDataImport>() {
-            @Override
-            public void invoke(EvaluateDataImport evaluateDataImport, AnalysisContext analysisContext) {
-                importList.add(evaluateDataImport);
-            }
+        boolean csv = BaseUtils.isNotEmpty(importFlag) && importFlag != 0;
+        if (csv) {
+            importList.addAll(readEvaluateDataFromCsv(is));
+        } else {
+            EasyExcel.read(is, EvaluateDataImport.class, new ReadListener<EvaluateDataImport>() {
+                @Override
+                public void invoke(EvaluateDataImport evaluateDataImport, AnalysisContext analysisContext) {
+                    importList.add(evaluateDataImport);
+                }
 
-            @Override
-            public void doAfterAllAnalysed(AnalysisContext analysisContext) {
+                @Override
+                public void doAfterAllAnalysed(AnalysisContext analysisContext) {
 
-            }
-        }).excelType(BaseUtils.isEmpty(importFlag) || importFlag == 0 ? ExcelTypeEnum.XLSX : ExcelTypeEnum.CSV).sheet(0).doRead();
+                }
+            }).excelType(ExcelTypeEnum.XLSX).sheet(0).doRead();
+        }
 
         // TODO C++目前如果没有某项数据时，不会写数据到文件里，由于效能评估执行校验又需要有数据，此处对于没有的数据项，加入一条默认数据
         Set<String> itemNames = importList.stream().map(EvaluateDataImport::getDataItemName).collect(Collectors.toSet());
@@ -371,6 +382,52 @@ public class IndicatorDataRelationServiceImpl extends ServiceImpl<IndicatorDataR
         }
 
         return importList;
+    }
+
+    private List<EvaluateDataImport> readEvaluateDataFromCsv(InputStream is) {
+        CsvReadConfig csvReadConfig = CsvReadConfig.defaultConfig().setHeaderLineNo(0);
+        CsvData csvData = CsvUtil.getReader(csvReadConfig)
+                .read(new InputStreamReader(is, StandardCharsets.UTF_8));
+        List<EvaluateDataImport> importList = new ArrayList<>();
+        int rowNumber = 1;
+        for (CsvRow row : csvData.getRows()) {
+            rowNumber++;
+            List<String> values = row.getRawList();
+            if (CollectionUtil.isEmpty(values) || values.stream().allMatch(StringUtils::isBlank)) {
+                continue;
+            }
+            if (isOperationSectionMarker(values)) {
+                continue;
+            }
+            if (values.size() < 3) {
+                throw new EeServiceException("评估数据CSV第" + rowNumber + "行字段数量不足");
+            }
+
+            EvaluateDataImport evaluateDataImport = new EvaluateDataImport();
+            evaluateDataImport.setDataItemName(StringUtils.trim(values.get(0)));
+            try {
+                evaluateDataImport.setTime(Double.parseDouble(StringUtils.trim(values.get(1))));
+                evaluateDataImport.setValue(Double.parseDouble(StringUtils.trim(values.get(2))));
+            } catch (NumberFormatException e) {
+                throw new EeServiceException("评估数据CSV第" + rowNumber + "行的时间或值不是数字");
+            }
+            importList.add(evaluateDataImport);
+        }
+        return importList;
+    }
+
+    private boolean isOperationSectionMarker(List<String> values) {
+        if (values.size() < 3) {
+            return false;
+        }
+        String marker = StringUtils.trim(values.get(0));
+        if (!(StringUtils.equalsIgnoreCase(marker, "TRUE")
+                || StringUtils.equalsIgnoreCase(marker, "FALSE")
+                || StringUtils.equalsIgnoreCase(marker, "All"))) {
+            return false;
+        }
+        return StringUtils.equalsIgnoreCase(marker, StringUtils.trim(values.get(1)))
+                && StringUtils.equalsIgnoreCase(marker, StringUtils.trim(values.get(2)));
     }
 
 
