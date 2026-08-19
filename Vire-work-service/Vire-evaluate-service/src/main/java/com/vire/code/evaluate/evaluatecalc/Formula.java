@@ -1,6 +1,7 @@
 package com.vire.code.evaluate.evaluatecalc;
 
 import cn.hutool.core.io.FileUtil;
+import com.alibaba.fastjson.JSON;
 import com.googlecode.aviator.AviatorEvaluator;
 import com.googlecode.aviator.Expression;
 import com.vire.code.base.utils.ExecUtil;
@@ -13,6 +14,7 @@ import org.apache.commons.lang3.StringUtils;
 import java.io.File;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -72,44 +74,77 @@ public class Formula {
     }
 
     public static double calcPython(String exp, Map<String, Object> data) {
-        StringBuilder script = new StringBuilder();
-        script.append(exp);
-        script.append("\n");
-        script.append("print(main(");
-        int i = 0;
-        for (String s : data.keySet()) {
-            script.append(data.get(s));
-            if (i != data.size() - 1) {
-                script.append(",");
-            }
-            i++;
+        return calcPythonList(exp, Collections.singletonList(data)).get(0);
+    }
+
+    /**
+     * 使用一次 Python 进程批量计算同一脚本，参数按变量名传入，避免 Map 顺序影响结果。
+     */
+    public static List<Double> calcPythonList(String exp, List<Map<String, Object>> dataList) {
+        if (dataList.isEmpty()) {
+            return Collections.emptyList();
         }
-        script.append("), end=\"\")");
 
         StringBuilder sb = new StringBuilder();
         String pythonBin = PythonConfig.getPythonBin();
-        File file = null;
+        File scriptFile = null;
+        File resultFile = null;
+        String result;
         try {
-            file = FileUtil.createTempFile(".py", false);
-            FileUtils.writeStringToFile(file, script.toString());
+            scriptFile = FileUtil.createTempFile(".py", false);
+            resultFile = FileUtil.createTempFile(".json", false);
 
-            String command = pythonBin + " " + file.getAbsolutePath();
-            ExecUtil.exec(command, null, null, 60, "python", sb);
+            StringBuilder script = new StringBuilder();
+            script.append(exp);
+            script.append("\n");
+            script.append("import json\n");
+            String inputJson = JSON.toJSONString(dataList);
+            script.append("__input_data = json.loads(")
+                    .append(JSON.toJSONString(inputJson))
+                    .append(")\n");
+            script.append("with open(")
+                    .append(JSON.toJSONString(resultFile.getAbsolutePath()))
+                    .append(", \"w\", encoding=\"utf-8\") as __result_file:\n")
+                    .append("    json.dump([main(**item) for item in __input_data], __result_file)");
+            FileUtils.writeStringToFile(scriptFile, script.toString(), StandardCharsets.UTF_8);
+
+            int exitCode = ExecUtil.exec(new String[]{pythonBin, scriptFile.getAbsolutePath()},
+                    null, null, 60, "python", sb);
+            if (exitCode != 0) {
+                throw new EeServiceException("Python算子执行失败：" + getLastOutputLine(sb.toString()));
+            }
+            result = FileUtils.readFileToString(resultFile, StandardCharsets.UTF_8);
 
         } catch (IOException e) {
-            e.printStackTrace();
-            throw new RuntimeException("计算错误");
+            throw new EeServiceException("Python算子执行失败：" + e.getMessage());
         } finally {
-            if (file != null) {
-                FileUtils.deleteQuietly(file);
+            if (scriptFile != null) {
+                FileUtils.deleteQuietly(scriptFile);
+            }
+            if (resultFile != null) {
+                FileUtils.deleteQuietly(resultFile);
             }
         }
 
-        String result = sb.toString();
-        String[] lines = StringUtils.split(result, "\n");
-        result = lines[lines.length - 1 ];
+        try {
+            List<Double> results = JSON.parseArray(result, Double.class);
+            if (results == null || results.size() != dataList.size()) {
+                throw new EeServiceException("Python算子返回结果数量与输入数据数量不一致");
+            }
+            return results;
+        } catch (EeServiceException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new EeServiceException("Python算子返回值不是有效数字列表：" + result);
+        }
+    }
 
-        return Double.parseDouble(result);
+    private static String getLastOutputLine(String output) {
+        String[] lines = StringUtils.split(output, "\r\n");
+        if (lines == null || lines.length == 0) {
+            return "无输出";
+        }
+        return lines[lines.length - 1];
     }
 
     /**

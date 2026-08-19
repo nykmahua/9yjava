@@ -9,6 +9,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.vire.code.base.components.ApplicationContext;
 import com.vire.code.base.utils.CommonUtil;
 import com.vire.code.evaluate.consts.OperatorType;
+import com.vire.code.evaluate.consts.enums.DataItemTypeEnum;
 import com.vire.code.evaluate.entity.dto.*;
 import com.vire.code.evaluate.entity.model.*;
 import com.vire.code.evaluate.exceptionhandler.EeServiceException;
@@ -49,6 +50,11 @@ public class LeafTreeNode extends CalcTreeNode {
      * itemId - [data]
      */
     private Map<Integer, List<EvaluationData>> itemIdDataMap;
+
+    /**
+     * itemId - 数据项类型
+     */
+    private Map<Integer, DataItemTypeEnum> itemTypeMap = new HashMap<>();
     /**
      * itemId - variableName
      */
@@ -169,15 +175,24 @@ public class LeafTreeNode extends CalcTreeNode {
      */
     private void generateItem2DataListMap() {
         itemIdDataMap = new HashMap<>(dataInfoDtoListMap.size());
+        itemIdStaticDataMap = new HashMap<>();
         for (Map.Entry<Integer, List<EvaluationDataInfoDto>> entry : dataInfoDtoListMap.entrySet()) {
             // 同一数据项的多组值计算为一组值
             Integer itemId = entry.getKey();
             List<EvaluationDataInfoDto> list = entry.getValue();
-            List<EvaluationData> avg = list.stream()
+            Map<Double, Double> timeValueMap = list.stream()
                     .flatMap(e -> e.getDataList().stream())
-                    .collect(Collectors.groupingBy(EvaluationData::getTime, Collectors.averagingDouble(EvaluationData::getData)))
-                    .entrySet()
-                    .stream()
+                    .collect(Collectors.groupingBy(EvaluationData::getTime,
+                            Collectors.averagingDouble(EvaluationData::getData)));
+
+            if (DataItemTypeEnum.STATIC.equals(itemTypeMap.get(itemId))) {
+                timeValueMap.entrySet().stream()
+                        .max(Map.Entry.comparingByKey())
+                        .ifPresent(e -> itemIdStaticDataMap.put(itemId, e.getValue()));
+                continue;
+            }
+
+            List<EvaluationData> avg = timeValueMap.entrySet().stream()
                     .map(e -> {
                         EvaluationData data = new EvaluationData();
                         data.setTime(e.getKey());
@@ -187,7 +202,6 @@ public class LeafTreeNode extends CalcTreeNode {
 
             itemIdDataMap.put(itemId, avg);
         }
-        itemIdStaticDataMap = new HashMap<>();
         //计算文件数据
         for (Map.Entry<Integer, List<EvaluationFileData>> entry : fileDataListMap.entrySet()) {
             Integer itemId = entry.getKey();
@@ -268,8 +282,16 @@ public class LeafTreeNode extends CalcTreeNode {
             max = null;
         }
 
+        Set<String> requiredVariables = new HashSet<>(idNameMap.values());
+        List<Map.Entry<Double, Map<String, Object>>> alignedEntryList = timeDataMap.entrySet().stream()
+                .filter(entry -> entry.getValue().keySet().containsAll(requiredVariables))
+                .collect(Collectors.toList());
+        if (alignedEntryList.isEmpty()) {
+            throw new EeServiceException("节点(" + nodeFullDto.getName() + ")没有参数完整的可计算数据，请检查数据项时间是否一致");
+        }
+
         // 数据清洗，按数据范围筛选数据
-        List<Map.Entry<Double, Map<String, Object>>> entryList = timeDataMap.entrySet().stream()
+        List<Map.Entry<Double, Map<String, Object>>> entryList = alignedEntryList.stream()
                 .filter(entry -> {
                     boolean isInvalid = entry.getValue().values().stream().anyMatch(e -> {
                         if (e instanceof Double) {
@@ -303,11 +325,13 @@ public class LeafTreeNode extends CalcTreeNode {
                 });
             });
         } else if (type == OperatorType.SCRIPT) {
-            entryList.forEach(entry -> {
-                double res = Formula.calcPython(indicatorScript, entry.getValue());
-                CallResult result = new CallResult(entry.getKey(), res);
-                resList.add(result);
-            });
+            List<Map<String, Object>> dataList = entryList.stream()
+                    .map(Map.Entry::getValue)
+                    .collect(Collectors.toList());
+            List<Double> results = Formula.calcPythonList(indicatorScript, dataList);
+            for (int i = 0; i < entryList.size(); i++) {
+                resList.add(new CallResult(entryList.get(i).getKey(), results.get(i)));
+            }
         }
 
         return resList;
@@ -419,6 +443,8 @@ public class LeafTreeNode extends CalcTreeNode {
         IDataItemInfoService itemInfoService = ApplicationContext.getBean(IDataItemInfoService.class);
         if (idNameMap.size() > 0) {
             List<DataItemInfo> dataItemInfos = itemInfoService.listByIds(idNameMap.keySet());
+            itemTypeMap = dataItemInfos.stream().collect(Collectors.toMap(
+                    DataItemInfo::getId, DataItemInfo::getItemType));
             if (dataItemInfos.size() > 0) {
                 List<String> names = dataItemInfos.stream().map(DataItemInfo::getName).collect(Collectors.toList());
                 EvaluationFileDataMapper fileDataMapper = ApplicationContext.getBean(EvaluationFileDataMapper.class);
