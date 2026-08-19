@@ -43,4 +43,31 @@ class OperationDataCsvParserTest {
         Assertions.assertEquals("81.274704", misoperationData.get(0).getOperationTime());
         Assertions.assertEquals("-15", misoperationData.get(0).getScore());
     }
+
+    @Test
+    void parseOperationDataByPage() throws Exception {
+        String csv = "dataItemName,time,value\n"
+                + "TRUE,TRUE,TRUE\n"
+                + "A,1,10\n"
+                + "B,2,20\n"
+                + "C,3,30\n"
+                + "FALSE,FALSE,FALSE\n"
+                + "D,4,-10\n"
+                + "E,5,-20\n"
+                + "All,All,All\n"
+                + "F,6,60\n";
+
+        OperationDataReportVO report = OperationDataCsvParser.parse(
+                new ByteArrayInputStream(csv.getBytes(StandardCharsets.UTF_8)), 2, 1, 2);
+
+        Assertions.assertEquals(4, report.getOperationDataTotal());
+        Assertions.assertEquals(2, report.getMisoperationDataTotal());
+        Assertions.assertEquals(2, report.getOperationPageNum());
+        Assertions.assertEquals(1, report.getMisoperationPageNum());
+        Assertions.assertEquals(2, report.getPageSize());
+        Assertions.assertEquals(2, report.getOperationDataStatistics().size());
+        Assertions.assertEquals("C", report.getOperationDataStatistics().get(0).getOperationType());
+        Assertions.assertEquals("F", report.getOperationDataStatistics().get(1).getOperationType());
+        Assertions.assertEquals(2, report.getMisoperationDataStatistics().size());
+    }
 }

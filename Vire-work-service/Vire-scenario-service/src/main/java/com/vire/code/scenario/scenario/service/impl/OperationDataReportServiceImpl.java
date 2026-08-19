@@ -22,9 +22,16 @@ public class OperationDataReportServiceImpl implements IOperationDataReportServi
     private IReplayRecordService replayRecordService;
 
     @Override
-    public OperationDataReportVO getOperationData(long replayId) {
+    public OperationDataReportVO getOperationData(long replayId, int operationPageNum,
+                                                    int misoperationPageNum, int pageSize) {
+        if (operationPageNum < 1 || misoperationPageNum < 1) {
+            throw new ServiceException("页码必须大于0");
+        }
+        if (pageSize < 1 || pageSize > 1000) {
+            throw new ServiceException("每页条数必须在1到1000之间");
+        }
         try (InputStream inputStream = replayRecordService.downloadOperationDataCsv(replayId)) {
-            return OperationDataCsvParser.parse(inputStream);
+            return OperationDataCsvParser.parse(inputStream, operationPageNum, misoperationPageNum, pageSize);
         } catch (IOException e) {
             log.error("解析指令操作数据CSV文件失败, replayId:{}", replayId, e);
             throw new ServiceException("解析指令操作数据CSV文件失败");

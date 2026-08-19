@@ -24,7 +24,22 @@ public class OperationDataCsvParser {
     }
 
     public static OperationDataReportVO parse(InputStream inputStream) throws IOException {
+        return parse(inputStream, 1, 1, Integer.MAX_VALUE);
+    }
+
+    public static OperationDataReportVO parse(InputStream inputStream, int operationPageNum,
+                                               int misoperationPageNum, int pageSize) throws IOException {
         OperationDataReportVO report = new OperationDataReportVO();
+        report.setOperationPageNum(operationPageNum);
+        report.setMisoperationPageNum(misoperationPageNum);
+        report.setPageSize(pageSize);
+
+        long operationFromIndex = (long) (operationPageNum - 1) * pageSize;
+        long misoperationFromIndex = (long) (misoperationPageNum - 1) * pageSize;
+        long operationToIndex = operationFromIndex + pageSize;
+        long misoperationToIndex = misoperationFromIndex + pageSize;
+        long operationCount = 0;
+        long misoperationCount = 0;
         DataSection section = DataSection.NONE;
 
         try (InputStreamReader reader = new InputStreamReader(inputStream, StandardCharsets.UTF_8);
@@ -49,14 +64,23 @@ public class OperationDataCsvParser {
                     continue;
                 }
 
-                OperationDataItemVO item = new OperationDataItemVO(firstColumn, record.get(1), record.get(2));
                 if (section == DataSection.CORRECT || section == DataSection.OTHER) {
-                    report.getOperationDataStatistics().add(item);
+                    if (operationCount >= operationFromIndex && operationCount < operationToIndex) {
+                        report.getOperationDataStatistics().add(
+                                new OperationDataItemVO(firstColumn, record.get(1), record.get(2)));
+                    }
+                    operationCount++;
                 } else if (section == DataSection.MISOPERATION) {
-                    report.getMisoperationDataStatistics().add(item);
+                    if (misoperationCount >= misoperationFromIndex && misoperationCount < misoperationToIndex) {
+                        report.getMisoperationDataStatistics().add(
+                                new OperationDataItemVO(firstColumn, record.get(1), record.get(2)));
+                    }
+                    misoperationCount++;
                 }
             }
         }
+        report.setOperationDataTotal(operationCount);
+        report.setMisoperationDataTotal(misoperationCount);
         return report;
     }
 

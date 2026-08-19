@@ -22,7 +22,11 @@ public class OperationDataReportController {
 
     @ApiOperation(value = "获取操作数据统计")
     @GetMapping("/operation-data")
-    public Result<OperationDataReportVO> getOperationData(@RequestParam("replayId") Long replayId) {
-        return Result.success(operationDataReportService.getOperationData(replayId));
+    public Result<OperationDataReportVO> getOperationData(@RequestParam("replayId") Long replayId,
+                                                           @RequestParam(value = "operationPageNum", defaultValue = "1") Integer operationPageNum,
+                                                           @RequestParam(value = "misoperationPageNum", defaultValue = "1") Integer misoperationPageNum,
+                                                           @RequestParam(value = "pageSize", defaultValue = "100") Integer pageSize) {
+        return Result.success(operationDataReportService.getOperationData(
+                replayId, operationPageNum, misoperationPageNum, pageSize));
     }
 }
