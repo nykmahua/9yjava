@@ -13,6 +13,7 @@ import com.vire.code.scenario.scenario.mapper.OperationDataReportIndexMapper;
 import com.vire.code.scenario.scenario.service.IOperationDataReportService;
 import com.vire.code.scenario.scenario.service.IReplayRecordService;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
@@ -65,7 +66,7 @@ public class OperationDataReportServiceImpl implements IOperationDataReportServi
         OperationDataReportIndex index = getIndex(replayId);
 
         if (index == null || !StringUtils.equals(index.getSourceFingerprint(), sourceFingerprint)) {
-            index = prepareIndex(replayRecord, sourceFingerprint);
+            index = prepareIndex(replayRecord, sourceFingerprint, false);
         } else if (STATUS_BUILDING.equals(index.getStatus()) && !indexCoordinator.isRunning(replayId)) {
             indexCoordinator.schedule(index.getId(), replayId, sourceFingerprint);
         }
@@ -88,14 +89,22 @@ public class OperationDataReportServiceImpl implements IOperationDataReportServi
     @Override
     public void rebuildIndex(long replayId) {
         ReplayRecord replayRecord = getReplayRecord(replayId);
-        prepareIndex(replayRecord, buildSourceFingerprint(replayRecord));
+        prepareIndex(replayRecord, buildSourceFingerprint(replayRecord), true);
     }
 
     private OperationDataReportIndex prepareIndex(ReplayRecord replayRecord,
-                                                   String sourceFingerprint) {
+                                                   String sourceFingerprint, boolean force) {
         long replayId = replayRecord.getId();
         synchronized (replayLocks.computeIfAbsent(replayId, key -> new Object())) {
             OperationDataReportIndex index = getIndex(replayId);
+            if (!force && index != null
+                    && StringUtils.equals(index.getSourceFingerprint(), sourceFingerprint)) {
+                if (STATUS_BUILDING.equals(index.getStatus())) {
+                    indexCoordinator.schedule(index.getId(), replayId, sourceFingerprint);
+                }
+                return index;
+            }
+
             Date now = new Date();
             if (index == null) {
                 index = new OperationDataReportIndex();
@@ -104,12 +113,33 @@ public class OperationDataReportServiceImpl implements IOperationDataReportServi
             }
             index.setSourceFingerprint(sourceFingerprint);
             index.setStatus(STATUS_BUILDING);
+            index.setBuildToken(null);
             index.setOperationTotal(0L);
             index.setMisoperationTotal(0L);
             index.setErrorMessage(null);
             index.setUpdatedTime(now);
             if (index.getId() == null) {
-                indexMapper.insert(index);
+                try {
+                    indexMapper.insert(index);
+                } catch (DuplicateKeyException e) {
+                    OperationDataReportIndex concurrentIndex = getIndex(replayId);
+                    if (concurrentIndex == null) {
+                        throw e;
+                    }
+                    index = concurrentIndex;
+                    if (!force && StringUtils.equals(index.getSourceFingerprint(), sourceFingerprint)) {
+                        indexCoordinator.schedule(index.getId(), replayId, sourceFingerprint);
+                        return index;
+                    }
+                    index.setSourceFingerprint(sourceFingerprint);
+                    index.setStatus(STATUS_BUILDING);
+                    index.setBuildToken(null);
+                    index.setOperationTotal(0L);
+                    index.setMisoperationTotal(0L);
+                    index.setErrorMessage(null);
+                    index.setUpdatedTime(now);
+                    indexMapper.updateById(index);
+                }
             } else {
                 indexMapper.updateById(index);
             }

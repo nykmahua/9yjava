@@ -1,9 +1,6 @@
 package com.vire.code.scenario.scenario.entity.model;
 
-import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableId;
-import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
 
 import java.util.Date;
@@ -24,13 +21,16 @@ public class OperationDataReportIndex {
     @TableField("STATUS")
     private String status;
 
+    @TableField(value = "BUILD_TOKEN", updateStrategy = FieldStrategy.IGNORED)
+    private String buildToken;
+
     @TableField("OPERATION_TOTAL")
     private Long operationTotal;
 
     @TableField("MISOPERATION_TOTAL")
     private Long misoperationTotal;
 
-    @TableField("ERROR_MESSAGE")
+    @TableField(value = "ERROR_MESSAGE", updateStrategy = FieldStrategy.IGNORED)
     private String errorMessage;
 
     @TableField("CREATED_TIME")

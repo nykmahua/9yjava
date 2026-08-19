@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import javax.annotation.Resource;
 import java.util.Date;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import static com.vire.code.scenario.scenario.consts.OperationDataReportIndexConstants.CHUNK_SIZE;
@@ -24,6 +25,8 @@ public class OperationDataReportIndexCoordinator {
     private static final Logger log = LoggerFactory.getLogger(OperationDataReportIndexCoordinator.class);
 
     private static final int MAX_ERROR_MESSAGE_LENGTH = 2000;
+
+    private static final long BUILD_STALE_MILLIS = 15 * 60 * 1000L;
 
     private final Set<Long> runningReplayIds = ConcurrentHashMap.newKeySet();
 
@@ -40,12 +43,20 @@ public class OperationDataReportIndexCoordinator {
         if (!runningReplayIds.add(replayId)) {
             return false;
         }
+        String buildToken = UUID.randomUUID().toString();
+        Date now = new Date();
         try {
-            taskExecutor.execute(() -> build(indexId, replayId, sourceFingerprint));
+            int claimed = indexMapper.claimBuild(indexId, sourceFingerprint, buildToken,
+                    now, new Date(now.getTime() - BUILD_STALE_MILLIS));
+            if (claimed == 0) {
+                runningReplayIds.remove(replayId);
+                return false;
+            }
+            taskExecutor.execute(() -> build(indexId, replayId, sourceFingerprint, buildToken));
             return true;
         } catch (RuntimeException e) {
             runningReplayIds.remove(replayId);
-            markFailed(indexId, sourceFingerprint, "索引任务提交失败：" + e.getMessage());
+            markFailed(indexId, sourceFingerprint, buildToken, "索引任务提交失败：" + e.getMessage());
             throw e;
         }
     }
@@ -54,14 +65,15 @@ public class OperationDataReportIndexCoordinator {
         return runningReplayIds.contains(replayId);
     }
 
-    private void build(long indexId, long replayId, String sourceFingerprint) {
+    private void build(long indexId, long replayId, String sourceFingerprint, String buildToken) {
         try {
             OperationDataCsvParser.IndexSummary summary = buildService.rebuild(indexId, replayId, CHUNK_SIZE);
-            OperationDataReportIndex index = getCurrentIndex(indexId, sourceFingerprint);
+            OperationDataReportIndex index = getCurrentIndex(indexId, sourceFingerprint, buildToken);
             if (index == null) {
                 return;
             }
             index.setStatus(STATUS_READY);
+            index.setBuildToken(null);
             index.setOperationTotal(summary.getOperationTotal());
             index.setMisoperationTotal(summary.getMisoperationTotal());
             index.setErrorMessage(null);
@@ -71,26 +83,31 @@ public class OperationDataReportIndexCoordinator {
                     replayId, summary.getOperationTotal(), summary.getMisoperationTotal());
         } catch (Exception e) {
             log.error("操作数据报告索引构建失败, replayId:{}", replayId, e);
-            markFailed(indexId, sourceFingerprint, getErrorMessage(e));
+            markFailed(indexId, sourceFingerprint, buildToken, getErrorMessage(e));
         } finally {
             runningReplayIds.remove(replayId);
         }
     }
 
-    private void markFailed(long indexId, String sourceFingerprint, String errorMessage) {
-        OperationDataReportIndex index = getCurrentIndex(indexId, sourceFingerprint);
+    private void markFailed(long indexId, String sourceFingerprint,
+                            String buildToken, String errorMessage) {
+        OperationDataReportIndex index = getCurrentIndex(indexId, sourceFingerprint, buildToken);
         if (index == null) {
             return;
         }
         index.setStatus(STATUS_FAILED);
+        index.setBuildToken(null);
         index.setErrorMessage(StringUtils.left(errorMessage, MAX_ERROR_MESSAGE_LENGTH));
         index.setUpdatedTime(new Date());
         indexMapper.updateById(index);
     }
 
-    private OperationDataReportIndex getCurrentIndex(long indexId, String sourceFingerprint) {
+    private OperationDataReportIndex getCurrentIndex(long indexId, String sourceFingerprint,
+                                                      String buildToken) {
         OperationDataReportIndex index = indexMapper.selectById(indexId);
-        if (index == null || !StringUtils.equals(index.getSourceFingerprint(), sourceFingerprint)) {
+        if (index == null
+                || !StringUtils.equals(index.getSourceFingerprint(), sourceFingerprint)
+                || !StringUtils.equals(index.getBuildToken(), buildToken)) {
             return null;
         }
         return index;
