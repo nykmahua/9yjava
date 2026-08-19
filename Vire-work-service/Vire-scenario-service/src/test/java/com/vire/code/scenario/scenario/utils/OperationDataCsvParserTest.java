@@ -7,7 +7,13 @@ import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+
+import static com.vire.code.scenario.scenario.consts.OperationDataReportIndexConstants.SECTION_MISOPERATION;
+import static com.vire.code.scenario.scenario.consts.OperationDataReportIndexConstants.SECTION_OPERATION;
 
 class OperationDataCsvParserTest {
 
@@ -69,5 +75,34 @@ class OperationDataCsvParserTest {
         Assertions.assertEquals("C", report.getOperationDataStatistics().get(0).getOperationType());
         Assertions.assertEquals("F", report.getOperationDataStatistics().get(1).getOperationType());
         Assertions.assertEquals(2, report.getMisoperationDataStatistics().size());
+    }
+
+    @Test
+    void buildIndexByChunk() throws Exception {
+        String csv = "dataItemName,time,value\n"
+                + "TRUE,TRUE,TRUE\n"
+                + "A,1,10\n"
+                + "B,2,20\n"
+                + "C,3,30\n"
+                + "FALSE,FALSE,FALSE\n"
+                + "D,4,-10\n"
+                + "E,5,-20\n"
+                + "All,All,All\n"
+                + "F,6,60\n";
+        Map<Integer, List<List<OperationDataItemVO>>> chunks = new HashMap<>();
+
+        OperationDataCsvParser.IndexSummary summary = OperationDataCsvParser.buildIndex(
+                new ByteArrayInputStream(csv.getBytes(StandardCharsets.UTF_8)), 2,
+                (sectionType, chunkNo, data) -> chunks
+                        .computeIfAbsent(sectionType, key -> new ArrayList<>())
+                        .add(data));
+
+        Assertions.assertEquals(4, summary.getOperationTotal());
+        Assertions.assertEquals(2, summary.getMisoperationTotal());
+        Assertions.assertEquals(2, chunks.get(SECTION_OPERATION).size());
+        Assertions.assertEquals("A", chunks.get(SECTION_OPERATION).get(0).get(0).getOperationType());
+        Assertions.assertEquals("F", chunks.get(SECTION_OPERATION).get(1).get(1).getOperationType());
+        Assertions.assertEquals(1, chunks.get(SECTION_MISOPERATION).size());
+        Assertions.assertEquals("E", chunks.get(SECTION_MISOPERATION).get(0).get(1).getOperationType());
     }
 }

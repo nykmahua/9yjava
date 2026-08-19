@@ -30,6 +30,12 @@ public class OperationDataReportVO {
     @ApiModelProperty(value = "每页条数")
     private int pageSize;
 
+    @ApiModelProperty(value = "索引状态：BUILDING、READY、FAILED")
+    private String indexStatus;
+
+    @ApiModelProperty(value = "索引构建失败信息")
+    private String indexError;
+
     public List<OperationDataItemVO> getOperationDataStatistics() {
         return operationDataStatistics;
     }
@@ -84,5 +90,21 @@ public class OperationDataReportVO {
 
     public void setPageSize(int pageSize) {
         this.pageSize = pageSize;
+    }
+
+    public String getIndexStatus() {
+        return indexStatus;
+    }
+
+    public void setIndexStatus(String indexStatus) {
+        this.indexStatus = indexStatus;
+    }
+
+    public String getIndexError() {
+        return indexError;
+    }
+
+    public void setIndexError(String indexError) {
+        this.indexError = indexError;
     }
 }

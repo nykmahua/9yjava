@@ -55,6 +55,7 @@ import com.vire.code.scenario.scenario.entity.vo.*;
 import com.vire.code.scenario.scenario.enums.AERConvertType;
 import com.vire.code.scenario.scenario.enums.FileTypeEnum;
 import com.vire.code.scenario.scenario.enums.ReplayRecordStateEnum;
+import com.vire.code.scenario.scenario.event.OperationDataCsvChangedEvent;
 import com.vire.code.scenario.scenario.mapper.ReplayRecordMapper;
 import com.vire.code.scenario.scenario.service.*;
 import com.vire.code.scenario.scenario.service.provider.ExperimentDesignProvider;
@@ -80,6 +81,7 @@ import org.apache.poi.util.BoundedInputStream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -150,6 +152,9 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
 
     @Autowired
     private IAerAnalysisScriptService aerAnalysisScriptService;
+
+    @Autowired
+    private ApplicationEventPublisher eventPublisher;
 
     @Override
     public List<String> checkCanAdd(ReplayRecordCheckReq req) {
@@ -692,6 +697,9 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
             // 不存在则新建
             replayRecord.setFileList(JSON.toJSONString(replayRecordDto.getFileList()));
             save(replayRecord);
+        }
+        if (containsOperationDataCsv(replayRecordDto)) {
+            eventPublisher.publishEvent(new OperationDataCsvChangedEvent(replayRecord.getId()));
         }
         return replayRecord.getId();
     }
@@ -1291,6 +1299,28 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
         String lowerCaseName = name.toLowerCase(Locale.ROOT);
         return lowerCaseName.startsWith(OPERATION_DATA_CSV_PREFIX.toLowerCase(Locale.ROOT))
                 && lowerCaseName.endsWith(".csv");
+    }
+
+    private boolean containsOperationDataCsv(ReplayRecordDto replayRecordDto) {
+        if (CollectionUtil.isNotEmpty(replayRecordDto.getFileList())) {
+            boolean contains = replayRecordDto.getFileList().stream()
+                    .filter(Objects::nonNull)
+                    .map(ReplayFileInfoDto::getFiles)
+                    .filter(CollectionUtil::isNotEmpty)
+                    .flatMap(Collection::stream)
+                    .filter(Objects::nonNull)
+                    .map(ReplayFileInfoDto.FileInfo::getFileName)
+                    .anyMatch(this::isOperationDataCsv);
+            if (contains) {
+                return true;
+            }
+        }
+        if (StringUtils.isBlank(replayRecordDto.getLocalOutputDir())) {
+            return false;
+        }
+        File outputDir = new File(replayRecordDto.getLocalOutputDir());
+        File[] csvFiles = outputDir.listFiles(file -> file.isFile() && isOperationDataCsv(file.getName()));
+        return csvFiles != null && csvFiles.length > 0;
     }
 
     private ReplayFileInfoDto getReplayFileInfoDto(long id) {

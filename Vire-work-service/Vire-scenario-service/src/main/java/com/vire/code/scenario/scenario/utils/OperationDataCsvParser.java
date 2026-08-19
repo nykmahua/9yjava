@@ -11,6 +11,11 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+
+import static com.vire.code.scenario.scenario.consts.OperationDataReportIndexConstants.SECTION_MISOPERATION;
+import static com.vire.code.scenario.scenario.consts.OperationDataReportIndexConstants.SECTION_OPERATION;
 
 public class OperationDataCsvParser {
 
@@ -82,6 +87,98 @@ public class OperationDataCsvParser {
         report.setOperationDataTotal(operationCount);
         report.setMisoperationDataTotal(misoperationCount);
         return report;
+    }
+
+    /**
+     * 流式解析 CSV 并按固定大小输出数据块，构建过程中最多保留两个数据块。
+     */
+    public static IndexSummary buildIndex(InputStream inputStream, int chunkSize,
+                                           ChunkConsumer chunkConsumer) throws IOException {
+        if (chunkSize < 1) {
+            throw new IllegalArgumentException("数据块大小必须大于0");
+        }
+
+        List<OperationDataItemVO> operationChunk = new ArrayList<>(chunkSize);
+        List<OperationDataItemVO> misoperationChunk = new ArrayList<>(chunkSize);
+        int operationChunkNo = 0;
+        int misoperationChunkNo = 0;
+        long operationTotal = 0;
+        long misoperationTotal = 0;
+        DataSection section = DataSection.NONE;
+
+        try (InputStreamReader reader = new InputStreamReader(inputStream, StandardCharsets.UTF_8);
+             CSVParser parser = new CSVParser(reader, CSVFormat.DEFAULT)) {
+            for (CSVRecord record : parser) {
+                if (record.size() < 3) {
+                    continue;
+                }
+
+                String firstColumn = record.get(0);
+                String marker = StringUtils.trim(firstColumn);
+                if (StringUtils.equalsIgnoreCase(marker, CORRECT_MARKER)) {
+                    section = DataSection.CORRECT;
+                    continue;
+                }
+                if (StringUtils.equalsIgnoreCase(marker, MISOPERATION_MARKER)) {
+                    section = DataSection.MISOPERATION;
+                    continue;
+                }
+                if (StringUtils.equalsIgnoreCase(marker, OTHER_MARKER)) {
+                    section = DataSection.OTHER;
+                    continue;
+                }
+
+                OperationDataItemVO item = new OperationDataItemVO(firstColumn, record.get(1), record.get(2));
+                if (section == DataSection.CORRECT || section == DataSection.OTHER) {
+                    operationChunk.add(item);
+                    operationTotal++;
+                    if (operationChunk.size() == chunkSize) {
+                        chunkConsumer.accept(SECTION_OPERATION, operationChunkNo++,
+                                new ArrayList<>(operationChunk));
+                        operationChunk.clear();
+                    }
+                } else if (section == DataSection.MISOPERATION) {
+                    misoperationChunk.add(item);
+                    misoperationTotal++;
+                    if (misoperationChunk.size() == chunkSize) {
+                        chunkConsumer.accept(SECTION_MISOPERATION, misoperationChunkNo++,
+                                new ArrayList<>(misoperationChunk));
+                        misoperationChunk.clear();
+                    }
+                }
+            }
+        }
+
+        if (!operationChunk.isEmpty()) {
+            chunkConsumer.accept(SECTION_OPERATION, operationChunkNo, operationChunk);
+        }
+        if (!misoperationChunk.isEmpty()) {
+            chunkConsumer.accept(SECTION_MISOPERATION, misoperationChunkNo, misoperationChunk);
+        }
+        return new IndexSummary(operationTotal, misoperationTotal);
+    }
+
+    @FunctionalInterface
+    public interface ChunkConsumer {
+        void accept(int sectionType, int chunkNo, List<OperationDataItemVO> data);
+    }
+
+    public static class IndexSummary {
+        private final long operationTotal;
+        private final long misoperationTotal;
+
+        public IndexSummary(long operationTotal, long misoperationTotal) {
+            this.operationTotal = operationTotal;
+            this.misoperationTotal = misoperationTotal;
+        }
+
+        public long getOperationTotal() {
+            return operationTotal;
+        }
+
+        public long getMisoperationTotal() {
+            return misoperationTotal;
+        }
     }
 
     private enum DataSection {
