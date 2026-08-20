@@ -8,6 +8,7 @@ import com.vire.code.base.entity.vo.ExperimentDesignVo;
 import com.vire.code.base.entity.vo.ProjectDesignPlaybackVO;
 import com.vire.code.base.feign.entity.model.ReplayRecord;
 import com.vire.code.base.feign.entity.model.WorkoutLog;
+import com.vire.code.base.feign.entity.form.EvaluationReplayImportRequest;
 import com.vire.code.base.feign.entity.para.ScenarioListByIdsPara;
 import com.vire.code.base.feign.entity.para.SetPluginAutoLoadReq;
 import com.vire.code.base.feign.entity.vo.ExperimentSimpleSetVo;
@@ -126,4 +127,10 @@ public interface ScenarioFeignClient {
 
     @PostMapping("/workout-log/getWorkoutLogByUniqueIds")
     Result<List<WorkoutLog>> getWorkoutLogByUniqueIds(@RequestBody List<String> uniqueIds);
+
+    @PostMapping("/workout-log/import-evaluation-replay")
+    Result<Long> importEvaluationReplay(@RequestBody EvaluationReplayImportRequest request);
+
+    @PostMapping("/workout-log/delete-evaluation-replay")
+    Result<Void> deleteEvaluationReplay(@RequestParam Long replayId);
 }

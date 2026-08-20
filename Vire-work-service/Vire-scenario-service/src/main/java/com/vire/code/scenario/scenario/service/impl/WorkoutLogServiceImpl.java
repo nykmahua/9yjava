@@ -8,6 +8,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.feign.InnerUserFeign;
+import com.vire.code.base.feign.entity.form.EvaluationReplayImportRequest;
 import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.base.utils.PageConvertUtil;
 import com.vire.code.exception.ServiceException;
@@ -41,6 +42,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.util.UUID;
 
 /**
  * <p>
@@ -193,6 +195,52 @@ public class WorkoutLogServiceImpl extends ServiceImpl<WorkoutLogMapper, Workout
     public void deleteBatch(WorkoutLogDeleteRequest request) {
         List<Long> idList = request.getIdList();
         removeByIds(idList);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Long importEvaluationReplay(EvaluationReplayImportRequest request, Long userId) {
+        if (request == null || request.getReplayRecord() == null) {
+            throw new ServiceException("导入包中缺少回放记录信息");
+        }
+
+        com.vire.code.base.feign.entity.model.ReplayRecord sourceReplay = request.getReplayRecord();
+        ReplayRecord replayRecord = BeanUtil.copyProperties(sourceReplay, ReplayRecord.class);
+        String uniqueId = UUID.randomUUID().toString().replace("-", "");
+        replayRecord.setId(null);
+        replayRecord.setSourceId(null);
+        replayRecord.setGroupId(null);
+        replayRecord.setExperimentBatchId(null);
+        replayRecord.setLocalOutputDir(null);
+        replayRecord.setUniqueId(uniqueId);
+        replayRecord.setUserId(userId);
+        replayRecord.setCreatedBy(userId);
+        replayRecord.setUpdatedBy(userId);
+        replayRecord.setIsDelete(0);
+        replayRecord.setIsCommon(0);
+        replayRecord.setState(1);
+        replayRecordService.save(replayRecord);
+
+        if (request.getWorkoutLog() != null) {
+            WorkoutLog workoutLog = BeanUtil.copyProperties(request.getWorkoutLog(), WorkoutLog.class);
+            workoutLog.setId(null);
+            workoutLog.setAssessmentId(null);
+            workoutLog.setUniqueId(uniqueId);
+            save(workoutLog);
+        }
+        return replayRecord.getId();
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteEvaluationReplay(Long replayId) {
+        ReplayRecord replayRecord = replayRecordService.getById(replayId);
+        if (replayRecord == null) {
+            return;
+        }
+        remove(new QueryWrapper<WorkoutLog>().lambda()
+                .eq(WorkoutLog::getUniqueId, replayRecord.getUniqueId()));
+        replayRecordService.removeById(replayId);
     }
 
 }

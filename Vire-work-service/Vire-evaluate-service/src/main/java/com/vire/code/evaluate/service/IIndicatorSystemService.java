@@ -3,6 +3,8 @@ package com.vire.code.evaluate.service;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.vire.code.evaluate.entity.form.IndicatorSystemAddForm;
 import com.vire.code.evaluate.entity.model.IndicatorSystem;
+import com.vire.code.evaluate.entity.vo.IndicatorClassExportVo;
+import com.vire.code.evaluate.entity.vo.IndicatorSystemExportVo;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
@@ -55,6 +57,10 @@ public interface IIndicatorSystemService extends IService<IndicatorSystem> {
     void importXml(Integer parentId, MultipartFile file);
 
     void importIndicatorSystem(MultipartFile file);
+
+    List<Integer> importIndicatorSystem(IndicatorClassExportVo exportVo);
+
+    IndicatorSystemExportVo exportIndicatorSystemData(Integer systemId);
 
     void exportIndicatorSystem(Integer classId, HttpServletResponse response);
 }

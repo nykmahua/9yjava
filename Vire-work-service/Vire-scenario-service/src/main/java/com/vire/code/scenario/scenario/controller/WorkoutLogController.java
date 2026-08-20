@@ -12,6 +12,8 @@ import com.vire.code.scenario.scenario.entity.vo.WorkoutLogInfoVO;
 import com.vire.code.scenario.scenario.entity.vo.WorkoutLogVO;
 import com.vire.code.scenario.scenario.service.IWorkoutLogService;
 import com.vire.code.utils.BaseUtils;
+import com.vire.code.base.feign.entity.form.EvaluationReplayImportRequest;
+import com.vire.code.base.utils.LoginUtil;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import io.swagger.annotations.ApiParam;
@@ -92,6 +94,19 @@ public class WorkoutLogController {
         return Result.success(workoutLogService.list(
                 new QueryWrapper<WorkoutLog>().lambda()
                         .in(BaseUtils.isNotEmpty(uniqueIds), WorkoutLog::getUniqueId, uniqueIds)));
+    }
+
+    @PostMapping("/import-evaluation-replay")
+    @ApiOperation(value = "导入训练评估关联的回放记录")
+    public Result<Long> importEvaluationReplay(@RequestBody EvaluationReplayImportRequest request) {
+        return Result.success(workoutLogService.importEvaluationReplay(request, LoginUtil.currentUserId()));
+    }
+
+    @PostMapping("/delete-evaluation-replay")
+    @ApiOperation(value = "清理训练评估导入失败时创建的回放记录")
+    public Result<Void> deleteEvaluationReplay(@RequestParam Long replayId) {
+        workoutLogService.deleteEvaluationReplay(replayId);
+        return Result.success();
     }
 
 }

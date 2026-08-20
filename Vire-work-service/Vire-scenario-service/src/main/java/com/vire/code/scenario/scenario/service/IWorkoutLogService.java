@@ -9,6 +9,7 @@ import com.vire.code.scenario.scenario.entity.form.WorkoutLogSearchRequest;
 import com.vire.code.scenario.scenario.entity.model.WorkoutLog;
 import com.vire.code.scenario.scenario.entity.vo.WorkoutLogInfoVO;
 import com.vire.code.scenario.scenario.entity.vo.WorkoutLogVO;
+import com.vire.code.base.feign.entity.form.EvaluationReplayImportRequest;
 
 import java.util.List;
 
@@ -35,5 +36,9 @@ public interface IWorkoutLogService extends IService<WorkoutLog> {
     void delete(Long id);
 
     void deleteBatch(WorkoutLogDeleteRequest request);
+
+    Long importEvaluationReplay(EvaluationReplayImportRequest request, Long userId);
+
+    void deleteEvaluationReplay(Long replayId);
 
 }

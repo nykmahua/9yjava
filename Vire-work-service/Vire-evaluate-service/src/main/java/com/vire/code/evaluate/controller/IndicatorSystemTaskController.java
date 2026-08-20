@@ -6,9 +6,11 @@ import com.vire.code.evaluate.entity.form.IndicatorSystemTaskSearchRequest;
 import com.vire.code.evaluate.entity.form.IndicatorSystemTaskSaveRequest;
 import com.vire.code.evaluate.entity.form.IndicatorSystemTaskEditRequest;
 import com.vire.code.evaluate.entity.form.IndicatorSystemTaskDeleteRequest;
+import com.vire.code.evaluate.entity.form.IndicatorSystemTaskExportRequest;
 import com.vire.code.evaluate.entity.vo.IndicatorSystemTaskVO;
 import com.vire.code.evaluate.entity.vo.IndicatorSystemTaskInfoVO;
 import com.vire.code.evaluate.service.IIndicatorSystemTaskService;
+import com.vire.code.evaluate.service.ITrainingEvaluationArchiveService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import io.swagger.annotations.ApiParam;
@@ -19,6 +21,9 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import java.util.List;
 import javax.validation.Valid;
+import javax.servlet.http.HttpServletResponse;
+import org.springframework.http.MediaType;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * <p>
@@ -36,6 +41,9 @@ public class IndicatorSystemTaskController {
 
     @Resource
     private IIndicatorSystemTaskService indicatorSystemTaskService;
+
+    @Resource
+    private ITrainingEvaluationArchiveService trainingEvaluationArchiveService;
 
     @GetMapping("/page")
     @ApiOperation(value = "获取教员评估任务表列表-分页")
@@ -96,6 +104,19 @@ public class IndicatorSystemTaskController {
     public Result<String> runEvaluate(@PathVariable Integer taskId) {
         indicatorSystemTaskService.runEvaluate(taskId);
         return Result.success("ok");
+    }
+
+    @PostMapping("/export")
+    @ApiOperation("导出训练评估及其完整依赖")
+    public void exportArchive(@Valid @RequestBody IndicatorSystemTaskExportRequest request,
+                              HttpServletResponse response) {
+        trainingEvaluationArchiveService.exportArchive(request, response);
+    }
+
+    @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ApiOperation("导入训练评估及其完整依赖")
+    public Result<List<Long>> importArchive(@RequestPart("file") MultipartFile file) {
+        return Result.success(trainingEvaluationArchiveService.importArchive(file));
     }
 
 }

@@ -452,17 +452,26 @@ public class IndicatorSystemServiceImpl extends ServiceImpl<IndicatorSystemMappe
     @Override
     public void importIndicatorSystem(MultipartFile file) {
         IndicatorClassExportVo exportVo = null;
-        Long userId = LoginUtil.currentUserId();
         try {
             byte[] bytes = file.getBytes();
             exportVo = new ObjectMapper().readValue(bytes, IndicatorClassExportVo.class);
         } catch (Exception e) {
-            e.printStackTrace();
+            throw new ServiceException("指标体系文件解析失败");
         }
-        if (BaseUtils.isEmpty(exportVo)) return;
+        importIndicatorSystem(exportVo);
+    }
+
+    @Override
+    public List<Integer> importIndicatorSystem(IndicatorClassExportVo exportVo) {
+        Long userId = LoginUtil.currentUserId();
+        if (BaseUtils.isEmpty(exportVo)) {
+            throw new ServiceException("指标体系数据不能为空");
+        }
 
         List<IndicatorSystemExportVo> systemVoList = exportVo.getSystemVoList();
-        if (CollectionUtil.isEmpty(systemVoList)) return;
+        if (CollectionUtil.isEmpty(systemVoList)) {
+            throw new ServiceException("指标体系数据不能为空");
+        }
 
         // 添加指标体系分组
         Integer parentId = null;
@@ -478,6 +487,7 @@ public class IndicatorSystemServiceImpl extends ServiceImpl<IndicatorSystemMappe
             classificationAddForm.setName(exportVo.getClassName());
             parentId = classificationService.add(classificationAddForm);
         }
+        List<Integer> importedSystemIds = new ArrayList<>();
         for (IndicatorSystemExportVo systemVo : systemVoList) {
             // 添加元数据
             List<DataItemInfo> dataItemInfos = systemVo.getDataItemInfos();
@@ -575,6 +585,7 @@ public class IndicatorSystemServiceImpl extends ServiceImpl<IndicatorSystemMappe
             systemAddForm.setName(systemVo.getName());
             systemAddForm.setClassificationId(parentId);
             Integer systemId = add(systemAddForm);
+            importedSystemIds.add(systemId);
 
             // 8.添加指标图节点
             List<IndicatorSystemNode> systemNodes = systemVo.getSystemNodes();
@@ -598,7 +609,9 @@ public class IndicatorSystemServiceImpl extends ServiceImpl<IndicatorSystemMappe
             }
             // 添加权重表数据
             List<WeightAllocation> weightAllocations = systemVo.getWeightAllocations();
-            if (BaseUtils.isEmpty(weightAllocations)) continue;
+            if (BaseUtils.isEmpty(weightAllocations)) {
+                weightAllocations = Collections.emptyList();
+            }
 
             Map<Integer, Integer> weightIdMap = new HashMap<>();
             weightAllocations.stream().forEach(weightAllocation -> {
@@ -622,14 +635,24 @@ public class IndicatorSystemServiceImpl extends ServiceImpl<IndicatorSystemMappe
                 Integer newNodeId = nodeIdMap.get(nodeEntry.getKey());
                 IndicatorSystemNode systemNode = newNodeMap.get(newNodeId);
                 if (BaseUtils.isNotEmpty(systemNode)) {
+                    systemNode.setName(oldNode.getName());
+                    systemNode.setProperties(oldNode.getProperties());
+                    if (oldNode.getOperatorId() != null) {
+                        Integer newOperatorId = operatorIdMap.get(oldNode.getOperatorId());
+                        if (newOperatorId == null) {
+                            throw new ServiceException("指标体系节点引用的算子未包含在导入数据中");
+                        }
+                        systemNode.setOperatorId(newOperatorId);
+                    }
                     Integer newWeightId = weightIdMap.get(oldNode.getWeightAllocationId());
                     if (BaseUtils.isNotEmpty(newWeightId)) {
                         systemNode.setWeightAllocationId(newWeightId);
-                        nodeService.updateById(systemNode);
                     }
+                    nodeService.updateById(systemNode);
                 }
             }
         }
+        return importedSystemIds;
     }
 
     @Override
@@ -642,66 +665,7 @@ public class IndicatorSystemServiceImpl extends ServiceImpl<IndicatorSystemMappe
         exportVo.setClassName(classification.getName());
         List<IndicatorSystemExportVo> systemExportVos = new ArrayList<>();
         for (IndicatorSystem system : systems) {
-            IndicatorSystemExportVo systemExportVo = new IndicatorSystemExportVo();
-            systemExportVo.setName(system.getName());
-
-            // 获取节点图VO数据
-            List<IndicatorSystemNodeVo> nodeVos = nodeService.nodeVosBySystemId(system.getId(), Arrays.asList(1, 2, 3));
-            // 需要组装的节点数据
-            List<IndicatorSystemNode> nodeList = new ArrayList<>();
-            // 需要组装的指标数据
-            List<IndicatorInfoVo> infoList = new ArrayList<>();
-            // 需要组装的算子数据
-            List<OperatorInfo> operatorInfos = new ArrayList<>();
-            List<Integer> dataItemIds = new ArrayList<>();
-            List<WeightAllocation> weightAllocations = new ArrayList<>();
-            for (IndicatorSystemNodeVo indicatorSystemNodeVo : nodeVos) {
-                String name = nodeService.etDataItemNameById(indicatorSystemNodeVo.getOperatorId());
-                indicatorSystemNodeVo.setOperatorName(name);
-                // 节点数据转换
-                IndicatorSystemNode indicatorSystemNode = new IndicatorSystemNode();
-                BeanUtils.copyProperties(indicatorSystemNodeVo, indicatorSystemNode);
-                indicatorSystemNode.setIndicatorId(indicatorSystemNodeVo.getIndicatorInfoVo().getId());
-                if (BaseUtils.isNotEmpty(indicatorSystemNodeVo.getWeightAllocationVo())) {
-                    indicatorSystemNode.setWeightAllocationId(indicatorSystemNodeVo.getWeightAllocationVo().getId());
-                }
-                nodeList.add(indicatorSystemNode);
-                // 指标数据
-                infoList.add(indicatorSystemNodeVo.getIndicatorInfoVo());
-                // 算子数据
-                if (BaseUtils.isNotEmpty(indicatorSystemNodeVo.getIndicatorInfoVo().getIndicatorOperatorId())) {
-                    OperatorInfo operatorInfo = operatorInfoService.getById(indicatorSystemNodeVo.getIndicatorInfoVo().getIndicatorOperatorId());
-                    operatorInfos.add(operatorInfo);
-                }
-                // 绑定的元数据ID
-                IndicatorInfo.DataBinding dataBinding = indicatorSystemNodeVo.getIndicatorInfoVo().getDataBinding();
-                if (BaseUtils.isNotEmpty(dataBinding)) {
-                    dataBinding.getBindings().stream().forEach(b -> {
-                        dataItemIds.add(b.getDataItemId());
-                    });
-                }
-                // 权重信息
-                WeightAllocationVo weightAllocationVo = indicatorSystemNodeVo.getWeightAllocationVo();
-                if (BaseUtils.isNotEmpty(weightAllocationVo)) {
-                    WeightAllocation weightAllocation = new WeightAllocation();
-                    BeanUtils.copyProperties(weightAllocationVo, weightAllocation);
-                    weightAllocation.setData(JSON.toJSONString(weightAllocationVo.getDataVo()));
-                    weightAllocations.add(weightAllocation);
-                }
-            }
-
-            systemExportVo.setSystemNodes(nodeList);
-            systemExportVo.setIndicatorInfoVoList(infoList);
-            systemExportVo.setWeightAllocations(weightAllocations);
-            systemExportVo.setOperatorInfos(operatorInfos);
-
-            // 设置元数据
-            if (BaseUtils.isNotEmpty(dataItemIds)) {
-                List<DataItemInfo> dataItemInfos = dataItemInfoService.listByIds(dataItemIds);
-                systemExportVo.setDataItemInfos(dataItemInfos);
-            }
-
-            systemExportVos.add(systemExportVo);
+            systemExportVos.add(exportIndicatorSystemData(system.getId()));
         }
 
         exportVo.setSystemVoList(systemExportVos);
@@ -715,6 +679,70 @@ public class IndicatorSystemServiceImpl extends ServiceImpl<IndicatorSystemMappe
             log.error("文件导出异常", e);
             throw new ServiceException("文件导出异常");
         }
+    }
+
+    @Override
+    public IndicatorSystemExportVo exportIndicatorSystemData(Integer systemId) {
+        IndicatorSystem system = getById(systemId);
+        if (system == null) {
+            throw new ServiceException("评估模板不存在");
+        }
+
+        IndicatorSystemExportVo systemExportVo = new IndicatorSystemExportVo();
+        systemExportVo.setName(system.getName());
+        List<IndicatorSystemNodeVo> nodeVos = nodeService.nodeVosBySystemId(systemId, Arrays.asList(1, 2, 3));
+        List<IndicatorSystemNode> nodeList = new ArrayList<>();
+        List<IndicatorInfoVo> infoList = new ArrayList<>();
+        List<OperatorInfo> operatorInfos = new ArrayList<>();
+        List<Integer> dataItemIds = new ArrayList<>();
+        List<WeightAllocation> weightAllocations = new ArrayList<>();
+        for (IndicatorSystemNodeVo nodeVo : nodeVos) {
+            nodeVo.setOperatorName(nodeService.etDataItemNameById(nodeVo.getOperatorId()));
+            IndicatorSystemNode node = new IndicatorSystemNode();
+            BeanUtils.copyProperties(nodeVo, node);
+            node.setIndicatorId(nodeVo.getIndicatorInfoVo().getId());
+            if (BaseUtils.isNotEmpty(nodeVo.getWeightAllocationVo())) {
+                node.setWeightAllocationId(nodeVo.getWeightAllocationVo().getId());
+            }
+            nodeList.add(node);
+            infoList.add(nodeVo.getIndicatorInfoVo());
+
+            if (BaseUtils.isNotEmpty(nodeVo.getIndicatorInfoVo().getIndicatorOperatorId())) {
+                OperatorInfo operatorInfo = operatorInfoService.getById(nodeVo.getIndicatorInfoVo().getIndicatorOperatorId());
+                if (operatorInfo != null) {
+                    operatorInfos.add(operatorInfo);
+                }
+            }
+            if (nodeVo.getOperatorId() != null) {
+                OperatorInfo nodeOperator = operatorInfoService.getById(nodeVo.getOperatorId());
+                if (nodeOperator != null) {
+                    operatorInfos.add(nodeOperator);
+                }
+            }
+            IndicatorInfo.DataBinding dataBinding = nodeVo.getIndicatorInfoVo().getDataBinding();
+            if (dataBinding != null && CollectionUtil.isNotEmpty(dataBinding.getBindings())) {
+                dataBinding.getBindings().forEach(binding -> dataItemIds.add(binding.getDataItemId()));
+            }
+            WeightAllocationVo weightVo = nodeVo.getWeightAllocationVo();
+            if (weightVo != null) {
+                WeightAllocation weight = new WeightAllocation();
+                BeanUtils.copyProperties(weightVo, weight);
+                weight.setData(JSON.toJSONString(weightVo.getDataVo()));
+                weightAllocations.add(weight);
+            }
+        }
+
+        systemExportVo.setSystemNodes(nodeList);
+        systemExportVo.setIndicatorInfoVoList(infoList.stream().distinct().collect(Collectors.toList()));
+        systemExportVo.setWeightAllocations(weightAllocations.stream().distinct().collect(Collectors.toList()));
+        systemExportVo.setOperatorInfos(operatorInfos.stream().distinct().collect(Collectors.toList()));
+        if (CollectionUtil.isNotEmpty(dataItemIds)) {
+            systemExportVo.setDataItemInfos(dataItemInfoService.listByIds(
+                    dataItemIds.stream().filter(Objects::nonNull).distinct().collect(Collectors.toList())));
+        } else {
+            systemExportVo.setDataItemInfos(Collections.emptyList());
+        }
+        return systemExportVo;
     }
 
     private void saveChildrenNodes(Integer oldParentId, Integer newParentId,
