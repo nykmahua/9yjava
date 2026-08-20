@@ -2230,9 +2230,27 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
     @Override
     public Long queryScenarioId(String fileName) {
         LambdaQueryWrapper<ReplayRecord> wrapper = new LambdaQueryWrapper<ReplayRecord>()
-                .eq(ReplayRecord::getName, fileName);
-        ReplayRecord one = getOne(wrapper);
-        return one.getSourceId();
+                .eq(ReplayRecord::getName, fileName)
+                .eq(ReplayRecord::getIsDelete, CommonConstants.FALSE);
+        return resolveScenarioId(list(wrapper));
+    }
+
+    Long resolveScenarioId(List<ReplayRecord> replayRecords) {
+        if (CollectionUtil.isEmpty(replayRecords)) {
+            throw new ServiceException("回放记录不存在");
+        }
+        List<Long> scenarioIds = replayRecords.stream()
+                .map(ReplayRecord::getSourceId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+        if (scenarioIds.isEmpty()) {
+            throw new ServiceException("回放记录未关联场景");
+        }
+        if (scenarioIds.size() > 1) {
+            throw new ServiceException("存在多条同名回放记录，且关联了不同场景");
+        }
+        return scenarioIds.get(0);
     }
 
     public File downloadAER(long id) {

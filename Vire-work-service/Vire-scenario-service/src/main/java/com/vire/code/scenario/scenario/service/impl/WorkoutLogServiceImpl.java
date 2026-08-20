@@ -55,6 +55,8 @@ import java.util.UUID;
 @Service
 public class WorkoutLogServiceImpl extends ServiceImpl<WorkoutLogMapper, WorkoutLog> implements IWorkoutLogService {
 
+    private static final int REPLAY_NAME_MAX_LENGTH = 100;
+
     @Autowired
     private InnerUserFeign userFeign;
 
@@ -205,10 +207,16 @@ public class WorkoutLogServiceImpl extends ServiceImpl<WorkoutLogMapper, Workout
         }
 
         com.vire.code.base.feign.entity.model.ReplayRecord sourceReplay = request.getReplayRecord();
+        Long sourceId = sourceReplay.getSourceId();
+        Scenario scenario = sourceId == null ? null : scenarioService.getById(sourceId);
+        if (scenario == null || !Integer.valueOf(0).equals(scenario.getIsDelete())) {
+            throw new ServiceException("导入的训练评估关联场景不存在，当前导入不会自动创建新场景");
+        }
         ReplayRecord replayRecord = BeanUtil.copyProperties(sourceReplay, ReplayRecord.class);
         String uniqueId = UUID.randomUUID().toString().replace("-", "");
         replayRecord.setId(null);
-        replayRecord.setSourceId(null);
+        replayRecord.setSourceId(sourceId);
+        replayRecord.setName(buildImportedReplayName(sourceReplay.getName(), uniqueId));
         replayRecord.setGroupId(null);
         replayRecord.setExperimentBatchId(null);
         replayRecord.setLocalOutputDir(null);
@@ -229,6 +237,16 @@ public class WorkoutLogServiceImpl extends ServiceImpl<WorkoutLogMapper, Workout
             save(workoutLog);
         }
         return replayRecord.getId();
+    }
+
+    private String buildImportedReplayName(String sourceName, String uniqueId) {
+        String baseName = sourceName == null || sourceName.trim().isEmpty() ? "训练评估回放" : sourceName.trim();
+        String suffix = "_导入_" + uniqueId.substring(0, 8);
+        int baseNameMaxLength = REPLAY_NAME_MAX_LENGTH - suffix.length();
+        if (baseName.length() > baseNameMaxLength) {
+            baseName = baseName.substring(0, baseNameMaxLength);
+        }
+        return baseName + suffix;
     }
 
     @Override
