@@ -60,6 +60,27 @@ public class WordExportUtil {
         }
     }
 
+    /**
+     * 同一题注支持插入多张图片；用于一个报告章节包含多个下拉指标图表的场景。
+     */
+    public static void exportWordWithCaptionImageLists(HttpServletResponse response,
+                                                       String templateFile,
+                                                       String fileName,
+                                                       Map<String,Object> paramMap,
+                                                       Map<Integer,List<Map<String,Object>>> tableDataMap,
+                                                       Map<String,List<String>> captionImageMap,
+                                                       WordChartGenerator consumer) throws Exception {
+        XWPFDocument doc = buildXWPFDocumentWithCaptionImageLists(templateFile, paramMap, tableDataMap, captionImageMap);
+        if (ObjectUtil.isNotNull(consumer)) {
+            consumer.accept(doc);
+        }
+        setResponse(response,fileName);
+        try(OutputStream os = response.getOutputStream()) {
+            doc.write(os);
+            os.flush();
+        }
+    }
+
     public static XWPFDocument buildXWPFDocument(String templateFile,Map<String,Object> paramMap,Map<Integer,List<Map<String,Object>>> tableDataMap,Map<String,String> captionImageMap) throws Exception {
         ClassPathResource resource = new ClassPathResource(templateFile);
         InputStream inputStream = resource.getInputStream();
@@ -80,6 +101,24 @@ public class WordExportUtil {
         }
         return doc;
 
+    }
+
+    public static XWPFDocument buildXWPFDocumentWithCaptionImageLists(String templateFile,
+                                                                      Map<String,Object> paramMap,
+                                                                      Map<Integer,List<Map<String,Object>>> tableDataMap,
+                                                                      Map<String,List<String>> captionImageMap) throws Exception {
+        ClassPathResource resource = new ClassPathResource(templateFile);
+        try (InputStream inputStream = resource.getInputStream()) {
+            XWPFDocument doc = new XWPFDocument(inputStream);
+            replaceOnlyBodyText(doc,paramMap);
+            if (MapUtils.isNotEmpty(tableDataMap)) {
+                replaceTableLoop(doc,tableDataMap);
+            }
+            if (MapUtils.isNotEmpty(captionImageMap)) {
+                replaceImageListsByCaption(doc,captionImageMap);
+            }
+            return doc;
+        }
     }
 
     private static void chart(XWPFDocument doc) throws IOException, InvalidFormatException {
@@ -144,6 +183,31 @@ public class WordExportUtil {
                 XWPFParagraph xwpfParagraph = doc.getParagraphs().get(reservedParaIndex);
                 XWPFRun imageRun = xwpfParagraph.createRun();
                 createImage(imageRun,realImgPath);
+            }
+        }
+    }
+
+    /**
+     * 将同一题注对应的多张图片按上传顺序纵向插入，保留模板原有章节和题注结构。
+     */
+    private static void replaceImageListsByCaption(XWPFDocument doc, Map<String, List<String>> captionImageMap) throws Exception {
+        List<XWPFParagraph> paragraphs = doc.getParagraphs();
+        if (CollUtils.isEmpty(paragraphs)) return;
+
+        for (int i = paragraphs.size() - 1; i >= 0; i--) {
+            XWPFParagraph captionParagraph = paragraphs.get(i);
+            Matcher matcher = CAPTION_PATTERN.matcher(captionParagraph.getText().trim());
+            if (!matcher.matches() || i < 1) continue;
+
+            List<String> imagePaths = captionImageMap.get(matcher.group(2).trim());
+            if (CollUtils.isEmpty(imagePaths)) continue;
+            XWPFParagraph imageParagraph = paragraphs.get(i - 1);
+            for (int imageIndex = 0; imageIndex < imagePaths.size(); imageIndex++) {
+                XWPFRun imageRun = imageParagraph.createRun();
+                createImage(imageRun,imagePaths.get(imageIndex));
+                if (imageIndex < imagePaths.size() - 1) {
+                    imageRun.addBreak(BreakType.TEXT_WRAPPING);
+                }
             }
         }
     }

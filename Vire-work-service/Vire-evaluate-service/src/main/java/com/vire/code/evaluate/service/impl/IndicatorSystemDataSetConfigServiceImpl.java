@@ -504,14 +504,11 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
 
     @Override
     public void exportWord(Integer recordId,MultipartFile[] files, HttpServletResponse response) throws Exception {
-        if (ObjectUtil.isNull(files) || files.length != 4) {
-            throw new ServiceException("文件参数错误");
-        }
         Map<String, Object> paramMap = buildParamMap(recordId);
         Map<Integer,List<Map<String,Object>>> tableDataMap = buildTableDataMap(recordId);
-        Map<String,String> captionImageMap = buildCaptionImageMap(files);
+        Map<String,List<String>> captionImageMap = buildCaptionImageListMap(files);
 
-        WordExportUtil.exportWord(response,"/templates/word/evaluation_task.docx","效能评估.docx",paramMap,tableDataMap,captionImageMap,null);
+        WordExportUtil.exportWordWithCaptionImageLists(response,"/templates/word/evaluation_task.docx","效能评估.docx",paramMap,tableDataMap,captionImageMap,null);
     }
 
     private Map<Integer, List<Map<String, Object>>> buildTableDataMap(Integer recordId) {
@@ -526,8 +523,8 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
     public void exportPDF(Integer recordId, MultipartFile[] files, HttpServletResponse response) throws Exception {
         Map<String, Object> paramMap = buildParamMap(recordId);
         Map<Integer,List<Map<String,Object>>> tableDataMap = buildTableDataMap(recordId);
-        Map<String,String> captionImageMap = buildCaptionImageMap(files);
-        XWPFDocument doc = WordExportUtil.buildXWPFDocument("/templates/word/evaluation_task.docx",paramMap,tableDataMap,captionImageMap);
+        Map<String,List<String>> captionImageMap = buildCaptionImageListMap(files);
+        XWPFDocument doc = WordExportUtil.buildXWPFDocumentWithCaptionImageLists("/templates/word/evaluation_task.docx",paramMap,tableDataMap,captionImageMap);
         PDFUtils.exportPDF("效能评估.pdf",doc,response);
     }
 
@@ -550,20 +547,29 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
         return paramMap;
     }
 
-    private Map<String, String> buildCaptionImageMap(MultipartFile[] files) throws IOException {
-        Map<String,String> captionImageMap = new HashMap<>();
-        String tempFilePath = FileUtils.uploadTemp(files[0]);
-        captionImageMap.put("统计分析",tempFilePath);
-
-        tempFilePath = FileUtils.uploadTemp(files[1]);
-        captionImageMap.put("能力差距分析",tempFilePath);
-
-        tempFilePath = FileUtils.uploadTemp(files[2]);
-        captionImageMap.put("能力灵敏度分析",tempFilePath);
-
-        tempFilePath = FileUtils.uploadTemp(files[3]);
-        captionImageMap.put("任务结构视图",tempFilePath);
+    /**
+     * 兼容旧的四图协议和新的多指标协议。
+     * 图片顺序为 N 张统计图、N 张差距图、1 张灵敏度图、1 张任务结构图。
+     */
+    private Map<String, List<String>> buildCaptionImageListMap(MultipartFile[] files) throws IOException {
+        if (ObjectUtil.isNull(files) || files.length < 4 || (files.length - 2) % 2 != 0) {
+            throw new ServiceException("文件参数错误");
+        }
+        int analysisImageCount = (files.length - 2) / 2;
+        Map<String,List<String>> captionImageMap = new LinkedHashMap<>();
+        captionImageMap.put("统计分析",uploadTempFiles(files,0,analysisImageCount));
+        captionImageMap.put("能力差距分析",uploadTempFiles(files,analysisImageCount,analysisImageCount * 2));
+        captionImageMap.put("能力灵敏度分析",Collections.singletonList(FileUtils.uploadTemp(files[analysisImageCount * 2])));
+        captionImageMap.put("任务结构视图",Collections.singletonList(FileUtils.uploadTemp(files[analysisImageCount * 2 + 1])));
         return captionImageMap;
+    }
+
+    private List<String> uploadTempFiles(MultipartFile[] files, int fromIndex, int toIndex) throws IOException {
+        List<String> paths = new ArrayList<>();
+        for (int index = fromIndex; index < toIndex; index++) {
+            paths.add(FileUtils.uploadTemp(files[index]));
+        }
+        return paths;
     }
 
     private List<IndicatorEvaluationRecordVo> filterRecordByGELevel2(List<TreeNode<IndicatorEvaluationRecordVo>> treeNodes) {
