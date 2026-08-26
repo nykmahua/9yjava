@@ -4,6 +4,7 @@ import com.vire.code.base.utils.TreeUtil;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.entity.vo.TroopFormationLayoutVo;
+import com.vire.code.scenario.scenario.entity.vo.TroopFormationPlatformInfoVo;
 import com.vire.code.scenario.scenario.entity.vo.TroopFormationTreeVo;
 import com.vire.code.scenario.scenario.service.ITroopFormationService;
 import io.swagger.annotations.Api;
@@ -55,6 +56,13 @@ public class TroopFormationController {
         return Result.success(treeVo);
     }
 
+    @ApiOperation("修改编组")
+    @PostMapping("/updateGroup")
+    public Result<String> updateGroup(@Validated @RequestBody TroopFormationAddToScenarioReqName req) {
+        troopFormationService.updateGroup(req);
+        return Result.success("修改成功");
+    }
+
     @ApiOperation("编辑信息")
     @PostMapping("/editAll")
     public Result<TroopFormationTreeVo> editAll(@Validated @RequestBody TroopFormationEditAllReq req) {
@@ -64,8 +72,8 @@ public class TroopFormationController {
 
     @ApiOperation("删除树节点")
     @PostMapping("/deleteByRelationId")
-    public Result<String> deleteByRelationId(@RequestParam Long relationId) {
-        troopFormationService.deleteByRelationId(relationId);
+    public Result<String> deleteByRelationId(@RequestParam String scenarioEditId, @RequestParam Long relationId) {
+        troopFormationService.deleteByRelationId(relationId, scenarioEditId);
         return Result.success("删除成功");
     }
 
@@ -88,6 +96,31 @@ public class TroopFormationController {
     public Result<String> addToScenario(@Validated @RequestBody TroopFormationAddToScenarioReq req) {
         troopFormationService.addToScenario(req);
         return Result.success("添加成功");
+    }
+
+    @ApiOperation("保存兵力编成部署信息")
+    @PostMapping("/updateJsonInfo")
+    public Result<String> updateJsonInfo(@RequestParam String scenarioEditId, @RequestBody UpdateJsonInfo jsonInfo) {
+        return Result.success(troopFormationService.updateJsonInfo(jsonInfo, scenarioEditId));
+    }
+
+    @ApiOperation("获取想定下已经创建平台的编组信息")
+    @GetMapping("/getTroopFormationPlatformInfo")
+    public Result<List<TroopFormationPlatformInfoVo>> getTroopFormationPlatformInfo(@RequestParam Long scenarioId) {
+        return Result.success(troopFormationService.getTroopFormationPlatformInfo(scenarioId));
+    }
+
+    @ApiOperation("修改平台的经纬度信息")
+    @PostMapping("/updatePlatNameByPosition")
+    public Result<String> updatePlatNameByPosition(@RequestParam String scenarioEditId,
+                                                   @RequestBody UpdatePlatPositionForm form) {
+        return Result.success(troopFormationService.updatePlatNameByPosition(scenarioEditId, form));
+    }
+
+    @ApiOperation("删除已部署的兵力编成")
+    @DeleteMapping("/delPlatNameByPlatId")
+    public Result<String> delPlatNameByPlatId(@RequestParam String scenarioEditId, @RequestParam Long id) {
+        return Result.success(troopFormationService.delPlatNameByPlatId(scenarioEditId, id));
     }
 
 }

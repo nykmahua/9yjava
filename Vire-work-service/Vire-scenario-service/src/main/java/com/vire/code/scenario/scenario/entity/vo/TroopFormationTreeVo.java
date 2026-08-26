@@ -53,4 +53,12 @@ public class TroopFormationTreeVo {
     @ApiModelProperty("垂直网格大小限制")
     private Integer gridYLimit;
 
+    private String engineClassificationType;
+
+
+    private Integer rows;
+    private Integer cols;
+
+    private String jsonInfo;
+
 }

@@ -1,6 +1,7 @@
 package com.vire.code.scenario.scenario.entity.model;
 
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.vire.code.scenario.scenario.enums.TroopFormationAssociateEnum;
@@ -86,4 +87,11 @@ public class TroopFormationRelation {
      */
     private Integer gridYLimit;
 
+    private String engineClassificationType;
+
+    @TableField("\"ROWS\"")
+    private Integer rows;
+    private Integer cols;
+
+    private String jsonInfo;
 }

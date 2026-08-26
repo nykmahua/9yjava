@@ -42,4 +42,11 @@ public class TroopFormationAddDto {
      */
     private String gridSize;
 
+    private String engineClassificationType;
+
+
+
+    private Integer rows;
+    private Integer cols;
+
 }

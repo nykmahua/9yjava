@@ -83,4 +83,6 @@ public class TroopFormationAddTroopReq {
     @JsonIgnore
     private String gridSize = "0 m";
 
+    private String engineClassificationType;
+
 }

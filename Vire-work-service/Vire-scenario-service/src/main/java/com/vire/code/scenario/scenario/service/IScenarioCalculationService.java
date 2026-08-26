@@ -83,4 +83,9 @@ public interface IScenarioCalculationService {
     List<List<Point3D>> getTranslationLc(TranslationFormForLc calculationForm);
 
     List<Point3D> getRectangleLc(RectangleFormForLc rectangleFormForLc);
+
+    /**
+     * 根据起点、方位角和距离计算下一个经纬度。
+     */
+    double[] getNextPosition(double lat1, double lng1, double headingDeg, double distanceM);
 }

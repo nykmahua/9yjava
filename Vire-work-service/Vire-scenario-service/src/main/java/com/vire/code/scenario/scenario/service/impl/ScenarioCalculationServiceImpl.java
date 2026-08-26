@@ -381,4 +381,22 @@ public class ScenarioCalculationServiceImpl implements IScenarioCalculationServi
         return EarthPositionCalculateUtil.brokenLine(angle, longitude, latitude, distance);
     }
 
+    @Override
+    public double[] getNextPosition(double lat1, double lng1, double headingDeg, double distanceM) {
+        double lat1Rad = Math.toRadians(lat1);
+        double lng1Rad = Math.toRadians(lng1);
+        double headingRad = Math.toRadians(headingDeg);
+        double distanceRatio = distanceM / 6378137.0;
+
+        double lat2Rad = Math.asin(
+                Math.sin(lat1Rad) * Math.cos(distanceRatio)
+                        + Math.cos(lat1Rad) * Math.sin(distanceRatio) * Math.cos(headingRad));
+        double lng2Rad = lng1Rad + Math.atan2(
+                Math.sin(headingRad) * Math.sin(distanceRatio) * Math.cos(lat1Rad),
+                Math.cos(distanceRatio) - Math.sin(lat1Rad) * Math.sin(lat2Rad));
+        lng2Rad = (lng2Rad + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
+
+        return new double[]{Math.toDegrees(lat2Rad), Math.toDegrees(lng2Rad)};
+    }
+
 }

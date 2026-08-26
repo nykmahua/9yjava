@@ -371,6 +371,21 @@ public class PlatformServiceImpl implements IPlatformService {
     }
 
     @Override
+    public String getGenNameNumber(Set<String> platformNames, String prefix, Integer number) {
+        if (number == null) {
+            number = 0;
+        }
+        String lowerCasePlatType = prefix.toLowerCase();
+        for (int i = number; i <= 10_0000; i++) {
+            String name = lowerCasePlatType + "_" + i;
+            if (!platformNames.contains(name)) {
+                return name;
+            }
+        }
+        throw new ServiceException("生成平台名称自定义编号失败");
+    }
+
+    @Override
     public void copyPlatform(PlatformCopyRequest request) {
         String platformName = request.getPlatformName();
         String platformType = request.getPlatformType();

@@ -75,4 +75,10 @@ public class TroopFormationAddGroupReq {
     @Pattern(regexp = "\\d+ k?m")
     private String gridSize = "0 m";
 
+
+
+
+    private Integer rows;
+    private Integer cols;
+
 }

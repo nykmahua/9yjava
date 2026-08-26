@@ -37,6 +37,8 @@ public interface IPlatformService {
 
     String getGenName(Set<String> platformNames, String prefix);
 
+    String getGenNameNumber(Set<String> platformNames, String prefix, Integer number);
+
     /**
      * 复制平台
      */

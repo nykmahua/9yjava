@@ -68,4 +68,7 @@ public class TroopFormationEditAllReq {
     @Min(1)
     private Integer gridYLimit;
 
+    private Integer rows;
+    private Integer cols;
+
 }

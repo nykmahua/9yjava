@@ -25,9 +25,13 @@ public class TroopFormationAddToScenarioReq {
     @NotNull(message = "relationId不能为空")
     private Long relationId;
 
-    @ApiModelProperty(value = "编组前缀名称", required = true)
-    @NotBlank(message = "前缀名称不能为空")
+    @ApiModelProperty(value = "编组后缀编号", required = true)
+    @NotBlank(message = "编组后缀编号不能为空")
     private String namePrefix;
+
+    @ApiModelProperty(value = "编组编号")
+    @NotNull(message = "前缀名称不能为空")
+    private Integer nameNumber;
 
     @ApiModelProperty(value = "朝向角", required = true)
     @NotNull(message = "朝向角不能为空")
@@ -50,5 +54,8 @@ public class TroopFormationAddToScenarioReq {
     @ApiModelProperty(value = "高度，单位 m", required = true)
     @NotNull(message = "altitude不能为空")
     private BigDecimal altitude;
+
+    @ApiModelProperty("指挥官下标  不添加指挥官")
+    private Integer chainIndex;
 
 }
