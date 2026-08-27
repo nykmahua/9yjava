@@ -39,6 +39,12 @@ public class LeafTreeNode extends CalcTreeNode {
 
     public static final Logger LOGGER = LoggerFactory.getLogger(LeafTreeNode.class);
 
+    private static final Set<String> PERCENTAGE_INDICATOR_NAMES = new HashSet<>(Arrays.asList(
+            "目标发现率",
+            "打击命中率",
+            "打击毁伤效果"
+    ));
+
     List<EvaluationDataInfo> dataInfos;
 
     /**
@@ -114,6 +120,9 @@ public class LeafTreeNode extends CalcTreeNode {
         double normalized = 100.0;
         if (BaseUtils.isNotEmpty(doubleList)) {
             normalized = doubleList.get(doubleList.size() - 1);
+            if (PERCENTAGE_INDICATOR_NAMES.contains(nodeFullDto.getName())) {
+                normalized *= 100;
+            }
         }
 
         //生成指标评估结果
