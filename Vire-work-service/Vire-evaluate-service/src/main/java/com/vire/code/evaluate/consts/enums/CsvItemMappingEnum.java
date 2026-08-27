@@ -27,7 +27,7 @@ public enum CsvItemMappingEnum {
     RangingScoreCount("RangingScore-count", "测距工作中直接断电"),
     TrackLostScoreCount("TrackLostScore-count", "统计跟踪丢失次数"),
     TargetRelHeightScore("TargetRelHeightScore", "目标距离小于阈值"),
-    TargetRelspeedtScore("TargetRelspeedtScore", "目标速度大于阈值"),
+    TargetRelspeedtScore("item72Score", "目标速度大于阈值"),
     FindTotal("redDetectdBlueCount", "目标发现率"),
     HitTotal("redMissileHitBlueCount", "打击命中率"),
     DesScore("damageFactor", "毁伤评分"),
