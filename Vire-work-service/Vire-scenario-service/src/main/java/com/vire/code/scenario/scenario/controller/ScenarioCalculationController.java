@@ -95,6 +95,24 @@ public class ScenarioCalculationController {
         return Result.success(scenarioCalculationService.getRectangleLc(rectangleFormForLc));
     }
 
+    @ApiOperation(value = "生成曲线路径", notes = "根据起点、方向、点间距和振幅生成曲线路径")
+    @PostMapping("/generateWave")
+    public Result<List<Point3D>> getGenerateWave(@RequestBody GenerateWaveForm form) {
+        return Result.success(scenarioCalculationService.getGenerateWave(form));
+    }
+
+    @ApiOperation(value = "生成梳形路径", notes = "根据起点、方向、点间距和振幅生成梳形路径")
+    @PostMapping("/generateSawtooth")
+    public Result<List<Point3D>> getGenerateSawtooth(@RequestBody GenerateWaveForm form) {
+        return Result.success(scenarioCalculationService.getGenerateSawtooth(form));
+    }
+
+    @ApiOperation(value = "生成折线路径", notes = "根据起点、两段距离和转向角生成折线路径")
+    @PostMapping("/polyline")
+    public Result<List<Point3D>> getPolyline(@RequestBody PolylineForm polylineForm) {
+        return Result.success(scenarioCalculationService.getPolyline(polylineForm));
+    }
+
     @ApiOperation(value = "获取雷达/干扰机平台")
     @GetMapping(value = "/getRadarOrJamCoverList")
     public Result<JsonNode> getRadarOrJamCoverList(@RequestParam String scenarioEditId) {

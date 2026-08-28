@@ -85,6 +85,21 @@ public interface IScenarioCalculationService {
     List<Point3D> getRectangleLc(RectangleFormForLc rectangleFormForLc);
 
     /**
+     * 生成曲线路径。
+     */
+    List<Point3D> getGenerateWave(GenerateWaveForm form);
+
+    /**
+     * 生成梳形路径。
+     */
+    List<Point3D> getGenerateSawtooth(GenerateWaveForm form);
+
+    /**
+     * 根据平台经纬度、朝向和两段距离生成折线路径。
+     */
+    List<Point3D> getPolyline(PolylineForm polylineForm);
+
+    /**
      * 根据起点、方位角和距离计算下一个经纬度。
      */
     double[] getNextPosition(double lat1, double lng1, double headingDeg, double distanceM);

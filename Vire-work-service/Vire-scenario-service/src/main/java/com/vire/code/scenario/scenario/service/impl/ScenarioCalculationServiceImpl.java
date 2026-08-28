@@ -4,6 +4,7 @@ import com.vire.code.scenario.scenario.entity.form.*;
 import com.vire.code.scenario.scenario.service.IScenarioCalculationService;
 import com.vire.code.scenario.scenario.utils.EarthPositionCalculateUtil;
 import com.vire.code.scenario.scenario.utils.Point3D;
+import com.vire.code.utils.BaseUtils;
 import lombok.SneakyThrows;
 import org.springframework.stereotype.Service;
 
@@ -321,6 +322,91 @@ public class ScenarioCalculationServiceImpl implements IScenarioCalculationServi
         resDataList.add(pointLeftBottom);
         resDataList.add(pointLeftTwo);
         return resDataList;
+    }
+
+    @Override
+    public List<Point3D> getGenerateWave(GenerateWaveForm form) {
+        if (form.getPointCount() == null || form.getDistanceM() == null || form.getAmplitudeM() == null) {
+            BaseUtils.checkNotNull(null, "必要参数丢失");
+        }
+        if (form.getInsertCount() < 0) {
+            BaseUtils.checkNotNull(null, "插入点数量不能小于0");
+        }
+
+        List<Point3D> path = new ArrayList<>();
+        if (form.getPointCount() < 2) {
+            return path;
+        }
+
+        double distanceM = form.getDistanceM() * 1000;
+        double amplitudeM = form.getAmplitudeM() * 1000;
+        double altitude = form.getAltitude() == null ? 0 : form.getAltitude();
+        int stepsPerSegment = form.getInsertCount() + 1;
+        int totalSteps = (form.getPointCount() - 1) * stepsPerSegment + 1;
+
+        for (int i = 0; i < totalSteps; i++) {
+            double progress = i / (double) (totalSteps - 1);
+            double totalDistance = progress * distanceM * (form.getPointCount() - 1);
+            double cycleCount = (form.getPointCount() - 1) / 3.0;
+            double phase = progress * cycleCount * 2 * Math.PI;
+            double offset = amplitudeM * Math.sin(phase);
+            double[] center = getNextPosition(form.getLatitude(), form.getLongitude(), form.getAngle(), totalDistance);
+            double[] wavePoint = getNextPosition(center[0], center[1], form.getAngle() + 90, offset);
+            path.add(new Point3D(wavePoint[1], wavePoint[0], altitude));
+        }
+
+        return path;
+    }
+
+    @Override
+    public List<Point3D> getGenerateSawtooth(GenerateWaveForm form) {
+        if (form.getPointCount() == null || form.getDistanceM() == null || form.getAmplitudeM() == null) {
+            BaseUtils.checkNotNull(null, "必要参数丢失");
+        }
+
+        List<Point3D> path = new ArrayList<>();
+        if (form.getPointCount() < 2) {
+            return path;
+        }
+
+        double distanceM = form.getDistanceM() * 1000;
+        double amplitudeM = form.getAmplitudeM() * 1000;
+        double altitude = form.getAltitude() == null ? 0 : form.getAltitude();
+        double perpendicularHeading = (form.getAngle() - 90 + 360) % 360;
+        Point3D currentPoint = new Point3D(form.getLongitude(), form.getLatitude(), altitude);
+        path.add(currentPoint);
+
+        for (int i = 1; i < form.getPointCount(); i++) {
+            double[] nextPoint = getNextPosition(currentPoint.getY(), currentPoint.getX(), form.getAngle(), distanceM);
+            double[] segmentCenter = getNextPosition(currentPoint.getY(), currentPoint.getX(), form.getAngle(), distanceM / 2);
+            double[] toothPoint = getNextPosition(segmentCenter[0], segmentCenter[1], perpendicularHeading, amplitudeM);
+            path.add(new Point3D(toothPoint[1], toothPoint[0], altitude));
+            currentPoint = new Point3D(nextPoint[1], nextPoint[0], altitude);
+            path.add(currentPoint);
+        }
+
+        return path;
+    }
+
+    @Override
+    public List<Point3D> getPolyline(PolylineForm form) {
+        if (form.getDistance() == null || form.getDistance1() == null || form.getHeading() == null) {
+            BaseUtils.checkNotNull(null, "必要参数丢失");
+        }
+
+        double firstDistanceM = form.getDistance() * 1000;
+        double secondDistanceM = form.getDistance1() * 1000;
+        double altitude = form.getAltitude() == null ? 0 : form.getAltitude();
+        List<Point3D> path = new ArrayList<>();
+        path.add(new Point3D(form.getLongitude(), form.getLatitude(), altitude));
+
+        double[] secondPoint = getNextPosition(form.getLatitude(), form.getLongitude(), form.getAngle(), firstDistanceM);
+        path.add(new Point3D(secondPoint[1], secondPoint[0], altitude));
+
+        double secondHeading = (form.getAngle() + form.getHeading()) % 360;
+        double[] thirdPoint = getNextPosition(secondPoint[0], secondPoint[1], secondHeading, secondDistanceM);
+        path.add(new Point3D(thirdPoint[1], thirdPoint[0], altitude));
+        return path;
     }
 
     public static void main(String[] args) {
