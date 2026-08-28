@@ -293,6 +293,8 @@ public class TroopFormationServiceImpl implements ITroopFormationService {
                 .collect(Collectors.toSet());
 
         JsonNode jsonInfo = form.getJsonInfo();
+        JsonNode normalizedAddJsonInfo = addJsonInfo;
+        JsonNode normalizedJsonInfo = jsonInfo;
         // 调用方法更新表数据
         troopFormationRelationProvider.lambdaUpdate().set(TroopFormationRelation::getJsonInfo, jsonInfo.toString()).eq(TroopFormationRelation::getRelationId,relationId).update();
 
@@ -335,6 +337,26 @@ public class TroopFormationServiceImpl implements ITroopFormationService {
                 ele.setY(ele.getY() - finalMiny);
             });
             troopFormationLayoutProvider.saveBatch(addLayout);
+
+            ArrayNode normalizedLayout = new ObjectMapper().createArrayNode();
+            for (JsonNode layoutInfo : jsonInfo) {
+                ObjectNode normalizedLayoutInfo = layoutInfo.deepCopy();
+                normalizedLayoutInfo.put("c", layoutInfo.get("c").asInt() - finalMinx);
+                normalizedLayoutInfo.put("r", layoutInfo.get("r").asInt() - finalMiny);
+                normalizedLayout.add(normalizedLayoutInfo);
+            }
+            normalizedJsonInfo = normalizedLayout;
+
+            if(addJsonInfo != null && addJsonInfo.size() > 0){
+                ArrayNode normalizedAddLayout = new ObjectMapper().createArrayNode();
+                for (JsonNode addLayoutInfo : addJsonInfo) {
+                    ObjectNode normalizedLayoutInfo = addLayoutInfo.deepCopy();
+                    normalizedLayoutInfo.put("c", addLayoutInfo.get("c").asInt() - finalMinx);
+                    normalizedLayoutInfo.put("r", addLayoutInfo.get("r").asInt() - finalMiny);
+                    normalizedAddLayout.add(normalizedLayoutInfo);
+                }
+                normalizedAddJsonInfo = normalizedAddLayout;
+            }
         } else {
             // 删除数据
             troopFormationLayoutProvider.lambdaUpdate().eq(TroopFormationLayout::getParentRelationId,relationId).remove();
@@ -367,7 +389,7 @@ public class TroopFormationServiceImpl implements ITroopFormationService {
                     addForm.setScenarioEditId(scenarioEdit);
                     List<PlatformMultiAddForm.PlatformInfo> infoList = addForm.getPlatformList();
                     // 新增平台
-                    addPlatformInfo(addJsonInfo,platformInfo,addPlatformNameMap,platformNames,parentGridSizeMeter,infoList,0);
+                    addPlatformInfo(normalizedAddJsonInfo,platformInfo,addPlatformNameMap,platformNames,parentGridSizeMeter,infoList,0);
 
                     try {
                         platformService.addMultiPlatform(addForm);
@@ -384,8 +406,8 @@ public class TroopFormationServiceImpl implements ITroopFormationService {
 
                 /** 更新platformInfo表信息 **/
                 // 定义两个集合存放新顺序信息
-                List newLayoutNameList = new ArrayList();
-                List newPlatNameList = new ArrayList();
+                List<String> newLayoutNameList = new ArrayList<>();
+                List<String> newPlatNameList = new ArrayList<>();
                 List<String> addLayoutNameList = getLayoutNameByJsonNode(addJsonInfo);
                 List<String> delLayoutNameList = getLayoutNameByJsonNode(delJsonInfo);
 
@@ -407,15 +429,23 @@ public class TroopFormationServiceImpl implements ITroopFormationService {
                 }
 
                 // 更新数据
+                String newLayoutNames = newLayoutNameList.stream().collect(Collectors.joining(","));
+                String newPlatNames = newPlatNameList.stream().collect(Collectors.joining(","));
                 troopFormationPlatformInfoProvider.lambdaUpdate()
-                        .set(TroopFormationPlatformInfo::getLayoutName,newLayoutNameList.stream().collect(Collectors.joining(",")))
-                        .set(TroopFormationPlatformInfo::getPlatName,newPlatNameList.stream().collect(Collectors.joining(",")))
+                        .set(TroopFormationPlatformInfo::getLayoutName,newLayoutNames)
+                        .set(TroopFormationPlatformInfo::getPlatName,newPlatNames)
                         .eq(TroopFormationPlatformInfo::getId,platformInfo.getId()).update();
 
-
-                // 更新脚本信息
-                scenarioService.saveToFile(scenarioEdit);
+                // 使用本次更新后的布局和平台映射重新计算态势位置，避免读取到旧数据
+                platformInfo.setLayoutName(newLayoutNames);
+                platformInfo.setPlatName(newPlatNames);
+                if(normalizedJsonInfo != null && normalizedJsonInfo.size() > 0 && !newLayoutNameList.isEmpty()){
+                    updatePlatPositionByLayout(scenarioEdit, normalizedJsonInfo, platformInfo, parentGridSizeMeter);
+                }
             }
+
+            // 更新脚本信息
+            scenarioService.saveToFile(scenarioEdit);
         }
 
 
@@ -664,13 +694,25 @@ public class TroopFormationServiceImpl implements ITroopFormationService {
 
         platformInfo.setLat(form.getNewLat());
         platformInfo.setLon(form.getNewLon());
-        // 封装调用方法的参数
-        JsonNode addJsonInfo = warpMovePlatPositionJson(relationId);
         // 获取距离
         TroopFormationRelation relationInfo = troopFormationRelationProvider.getById(relationId);
         // 计算间距
         double parentGridSizeMeter = UnitUtil.convertToMeters(relationInfo.getGridSize());
 
+        updatePlatPositionByLayout(scenarioEditId, warpMovePlatPositionJson(relationId), platformInfo, parentGridSizeMeter);
+
+        // 更新信息的经纬度
+        troopFormationPlatformInfoProvider.updateById(platformInfo);
+
+
+        // 更新脚本信息
+        scenarioService.saveToFile(scenarioEditId);
+        return "修改平台信息成功";
+    }
+
+    private void updatePlatPositionByLayout(String scenarioEditId, JsonNode layoutJsonInfo,
+                                            TroopFormationPlatformInfo platformInfo,
+                                            double parentGridSizeMeter) {
         Set<String> platformNames = platformService.platformList(scenarioEditId, null)
                 .stream()
                 .map(PlatformVo::getName)
@@ -680,7 +722,7 @@ public class TroopFormationServiceImpl implements ITroopFormationService {
 
         List<PlatformMultiAddForm.PlatformInfo> infoList = new PlatformMultiAddForm().getPlatformList();
         // 新增平台
-        addPlatformInfo(addJsonInfo,platformInfo,addPlatformNameMap,platformNames,parentGridSizeMeter,infoList,0);
+        addPlatformInfo(layoutJsonInfo,platformInfo,addPlatformNameMap,platformNames,parentGridSizeMeter,infoList,0);
 
         Map<String,PlatformMultiAddForm.PlatformInfo> platformInfoMap = new HashMap<>();
         Map<String, PlatformMultiAddForm.PlatformInfo> platNameInfoMap = infoList.stream().collect(Collectors.toMap(ele -> ele.getName(), ele -> ele));
@@ -695,14 +737,6 @@ public class TroopFormationServiceImpl implements ITroopFormationService {
 
         // 调用方法更新平台经纬度
         updatePlatPosition(platformInfoMap,platformInfo,scenarioEditId);
-
-        // 更新信息的经纬度
-        troopFormationPlatformInfoProvider.updateById(platformInfo);
-
-
-        // 更新脚本信息
-        scenarioService.saveToFile(scenarioEditId);
-        return "修改平台信息成功";
     }
 
     @Override
