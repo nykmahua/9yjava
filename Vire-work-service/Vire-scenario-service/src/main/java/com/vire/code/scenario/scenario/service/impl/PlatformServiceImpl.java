@@ -11,6 +11,7 @@ import com.vire.code.base.utils.JacksonUtil;
 import com.vire.code.base.utils.TreeUtil;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.module.entity.model.ParaModule;
+import com.vire.code.scenario.module.enums.ParaModuleIsCurUseVersionEnum;
 import com.vire.code.scenario.module.enums.ParaModuleIsDeletedEnum;
 import com.vire.code.scenario.module.service.IModelLibraryService;
 import com.vire.code.scenario.module.service.IParaModuleService;
@@ -346,10 +347,69 @@ public class PlatformServiceImpl implements IPlatformService {
                 platformNames.add(platName);
             }
         }
+        prepareMultiPlatformTypes(form);
         String jsonString = JSON.toJSONString(form.getPlatformList());
         int nativeId = ScenarioCacheUtil.getNativeId(form.getScenarioEditId());
         String s = ScenarioNativeUtil.getInstance().AddMultiPlatform(nativeId, jsonString);
         LibResultUtil.validate(s);
+    }
+
+    private void prepareMultiPlatformTypes(PlatformMultiAddForm form) {
+        String scenarioEditId = form.getScenarioEditId();
+        Set<String> loadedPlatformTypes = getTypeVOMap(scenarioEditId).keySet();
+        Set<String> platformTypes = form.getPlatformList().stream()
+                .map(PlatformMultiAddForm.PlatformInfo::getPlatType)
+                .filter(StringUtils::isNotBlank)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        platformTypes.removeAll(loadedPlatformTypes);
+        if (platformTypes.isEmpty()) {
+            return;
+        }
+
+        Long scenarioId = ScenarioCacheUtil.getScenarioId(scenarioEditId);
+        List<ScenarioLibraryLink> libraryLinks = scenarioLibraryLinkMapper.getByScenarioId(scenarioId);
+        if (CollectionUtils.isEmpty(libraryLinks)) {
+            throw new ServiceException("想定未关联模型库");
+        }
+
+        List<Long> libraryIds = libraryLinks.stream()
+                .map(ScenarioLibraryLink::getLibraryId)
+                .collect(Collectors.toList());
+        List<ParaModule> platformModules = paraModuleService.lambdaQuery()
+                .in(ParaModule::getLibraryId, libraryIds)
+                .in(ParaModule::getModule, platformTypes)
+                .eq(ParaModule::getIsDeleted, ParaModuleIsDeletedEnum.NO.getCode())
+                .eq(ParaModule::getIsCurUseVersion, ParaModuleIsCurUseVersionEnum.YES.getCode())
+                .list();
+
+        for (String platformType : platformTypes) {
+            ParaModule platformModule = findPlatformModule(platformModules, libraryLinks, platformType);
+            if (platformModule == null) {
+                throw new ServiceException("平台类型对应的模型不存在：" + platformType);
+            }
+
+            String sourceFile = paraModuleService.getEntryFile(platformModule.getId());
+            if (StringUtils.isBlank(sourceFile)) {
+                throw new ServiceException("平台脚本路径不能为空：" + platformType);
+            }
+
+            copyModelToScenario(scenarioId, scenarioEditId, platformModule.getLibraryId(), sourceFile);
+            includePlatformType(scenarioEditId, sourceFile);
+        }
+    }
+
+    private ParaModule findPlatformModule(List<ParaModule> platformModules,
+                                          List<ScenarioLibraryLink> libraryLinks,
+                                          String platformType) {
+        for (ScenarioLibraryLink libraryLink : libraryLinks) {
+            for (ParaModule platformModule : platformModules) {
+                if (Objects.equals(platformModule.getLibraryId(), libraryLink.getLibraryId())
+                        && Objects.equals(platformModule.getModule(), platformType)) {
+                    return platformModule;
+                }
+            }
+        }
+        return null;
     }
 
 
