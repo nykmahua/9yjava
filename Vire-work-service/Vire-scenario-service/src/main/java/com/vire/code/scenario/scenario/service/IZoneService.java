@@ -14,12 +14,12 @@ public interface IZoneService {
     /**
      * 获取全局区域信息
      */
-    JsonNode getGlobalZoneInfo(String scenarioEditId);
+    JsonNode getGlobalZoneInfo(String scenarioEditId, Long scenarioId);
 
     /**
      * 获取所有平台区域信息
      */
-    JsonNode getLocalZoneInfo(String scenarioEditId);
+    JsonNode getLocalZoneInfo(String scenarioEditId, Long scenarioId);
 
     /**
      * 添加区域

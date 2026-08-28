@@ -898,6 +898,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
 
         // 根据想定和网格类型删除配置信息
         globalConfigMapper.delGlobalConfigByGrid(ids, "ZONE_GRID");
+        globalConfigMapper.delGlobalConfigByGrid(ids, "ZONE_CATEGORY");
 
         // 添加进回收站
         List<RecycleAddForm> forms = ids.stream().map(id -> {

@@ -34,8 +34,9 @@ public class ZoneController {
      */
     @ApiOperation(value = "获取全局区域信息", notes = "获取全局区域信息")
     @GetMapping("/getGlobalZoneInfo")
-    public Result<JsonNode> getRouteInfo(@RequestParam String scenarioEditId) {
-        JsonNode zoneList = zoneService.getGlobalZoneInfo(scenarioEditId);
+    public Result<JsonNode> getRouteInfo(@RequestParam String scenarioEditId,
+                                         @RequestParam(required = false) Long scenarioId) {
+        JsonNode zoneList = zoneService.getGlobalZoneInfo(scenarioEditId, scenarioId);
         return Result.success(zoneList);
     }
 
@@ -45,8 +46,9 @@ public class ZoneController {
      */
     @ApiOperation(value = "获取所有平台区域信息", notes = "获取所有平台自己的区域信息")
     @GetMapping("/getLocalZoneInfo")
-    public Result<JsonNode> getLocalZoneInfo(@RequestParam String scenarioEditId) {
-        JsonNode zoneList = zoneService.getLocalZoneInfo(scenarioEditId);
+    public Result<JsonNode> getLocalZoneInfo(@RequestParam String scenarioEditId,
+                                             @RequestParam(required = false) Long scenarioId) {
+        JsonNode zoneList = zoneService.getLocalZoneInfo(scenarioEditId, scenarioId);
         return Result.success(zoneList);
     }
 
