@@ -79,6 +79,7 @@ public class TroopFormationServiceImpl implements ITroopFormationService {
 
     @Override
     public TroopFormationTreeVo addGroup(TroopFormationAddGroupReq req) {
+        validateAddGroupParent(req.getParentRelationId());
         TroopFormationAddDto addDto = BeanUtil.copyProperties(req, TroopFormationAddDto.class);
         if(req.getCols() == null) addDto.setCols(15);
         if(req.getRows() == null) addDto.setRows(15);
@@ -98,6 +99,7 @@ public class TroopFormationServiceImpl implements ITroopFormationService {
         if (parentRelation.getType() == TroopFormationTypeEnum.TROOP) {
             throw new ServiceException("兵力下不能添加兵力");
         }
+        validateSecondLevelGroup(parentRelation, "请选择二级编组添加兵力");
         int count = troopFormationRelationProvider.lambdaQuery()
                 .eq(parentRelationId != null, TroopFormationRelation::getParentRelationId, parentRelationId)
                 .isNull(parentRelationId == null, TroopFormationRelation::getParentRelationId)
@@ -110,6 +112,39 @@ public class TroopFormationServiceImpl implements ITroopFormationService {
         TroopFormationAddDto addDto = BeanUtil.copyProperties(req, TroopFormationAddDto.class);
         TroopFormationRelation relation = addFormation(addDto);
         return BeanUtil.copyProperties(relation, TroopFormationTreeVo.class);
+    }
+
+    private void validateAddGroupParent(Long parentRelationId) {
+        if (parentRelationId == null) {
+            return;
+        }
+
+        TroopFormationRelation parentRelation = troopFormationRelationProvider.getById(parentRelationId);
+        if (parentRelation == null || parentRelation.getType() != TroopFormationTypeEnum.GROUP
+                || parentRelation.getParentRelationId() != null) {
+            throw new ServiceException("只能在一级编组下添加二级编组");
+        }
+
+        int troopCount = troopFormationRelationProvider.lambdaQuery()
+                .eq(TroopFormationRelation::getParentRelationId, parentRelationId)
+                .eq(TroopFormationRelation::getType, TroopFormationTypeEnum.TROOP)
+                .count();
+        if (troopCount > 0) {
+            throw new ServiceException("一级编组下已有兵力，不能添加二级编组");
+        }
+    }
+
+    private void validateSecondLevelGroup(TroopFormationRelation relation, String message) {
+        if (relation == null || relation.getType() != TroopFormationTypeEnum.GROUP
+                || relation.getParentRelationId() == null) {
+            throw new ServiceException(message);
+        }
+
+        TroopFormationRelation parentRelation = troopFormationRelationProvider.getById(relation.getParentRelationId());
+        if (parentRelation == null || parentRelation.getType() != TroopFormationTypeEnum.GROUP
+                || parentRelation.getParentRelationId() != null) {
+            throw new ServiceException(message);
+        }
     }
 
     @Override
@@ -196,6 +231,13 @@ public class TroopFormationServiceImpl implements ITroopFormationService {
     @Transactional
     public void addToScenario(TroopFormationAddToScenarioReq req) {
 
+        Long relationId = req.getRelationId();
+        TroopFormationRelation rootRelation = troopFormationRelationProvider.getById(relationId);
+        if (rootRelation == null) {
+            throw new ServiceException("添加的编成找不到");
+        }
+        validateSecondLevelGroup(rootRelation, "只能部署二级编组");
+
         // 调用方法查看当前数据是否存在
         // 获取想定id
         Long scenarioId = ScenarioCacheUtil.getScenarioId(req.getScenarioEditId());
@@ -214,13 +256,7 @@ public class TroopFormationServiceImpl implements ITroopFormationService {
             troopFormationPlatformInfoProvider.removeById(one.getId());
         }
 
-        Long relationId = req.getRelationId();
-
         double altitudeMeters = req.getAltitude().doubleValue();
-        TroopFormationRelation rootRelation = troopFormationRelationProvider.getById(relationId);
-        if (rootRelation == null) {
-            throw new ServiceException("添加的编成找不到");
-        }
         List<TreeUtil.Node<TroopFormationTreeVo>> roots = getTree(rootRelation.getLibraryId());
         TreeUtil.Node<TroopFormationTreeVo> rootNode = TreeUtil.findSubTreeOne(roots, node -> node.getRelationId().equals(relationId));
         double parentXMeter = 0;
