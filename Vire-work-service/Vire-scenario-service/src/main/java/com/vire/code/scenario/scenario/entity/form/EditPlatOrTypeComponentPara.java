@@ -58,6 +58,9 @@ public class EditPlatOrTypeComponentPara {
         @NotEmpty(message = "参数名称不能为空")
         private String name;
 
+        @ApiModelProperty("参数所属层级")
+        private String level;
+
         @ApiModelProperty(value = "参数值", required = true)
         @NotNull(message = "参数值不能为null")
         private String value;
