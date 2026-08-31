@@ -655,12 +655,17 @@ public class PlatformServiceImpl implements IPlatformService {
             return;
         }
 
-        component.getParamList().sort(Comparator.comparingInt(param -> {
+        List<EditPlatOrTypeComponentPara.Param> paramList = component.getParamList().stream()
+                .flatMap(param -> expandCommunicationParam(param).stream())
+                .collect(Collectors.toList());
+        component.setParamList(paramList);
+
+        paramList.sort(Comparator.comparingInt(param -> {
             int index = COMM_PARAM_LEVEL_ORDER.indexOf(param.getLevel());
             return index < 0 ? COMM_PARAM_LEVEL_ORDER.size() : index;
         }));
 
-        for (EditPlatOrTypeComponentPara.Param param : component.getParamList()) {
+        for (EditPlatOrTypeComponentPara.Param param : paramList) {
             if (!COMM_PARAM_LEVEL_ORDER.contains(param.getLevel())) continue;
 
             String value = normalizeCommunicationUnit(param.getValue())
@@ -671,6 +676,38 @@ public class PlatformServiceImpl implements IPlatformService {
             }
             param.setValue(value);
         }
+    }
+
+    private List<EditPlatOrTypeComponentPara.Param> expandCommunicationParam(EditPlatOrTypeComponentPara.Param param) {
+        if (!StringUtils.isBlank(param.getLevel())) {
+            return Collections.singletonList(param);
+        }
+
+        switch (param.getName().toLowerCase(Locale.ROOT)) {
+            case "power":
+                return Collections.singletonList(copyCommunicationParam(param, "transmitter.power"));
+            case "frequency":
+                return Arrays.asList(
+                        copyCommunicationParam(param, "transmitter.frequency"),
+                        copyCommunicationParam(param, "receiver.frequency")
+                );
+            case "bandwidth":
+                return Arrays.asList(
+                        copyCommunicationParam(param, "transmitter.bandwidth"),
+                        copyCommunicationParam(param, "receiver.bandwidth")
+                );
+            default:
+                return Collections.singletonList(param);
+        }
+    }
+
+    private EditPlatOrTypeComponentPara.Param copyCommunicationParam(
+            EditPlatOrTypeComponentPara.Param source, String level) {
+        EditPlatOrTypeComponentPara.Param target = new EditPlatOrTypeComponentPara.Param();
+        target.setName(source.getName());
+        target.setLevel(level);
+        target.setValue(source.getValue());
+        return target;
     }
 
     private String normalizeCommunicationUnit(String value) {
