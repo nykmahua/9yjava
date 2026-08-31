@@ -632,7 +632,8 @@ public class PlatformServiceImpl implements IPlatformService {
     @Override
     public void editPlatOrTypeComponent(EditPlatOrTypeComponentPara para) {
         if (para.getComponent() != null
-                && "comm".equalsIgnoreCase(para.getComponent().getComponentType())) {
+                && ("comm".equalsIgnoreCase(para.getComponent().getComponentType())
+                || "通信".equals(para.getComponent().getComponentType()))) {
             editCommunicationComponent(para);
             return;
         }
@@ -692,28 +693,37 @@ public class PlatformServiceImpl implements IPlatformService {
             String blockName,
             EditPlatOrTypeComponentPara.Component component) {
         Pattern platformPattern = Pattern.compile(
-                "^\\s*" + Pattern.quote(blockKeyword) + "\\s+" + Pattern.quote(blockName)
-                        + "(?:\\s+[^\\r\\n]*)?\\R(.*?)^\\s*end_" + Pattern.quote(blockKeyword) + "\\s*$",
+                "^[\\t ]*" + Pattern.quote(blockKeyword) + "[\\t ]+" + Pattern.quote(blockName)
+                        + "(?:[\\t ]+[^\\r\\n]*)?\\R(.*?)^[\\t ]*end_"
+                        + Pattern.quote(blockKeyword) + "[\\t ]*$",
                 Pattern.MULTILINE | Pattern.DOTALL);
         Matcher platformMatcher = platformPattern.matcher(fileContent);
 
         Pattern communicationPattern = Pattern.compile(
-                "^\\s*edit\\s+comm\\s+" + Pattern.quote(component.getComponentName())
-                        + "\\s*$.*?^\\s*end_comm\\s*$",
+                "^[\\t ]*edit[\\t ]+comm[\\t ]+" + Pattern.quote(component.getComponentName())
+                        + "[\\t ]*$.*?^[\\t ]*end_comm[\\t ]*$",
                 Pattern.MULTILINE | Pattern.DOTALL);
         while (platformMatcher.find()) {
-            Matcher communicationMatcher = communicationPattern.matcher(platformMatcher.group(1));
-            if (!communicationMatcher.find()) {
-                continue;
-            }
-
             String lineSeparator = fileContent.contains("\r\n") ? "\r\n" : "\n";
             String communicationBlock = buildCommunicationBlock(component, lineSeparator);
-            int startIndex = platformMatcher.start(1) + communicationMatcher.start();
-            int endIndex = platformMatcher.start(1) + communicationMatcher.end();
-            return fileContent.substring(0, startIndex)
+            String platformContent = platformMatcher.group(1);
+            Matcher communicationMatcher = communicationPattern.matcher(platformContent);
+            if (communicationMatcher.find()) {
+                int startIndex = platformMatcher.start(1) + communicationMatcher.start();
+                int endIndex = platformMatcher.start(1) + communicationMatcher.end();
+                return fileContent.substring(0, startIndex)
+                        + communicationBlock
+                        + fileContent.substring(endIndex);
+            }
+
+            int insertIndex = platformMatcher.end(1);
+            String prefix = platformContent.endsWith("\n") || platformContent.endsWith("\r")
+                    ? "" : lineSeparator;
+            return fileContent.substring(0, insertIndex)
+                    + prefix
                     + communicationBlock
-                    + fileContent.substring(endIndex);
+                    + lineSeparator
+                    + fileContent.substring(insertIndex);
         }
 
         return null;
