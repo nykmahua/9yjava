@@ -50,6 +50,8 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
 import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -66,20 +68,6 @@ import static com.vire.code.scenario.module.service.impl.ParaModuleServiceImpl.M
 @Service
 @Slf4j
 public class PlatformServiceImpl implements IPlatformService {
-
-    private static final List<String> COMM_PARAM_LEVEL_ORDER = Arrays.asList(
-            "transmitter.power",
-            "transmitter.frequency",
-            "transmitter.bandwidth",
-            "receiver.frequency",
-            "receiver.bandwidth"
-    );
-
-    private static final Set<String> COMM_EXPERIMENT_PARAM_LEVELS = new HashSet<>(Arrays.asList(
-            "transmitter.power",
-            "transmitter.frequency",
-            "receiver.frequency"
-    ));
 
     @Autowired
     private IParaModuleService paraModuleService;
@@ -643,77 +631,125 @@ public class PlatformServiceImpl implements IPlatformService {
      */
     @Override
     public void editPlatOrTypeComponent(EditPlatOrTypeComponentPara para) {
-        normalizeCommunicationParamList(para.getComponent());
+        if (para.getComponent() != null
+                && "comm".equalsIgnoreCase(para.getComponent().getComponentType())) {
+            editCommunicationComponent(para);
+            return;
+        }
+
         String res = ScenarioNativeUtil.getInstance().EditPlatOrTypeComponent417(
                 ScenarioCacheUtil.getNativeId(para.getScenarioEditId()), JacksonUtil.toJsonStr(para));
         LibResultUtil.validate(res);
     }
 
-    private void normalizeCommunicationParamList(EditPlatOrTypeComponentPara.Component component) {
-        if (component == null || !"comm".equalsIgnoreCase(component.getComponentType())
-                || CollectionUtils.isEmpty(component.getParamList())) {
-            return;
+    private void editCommunicationComponent(EditPlatOrTypeComponentPara para) {
+        String blockKeyword;
+        String blockName;
+        if (!StringUtils.isBlank(para.getPlatName())) {
+            blockKeyword = "platform";
+            blockName = para.getPlatName();
+        } else if (!StringUtils.isBlank(para.getPlatTypeName())) {
+            blockKeyword = "platform_type";
+            blockName = para.getPlatTypeName();
+        } else {
+            throw new ServiceException("平台名称和平台类型名称不能同时为空");
         }
 
-        List<EditPlatOrTypeComponentPara.Param> paramList = component.getParamList().stream()
-                .flatMap(param -> expandCommunicationParam(param).stream())
-                .collect(Collectors.toList());
-        component.setParamList(paramList);
+        Path scenarioPath = Paths.get(ScenarioCacheUtil.getScenarioLocalCache(para.getScenarioEditId()));
+        try (Stream<Path> pathStream = Files.walk(scenarioPath)) {
+            List<Path> scriptPaths = pathStream
+                    .filter(Files::isRegularFile)
+                    .filter(path -> path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".txt"))
+                    .sorted()
+                    .collect(Collectors.toList());
 
-        paramList.sort(Comparator.comparingInt(param -> {
-            int index = COMM_PARAM_LEVEL_ORDER.indexOf(param.getLevel());
-            return index < 0 ? COMM_PARAM_LEVEL_ORDER.size() : index;
-        }));
+            for (Path scriptPath : scriptPaths) {
+                String fileContent = new String(Files.readAllBytes(scriptPath), StandardCharsets.UTF_8);
+                String updatedContent = replaceCommunicationBlock(
+                        fileContent, blockKeyword, blockName, para.getComponent());
+                if (updatedContent == null) {
+                    continue;
+                }
 
-        for (EditPlatOrTypeComponentPara.Param param : paramList) {
-            if (!COMM_PARAM_LEVEL_ORDER.contains(param.getLevel())) continue;
-
-            String value = normalizeCommunicationUnit(param.getValue())
-                    .replaceFirst("(?i)\\s*#\\s*Exp\\s*$", "")
-                    .trim();
-            if (COMM_EXPERIMENT_PARAM_LEVELS.contains(param.getLevel())) {
-                value += "   # Exp";
+                String relativePath = scenarioPath.relativize(scriptPath).toString()
+                        .replace(File.separatorChar, '/');
+                String res = ScenarioNativeUtil.getInstance().EditFile(
+                        ScenarioCacheUtil.getNativeId(para.getScenarioEditId()), relativePath, updatedContent);
+                LibResultUtil.validate(res);
+                return;
             }
-            param.setValue(value);
-        }
-    }
-
-    private List<EditPlatOrTypeComponentPara.Param> expandCommunicationParam(EditPlatOrTypeComponentPara.Param param) {
-        if (!StringUtils.isBlank(param.getLevel())) {
-            return Collections.singletonList(param);
+        } catch (IOException e) {
+            log.error("修改通信组件脚本失败", e);
+            throw new ServiceException("修改通信组件脚本失败");
         }
 
-        switch (param.getName().toLowerCase(Locale.ROOT)) {
-            case "power":
-                return Collections.singletonList(copyCommunicationParam(param, "transmitter.power"));
-            case "frequency":
-                return Arrays.asList(
-                        copyCommunicationParam(param, "transmitter.frequency"),
-                        copyCommunicationParam(param, "receiver.frequency")
-                );
-            case "bandwidth":
-                return Arrays.asList(
-                        copyCommunicationParam(param, "transmitter.bandwidth"),
-                        copyCommunicationParam(param, "receiver.bandwidth")
-                );
-            default:
-                return Collections.singletonList(param);
+        throw new ServiceException("未找到平台中的通信组件脚本");
+    }
+
+    private String replaceCommunicationBlock(
+            String fileContent,
+            String blockKeyword,
+            String blockName,
+            EditPlatOrTypeComponentPara.Component component) {
+        Pattern platformPattern = Pattern.compile(
+                "^\\s*" + Pattern.quote(blockKeyword) + "\\s+" + Pattern.quote(blockName)
+                        + "(?:\\s+[^\\r\\n]*)?\\R(.*?)^\\s*end_" + Pattern.quote(blockKeyword) + "\\s*$",
+                Pattern.MULTILINE | Pattern.DOTALL);
+        Matcher platformMatcher = platformPattern.matcher(fileContent);
+
+        Pattern communicationPattern = Pattern.compile(
+                "^\\s*edit\\s+comm\\s+" + Pattern.quote(component.getComponentName())
+                        + "\\s*$.*?^\\s*end_comm\\s*$",
+                Pattern.MULTILINE | Pattern.DOTALL);
+        while (platformMatcher.find()) {
+            Matcher communicationMatcher = communicationPattern.matcher(platformMatcher.group(1));
+            if (!communicationMatcher.find()) {
+                continue;
+            }
+
+            String lineSeparator = fileContent.contains("\r\n") ? "\r\n" : "\n";
+            String communicationBlock = buildCommunicationBlock(component, lineSeparator);
+            int startIndex = platformMatcher.start(1) + communicationMatcher.start();
+            int endIndex = platformMatcher.start(1) + communicationMatcher.end();
+            return fileContent.substring(0, startIndex)
+                    + communicationBlock
+                    + fileContent.substring(endIndex);
         }
+
+        return null;
     }
 
-    private EditPlatOrTypeComponentPara.Param copyCommunicationParam(
-            EditPlatOrTypeComponentPara.Param source, String level) {
-        EditPlatOrTypeComponentPara.Param target = new EditPlatOrTypeComponentPara.Param();
-        target.setName(source.getName());
-        target.setLevel(level);
-        target.setValue(source.getValue());
-        return target;
+    private String buildCommunicationBlock(
+            EditPlatOrTypeComponentPara.Component component, String lineSeparator) {
+        String power = getCommunicationParamValue(component, "power", "w");
+        String frequency = getCommunicationParamValue(component, "frequency", "GHz");
+        String bandwidth = getCommunicationParamValue(component, "bandwidth", "GHz");
+
+        return "   edit comm " + component.getComponentName() + lineSeparator
+                + "      on" + lineSeparator
+                + "      transmitter" + lineSeparator
+                + "         power " + power + "   # Exp" + lineSeparator
+                + "         frequency " + frequency + "   # Exp" + lineSeparator
+                + "         bandwidth " + bandwidth + lineSeparator
+                + "      end_transmitter" + lineSeparator
+                + "      receiver" + lineSeparator
+                + "         frequency " + frequency + "   # Exp" + lineSeparator
+                + "         bandwidth " + bandwidth + lineSeparator
+                + "      end_receiver" + lineSeparator
+                + "   end_comm";
     }
 
-    private String normalizeCommunicationUnit(String value) {
-        return value
-                .replaceAll("(?i)\\bwatts?\\b", "w")
-                .replaceAll("(?i)\\bghz\\b", "GHz");
+    private String getCommunicationParamValue(
+            EditPlatOrTypeComponentPara.Component component, String paramName, String unit) {
+        return component.getParamList().stream()
+                .filter(param -> paramName.equalsIgnoreCase(param.getName()))
+                .map(EditPlatOrTypeComponentPara.Param::getValue)
+                .filter(Objects::nonNull)
+                .map(value -> value.replaceFirst("(?i)\\s*#\\s*Exp\\s*$", "").trim())
+                .map(value -> value.replaceFirst("(?i)\\s*(?:watts?|w|ghz)\\s*$", "").trim())
+                .map(value -> value + " " + unit)
+                .findFirst()
+                .orElseThrow(() -> new ServiceException("通信参数缺少：" + paramName));
     }
 
     @Override
