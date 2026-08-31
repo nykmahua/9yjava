@@ -7,6 +7,8 @@ import lombok.Data;
 
 import javax.validation.Valid;
 import javax.validation.constraints.NotBlank;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * @author limeijin@vire.cn
@@ -36,6 +38,8 @@ public class AddPlatOrTypeComponentPara {
         private String componentType;
         @ApiModelProperty("组件类型名称")
         private String componentTypeName;
+        @ApiModelProperty("内部连接组件名称")
+        private List<String> internalLinkComponentName = new ArrayList<>();
     }
 
 }

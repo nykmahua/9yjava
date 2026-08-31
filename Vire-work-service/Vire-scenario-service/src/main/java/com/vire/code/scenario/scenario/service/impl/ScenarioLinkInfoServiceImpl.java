@@ -189,21 +189,49 @@ public class ScenarioLinkInfoServiceImpl extends ServiceImpl<ScenarioLinkInfoMap
         for (int i = 0; i < platTableData.size(); i++) {
             Map<String, String> platTableMap =  platTableData.get(i);
             Map<String, String> eqTypeMap = linkTableData.get(i);
-            for (int j = 0; j < platTableMap.size(); j++) {
-                String platName1 = platTableMap.get("name" + j);
-                String eqTypeName1 = eqTypeMap.get("name" + j);
-                if (BaseUtils.isNotEmpty(platName1) && BaseUtils.isNotEmpty(eqTypeName1)) {
-                    if (j != 0) {
-                        buffer.append(",");
-                    }
-                    buffer.append(platName1).append(",").append(eqTypeName1);
-                }
-            }
-            buffer.append(",").append(label).append(",").append(linkEditName);
-            appendLinkParameters(buffer, eqTypeMap);
-            buffer.append("\n");
+            appendLinkRelation(buffer, platTableMap, eqTypeMap, label, linkEditName, false);
+            appendLinkRelation(buffer, platTableMap, eqTypeMap, label, linkEditName, true);
         }
         return buffer.toString();
+    }
+
+    private void appendLinkRelation(StringBuffer buffer,
+                                    Map<String, String> platTableMap,
+                                    Map<String, String> linkTableMap,
+                                    String label, String linkEditName,
+                                    boolean reverse) {
+        List<String> relationParts = new ArrayList<>();
+        for (int index = 0; ; index++) {
+            String key = "name" + index;
+            if (!platTableMap.containsKey(key) && !linkTableMap.containsKey(key)) break;
+
+            String platformName = platTableMap.get(key);
+            String linkTypeName = linkTableMap.get(key);
+            if (BaseUtils.isNotEmpty(platformName) && BaseUtils.isNotEmpty(linkTypeName)) {
+                relationParts.add(platformName);
+                relationParts.add(linkTypeName);
+            }
+        }
+        if (relationParts.isEmpty()) return;
+
+        if (reverse) {
+            for (int index = relationParts.size() - 2; index >= 0; index -= 2) {
+                appendRelationPart(buffer, relationParts.get(index), relationParts.get(index + 1));
+            }
+        } else {
+            for (int index = 0; index < relationParts.size(); index += 2) {
+                appendRelationPart(buffer, relationParts.get(index), relationParts.get(index + 1));
+            }
+        }
+        buffer.append(",").append(label).append(",").append(linkEditName);
+        // 链路参数属于通信组件模型，暂不写入 comm_relation.txt。
+        // appendLinkParameters(buffer, linkTableMap);
+        buffer.append("\n");
+    }
+
+    private void appendRelationPart(StringBuffer buffer, String platformName, String linkTypeName) {
+        if (buffer.length() > 0 && buffer.charAt(buffer.length() - 1) != '\n') buffer.append(",");
+        buffer.append(platformName).append(",").append(linkTypeName);
     }
 
     private void appendLinkParameters(StringBuffer buffer, Map<String, String> linkTableMap) {
