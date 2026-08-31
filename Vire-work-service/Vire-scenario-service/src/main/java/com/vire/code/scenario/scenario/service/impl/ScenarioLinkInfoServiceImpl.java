@@ -48,6 +48,10 @@ import java.util.Set;
 @Service
 public class ScenarioLinkInfoServiceImpl extends ServiceImpl<ScenarioLinkInfoMapper, ScenarioLinkInfo> implements IScenarioLinkInfoService {
 
+    private static final String FREQUENCY_PREFIX = "frequency=";
+    private static final String POWER_PREFIX = "power=";
+    private static final String BANDWIDTH_PREFIX = "bandwidth=";
+
     @Resource
     private IScenarioLinkRuleService scenarioLinkRuleService;
 
@@ -196,9 +200,40 @@ public class ScenarioLinkInfoServiceImpl extends ServiceImpl<ScenarioLinkInfoMap
                 }
             }
             buffer.append(",").append(label).append(",").append(linkEditName);
+            appendLinkParameters(buffer, eqTypeMap);
             buffer.append("\n");
         }
         return buffer.toString();
+    }
+
+    private void appendLinkParameters(StringBuffer buffer, Map<String, String> linkTableMap) {
+        String frequency = linkTableMap.get("frequency");
+        String power = linkTableMap.get("power");
+        String bandwidth = linkTableMap.get("bandwidth");
+        if (BaseUtils.isEmpty(frequency) || BaseUtils.isEmpty(power) || BaseUtils.isEmpty(bandwidth)) return;
+
+        buffer.append(",").append(FREQUENCY_PREFIX).append(frequency).append("MHz");
+        buffer.append(",").append(POWER_PREFIX).append(power).append("W");
+        buffer.append(",").append(BANDWIDTH_PREFIX).append(bandwidth).append("MHz");
+    }
+
+    private boolean hasLinkParameters(String[] columns) {
+        return columns.length >= 5
+                && columns[columns.length - 3].startsWith(FREQUENCY_PREFIX)
+                && columns[columns.length - 2].startsWith(POWER_PREFIX)
+                && columns[columns.length - 1].startsWith(BANDWIDTH_PREFIX);
+    }
+
+    private int getLinkMetadataStartIndex(String[] columns) {
+        return columns.length - (hasLinkParameters(columns) ? 5 : 2);
+    }
+
+    private String getParameterValue(String column, String prefix, String unit) {
+        String value = column.substring(prefix.length()).trim();
+        if (value.toLowerCase().endsWith(unit.toLowerCase())) {
+            value = value.substring(0, value.length() - unit.length()).trim();
+        }
+        return value;
     }
 
     @Override
@@ -259,8 +294,10 @@ public class ScenarioLinkInfoServiceImpl extends ServiceImpl<ScenarioLinkInfoMap
             String[] split1 = s.split(",");
             if (split1.length < 2) continue;
 
-            String name = split1[split1.length - 1];
-            String ruleName = split1[split1.length - 2];
+            int metadataStartIndex = getLinkMetadataStartIndex(split1);
+            if (metadataStartIndex < 0) continue;
+            String ruleName = split1[metadataStartIndex];
+            String name = split1[metadataStartIndex + 1];
             if (!ruleMap.containsKey(ruleName)) continue;
 
             List<String> configs = configMap.getOrDefault(name, new ArrayList<>());
@@ -276,20 +313,23 @@ public class ScenarioLinkInfoServiceImpl extends ServiceImpl<ScenarioLinkInfoMap
             String ruleName = "";
             for (String s : entry.getValue()) {
                 String[] lineSplit = s.split(",");
+                int metadataStartIndex = getLinkMetadataStartIndex(lineSplit);
                 Map<String, String> platTableMap = new HashMap<>();
                 Map<String, String> linkTableMap = new HashMap<>();
                 linkTableMap.put("name", "交战规则");
-                for (int i = 0; i < lineSplit.length; i++) {
-                    if (i == lineSplit.length - 1) continue;
-                    if (i == lineSplit.length - 2) {
-                        ruleName = lineSplit[i];
-                    }
+                for (int i = 0; i < metadataStartIndex; i++) {
                     int keyPre = i / 2;
                     if (i % 2 == 0) {
                         platTableMap.put("name" + keyPre, lineSplit[i]);
                     } else {
                         linkTableMap.put("name" + keyPre, lineSplit[i]);
                     }
+                }
+                ruleName = lineSplit[metadataStartIndex];
+                if (hasLinkParameters(lineSplit)) {
+                    linkTableMap.put("frequency", getParameterValue(lineSplit[lineSplit.length - 3], FREQUENCY_PREFIX, "MHz"));
+                    linkTableMap.put("power", getParameterValue(lineSplit[lineSplit.length - 2], POWER_PREFIX, "W"));
+                    linkTableMap.put("bandwidth", getParameterValue(lineSplit[lineSplit.length - 1], BANDWIDTH_PREFIX, "MHz"));
                 }
                 platTableData.add(platTableMap);
                 linkTableData.add(linkTableMap);
