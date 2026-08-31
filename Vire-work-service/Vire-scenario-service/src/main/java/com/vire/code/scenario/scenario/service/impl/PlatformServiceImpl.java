@@ -67,6 +67,20 @@ import static com.vire.code.scenario.module.service.impl.ParaModuleServiceImpl.M
 @Slf4j
 public class PlatformServiceImpl implements IPlatformService {
 
+    private static final List<String> COMM_PARAM_LEVEL_ORDER = Arrays.asList(
+            "transmitter.power",
+            "transmitter.frequency",
+            "transmitter.bandwidth",
+            "receiver.frequency",
+            "receiver.bandwidth"
+    );
+
+    private static final Set<String> COMM_EXPERIMENT_PARAM_LEVELS = new HashSet<>(Arrays.asList(
+            "transmitter.power",
+            "transmitter.frequency",
+            "receiver.frequency"
+    ));
+
     @Autowired
     private IParaModuleService paraModuleService;
 
@@ -629,8 +643,40 @@ public class PlatformServiceImpl implements IPlatformService {
      */
     @Override
     public void editPlatOrTypeComponent(EditPlatOrTypeComponentPara para) {
-        String res = ScenarioNativeUtil.getInstance().EditPlatOrTypeComponent(ScenarioCacheUtil.getNativeId(para.getScenarioEditId()), JacksonUtil.toJsonStr(para));
+        normalizeCommunicationParamList(para.getComponent());
+        String res = ScenarioNativeUtil.getInstance().EditPlatOrTypeComponent417(
+                ScenarioCacheUtil.getNativeId(para.getScenarioEditId()), JacksonUtil.toJsonStr(para));
         LibResultUtil.validate(res);
+    }
+
+    private void normalizeCommunicationParamList(EditPlatOrTypeComponentPara.Component component) {
+        if (component == null || !"comm".equalsIgnoreCase(component.getComponentType())
+                || CollectionUtils.isEmpty(component.getParamList())) {
+            return;
+        }
+
+        component.getParamList().sort(Comparator.comparingInt(param -> {
+            int index = COMM_PARAM_LEVEL_ORDER.indexOf(param.getLevel());
+            return index < 0 ? COMM_PARAM_LEVEL_ORDER.size() : index;
+        }));
+
+        for (EditPlatOrTypeComponentPara.Param param : component.getParamList()) {
+            if (!COMM_PARAM_LEVEL_ORDER.contains(param.getLevel())) continue;
+
+            String value = normalizeCommunicationUnit(param.getValue())
+                    .replaceFirst("(?i)\\s*#\\s*Exp\\s*$", "")
+                    .trim();
+            if (COMM_EXPERIMENT_PARAM_LEVELS.contains(param.getLevel())) {
+                value += "   # Exp";
+            }
+            param.setValue(value);
+        }
+    }
+
+    private String normalizeCommunicationUnit(String value) {
+        return value
+                .replaceAll("(?i)\\bwatts?\\b", "w")
+                .replaceAll("(?i)\\bghz\\b", "GHz");
     }
 
     @Override

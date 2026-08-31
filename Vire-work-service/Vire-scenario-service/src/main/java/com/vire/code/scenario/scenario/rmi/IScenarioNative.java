@@ -230,6 +230,11 @@ public interface IScenarioNative extends RemoteLibrary {
     String EditPlatOrTypeComponent(int scenarioId, String jsonStr);
 
     /**
+     * Edits component parameters with nested parameter-level support.
+     */
+    String EditPlatOrTypeComponent417(int scenarioId, String jsonStr);
+
+    /**
      * 修改平台类型参数
      */
     String EditPlatformType(int scenarioId, String aPlatTypeName, String aParaName, String aParaValue);
