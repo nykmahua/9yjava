@@ -9,19 +9,19 @@ class CsvItemMappingEnumTest {
     void shouldUseScoreKeysFromCsvProtocol() {
         Assertions.assertEquals("RpmOverScore",
                 CsvItemMappingEnum.getHeaderItemMap().get("发动机转速过高"));
-        Assertions.assertEquals("DetectCountScore",
+        Assertions.assertEquals("redDetectdBlueCount",
                 CsvItemMappingEnum.getHeaderItemMap().get("目标发现率"));
-        Assertions.assertEquals("HitCountScore",
+        Assertions.assertEquals("redMissileHitBlueCount",
                 CsvItemMappingEnum.getHeaderItemMap().get("打击命中率"));
-        Assertions.assertEquals("DamageScore",
+        Assertions.assertEquals("damageFactor",
                 CsvItemMappingEnum.getHeaderItemMap().get("毁伤评分"));
     }
 
     @Test
     void shouldCompareCsvKeysIgnoringCaseAndWhitespace() {
-        Assertions.assertEquals("detectcountscore",
-                CsvItemMappingEnum.normalizeKey("  DetectCountScore "));
-        Assertions.assertEquals("DetectCountScore",
-                CsvItemMappingEnum.getCanonicalKey("DETECTCOUNTSCORE"));
+        Assertions.assertEquals("reddetectdbluecount",
+                CsvItemMappingEnum.normalizeKey("  redDetectdBlueCount "));
+        Assertions.assertEquals("redDetectdBlueCount",
+                CsvItemMappingEnum.getCanonicalKey("REDDETECTDBLUECOUNT"));
     }
 }

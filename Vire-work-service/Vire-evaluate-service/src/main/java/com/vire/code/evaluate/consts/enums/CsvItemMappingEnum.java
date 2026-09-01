@@ -17,9 +17,9 @@ public enum CsvItemMappingEnum {
     VG_NORTH("VgNorth", "融合北向速度"),
     VG_EAST("VgEast", "融合东向速度"),
     VU("Vu", "融合天向速度"),
-    DETECT_COUNT_SCORE("DetectCountScore", "发现数"),
+    RED_DETECT_BLUE_COUNT("redDetectdBlueCount", "发现数"),
     BLUE_TOTAL_TARGET_COUNT("blueTotalTargetCount", "目标总数"),
-    HIT_COUNT_SCORE("HitCountScore", "命中数"),
+    RED_MISSILE_HIT_BLUE_COUNT("redMissileHitBlueCount", "命中数"),
     RED_MISSILE_FILE_COUNT("redMissileFireCount", "投放总数"),
 
     /** 目前使用的映射 **/
@@ -34,9 +34,9 @@ public enum CsvItemMappingEnum {
     TARGET_REL_HEIGHT_SCORE("TargetRelHeightScore", "目标距离小于阈值"),
     SPEED_EXCEEDED_SCORE("SpeedExceededScore", "导弹释放速度超限"),
     ITEM_72_SCORE("Item72Score", "目标速度大于阈值"),
-    FIND_TOTAL("DetectCountScore", "目标发现率"),
-    HIT_TOTAL("HitCountScore", "打击命中率"),
-    DAMAGE_SCORE("DamageScore", "毁伤评分"),
+    FIND_TOTAL("redDetectdBlueCount", "目标发现率"),
+    HIT_TOTAL("redMissileHitBlueCount", "打击命中率"),
+    DAMAGE_FACTOR("damageFactor", "毁伤评分"),
     INCORRECT_SCORE("InCorrectScore", "错误的导弹类型"),
     WORKING_POWER_OFF("WorkingPowerOff", "测距工作中直接断电"),
     /** 结尾 **/
