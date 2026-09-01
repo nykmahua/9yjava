@@ -1,0 +1,3 @@
+UPDATE EE_DATA_ITEM_INFO
+SET NAME = '距目标相对高度'
+WHERE ENGLISH_NAME = 'TargetRelHeightScore';

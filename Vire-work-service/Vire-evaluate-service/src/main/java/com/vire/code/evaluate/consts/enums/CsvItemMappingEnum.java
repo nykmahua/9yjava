@@ -31,7 +31,7 @@ public enum CsvItemMappingEnum {
     RANGING_SCORE("RangingScore", "测距评分"),
     POWER_ON_MANUAL_SCORE("PowerOnManualScore", "上电手动评分"),
     TRACK_LOST_SCORE("TrackLostScore", "统计跟踪丢失次数"),
-    TARGET_REL_HEIGHT_SCORE("TargetRelHeightScore", "目标距离小于阈值"),
+    TARGET_REL_HEIGHT_SCORE("TargetRelHeightScore", "距目标相对高度"),
     SPEED_EXCEEDED_SCORE("SpeedExceededScore", "导弹释放速度超限"),
     ITEM_72_SCORE("Item72Score", "目标速度大于阈值"),
     FIND_TOTAL("redDetectdBlueCount", "目标发现率"),

@@ -9,6 +9,8 @@ class CsvItemMappingEnumTest {
     void shouldUseScoreKeysFromCsvProtocol() {
         Assertions.assertEquals("RpmOverScore",
                 CsvItemMappingEnum.getHeaderItemMap().get("发动机转速过高"));
+        Assertions.assertEquals("TargetRelHeightScore",
+                CsvItemMappingEnum.getHeaderItemMap().get("距目标相对高度"));
         Assertions.assertEquals("redDetectdBlueCount",
                 CsvItemMappingEnum.getHeaderItemMap().get("目标发现率"));
         Assertions.assertEquals("redMissileHitBlueCount",
