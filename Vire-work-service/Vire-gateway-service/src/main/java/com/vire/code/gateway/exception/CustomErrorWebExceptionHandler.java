@@ -45,7 +45,7 @@ public class CustomErrorWebExceptionHandler extends DefaultErrorWebExceptionHand
         Throwable throwable = getError(request);
         return ServerResponse.status(errorStatus)
                 .contentType(MediaType.APPLICATION_JSON_UTF8)
-                .body(BodyInserters.fromObject(gateWayExceptionHandlerAdvice.handle(throwable)));
+                .body(BodyInserters.fromObject(gateWayExceptionHandlerAdvice.handle(throwable, request.exchange())));
                 //.doOnNext((resp) -> logError(request, errorStatus));
     }
 }
