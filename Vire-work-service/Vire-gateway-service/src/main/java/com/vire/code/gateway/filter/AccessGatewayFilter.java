@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollectionUtil;
 import com.vire.code.base.constants.AuthConstants;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.constants.LicenseErrorType;
+import com.vire.code.base.i18n.I18nMessageService;
 import com.vire.code.constants.SystemConstant;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.gateway.service.IAuthService;
@@ -58,6 +59,9 @@ public class AccessGatewayFilter implements GlobalFilter {
 
     @Autowired
     private IPermissionService permissionService;
+
+    @Autowired
+    private I18nMessageService i18nMessageService;
 
     /**
      * 1.首先网关检查token是否有效，无效直接返回401，不调用签权服务
@@ -151,6 +155,7 @@ public class AccessGatewayFilter implements GlobalFilter {
         ServerHttpResponse response = serverWebExchange.getResponse();
         response.getHeaders().add("content-type", SystemConstant.CONTENT_TYPE);
         Result result = Result.fail(code, message);
+        i18nMessageService.translateResult(result, serverWebExchange.getLocaleContext().getLocale());
         if (needChangeStatusCodeToUnAuthorized(code)) {
             serverWebExchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
         }
