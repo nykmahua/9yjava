@@ -288,21 +288,31 @@ public class IndicatorDataRelationServiceImpl extends ServiceImpl<IndicatorDataR
             }).excelType(ExcelTypeEnum.XLSX).sheet(0).doRead();
         }
 
-        // TODO C++目前如果没有某项数据时，不会写数据到文件里，由于效能评估执行校验又需要有数据，此处对于没有的数据项，加入一条默认数据
-        Set<String> itemNames = importList.stream().map(EvaluateDataImport::getDataItemName).collect(Collectors.toSet());
+        // C++没有某项数据时不会写入文件。效能评估校验要求数据项存在，因此缺失项按0分参与计算。
+        Set<String> itemNames = importList.stream()
+                .map(EvaluateDataImport::getDataItemName)
+                .map(CsvItemMappingEnum::normalizeKey)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
         List<String> keys = CsvItemMappingEnum.getKeys();
         for (String key : keys) {
-            if (!itemNames.contains(key)) {
+            String normalizedKey = CsvItemMappingEnum.normalizeKey(key);
+            if (itemNames.add(normalizedKey)) {
                 EvaluateDataImport anImport = new EvaluateDataImport();
                 anImport.setDataItemName(key);
                 anImport.setTime(0D);
-                anImport.setValue(100D);
+                anImport.setValue(0D);
                 importList.add(anImport);
             }
         }
 
-        //按数据项分组，方便写入数据
-        Map<String, List<EvaluateDataImport>> itemNameGroup = importList.stream().collect(Collectors.groupingBy(EvaluateDataImport::getDataItemName));
+        // 按小写字段名分组，兼容C++输出字段大小写不规范的情况。
+        Map<String, List<EvaluateDataImport>> itemNameGroup = importList.stream()
+                .filter(item -> StringUtils.isNotBlank(item.getDataItemName()))
+                .collect(Collectors.groupingBy(
+                        item -> CsvItemMappingEnum.normalizeKey(item.getDataItemName()),
+                        LinkedHashMap::new,
+                        Collectors.toList()));
 
         Map<String, DataItemInfo> itemInfoMap = null;
         if (itemMap == null) {
@@ -332,7 +342,7 @@ public class IndicatorDataRelationServiceImpl extends ServiceImpl<IndicatorDataR
         for (String itemName : itemNameGroup.keySet()) {
             //向数据集中写入数据信息
             EvaluationDataInfo dataInfo = new EvaluationDataInfo();
-            dataInfo.setName(itemName);
+            dataInfo.setName(CsvItemMappingEnum.getCanonicalKey(itemName));
 
             if (itemInfoMap != null) {
                 DataItemInfo info = itemInfoMap.get(itemName);

@@ -19,6 +19,7 @@ import com.vire.code.base.utils.*;
 import com.vire.code.evaluate.consts.DataSetSourceType;
 import com.vire.code.evaluate.consts.EvaluationType;
 import com.vire.code.evaluate.consts.enums.ConfigTypeEnum;
+import com.vire.code.evaluate.consts.enums.CsvItemMappingEnum;
 import com.vire.code.evaluate.entity.dto.IndicatorSystemNodeFullDto;
 import com.vire.code.evaluate.entity.form.IndicatorSystemDataSetConfigSaveForm;
 import com.vire.code.evaluate.entity.model.*;
@@ -229,6 +230,11 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
                 itemMap = mapper.readValue(itemMapStr,
                         TypeFactory.defaultInstance().constructMapType(Map.class, String.class, Integer.class)
                 );
+                itemMap = itemMap.entrySet().stream()
+                        .collect(Collectors.toMap(
+                                entry -> CsvItemMappingEnum.normalizeKey(entry.getKey()),
+                                Map.Entry::getValue,
+                                (first, second) -> second));
             } catch (JsonProcessingException e) {
                 throw new ServiceException("itemMap 解析失败");
             }

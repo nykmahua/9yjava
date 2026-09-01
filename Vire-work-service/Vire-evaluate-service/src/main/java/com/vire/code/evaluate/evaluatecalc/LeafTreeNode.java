@@ -41,8 +41,7 @@ public class LeafTreeNode extends CalcTreeNode {
 
     private static final Set<String> PERCENTAGE_INDICATOR_NAMES = new HashSet<>(Arrays.asList(
             "目标发现率",
-            "打击命中率",
-            "打击毁伤效果"
+            "打击命中率"
     ));
 
     List<EvaluationDataInfo> dataInfos;
@@ -117,7 +116,7 @@ public class LeafTreeNode extends CalcTreeNode {
 //        //归一化
 //        double normalized = normalize(res);
 
-        double normalized = 100.0;
+        double normalized = 0.0;
         if (BaseUtils.isNotEmpty(doubleList)) {
             normalized = doubleList.get(doubleList.size() - 1);
             if (PERCENTAGE_INDICATOR_NAMES.contains(nodeFullDto.getName())) {
