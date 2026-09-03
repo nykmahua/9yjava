@@ -288,7 +288,7 @@ public class IndicatorDataRelationServiceImpl extends ServiceImpl<IndicatorDataR
             }).excelType(ExcelTypeEnum.XLSX).sheet(0).doRead();
         }
 
-        // C++没有某项数据时不会写入文件。效能评估校验要求数据项存在，因此缺失项按0分参与计算。
+        // C++没有某项数据时不会写入文件。效能评估校验要求数据项存在，因此缺失项按100分参与计算。
         Set<String> itemNames = importList.stream()
                 .map(EvaluateDataImport::getDataItemName)
                 .map(CsvItemMappingEnum::normalizeKey)
@@ -301,7 +301,7 @@ public class IndicatorDataRelationServiceImpl extends ServiceImpl<IndicatorDataR
                 EvaluateDataImport anImport = new EvaluateDataImport();
                 anImport.setDataItemName(key);
                 anImport.setTime(0D);
-                anImport.setValue(0D);
+                anImport.setValue(100D);
                 importList.add(anImport);
             }
         }
