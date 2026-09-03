@@ -82,7 +82,7 @@ public class LoginService extends ServiceImpl<UserMapper, User> {
         }
 
         if (!Objects.equals(user.getValid(), ValidConstant.VALID)) {
-            throw new ServiceException("用户无效");
+            throw new ServiceException(AuthErrorType.USER_INVALID, "用户被冻结");
         }
 
         String roleName = FixedRoleConstants.getRoleNameByAccountType(user.getIsStudent());
