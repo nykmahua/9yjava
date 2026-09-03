@@ -31,7 +31,9 @@ public class ServletI18nAutoConfiguration {
                 Locale.SIMPLIFIED_CHINESE,
                 Locale.CHINESE,
                 Locale.US,
-                Locale.ENGLISH
+                Locale.ENGLISH,
+                new Locale("ru", "RU"),
+                new Locale("ru")
         ));
         return localeResolver;
     }

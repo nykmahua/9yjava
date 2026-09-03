@@ -12,6 +12,7 @@ import java.util.Objects;
 public class I18nMessageService {
 
     private static final String ERROR_CODE_PREFIX = "error.";
+    private static final Locale RUSSIAN = new Locale("ru", "RU");
 
     private final MessageSource messageSource;
 
@@ -58,6 +59,9 @@ public class I18nMessageService {
     private Locale normalizeLocale(Locale locale) {
         if (locale != null && Locale.ENGLISH.getLanguage().equalsIgnoreCase(locale.getLanguage())) {
             return Locale.US;
+        }
+        if (locale != null && RUSSIAN.getLanguage().equalsIgnoreCase(locale.getLanguage())) {
+            return RUSSIAN;
         }
         return Locale.SIMPLIFIED_CHINESE;
     }
