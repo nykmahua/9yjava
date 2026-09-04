@@ -705,10 +705,11 @@ public class PlatformServiceImpl implements IPlatformService {
                 Pattern.MULTILINE | Pattern.DOTALL);
         while (platformMatcher.find()) {
             String lineSeparator = fileContent.contains("\r\n") ? "\r\n" : "\n";
-            String communicationBlock = buildCommunicationBlock(component, lineSeparator);
             String platformContent = platformMatcher.group(1);
             Matcher communicationMatcher = communicationPattern.matcher(platformContent);
             if (communicationMatcher.find()) {
+                String communicationBlock = buildCommunicationBlock(
+                        component, lineSeparator, communicationMatcher.group());
                 int startIndex = platformMatcher.start(1) + communicationMatcher.start();
                 int endIndex = platformMatcher.start(1) + communicationMatcher.end();
                 return fileContent.substring(0, startIndex)
@@ -716,6 +717,7 @@ public class PlatformServiceImpl implements IPlatformService {
                         + fileContent.substring(endIndex);
             }
 
+            String communicationBlock = buildCommunicationBlock(component, lineSeparator, null);
             int insertIndex = platformMatcher.end(1);
             String prefix = platformContent.endsWith("\n") || platformContent.endsWith("\r")
                     ? "" : lineSeparator;
@@ -730,7 +732,14 @@ public class PlatformServiceImpl implements IPlatformService {
     }
 
     private String buildCommunicationBlock(
-            EditPlatOrTypeComponentPara.Component component, String lineSeparator) {
+            EditPlatOrTypeComponentPara.Component component,
+            String lineSeparator,
+            String existingCommunicationBlock) {
+        if (!isCommunicationEnabled(component)) {
+            return buildDisabledCommunicationBlock(
+                    component.getComponentName(), lineSeparator, existingCommunicationBlock);
+        }
+
         String power = getCommunicationParamValue(component, "power", "w");
         String frequency = getCommunicationParamValue(component, "frequency", "GHz");
         String bandwidth = getCommunicationParamValue(component, "bandwidth", "GHz");
@@ -747,6 +756,48 @@ public class PlatformServiceImpl implements IPlatformService {
                 + "         bandwidth " + bandwidth + lineSeparator
                 + "      end_receiver" + lineSeparator
                 + "   end_comm";
+    }
+
+    private boolean isCommunicationEnabled(EditPlatOrTypeComponentPara.Component component) {
+        if (component.getParamList() == null) {
+            return true;
+        }
+
+        return component.getParamList().stream()
+                .filter(param -> "on".equalsIgnoreCase(param.getName()))
+                .map(EditPlatOrTypeComponentPara.Param::getValue)
+                .filter(Objects::nonNull)
+                .map(String::trim)
+                .noneMatch("off"::equalsIgnoreCase);
+    }
+
+    private String buildDisabledCommunicationBlock(
+            String componentName, String lineSeparator, String existingCommunicationBlock) {
+        if (existingCommunicationBlock == null) {
+            return "   edit comm " + componentName + lineSeparator
+                    + "      off" + lineSeparator
+                    + "   end_comm";
+        }
+
+        Pattern enabledPattern = Pattern.compile("(?m)^([\\t ]*)(?:on|off)([\\t ]*)$");
+        Matcher enabledMatcher = enabledPattern.matcher(existingCommunicationBlock);
+        if (enabledMatcher.find()) {
+            return existingCommunicationBlock.substring(0, enabledMatcher.start())
+                    + enabledMatcher.group(1) + "off" + enabledMatcher.group(2)
+                    + existingCommunicationBlock.substring(enabledMatcher.end());
+        }
+
+        int headerEndIndex = existingCommunicationBlock.indexOf(lineSeparator);
+        if (headerEndIndex < 0) {
+            return "   edit comm " + componentName + lineSeparator
+                    + "      off" + lineSeparator
+                    + "   end_comm";
+        }
+
+        int bodyStartIndex = headerEndIndex + lineSeparator.length();
+        return existingCommunicationBlock.substring(0, bodyStartIndex)
+                + "      off" + lineSeparator
+                + existingCommunicationBlock.substring(bodyStartIndex);
     }
 
     private String getCommunicationParamValue(
