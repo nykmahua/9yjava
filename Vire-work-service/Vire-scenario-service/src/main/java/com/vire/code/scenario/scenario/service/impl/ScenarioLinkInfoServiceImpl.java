@@ -182,6 +182,82 @@ public class ScenarioLinkInfoServiceImpl extends ServiceImpl<ScenarioLinkInfoMap
         return null;
     }
 
+    private List<Path> getLinkedLibraryPaths(String scenarioEditId) {
+        Path projectPath = Paths.get(ScenarioCacheUtil.getScenarioLocalCache(scenarioEditId));
+        Path includeFilePath = projectPath.resolve(Constants.SCENARIO_LINK_LIB_DIR_NAME);
+        if (!Files.isRegularFile(includeFilePath)) return new ArrayList<>();
+
+        try {
+            List<String> includeLines = Files.readAllLines(includeFilePath, StandardCharsets.UTF_8);
+            return getLinkedLibraryPaths(projectPath, includeLines);
+        } catch (IOException e) {
+            return new ArrayList<>();
+        }
+    }
+
+    private void fillCommunicationParameters(Map<String, String> linkTableMap,
+                                             List<Path> libraryPaths,
+                                             Map<String, Map<String, String>> parameterCache) {
+        if (BaseUtils.isNotEmpty(linkTableMap.get("frequency"))
+                && BaseUtils.isNotEmpty(linkTableMap.get("power"))
+                && BaseUtils.isNotEmpty(linkTableMap.get("bandwidth"))) {
+            return;
+        }
+
+        for (int index = 0; ; index++) {
+            String key = "name" + index;
+            if (!linkTableMap.containsKey(key)) return;
+
+            String communicationType = linkTableMap.get(key);
+            if (BaseUtils.isEmpty(communicationType)) continue;
+
+            Map<String, String> parameters = parameterCache.computeIfAbsent(
+                    communicationType, type -> readCommunicationParameters(libraryPaths, type));
+            if (parameters.isEmpty()) continue;
+
+            parameters.forEach((name, value) -> {
+                if (BaseUtils.isEmpty(linkTableMap.get(name))) {
+                    linkTableMap.put(name, value);
+                }
+            });
+            return;
+        }
+    }
+
+    private Map<String, String> readCommunicationParameters(List<Path> libraryPaths, String communicationType) {
+        Map<String, String> parameters = new HashMap<>();
+        try {
+            Path communicationFile = findCommunicationFile(libraryPaths, communicationType);
+            if (communicationFile == null) return parameters;
+
+            boolean inTransmitter = false;
+            for (String line : Files.readAllLines(communicationFile, StandardCharsets.UTF_8)) {
+                String trimmedLine = line.trim();
+                if ("transmitter".equalsIgnoreCase(trimmedLine)) {
+                    inTransmitter = true;
+                    continue;
+                }
+                if ("end_transmitter".equalsIgnoreCase(trimmedLine)) break;
+                if (!inTransmitter) continue;
+
+                putCommunicationParameter(parameters, trimmedLine, "frequency");
+                putCommunicationParameter(parameters, trimmedLine, "power");
+                putCommunicationParameter(parameters, trimmedLine, "bandwidth");
+            }
+        } catch (IOException ignored) {
+            // 读取不到模型参数时保持原有返回结果，不影响链路关系回显。
+        }
+        return parameters;
+    }
+
+    private void putCommunicationParameter(Map<String, String> parameters, String line, String parameterName) {
+        String content = line.split("#", 2)[0].trim();
+        String[] parts = content.split("\\s+");
+        if (parts.length >= 2 && parameterName.equalsIgnoreCase(parts[0])) {
+            parameters.put(parameterName, parts[1]);
+        }
+    }
+
     private String appendLinkConfigData(List<Map<String, String>> platTableData,
                                         List<Map<String, String>> linkTableData,
                                         String label, String linkEditName) {
@@ -294,6 +370,9 @@ public class ScenarioLinkInfoServiceImpl extends ServiceImpl<ScenarioLinkInfoMap
             ruleMap.put(ruleName, names);
         }
 
+        List<Path> linkedLibraryPaths = getLinkedLibraryPaths(scenarioEditId);
+        Map<String, Map<String, String>> communicationParameterCache = new HashMap<>();
+
 //        String linkInfoJson = scenarioLinkInfoVO.getLinkInfoJson();
 //        if (BaseUtils.isEmpty(linkInfoJson)) {
 //            return scenarioLinkInfoVO;
@@ -359,6 +438,7 @@ public class ScenarioLinkInfoServiceImpl extends ServiceImpl<ScenarioLinkInfoMap
                     linkTableMap.put("power", getParameterValue(lineSplit[lineSplit.length - 2], POWER_PREFIX, "W"));
                     linkTableMap.put("bandwidth", getParameterValue(lineSplit[lineSplit.length - 1], BANDWIDTH_PREFIX, "MHz"));
                 }
+                fillCommunicationParameters(linkTableMap, linkedLibraryPaths, communicationParameterCache);
                 platTableData.add(platTableMap);
                 linkTableData.add(linkTableMap);
 
