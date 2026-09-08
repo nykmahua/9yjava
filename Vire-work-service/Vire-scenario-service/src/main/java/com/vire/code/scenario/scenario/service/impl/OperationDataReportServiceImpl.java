@@ -42,6 +42,9 @@ public class OperationDataReportServiceImpl implements IOperationDataReportServi
 
     private static final String OPERATION_DATA_CSV_PREFIX = "ZRAutoFlightCMDEvent_";
 
+    /** 修改指令映射时同步升级该版本，使已有索引自动失效并重建。 */
+    private static final String OPERATION_DATA_MAPPING_VERSION = "operation-command-name-v1";
+
     private final Map<Long, Object> replayLocks = new ConcurrentHashMap<>();
 
     @Resource
@@ -202,7 +205,8 @@ public class OperationDataReportServiceImpl implements IOperationDataReportServi
         source.append(replayRecord.getId()).append('|')
                 .append(StringUtils.defaultString(replayRecord.getFileList())).append('|')
                 .append(StringUtils.defaultString(replayRecord.getLocalOutputDir())).append('|')
-                .append(replayRecord.getUpdatedTime() == null ? 0 : replayRecord.getUpdatedTime().getTime());
+                .append(replayRecord.getUpdatedTime() == null ? 0 : replayRecord.getUpdatedTime().getTime())
+                .append('|').append(OPERATION_DATA_MAPPING_VERSION);
         appendLocalFileVersion(replayRecord.getLocalOutputDir(), source);
         return UUID.nameUUIDFromBytes(source.toString().getBytes(StandardCharsets.UTF_8)).toString();
     }

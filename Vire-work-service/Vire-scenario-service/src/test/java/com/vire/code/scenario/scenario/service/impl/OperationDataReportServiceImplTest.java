@@ -85,7 +85,7 @@ class OperationDataReportServiceImplTest {
         OperationDataReportIndex index = new OperationDataReportIndex();
         index.setId(11L);
         index.setReplayId(7L);
-        index.setSourceFingerprint(fingerprint("7|files||0"));
+        index.setSourceFingerprint(fingerprint("7|files||0|operation-command-name-v1"));
         index.setStatus(STATUS_READY);
         index.setOperationTotal(4L);
         index.setMisoperationTotal(2L);
