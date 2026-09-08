@@ -78,10 +78,13 @@ public class OperationDataCsvParser {
                 }
 
                 if (section == DataSection.CORRECT || section == DataSection.OTHER) {
+                    String operationType = resolveOperationType(firstColumn, section);
+                    if (operationType == null) {
+                        continue;
+                    }
                     if (operationCount >= operationFromIndex && operationCount < operationToIndex) {
                         report.getOperationDataStatistics().add(
-                                new OperationDataItemVO(resolveOperationType(firstColumn, section),
-                                        record.get(1), record.get(2)));
+                                new OperationDataItemVO(operationType, record.get(1), record.get(2)));
                     }
                     operationCount++;
                 } else if (section == DataSection.MISOPERATION) {
@@ -137,8 +140,11 @@ public class OperationDataCsvParser {
                     continue;
                 }
 
-                OperationDataItemVO item = new OperationDataItemVO(resolveOperationType(firstColumn, section),
-                        record.get(1), record.get(2));
+                String operationType = resolveOperationType(firstColumn, section);
+                if (operationType == null) {
+                    continue;
+                }
+                OperationDataItemVO item = new OperationDataItemVO(operationType, record.get(1), record.get(2));
                 if (section == DataSection.CORRECT || section == DataSection.OTHER) {
                     operationChunk.add(item);
                     operationTotal++;
@@ -172,7 +178,7 @@ public class OperationDataCsvParser {
         if (section != DataSection.CORRECT) {
             return operationType;
         }
-        return OPERATION_COMMAND_NAMES.getOrDefault(StringUtils.trim(operationType), operationType);
+        return OPERATION_COMMAND_NAMES.get(StringUtils.trim(operationType));
     }
 
     private static Map<String, String> loadOperationCommandNames() {
