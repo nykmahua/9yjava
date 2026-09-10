@@ -77,8 +77,8 @@ public class OperationDataCsvParser {
                     continue;
                 }
 
-                if (section == DataSection.CORRECT || section == DataSection.OTHER) {
-                    String operationType = resolveOperationType(firstColumn, section);
+                if (section == DataSection.CORRECT) {
+                    String operationType = resolveOperationType(firstColumn);
                     if (operationType == null) {
                         continue;
                     }
@@ -140,12 +140,13 @@ public class OperationDataCsvParser {
                     continue;
                 }
 
-                String operationType = resolveOperationType(firstColumn, section);
-                if (operationType == null) {
-                    continue;
-                }
-                OperationDataItemVO item = new OperationDataItemVO(operationType, record.get(1), record.get(2));
-                if (section == DataSection.CORRECT || section == DataSection.OTHER) {
+                if (section == DataSection.CORRECT) {
+                    String operationType = resolveOperationType(firstColumn);
+                    if (operationType == null) {
+                        continue;
+                    }
+                    OperationDataItemVO item = new OperationDataItemVO(
+                            operationType, record.get(1), record.get(2));
                     operationChunk.add(item);
                     operationTotal++;
                     if (operationChunk.size() == chunkSize) {
@@ -154,6 +155,8 @@ public class OperationDataCsvParser {
                         operationChunk.clear();
                     }
                 } else if (section == DataSection.MISOPERATION) {
+                    OperationDataItemVO item = new OperationDataItemVO(
+                            firstColumn, record.get(1), record.get(2));
                     misoperationChunk.add(item);
                     misoperationTotal++;
                     if (misoperationChunk.size() == chunkSize) {
@@ -174,10 +177,7 @@ public class OperationDataCsvParser {
         return new IndexSummary(operationTotal, misoperationTotal);
     }
 
-    private static String resolveOperationType(String operationType, DataSection section) {
-        if (section != DataSection.CORRECT) {
-            return operationType;
-        }
+    private static String resolveOperationType(String operationType) {
         return OPERATION_COMMAND_NAMES.get(StringUtils.trim(operationType));
     }
 

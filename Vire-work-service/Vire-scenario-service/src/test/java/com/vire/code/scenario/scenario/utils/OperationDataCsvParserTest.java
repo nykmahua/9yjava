@@ -37,16 +37,13 @@ class OperationDataCsvParserTest {
                 new ByteArrayInputStream(csv.getBytes(StandardCharsets.UTF_8)));
 
         List<OperationDataItemVO> operationData = report.getOperationDataStatistics();
-        Assertions.assertEquals(5, operationData.size());
-        Assertions.assertEquals(5, report.getOperationDataTotal());
+        Assertions.assertEquals(3, operationData.size());
+        Assertions.assertEquals(3, report.getOperationDataTotal());
         Assertions.assertEquals("上舵", operationData.get(0).getOperationType());
         Assertions.assertEquals("73.820158", operationData.get(0).getOperationTime());
         Assertions.assertEquals("0", operationData.get(0).getScore());
         Assertions.assertEquals("空指令", operationData.get(1).getOperationType());
         Assertions.assertEquals("带宽选择", operationData.get(2).getOperationType());
-        Assertions.assertEquals("3", operationData.get(3).getOperationType());
-        Assertions.assertEquals("FlyContral", operationData.get(4).getOperationType());
-        Assertions.assertEquals("92.5", operationData.get(4).getScore());
 
         List<OperationDataItemVO> misoperationData = report.getMisoperationDataStatistics();
         Assertions.assertEquals(1, misoperationData.size());
@@ -71,14 +68,13 @@ class OperationDataCsvParserTest {
         OperationDataReportVO report = OperationDataCsvParser.parse(
                 new ByteArrayInputStream(csv.getBytes(StandardCharsets.UTF_8)), 2, 1, 2);
 
-        Assertions.assertEquals(4, report.getOperationDataTotal());
+        Assertions.assertEquals(3, report.getOperationDataTotal());
         Assertions.assertEquals(2, report.getMisoperationDataTotal());
         Assertions.assertEquals(2, report.getOperationPageNum());
         Assertions.assertEquals(1, report.getMisoperationPageNum());
         Assertions.assertEquals(2, report.getPageSize());
-        Assertions.assertEquals(2, report.getOperationDataStatistics().size());
+        Assertions.assertEquals(1, report.getOperationDataStatistics().size());
         Assertions.assertEquals("降高", report.getOperationDataStatistics().get(0).getOperationType());
-        Assertions.assertEquals("F", report.getOperationDataStatistics().get(1).getOperationType());
         Assertions.assertEquals(2, report.getMisoperationDataStatistics().size());
     }
 
@@ -104,13 +100,13 @@ class OperationDataCsvParserTest {
                         .computeIfAbsent(sectionType, key -> new ArrayList<>())
                         .add(data));
 
-        Assertions.assertEquals(4, summary.getOperationTotal());
+        Assertions.assertEquals(3, summary.getOperationTotal());
         Assertions.assertEquals(2, summary.getMisoperationTotal());
         Assertions.assertEquals(2, chunks.get(SECTION_OPERATION).size());
         Assertions.assertEquals("火控开", chunks.get(SECTION_OPERATION).get(0).get(0).getOperationType());
         Assertions.assertEquals("载荷关", chunks.get(SECTION_OPERATION).get(0).get(1).getOperationType());
         Assertions.assertEquals("载荷开", chunks.get(SECTION_OPERATION).get(1).get(0).getOperationType());
-        Assertions.assertEquals("F", chunks.get(SECTION_OPERATION).get(1).get(1).getOperationType());
+        Assertions.assertEquals(1, chunks.get(SECTION_OPERATION).get(1).size());
         Assertions.assertEquals(1, chunks.get(SECTION_MISOPERATION).size());
         Assertions.assertEquals("E", chunks.get(SECTION_MISOPERATION).get(0).get(1).getOperationType());
     }
