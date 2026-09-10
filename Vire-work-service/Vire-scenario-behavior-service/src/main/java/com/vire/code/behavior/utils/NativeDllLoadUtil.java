@@ -2,13 +2,12 @@ package com.vire.code.behavior.utils;
 
 
 import com.sun.jna.Native;
-import com.sun.jna.Platform;
+import com.vire.code.base.utils.NativeLibraryPathUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.PostConstruct;
-import java.nio.file.Paths;
 
 
 @Slf4j
@@ -27,13 +26,10 @@ public class NativeDllLoadUtil {
     public void init() {
         try {
             Native.setProtected(true);
-            if (Platform.isWindows()) {
-                NATIVE_DLL = Native.load(Paths.get(modelToolPath, "Parser").toAbsolutePath().toString(), NativeDllLoadLibrary.class);
-            } else {
-                NATIVE_DLL = Native.load("Parser", NativeDllLoadLibrary.class);
-            }
+            String libraryPath = NativeLibraryPathUtil.resolve(modelToolPath, "Parser");
+            NATIVE_DLL = Native.load(libraryPath, NativeDllLoadLibrary.class);
         } catch (Throwable e) {
-            log.error("路径为{}，初始化Parser.dll文件失败{}", modelToolPath, e);
+            log.error("路径为{}，初始化Parser动态库失败{}", modelToolPath, e);
         }
     }
 

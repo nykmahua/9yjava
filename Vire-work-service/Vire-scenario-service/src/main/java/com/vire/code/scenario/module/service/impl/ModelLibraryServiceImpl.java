@@ -1384,17 +1384,17 @@ public class ModelLibraryServiceImpl extends ServiceImpl<ModelLibraryMapper, Mod
                     throw new ServiceException("未找到参数文件");
                 }
 
-                // 找寻dll
+                // 查找当前系统使用的动态库
                 List<String> dllFiles = new ArrayList<>();
                 File pluginDllDir = Paths.get(dllPathStr, name, "dll").toFile();
                 FileUtil.walkFiles(pluginDllDir, file -> {
                     String name1 = file.getName();
-                    if (name1.endsWith(".dll")) {
+                    if (NativeLibraryPathUtil.isCurrentPlatformLibrary(name1)) {
                         dllFiles.add(Paths.get(file.getAbsolutePath()).toString().substring(pluginDllDir.getAbsolutePath().length() + 1));
                     }
                 });
                 if (CollectionUtil.isEmpty(dllFiles)) {
-                    throw new ServiceException("未找到dll文件");
+                    throw new ServiceException("未找到动态库文件");
                 }
 
                 // category: xxx.xxx.xxx

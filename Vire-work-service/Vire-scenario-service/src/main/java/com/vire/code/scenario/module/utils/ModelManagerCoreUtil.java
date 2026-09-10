@@ -4,9 +4,9 @@ import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.sun.jna.Library;
 import com.sun.jna.Native;
-import com.sun.jna.Platform;
 import com.sun.jna.Pointer;
 import com.vire.code.base.exception.ServiceWarnException;
+import com.vire.code.base.utils.NativeLibraryPathUtil;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.utils.StringUtils;
 import lombok.extern.slf4j.Slf4j;
@@ -19,7 +19,6 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import javax.annotation.PostConstruct;
 import javax.servlet.http.HttpServletResponse;
 import java.lang.reflect.Proxy;
-import java.nio.file.Paths;
 import java.util.Objects;
 
 /**
@@ -37,11 +36,7 @@ public class ModelManagerCoreUtil {
 
     @PostConstruct
     public void init() {
-        String dllPath = "model_manager_core";
-        if (StringUtils.isNotBlank(ewxBinPath) && Platform.isWindows()) {
-            // 加载前缀
-            dllPath = Paths.get(ewxBinPath, dllPath).toAbsolutePath().toString();
-        }
+        String dllPath = NativeLibraryPathUtil.resolve(ewxBinPath, "model_manager_core");
         loadDll(dllPath);
     }
 

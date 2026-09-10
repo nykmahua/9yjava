@@ -5,9 +5,8 @@ import cn.hutool.core.lang.UUID;
 import cn.hutool.core.util.CharsetUtil;
 import com.sun.jna.Library;
 import com.sun.jna.Native;
-import com.sun.jna.Platform;
+import com.vire.code.base.utils.NativeLibraryPathUtil;
 import com.vire.code.utils.BaseUtils;
-import com.vire.code.utils.StringUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -39,11 +38,7 @@ public class AntennaVisUtil {
 
     @PostConstruct
     public void init() {
-        String dllPath = "EWVisualization";
-        if (StringUtils.isNotBlank(ewxBinPath) && Platform.isWindows()) {
-            // 加载前缀
-            dllPath = Paths.get(ewxBinPath, dllPath).toAbsolutePath().toString();
-        }
+        String dllPath = NativeLibraryPathUtil.resolve(ewxBinPath, "EWVisualization");
         loadDll(dllPath);
     }
 

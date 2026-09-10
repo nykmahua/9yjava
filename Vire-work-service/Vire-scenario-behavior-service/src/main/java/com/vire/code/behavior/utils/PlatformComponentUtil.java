@@ -1,12 +1,12 @@
 package com.vire.code.behavior.utils;
 
 import com.sun.jna.Native;
+import com.vire.code.base.utils.NativeLibraryPathUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.PostConstruct;
-import java.nio.file.Paths;
 
 
 /**
@@ -27,16 +27,11 @@ public class PlatformComponentUtil {
     @PostConstruct
     public void init() {
         try {
-            boolean win = System.getProperty("os.name").toLowerCase().contains("win");
             Native.setProtected(true);
-            if (win) {
-                String dllPath = Paths.get(modelToolPath, "ParamEdit.dll").toAbsolutePath().toString();
-                PLATFORM_COMPONENT_EDIT_INSTANCE = Native.load(dllPath, PlatformComponentEdit.class);
-            }else {
-                PLATFORM_COMPONENT_EDIT_INSTANCE = Native.load("ParamEdit", PlatformComponentEdit.class);
-            }
+            String libraryPath = NativeLibraryPathUtil.resolve(modelToolPath, "ParamEdit");
+            PLATFORM_COMPONENT_EDIT_INSTANCE = Native.load(libraryPath, PlatformComponentEdit.class);
         } catch (Throwable e) {
-            log.error("路径为{}，初始化ParamEdit.dll文件失败{}", modelToolPath, e);
+            log.error("路径为{}，初始化ParamEdit动态库失败{}", modelToolPath, e);
         }
     }
 

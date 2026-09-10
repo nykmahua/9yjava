@@ -53,6 +53,7 @@ public class RmiUtil implements ApplicationRunner {
 
     private static String jarFilePath = "";
     private static String logFilePath = "logs";
+    private static String ewxBinPath = "";
     private static final String host = "127.0.0.1";
 
     @Value("${rmiRemoteDebug:true}")
@@ -63,6 +64,11 @@ public class RmiUtil implements ApplicationRunner {
     @Value("${rmiRemoteDebugPort:32123}")
     public void setRmiRemoteDebugPort(int rmiRemoteDebugPort) {
         RmiUtil.rmiRemoteDebugPort = rmiRemoteDebugPort;
+    }
+
+    @Value("${ewx.bin-path:}")
+    public void setEwxBinPath(String ewxBinPath) {
+        RmiUtil.ewxBinPath = ewxBinPath;
     }
 
     @Autowired
@@ -145,13 +151,38 @@ public class RmiUtil implements ApplicationRunner {
 
 
         builder.environment().put("LOG_PATH", logFilePath);
+        String nativeLibraryPath = StringUtils.isBlank(ewxBinPath)
+                ? ""
+                : Paths.get(ewxBinPath).toAbsolutePath().normalize().toString();
+        if (Platform.isLinux() && StringUtils.isNotBlank(nativeLibraryPath)) {
+            String currentLibraryPath = builder.environment().get("LD_LIBRARY_PATH");
+            builder.environment().put("LD_LIBRARY_PATH", StringUtils.isBlank(currentLibraryPath)
+                    ? nativeLibraryPath
+                    : nativeLibraryPath + File.pathSeparator + currentLibraryPath);
+        }
+
+        List<String> command = new ArrayList<>();
+        command.add(javaBinPath);
+        if (StringUtils.isNotBlank(nativeLibraryPath)) {
+            command.add("-Djna.library.path=" + nativeLibraryPath);
+        }
         if (StringUtils.isNotEmpty(jarFilePath)) {
             builder.environment().put("JAVA_TOOL_OPTIONS", JAVA_OPTS);
-            builder.command(javaBinPath, "-Dloader.path=" + loaderPath, "-jar", jarFilePath, "rmi", serverName, registryPort + "", curServerPort, classPathParam);
+            command.add("-Dloader.path=" + loaderPath);
+            command.add("-jar");
+            command.add(jarFilePath);
+            command.add("rmi");
         } else {
             builder.environment().put("JAVA_TOOL_OPTIONS", JAVA_OPTS + (remoteDebug ? " " + JAVA_OPTS_DEBUG + rmiRemoteDebugPort : ""));
-            builder.command(javaBinPath, "-cp", classpath, RmiServer.class.getName(), serverName, registryPort + "", curServerPort, classPathParam);
+            command.add("-cp");
+            command.add(classpath);
+            command.add(RmiServer.class.getName());
         }
+        command.add(serverName);
+        command.add(registryPort + "");
+        command.add(curServerPort);
+        command.add(classPathParam);
+        builder.command(command);
 
         builder.inheritIO();
 
@@ -186,10 +217,10 @@ public class RmiUtil implements ApplicationRunner {
             map.put(classPath, remoteInstance);
         }
 
-        // TODO linux暂时不执行初始化
-        if (Platform.isWindows()) {
-            instance.InitLib(userDir);
-        }
+        String initPath = Platform.isWindows() || StringUtils.isBlank(nativeLibraryPath)
+                ? userDir
+                : nativeLibraryPath;
+        instance.InitLib(initPath);
 
         ServerInfo info = new ServerInfo();
         log.info("初始化完成");

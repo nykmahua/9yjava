@@ -3,10 +3,9 @@ package com.vire.code.scenario.module.utils;
 import com.alibaba.fastjson.JSONObject;
 import com.sun.jna.Library;
 import com.sun.jna.Native;
-import com.sun.jna.Platform;
 import com.sun.jna.Pointer;
+import com.vire.code.base.utils.NativeLibraryPathUtil;
 import com.vire.code.scenario.module.entity.dto.ComponentInfo;
-import com.vire.code.utils.StringUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -14,7 +13,6 @@ import org.springframework.stereotype.Component;
 import javax.annotation.PostConstruct;
 import java.io.IOException;
 import java.lang.reflect.Proxy;
-import java.nio.file.Paths;
 
 import static com.vire.code.scenario.module.utils.ModelManagerCoreUtil.release;
 
@@ -38,12 +36,7 @@ public class PlatformComponentOperUtil {
 
     @PostConstruct
     public void init() {
-        // ParamEdit.dll
-        String dllPath = "ParamEdit";
-        if (StringUtils.isNotBlank(ewxBinPath) && Platform.isWindows()) {
-            // 加载前缀
-            dllPath = Paths.get(ewxBinPath, dllPath).toAbsolutePath().toString();
-        }
+        String dllPath = NativeLibraryPathUtil.resolve(ewxBinPath, "ParamEdit");
         loadDll(dllPath);
     }
 
