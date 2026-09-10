@@ -43,7 +43,7 @@ public class OperationDataReportServiceImpl implements IOperationDataReportServi
     private static final String OPERATION_DATA_CSV_PREFIX = "ZRAutoFlightCMDEvent_";
 
     /** 修改指令映射时同步升级该版本，使已有索引自动失效并重建。 */
-    private static final String OPERATION_DATA_MAPPING_VERSION = "operation-command-name-v4";
+    private static final String OPERATION_DATA_MAPPING_VERSION = "operation-command-name-v5";
 
     private final Map<Long, Object> replayLocks = new ConcurrentHashMap<>();
 

@@ -204,8 +204,11 @@ public class OperationDataCsvParser {
     }
 
     private static String calculateMisoperationScore(String score) {
-        return new BigDecimal(StringUtils.trim(score)).subtract(BigDecimal.valueOf(100))
-                .stripTrailingZeros().toPlainString();
+        BigDecimal originalScore = new BigDecimal(StringUtils.trim(score));
+        if (BigDecimal.ZERO.compareTo(originalScore) == 0) {
+            return "0";
+        }
+        return originalScore.subtract(BigDecimal.valueOf(100)).stripTrailingZeros().toPlainString();
     }
 
     private static Map<String, String> loadCommandNames(String resourcePath, boolean ignoreCase) {

@@ -20,6 +20,9 @@ class OperationDataCsvParserTest {
     @Test
     void parseOperationData() throws Exception {
         String csv = "dataItemName,time,value\n"
+                + "damageFactor,1.41,0\n"
+                + "redMissileHitBlueCount,1.41,0\n"
+                + "redDetectdBlueCount,1.41,0\n"
                 + "RangingScore,0,85\n"
                 + "OilTempPitchScore,0,90\n"
                 + "UnmappedScore,0,80\n"
@@ -48,14 +51,20 @@ class OperationDataCsvParserTest {
         Assertions.assertEquals("带宽选择", operationData.get(2).getOperationType());
 
         List<OperationDataItemVO> misoperationData = report.getMisoperationDataStatistics();
-        Assertions.assertEquals(2, misoperationData.size());
-        Assertions.assertEquals(2, report.getMisoperationDataTotal());
-        Assertions.assertEquals("测距评分", misoperationData.get(0).getOperationType());
-        Assertions.assertEquals("0", misoperationData.get(0).getOperationTime());
-        Assertions.assertEquals("-15", misoperationData.get(0).getScore());
+        Assertions.assertEquals(5, misoperationData.size());
+        Assertions.assertEquals(5, report.getMisoperationDataTotal());
+        Assertions.assertEquals("毁伤评分", misoperationData.get(0).getOperationType());
+        Assertions.assertEquals("0", misoperationData.get(0).getScore());
+        Assertions.assertEquals("打击命中率", misoperationData.get(1).getOperationType());
+        Assertions.assertEquals("0", misoperationData.get(1).getScore());
+        Assertions.assertEquals("目标发现率", misoperationData.get(2).getOperationType());
+        Assertions.assertEquals("0", misoperationData.get(2).getScore());
+        Assertions.assertEquals("测距评分", misoperationData.get(3).getOperationType());
+        Assertions.assertEquals("0", misoperationData.get(3).getOperationTime());
+        Assertions.assertEquals("-15", misoperationData.get(3).getScore());
         Assertions.assertEquals("滑油温度不达标进入桨距标定",
-                misoperationData.get(1).getOperationType());
-        Assertions.assertEquals("-10", misoperationData.get(1).getScore());
+                misoperationData.get(4).getOperationType());
+        Assertions.assertEquals("-10", misoperationData.get(4).getScore());
     }
 
     @Test
