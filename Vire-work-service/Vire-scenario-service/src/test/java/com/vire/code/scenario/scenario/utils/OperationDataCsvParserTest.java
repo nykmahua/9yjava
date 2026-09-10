@@ -21,6 +21,8 @@ class OperationDataCsvParserTest {
     void parseOperationData() throws Exception {
         String csv = "dataItemName,time,value\n"
                 + "RangingScore,0,85\n"
+                + "OilTempPitchScore,0,90\n"
+                + "UnmappedScore,0,80\n"
                 + "TRUE,TRUE,TRUE\n"
                 + "1,73.820158,0\n"
                 + "98,76.183794,3\n"
@@ -28,7 +30,7 @@ class OperationDataCsvParserTest {
                 + "165,81.274704,0\n"
                 + "FSS_STATE_OUT,82.274704,0\n"
                 + "FALSE,FALSE,FALSE\n"
-                + "2,81.274704,-15\n"
+                + "WorkingPowerOff,81.274704,70\n"
                 + "All,All,All\n"
                 + "3,88.660539,100\n"
                 + "FlyContral,88.660539,92.5\n";
@@ -46,15 +48,22 @@ class OperationDataCsvParserTest {
         Assertions.assertEquals("带宽选择", operationData.get(2).getOperationType());
 
         List<OperationDataItemVO> misoperationData = report.getMisoperationDataStatistics();
-        Assertions.assertEquals(1, misoperationData.size());
-        Assertions.assertEquals("2", misoperationData.get(0).getOperationType());
-        Assertions.assertEquals("81.274704", misoperationData.get(0).getOperationTime());
+        Assertions.assertEquals(2, misoperationData.size());
+        Assertions.assertEquals(2, report.getMisoperationDataTotal());
+        Assertions.assertEquals("测距评分", misoperationData.get(0).getOperationType());
+        Assertions.assertEquals("0", misoperationData.get(0).getOperationTime());
         Assertions.assertEquals("-15", misoperationData.get(0).getScore());
+        Assertions.assertEquals("滑油温度不达标进入桨距标定",
+                misoperationData.get(1).getOperationType());
+        Assertions.assertEquals("-10", misoperationData.get(1).getScore());
     }
 
     @Test
     void parseOperationDataByPage() throws Exception {
         String csv = "dataItemName,time,value\n"
+                + "OilTempPitchScore,0,90\n"
+                + "RangingScore,0,85\n"
+                + "WorkingPowerOff,0,100\n"
                 + "TRUE,TRUE,TRUE\n"
                 + "1,1,10\n"
                 + "2,2,20\n"
@@ -69,18 +78,22 @@ class OperationDataCsvParserTest {
                 new ByteArrayInputStream(csv.getBytes(StandardCharsets.UTF_8)), 2, 1, 2);
 
         Assertions.assertEquals(3, report.getOperationDataTotal());
-        Assertions.assertEquals(2, report.getMisoperationDataTotal());
+        Assertions.assertEquals(3, report.getMisoperationDataTotal());
         Assertions.assertEquals(2, report.getOperationPageNum());
         Assertions.assertEquals(1, report.getMisoperationPageNum());
         Assertions.assertEquals(2, report.getPageSize());
         Assertions.assertEquals(1, report.getOperationDataStatistics().size());
         Assertions.assertEquals("降高", report.getOperationDataStatistics().get(0).getOperationType());
         Assertions.assertEquals(2, report.getMisoperationDataStatistics().size());
+        Assertions.assertEquals("-10", report.getMisoperationDataStatistics().get(0).getScore());
+        Assertions.assertEquals("-15", report.getMisoperationDataStatistics().get(1).getScore());
     }
 
     @Test
     void buildIndexByChunk() throws Exception {
         String csv = "dataItemName,time,value\n"
+                + "RpmOverScore,0,70\n"
+                + "damageFactor,0,100\n"
                 + "TRUE,TRUE,TRUE\n"
                 + "69,1,10\n"
                 + "70,2,20\n"
@@ -108,6 +121,11 @@ class OperationDataCsvParserTest {
         Assertions.assertEquals("载荷开", chunks.get(SECTION_OPERATION).get(1).get(0).getOperationType());
         Assertions.assertEquals(1, chunks.get(SECTION_OPERATION).get(1).size());
         Assertions.assertEquals(1, chunks.get(SECTION_MISOPERATION).size());
-        Assertions.assertEquals("E", chunks.get(SECTION_MISOPERATION).get(0).get(1).getOperationType());
+        Assertions.assertEquals("发动机转速过高",
+                chunks.get(SECTION_MISOPERATION).get(0).get(0).getOperationType());
+        Assertions.assertEquals("-30", chunks.get(SECTION_MISOPERATION).get(0).get(0).getScore());
+        Assertions.assertEquals("毁伤评分",
+                chunks.get(SECTION_MISOPERATION).get(0).get(1).getOperationType());
+        Assertions.assertEquals("0", chunks.get(SECTION_MISOPERATION).get(0).get(1).getScore());
     }
 }

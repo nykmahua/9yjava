@@ -10,11 +10,13 @@ import org.apache.commons.lang3.StringUtils;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
 
@@ -31,7 +33,13 @@ public class OperationDataCsvParser {
 
     private static final String OPERATION_COMMAND_NAMES_RESOURCE = "/operation-command-names.properties";
 
-    private static final Map<String, String> OPERATION_COMMAND_NAMES = loadOperationCommandNames();
+    private static final String MISOPERATION_COMMAND_NAMES_RESOURCE = "/misoperation-command-names.properties";
+
+    private static final Map<String, String> OPERATION_COMMAND_NAMES =
+            loadCommandNames(OPERATION_COMMAND_NAMES_RESOURCE, false);
+
+    private static final Map<String, String> MISOPERATION_COMMAND_NAMES =
+            loadCommandNames(MISOPERATION_COMMAND_NAMES_RESOURCE, true);
 
     private OperationDataCsvParser() {
     }
@@ -53,7 +61,7 @@ public class OperationDataCsvParser {
         long misoperationToIndex = misoperationFromIndex + pageSize;
         long operationCount = 0;
         long misoperationCount = 0;
-        DataSection section = DataSection.NONE;
+        DataSection section = DataSection.MISOPERATION;
 
         try (InputStreamReader reader = new InputStreamReader(inputStream, StandardCharsets.UTF_8);
              CSVParser parser = new CSVParser(reader, CSVFormat.DEFAULT)) {
@@ -69,7 +77,7 @@ public class OperationDataCsvParser {
                     continue;
                 }
                 if (StringUtils.equalsIgnoreCase(marker, MISOPERATION_MARKER)) {
-                    section = DataSection.MISOPERATION;
+                    section = DataSection.OTHER;
                     continue;
                 }
                 if (StringUtils.equalsIgnoreCase(marker, OTHER_MARKER)) {
@@ -88,9 +96,14 @@ public class OperationDataCsvParser {
                     }
                     operationCount++;
                 } else if (section == DataSection.MISOPERATION) {
+                    String operationType = resolveMisoperationType(firstColumn);
+                    if (operationType == null) {
+                        continue;
+                    }
                     if (misoperationCount >= misoperationFromIndex && misoperationCount < misoperationToIndex) {
                         report.getMisoperationDataStatistics().add(
-                                new OperationDataItemVO(firstColumn, record.get(1), record.get(2)));
+                                new OperationDataItemVO(operationType, record.get(1),
+                                        calculateMisoperationScore(record.get(2))));
                     }
                     misoperationCount++;
                 }
@@ -116,7 +129,7 @@ public class OperationDataCsvParser {
         int misoperationChunkNo = 0;
         long operationTotal = 0;
         long misoperationTotal = 0;
-        DataSection section = DataSection.NONE;
+        DataSection section = DataSection.MISOPERATION;
 
         try (InputStreamReader reader = new InputStreamReader(inputStream, StandardCharsets.UTF_8);
              CSVParser parser = new CSVParser(reader, CSVFormat.DEFAULT)) {
@@ -132,7 +145,7 @@ public class OperationDataCsvParser {
                     continue;
                 }
                 if (StringUtils.equalsIgnoreCase(marker, MISOPERATION_MARKER)) {
-                    section = DataSection.MISOPERATION;
+                    section = DataSection.OTHER;
                     continue;
                 }
                 if (StringUtils.equalsIgnoreCase(marker, OTHER_MARKER)) {
@@ -155,8 +168,12 @@ public class OperationDataCsvParser {
                         operationChunk.clear();
                     }
                 } else if (section == DataSection.MISOPERATION) {
+                    String operationType = resolveMisoperationType(firstColumn);
+                    if (operationType == null) {
+                        continue;
+                    }
                     OperationDataItemVO item = new OperationDataItemVO(
-                            firstColumn, record.get(1), record.get(2));
+                            operationType, record.get(1), calculateMisoperationScore(record.get(2)));
                     misoperationChunk.add(item);
                     misoperationTotal++;
                     if (misoperationChunk.size() == chunkSize) {
@@ -181,12 +198,22 @@ public class OperationDataCsvParser {
         return OPERATION_COMMAND_NAMES.get(StringUtils.trim(operationType));
     }
 
-    private static Map<String, String> loadOperationCommandNames() {
+    private static String resolveMisoperationType(String operationType) {
+        String key = StringUtils.trim(operationType);
+        return key == null ? null : MISOPERATION_COMMAND_NAMES.get(key.toLowerCase(Locale.ROOT));
+    }
+
+    private static String calculateMisoperationScore(String score) {
+        return new BigDecimal(StringUtils.trim(score)).subtract(BigDecimal.valueOf(100))
+                .stripTrailingZeros().toPlainString();
+    }
+
+    private static Map<String, String> loadCommandNames(String resourcePath, boolean ignoreCase) {
         Properties properties = new Properties();
         try (InputStream inputStream = OperationDataCsvParser.class
-                .getResourceAsStream(OPERATION_COMMAND_NAMES_RESOURCE)) {
+                .getResourceAsStream(resourcePath)) {
             if (inputStream == null) {
-                throw new IllegalStateException("未找到操作指令名称映射文件");
+                throw new IllegalStateException("未找到指令名称映射文件：" + resourcePath);
             }
             properties.load(new InputStreamReader(inputStream, StandardCharsets.UTF_8));
         } catch (IOException e) {
@@ -194,8 +221,9 @@ public class OperationDataCsvParser {
         }
 
         Map<String, String> commandNames = new HashMap<>();
-        for (String num : properties.stringPropertyNames()) {
-            commandNames.put(num, properties.getProperty(num));
+        for (String key : properties.stringPropertyNames()) {
+            String mapKey = ignoreCase ? key.toLowerCase(Locale.ROOT) : key;
+            commandNames.put(mapKey, properties.getProperty(key));
         }
         return Collections.unmodifiableMap(commandNames);
     }
@@ -224,7 +252,6 @@ public class OperationDataCsvParser {
     }
 
     private enum DataSection {
-        NONE,
         CORRECT,
         MISOPERATION,
         OTHER
