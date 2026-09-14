@@ -1,5 +1,6 @@
 package com.vire.code.scenario.scenario.utils;
 
+import com.alibaba.fastjson.JSON;
 import com.vire.code.scenario.scenario.entity.vo.OperationDataItemVO;
 import com.vire.code.scenario.scenario.entity.vo.OperationDataReportVO;
 import org.apache.commons.csv.CSVFormat;
@@ -7,17 +8,24 @@ import org.apache.commons.csv.CSVParser;
 import org.apache.commons.csv.CSVRecord;
 import org.apache.commons.lang3.StringUtils;
 
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.io.Closeable;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.PriorityQueue;
 import java.util.Properties;
 
 import static com.vire.code.scenario.scenario.consts.OperationDataReportIndexConstants.SECTION_MISOPERATION;
@@ -40,6 +48,10 @@ public class OperationDataCsvParser {
 
     private static final Map<String, String> MISOPERATION_COMMAND_NAMES =
             loadCommandNames(MISOPERATION_COMMAND_NAMES_RESOURCE, true);
+
+    private static final Comparator<OperationDataItemVO> OPERATION_TIME_COMPARATOR =
+            (left, right) -> compareOperationTime(
+                    left.getOperationTime(), right.getOperationTime());
 
     private OperationDataCsvParser() {
     }
@@ -115,7 +127,7 @@ public class OperationDataCsvParser {
     }
 
     /**
-     * 流式解析 CSV 并按固定大小输出数据块，构建过程中最多保留两个数据块。
+     * 流式解析 CSV，将数据按操作时间升序排序后，以固定大小的数据块输出。
      */
     public static IndexSummary buildIndex(InputStream inputStream, int chunkSize,
                                            ChunkConsumer chunkConsumer) throws IOException {
@@ -125,73 +137,186 @@ public class OperationDataCsvParser {
 
         List<OperationDataItemVO> operationChunk = new ArrayList<>(chunkSize);
         List<OperationDataItemVO> misoperationChunk = new ArrayList<>(chunkSize);
-        int operationChunkNo = 0;
-        int misoperationChunkNo = 0;
+        List<Path> operationRuns = new ArrayList<>();
+        List<Path> misoperationRuns = new ArrayList<>();
         long operationTotal = 0;
         long misoperationTotal = 0;
         DataSection section = DataSection.MISOPERATION;
+        Path tempDirectory = Files.createTempDirectory("operation-data-sort-");
 
-        try (InputStreamReader reader = new InputStreamReader(inputStream, StandardCharsets.UTF_8);
-             CSVParser parser = new CSVParser(reader, CSVFormat.DEFAULT)) {
-            for (CSVRecord record : parser) {
-                if (record.size() < 3) {
-                    continue;
-                }
-
-                String firstColumn = record.get(0);
-                String marker = StringUtils.trim(firstColumn);
-                if (StringUtils.equalsIgnoreCase(marker, CORRECT_MARKER)) {
-                    section = DataSection.CORRECT;
-                    continue;
-                }
-                if (StringUtils.equalsIgnoreCase(marker, MISOPERATION_MARKER)) {
-                    section = DataSection.OTHER;
-                    continue;
-                }
-                if (StringUtils.equalsIgnoreCase(marker, OTHER_MARKER)) {
-                    section = DataSection.OTHER;
-                    continue;
-                }
-
-                if (section == DataSection.CORRECT) {
-                    String operationType = resolveOperationType(firstColumn);
-                    if (operationType == null) {
+        try {
+            try (InputStreamReader reader = new InputStreamReader(inputStream, StandardCharsets.UTF_8);
+                 CSVParser parser = new CSVParser(reader, CSVFormat.DEFAULT)) {
+                for (CSVRecord record : parser) {
+                    if (record.size() < 3) {
                         continue;
                     }
-                    OperationDataItemVO item = new OperationDataItemVO(
-                            operationType, record.get(1), record.get(2));
-                    operationChunk.add(item);
-                    operationTotal++;
-                    if (operationChunk.size() == chunkSize) {
-                        chunkConsumer.accept(SECTION_OPERATION, operationChunkNo++,
-                                new ArrayList<>(operationChunk));
-                        operationChunk.clear();
-                    }
-                } else if (section == DataSection.MISOPERATION) {
-                    String operationType = resolveMisoperationType(firstColumn);
-                    if (operationType == null) {
+
+                    String firstColumn = record.get(0);
+                    String marker = StringUtils.trim(firstColumn);
+                    if (StringUtils.equalsIgnoreCase(marker, CORRECT_MARKER)) {
+                        section = DataSection.CORRECT;
                         continue;
                     }
-                    OperationDataItemVO item = new OperationDataItemVO(
-                            operationType, record.get(1), calculateMisoperationScore(record.get(2)));
-                    misoperationChunk.add(item);
-                    misoperationTotal++;
-                    if (misoperationChunk.size() == chunkSize) {
-                        chunkConsumer.accept(SECTION_MISOPERATION, misoperationChunkNo++,
-                                new ArrayList<>(misoperationChunk));
-                        misoperationChunk.clear();
+                    if (StringUtils.equalsIgnoreCase(marker, MISOPERATION_MARKER)) {
+                        section = DataSection.OTHER;
+                        continue;
+                    }
+                    if (StringUtils.equalsIgnoreCase(marker, OTHER_MARKER)) {
+                        section = DataSection.OTHER;
+                        continue;
+                    }
+
+                    if (section == DataSection.CORRECT) {
+                        String operationType = resolveOperationType(firstColumn);
+                        if (operationType == null) {
+                            continue;
+                        }
+                        operationChunk.add(new OperationDataItemVO(
+                                operationType, record.get(1), record.get(2)));
+                        operationTotal++;
+                        if (operationChunk.size() == chunkSize) {
+                            operationRuns.add(writeSortedRun(
+                                    tempDirectory, "operation-", operationChunk));
+                            operationChunk.clear();
+                        }
+                    } else if (section == DataSection.MISOPERATION) {
+                        String operationType = resolveMisoperationType(firstColumn);
+                        if (operationType == null) {
+                            continue;
+                        }
+                        misoperationChunk.add(new OperationDataItemVO(
+                                operationType, record.get(1),
+                                calculateMisoperationScore(record.get(2))));
+                        misoperationTotal++;
+                        if (misoperationChunk.size() == chunkSize) {
+                            misoperationRuns.add(writeSortedRun(
+                                    tempDirectory, "misoperation-", misoperationChunk));
+                            misoperationChunk.clear();
+                        }
                     }
                 }
             }
-        }
 
-        if (!operationChunk.isEmpty()) {
-            chunkConsumer.accept(SECTION_OPERATION, operationChunkNo, operationChunk);
+            if (!operationChunk.isEmpty()) {
+                operationRuns.add(writeSortedRun(tempDirectory, "operation-", operationChunk));
+            }
+            if (!misoperationChunk.isEmpty()) {
+                misoperationRuns.add(writeSortedRun(
+                        tempDirectory, "misoperation-", misoperationChunk));
+            }
+
+            mergeSortedRuns(operationRuns, SECTION_OPERATION, chunkSize, chunkConsumer);
+            mergeSortedRuns(misoperationRuns, SECTION_MISOPERATION, chunkSize, chunkConsumer);
+            return new IndexSummary(operationTotal, misoperationTotal);
+        } finally {
+            deleteTempFiles(tempDirectory, operationRuns, misoperationRuns);
         }
-        if (!misoperationChunk.isEmpty()) {
-            chunkConsumer.accept(SECTION_MISOPERATION, misoperationChunkNo, misoperationChunk);
+    }
+
+    private static Path writeSortedRun(Path tempDirectory, String prefix,
+                                       List<OperationDataItemVO> data) throws IOException {
+        data.sort(OPERATION_TIME_COMPARATOR);
+        Path runFile = Files.createTempFile(tempDirectory, prefix, ".jsonl");
+        boolean writeSucceeded = false;
+        try {
+            try (BufferedWriter writer = Files.newBufferedWriter(runFile, StandardCharsets.UTF_8)) {
+                for (OperationDataItemVO item : data) {
+                    writer.write(JSON.toJSONString(item));
+                    writer.newLine();
+                }
+            }
+            writeSucceeded = true;
+            return runFile;
+        } finally {
+            if (!writeSucceeded) {
+                deleteTempFile(runFile);
+            }
         }
-        return new IndexSummary(operationTotal, misoperationTotal);
+    }
+
+    private static void mergeSortedRuns(List<Path> runFiles, int sectionType, int chunkSize,
+                                        ChunkConsumer chunkConsumer) throws IOException {
+        Comparator<RunCursor> cursorComparator = (left, right) -> {
+            int timeComparison = OPERATION_TIME_COMPARATOR.compare(
+                    left.getCurrent(), right.getCurrent());
+            return timeComparison != 0
+                    ? timeComparison : Integer.compare(left.getRunNo(), right.getRunNo());
+        };
+        PriorityQueue<RunCursor> queue = new PriorityQueue<>(cursorComparator);
+        List<RunCursor> cursors = new ArrayList<>(runFiles.size());
+        List<OperationDataItemVO> outputChunk = new ArrayList<>(chunkSize);
+        int outputChunkNo = 0;
+
+        try {
+            for (int runNo = 0; runNo < runFiles.size(); runNo++) {
+                RunCursor cursor = new RunCursor(runNo, runFiles.get(runNo));
+                cursors.add(cursor);
+                if (cursor.moveNext()) {
+                    queue.offer(cursor);
+                }
+            }
+
+            while (!queue.isEmpty()) {
+                RunCursor cursor = queue.poll();
+                outputChunk.add(cursor.getCurrent());
+                if (outputChunk.size() == chunkSize) {
+                    chunkConsumer.accept(sectionType, outputChunkNo++,
+                            new ArrayList<>(outputChunk));
+                    outputChunk.clear();
+                }
+                if (cursor.moveNext()) {
+                    queue.offer(cursor);
+                }
+            }
+
+            if (!outputChunk.isEmpty()) {
+                chunkConsumer.accept(sectionType, outputChunkNo, outputChunk);
+            }
+        } finally {
+            for (RunCursor cursor : cursors) {
+                cursor.close();
+            }
+        }
+    }
+
+    private static int compareOperationTime(String left, String right) {
+        BigDecimal leftTime = parseOperationTime(left);
+        BigDecimal rightTime = parseOperationTime(right);
+        if (leftTime == null) {
+            return rightTime == null ? 0 : 1;
+        }
+        if (rightTime == null) {
+            return -1;
+        }
+        return leftTime.compareTo(rightTime);
+    }
+
+    private static BigDecimal parseOperationTime(String operationTime) {
+        try {
+            return new BigDecimal(StringUtils.trim(operationTime));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static void deleteTempFiles(Path tempDirectory, List<Path> operationRuns,
+                                        List<Path> misoperationRuns) {
+        List<Path> runFiles = new ArrayList<>(operationRuns.size() + misoperationRuns.size());
+        runFiles.addAll(operationRuns);
+        runFiles.addAll(misoperationRuns);
+        for (Path runFile : runFiles) {
+            deleteTempFile(runFile);
+        }
+        deleteTempFile(tempDirectory);
+    }
+
+    private static void deleteTempFile(Path path) {
+        try {
+            Files.deleteIfExists(path);
+        } catch (IOException e) {
+            path.toFile().deleteOnExit();
+        }
     }
 
     private static String resolveOperationType(String operationType) {
@@ -251,6 +376,37 @@ public class OperationDataCsvParser {
 
         public long getMisoperationTotal() {
             return misoperationTotal;
+        }
+    }
+
+    private static class RunCursor implements Closeable {
+
+        private final int runNo;
+        private final BufferedReader reader;
+        private OperationDataItemVO current;
+
+        RunCursor(int runNo, Path runFile) throws IOException {
+            this.runNo = runNo;
+            this.reader = Files.newBufferedReader(runFile, StandardCharsets.UTF_8);
+        }
+
+        boolean moveNext() throws IOException {
+            String line = reader.readLine();
+            current = line == null ? null : JSON.parseObject(line, OperationDataItemVO.class);
+            return current != null;
+        }
+
+        int getRunNo() {
+            return runNo;
+        }
+
+        OperationDataItemVO getCurrent() {
+            return current;
+        }
+
+        @Override
+        public void close() throws IOException {
+            reader.close();
         }
     }
 

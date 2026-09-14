@@ -101,13 +101,14 @@ class OperationDataCsvParserTest {
     @Test
     void buildIndexByChunk() throws Exception {
         String csv = "dataItemName,time,value\n"
-                + "RpmOverScore,0,70\n"
-                + "damageFactor,0,100\n"
+                + "RpmOverScore,4.43,70\n"
+                + "damageFactor,0.54,100\n"
                 + "TRUE,TRUE,TRUE\n"
-                + "69,1,10\n"
-                + "70,2,20\n"
+                + "69,4.43,10\n"
+                + "70,0.54,20\n"
                 + "FSS_STATE_OUT,2.5,0\n"
-                + "71,3,30\n"
+                + "71,0.64,30\n"
+                + "1,10,40\n"
                 + "165,3.5,0\n"
                 + "FALSE,FALSE,FALSE\n"
                 + "D,4,-10\n"
@@ -122,19 +123,27 @@ class OperationDataCsvParserTest {
                         .computeIfAbsent(sectionType, key -> new ArrayList<>())
                         .add(data));
 
-        Assertions.assertEquals(3, summary.getOperationTotal());
+        Assertions.assertEquals(4, summary.getOperationTotal());
         Assertions.assertEquals(2, summary.getMisoperationTotal());
         Assertions.assertEquals(2, chunks.get(SECTION_OPERATION).size());
-        Assertions.assertEquals("火控开", chunks.get(SECTION_OPERATION).get(0).get(0).getOperationType());
-        Assertions.assertEquals("载荷关", chunks.get(SECTION_OPERATION).get(0).get(1).getOperationType());
-        Assertions.assertEquals("载荷开", chunks.get(SECTION_OPERATION).get(1).get(0).getOperationType());
-        Assertions.assertEquals(1, chunks.get(SECTION_OPERATION).get(1).size());
+        Assertions.assertEquals("载荷关", chunks.get(SECTION_OPERATION).get(0).get(0).getOperationType());
+        Assertions.assertEquals("0.54", chunks.get(SECTION_OPERATION).get(0).get(0).getOperationTime());
+        Assertions.assertEquals("载荷开", chunks.get(SECTION_OPERATION).get(0).get(1).getOperationType());
+        Assertions.assertEquals("0.64", chunks.get(SECTION_OPERATION).get(0).get(1).getOperationTime());
+        Assertions.assertEquals("火控开", chunks.get(SECTION_OPERATION).get(1).get(0).getOperationType());
+        Assertions.assertEquals("4.43", chunks.get(SECTION_OPERATION).get(1).get(0).getOperationTime());
+        Assertions.assertEquals("上舵", chunks.get(SECTION_OPERATION).get(1).get(1).getOperationType());
+        Assertions.assertEquals("10", chunks.get(SECTION_OPERATION).get(1).get(1).getOperationTime());
+        Assertions.assertEquals(2, chunks.get(SECTION_OPERATION).get(1).size());
         Assertions.assertEquals(1, chunks.get(SECTION_MISOPERATION).size());
-        Assertions.assertEquals("发动机转速过高",
-                chunks.get(SECTION_MISOPERATION).get(0).get(0).getOperationType());
-        Assertions.assertEquals("-30", chunks.get(SECTION_MISOPERATION).get(0).get(0).getScore());
         Assertions.assertEquals("毁伤评分",
+                chunks.get(SECTION_MISOPERATION).get(0).get(0).getOperationType());
+        Assertions.assertEquals("0.54",
+                chunks.get(SECTION_MISOPERATION).get(0).get(0).getOperationTime());
+        Assertions.assertEquals("发动机转速过高",
                 chunks.get(SECTION_MISOPERATION).get(0).get(1).getOperationType());
-        Assertions.assertEquals("0", chunks.get(SECTION_MISOPERATION).get(0).get(1).getScore());
+        Assertions.assertEquals("4.43",
+                chunks.get(SECTION_MISOPERATION).get(0).get(1).getOperationTime());
+        Assertions.assertEquals("-30", chunks.get(SECTION_MISOPERATION).get(0).get(1).getScore());
     }
 }
