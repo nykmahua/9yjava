@@ -1516,6 +1516,33 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         return LibResultUtil.handleStr(res);
     }
 
+    @Override
+    public void setTerrainPath(String scenarioEditId, String geotiffPath) {
+        if (StringUtils.isBlank(geotiffPath)) {
+            throw new ServiceException("高程文件路径不能为空");
+        }
+        if (geotiffPath.indexOf('\r') >= 0 || geotiffPath.indexOf('\n') >= 0) {
+            throw new ServiceException("高程文件路径不能包含换行符");
+        }
+
+        ScenarioCacheUtil.OpenScenarioInfo cacheInfo = ScenarioCacheUtil.getCacheInfoAndValidate(scenarioEditId);
+        synchronized (cacheInfo) {
+            String startupFile = cacheInfo.getStartUpFile();
+            String content = getFileContent(scenarioEditId, startupFile);
+            String updatedContent = TerrainScriptUtils.setGeotiffPath(content, geotiffPath);
+            String result = ScenarioNativeUtil.getInstance().EditFile(
+                    cacheInfo.getNativeId(), startupFile, updatedContent);
+            LibResultUtil.validate(result);
+        }
+    }
+
+    @Override
+    public String getTerrainPath(String scenarioEditId) {
+        String startupFile = ScenarioCacheUtil.getStartUpCache(scenarioEditId);
+        String content = getFileContent(scenarioEditId, startupFile);
+        return TerrainScriptUtils.getGeotiffPath(content);
+    }
+
     /**
      * 加载并缓存信息
      *

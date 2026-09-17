@@ -75,6 +75,10 @@ public interface IScenarioService extends IService<Scenario> {
 
     String getFileContent(String scenarioEditId, String path);
 
+    void setTerrainPath(String scenarioEditId, String geotiffPath);
+
+    String getTerrainPath(String scenarioEditId);
+
     /**
      * 查询当前启动文件
      */

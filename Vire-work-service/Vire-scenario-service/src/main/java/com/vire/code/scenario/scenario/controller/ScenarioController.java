@@ -476,6 +476,24 @@ public class ScenarioController {
         return Result.success(content);
     }
 
+    @ApiOperation(value = "保存高程文件路径", notes = "将高程文件路径写入当前启动脚本的terrain配置")
+    @PostMapping("/terrain-path")
+    public Result<String> setTerrainPath(@Validated @RequestBody TerrainPathSetRequest request) {
+        scenarioService.setTerrainPath(request.getScenarioEditId(), request.getGeotiffPath());
+
+        String startupFile = ScenarioCacheUtil.getStartUpCache(request.getScenarioEditId());
+        ScenarioEditWs.broadcastEvent(ScenarioEditWs.Event.of(
+                ScenarioEditWs.EventType.FILE_UPDATE,
+                JsonObjectUtil.toJsonString(Collections.singleton(startupFile))));
+        return Result.success("设置成功");
+    }
+
+    @ApiOperation(value = "获取高程文件路径", notes = "从当前启动脚本的terrain配置中读取高程文件路径")
+    @GetMapping("/terrain-path")
+    public Result<String> getTerrainPath(@RequestParam String scenarioEditId) {
+        return Result.success(scenarioService.getTerrainPath(scenarioEditId));
+    }
+
     /**
      * 新增、重命名、删除 文件或文件夹
      */
