@@ -10,6 +10,7 @@ import com.alibaba.fastjson.serializer.SerializerFeature;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vire.code.base.utils.CommonUtil;
@@ -25,6 +26,7 @@ import com.vire.code.evaluate.entity.vo.*;
 import com.vire.code.evaluate.entity.xml.*;
 import com.vire.code.evaluate.exceptionhandler.EeServiceException;
 import com.vire.code.evaluate.mapper.IndicatorSystemMapper;
+import com.vire.code.evaluate.mapper.IndicatorSystemTaskMapper;
 import com.vire.code.evaluate.service.*;
 import com.vire.code.evaluate.utils.TreeNodeUtil;
 import com.vire.code.exception.ServiceException;
@@ -63,6 +65,8 @@ public class IndicatorSystemServiceImpl extends ServiceImpl<IndicatorSystemMappe
     private IIndicatorSystemNodeService nodeService;
     @Autowired
     private IIndicatorSystemDataSetConfigService configService;
+    @Autowired
+    private IndicatorSystemTaskMapper indicatorSystemTaskMapper;
     @Autowired
     private IWeightAllocationService weightAllocationService;
     @Autowired
@@ -107,9 +111,10 @@ public class IndicatorSystemServiceImpl extends ServiceImpl<IndicatorSystemMappe
 
     @Override
     public boolean deleteIndicatorSystemById(Integer id) {
-        Integer count = configService.lambdaQuery().eq(IndicatorSystemDataSetConfig::getIndicatorSystemId, id).count();
+        Integer count = indicatorSystemTaskMapper.selectCount(Wrappers.<IndicatorSystemTask>lambdaQuery()
+                .eq(IndicatorSystemTask::getSystemId, id));
         if (count > 0) {
-            throw new EeServiceException("指标体系已关联数据，不能删除");
+            throw new EeServiceException("指标体系已被评估任务使用，不能删除");
         }
 
         boolean ok = removeById(id);
@@ -117,10 +122,7 @@ public class IndicatorSystemServiceImpl extends ServiceImpl<IndicatorSystemMappe
             throw new EeServiceException("删除失败");
         }
         //删除指标体系关联节点
-        ok = nodeService.removeNodesByNodeId(id);
-        if (!ok) {
-            throw new EeServiceException("删除失败");
-        }
+        nodeService.removeNodesBySystemId(id);
         return true;
     }
 
