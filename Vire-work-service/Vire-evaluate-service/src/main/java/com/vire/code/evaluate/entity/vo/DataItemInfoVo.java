@@ -24,6 +24,12 @@ public class DataItemInfoVo {
     private String name;
 
     /**
+     * 英文名称，对应训练结果文件中的字段名
+     */
+    @ApiModelProperty("英文名称")
+    private String englishName;
+
+    /**
      * 数据类型，如double、int、string等，具体值统一标准即可
      */
     @ApiModelProperty("数据类型，如double、int、string等，具体值统一标准即可")
@@ -67,6 +73,15 @@ public class DataItemInfoVo {
         return this;
     }
 
+    public String getEnglishName() {
+        return englishName;
+    }
+
+    public DataItemInfoVo setEnglishName(String englishName) {
+        this.englishName = englishName;
+        return this;
+    }
+
     public String getType() {
         return type;
     }
@@ -98,6 +113,7 @@ public class DataItemInfoVo {
         return "DataItemInfo{" +
             "id = " + id +
             ", name = " + name +
+            ", englishName = " + englishName +
             ", type = " + type +
             ", unit = " + unit +
         "}";

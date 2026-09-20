@@ -197,14 +197,7 @@ public class IndicatorSystemTaskServiceImpl extends ServiceImpl<IndicatorSystemT
         saveForm.setConfigType(0);
         saveForm.setTaskName(indicatorSystemTask.getName());
 
-        JSONObject jsonObject = new JSONObject();
-        // TODO 测试数据，具体的数据映射待定
-        dataItems.forEach(dataItem -> {
-            String headerName = CsvItemMappingEnum.getHeaderItemMap().get(dataItem.getName());
-            if (BaseUtils.isNotEmpty(headerName)) {
-                jsonObject.put(headerName, dataItem.getId());
-            }
-        });
+        JSONObject jsonObject = buildItemMap(dataItems);
         saveForm.setItemMap(JSONObject.toJSONString(jsonObject));
 
         Integer configId = configService.saveConfig(saveForm);
@@ -236,20 +229,7 @@ public class IndicatorSystemTaskServiceImpl extends ServiceImpl<IndicatorSystemT
         saveForm.setConfigType(0);
         saveForm.setTaskName(request.getName());
         saveForm.setId(effectiveConfigId);
-        JSONObject jsonObject = new JSONObject();
-        // TODO 测试数据，具体的数据映射待定
-        dataItems.forEach(dataItem -> {
-            if (dataItem.getName().contains("发现目标数量")) {
-                jsonObject.put("findTargetNum", dataItem.getId());
-            } else if (dataItem.getName().contains("目标总数量")) {
-                jsonObject.put("targetCount", dataItem.getId());
-            } else {
-                String headerName = CsvItemMappingEnum.getHeaderItemMap().get(dataItem.getName());
-                if (BaseUtils.isNotEmpty(headerName)) {
-                    jsonObject.put(headerName, dataItem.getId());
-                }
-            }
-        });
+        JSONObject jsonObject = buildItemMap(dataItems);
         saveForm.setItemMap(JSONObject.toJSONString(jsonObject));
         Integer configId = configService.saveConfig(saveForm);
 
@@ -264,6 +244,27 @@ public class IndicatorSystemTaskServiceImpl extends ServiceImpl<IndicatorSystemT
             indicatorSystemTask.setScore(currentTask.getScore());
         }
         updateById(indicatorSystemTask);
+    }
+
+    private JSONObject buildItemMap(List<DataItemInfoVo> dataItems) {
+        JSONObject itemMap = new JSONObject();
+        dataItems.forEach(dataItem -> {
+            String headerName = dataItem.getEnglishName();
+            if (BaseUtils.isEmpty(headerName)) {
+                String itemName = dataItem.getName();
+                if (BaseUtils.isNotEmpty(itemName) && itemName.contains("发现目标数量")) {
+                    headerName = "findTargetNum";
+                } else if (BaseUtils.isNotEmpty(itemName) && itemName.contains("目标总数量")) {
+                    headerName = "targetCount";
+                } else {
+                    headerName = CsvItemMappingEnum.getHeaderItemMap().get(itemName);
+                }
+            }
+            if (BaseUtils.isNotEmpty(headerName)) {
+                itemMap.put(CsvItemMappingEnum.getCanonicalKey(headerName), dataItem.getId());
+            }
+        });
+        return itemMap;
     }
 
     private Long getEvaluationDataFileId(Long recordId) {
