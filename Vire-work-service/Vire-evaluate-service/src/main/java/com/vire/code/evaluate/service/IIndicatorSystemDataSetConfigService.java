@@ -28,8 +28,9 @@ public interface IIndicatorSystemDataSetConfigService extends IService<Indicator
     /**
      * 事后评估
      * @param configId 配置id
+     * @return 本次生成的评估记录id
      */
-    void runConfigTaskAfter(Integer configId);
+    Integer runConfigTaskAfter(Integer configId);
 
     /**
      * 保存任务配置

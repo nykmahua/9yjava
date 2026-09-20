@@ -33,6 +33,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -58,9 +59,6 @@ public class IndicatorSystemTaskServiceImpl extends ServiceImpl<IndicatorSystemT
 
     @Autowired
     private IIndicatorSystemNodeService nodeService;
-
-    @Autowired
-    private IEvaluationRecordService recordService;
 
     @Autowired
     private IIndicatorEvaluationRecordService indicatorRecordService;
@@ -219,7 +217,11 @@ public class IndicatorSystemTaskServiceImpl extends ServiceImpl<IndicatorSystemT
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void update(IndicatorSystemTaskEditRequest request) {
-        validateExist(request.getId());
+        IndicatorSystemTask currentTask = validateExist(request.getId());
+        Integer effectiveConfigId = request.getInfoId() == null ? currentTask.getInfoId() : request.getInfoId();
+        boolean calculationSourceChanged = !Objects.equals(currentTask.getSystemId(), request.getSystemId())
+                || !Objects.equals(currentTask.getRecordId(), request.getRecordId())
+                || !Objects.equals(currentTask.getInfoId(), effectiveConfigId);
 
         // TODO 上传文件
         Long fileId = getEvaluationDataFileId(request.getRecordId());
@@ -233,7 +235,7 @@ public class IndicatorSystemTaskServiceImpl extends ServiceImpl<IndicatorSystemT
         saveForm.setDataSource(1);
         saveForm.setConfigType(0);
         saveForm.setTaskName(request.getName());
-        saveForm.setId(request.getInfoId());
+        saveForm.setId(effectiveConfigId);
         JSONObject jsonObject = new JSONObject();
         // TODO 测试数据，具体的数据映射待定
         dataItems.forEach(dataItem -> {
@@ -254,6 +256,13 @@ public class IndicatorSystemTaskServiceImpl extends ServiceImpl<IndicatorSystemT
         IndicatorSystemTask indicatorSystemTask = BeanUtil.toBean(request,IndicatorSystemTask.class);
         indicatorSystemTask.setUserId(LoginUtil.currentUserId());
         indicatorSystemTask.setInfoId(configId);
+        if (calculationSourceChanged) {
+            indicatorSystemTask.setState(0);
+            indicatorSystemTask.setScore(null);
+        } else {
+            indicatorSystemTask.setState(currentTask.getState());
+            indicatorSystemTask.setScore(currentTask.getScore());
+        }
         updateById(indicatorSystemTask);
     }
 
@@ -335,19 +344,12 @@ public class IndicatorSystemTaskServiceImpl extends ServiceImpl<IndicatorSystemT
 
     @Override
     public void runEvaluate(Integer taskId) {
-        IndicatorSystemTask systemTask = getById(taskId);
+        IndicatorSystemTask systemTask = validateExist(taskId.longValue());
         // 执行评估任务
-        configService.runConfigTaskAfter(systemTask.getInfoId());
-
-        // 查询评估记录
-        List<EvaluationRecordVo> recordVos = recordService.listAll("");
-        List<EvaluationRecordVo> recordVoList = recordVos.stream().filter(
-                record -> record.getIndicatorSystemId().equals(systemTask.getSystemId())).collect(Collectors.toList());
-        if (BaseUtils.isEmpty(recordVoList)) return;
-        EvaluationRecordVo recordVo = recordVoList.get(0);
+        Integer recordId = configService.runConfigTaskAfter(systemTask.getInfoId());
 
         // 查询评估结果
-        List<TreeNode<IndicatorEvaluationRecordVo>> treeNodes = indicatorRecordService.treeByRecordId(recordVo.getId(), null, null, null);
+        List<TreeNode<IndicatorEvaluationRecordVo>> treeNodes = indicatorRecordService.treeByRecordId(recordId, null, null, null);
         if (BaseUtils.isEmpty(treeNodes)) return;
 
         // 设置评估分数

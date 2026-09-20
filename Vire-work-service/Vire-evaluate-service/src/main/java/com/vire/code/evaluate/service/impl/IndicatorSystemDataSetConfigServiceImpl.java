@@ -87,7 +87,7 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
     private MinioFeignClient minioFeignClient;
 
     @Override
-    public void runConfigTaskAfter(Integer configId) {
+    public Integer runConfigTaskAfter(Integer configId) {
         //查询运行配置的体系
         IndicatorSystemDataSetConfig config = getById(configId);
         if (config == null) {
@@ -136,7 +136,7 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
 
         //保存所有指标记录
         indicatorEvaluationRecordService.saveBatch(indicatorEvaluationRecords);
-
+        return record.getId();
     }
 
     @Override
