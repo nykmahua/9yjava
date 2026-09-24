@@ -20,6 +20,7 @@ import com.vire.code.base.feign.entity.vo.ScenarioVo;
 import com.vire.code.base.utils.*;
 import com.vire.code.enums.SystemErrorType;
 import com.vire.code.exception.ServiceException;
+import com.vire.code.task.entity.dto.ErrorLogRecord;
 import com.vire.code.task.entity.form.TaskQueryForm;
 import com.vire.code.task.entity.model.Node;
 import com.vire.code.task.entity.model.Task;
@@ -29,6 +30,7 @@ import com.vire.code.task.enums.TaskGroupEnum;
 import com.vire.code.task.init.HeartBeatTimeoutCheckInit;
 import com.vire.code.task.mapper.TaskMapper;
 import com.vire.code.task.provider.ITaskSessionProvider;
+import com.vire.code.task.service.IErrorLogService;
 import com.vire.code.task.service.INodeService;
 import com.vire.code.task.service.ITaskMService;
 import com.vire.code.task.service.ITaskService;
@@ -80,6 +82,9 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements IT
 
     @Autowired
     private ScenarioFeignClient scenarioFeignClient;
+
+    @Autowired
+    private IErrorLogService errorLogService;
 
     @Override
     public ResultPage<TaskVo> list(TaskQueryForm queryForm) {
@@ -705,6 +710,18 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements IT
                 }
             } catch (Exception e) {
                 log.error("分发任务, 调用节点分发任务失败, httpEndpoint:{}, params:{}", httpEndpoint, JSON.toJSONString(params), e);
+                Map<String, Object> errorContext = new LinkedHashMap<>();
+                errorContext.put("nodeId", node.getId());
+                errorContext.put("httpEndpoint", httpEndpoint);
+                errorLogService.record(ErrorLogRecord.builder()
+                        .level("ERROR")
+                        .errorCode(String.valueOf(SystemErrorType.SYSTEM_ERROR.getCode()))
+                        .title("任务分发失败")
+                        .taskId(task.getUuid())
+                        .scenarioId(task.getScenarioId() == null ? null : String.valueOf(task.getScenarioId()))
+                        .context(errorContext)
+                        .throwable(e)
+                        .build());
                 invokeInfo.setCode(SystemErrorType.SYSTEM_ERROR.getCode());
                 invokeInfo.setMessage(e.getMessage());
             }

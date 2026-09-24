@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.vire.code.task.mapper.ErrorLogMapper">
+    <update id="upsert">
+        MERGE INTO ERROR_LOG T
+        USING (SELECT #{errorLog.fingerprint} AS FINGERPRINT FROM DUAL) S
+        ON (T.FINGERPRINT = S.FINGERPRINT)
+        WHEN MATCHED THEN UPDATE SET
+            T.LEVEL = #{errorLog.level},
+            T.ERROR_CODE = #{errorLog.errorCode},
+            T.TITLE = #{errorLog.title},
+            T.MESSAGE = #{errorLog.message},
+            T.EXCEPTION_TYPE = #{errorLog.exceptionType},
+            T.STACK_TRACE = #{errorLog.stackTrace},
+            T.SERVICE_NAME = #{errorLog.serviceName},
+            T.TASK_ID = #{errorLog.taskId},
+            T.SCENARIO_ID = #{errorLog.scenarioId},
+            T.TRACE_ID = #{errorLog.traceId},
+            T.CONTEXT_JSON = #{errorLog.contextJson},
+            T.OCCURRENCE_COUNT = T.OCCURRENCE_COUNT + 1,
+            T.LAST_OCCURRED_AT = #{errorLog.lastOccurredAt},
+            T.UPDATED_AT = #{errorLog.updatedAt}
+        WHEN NOT MATCHED THEN INSERT
+            (FINGERPRINT, LEVEL, ERROR_CODE, TITLE, MESSAGE, EXCEPTION_TYPE, STACK_TRACE,
+             SERVICE_NAME, TASK_ID, SCENARIO_ID, TRACE_ID, CONTEXT_JSON, OCCURRENCE_COUNT,
+             FIRST_OCCURRED_AT, LAST_OCCURRED_AT, CREATED_AT, UPDATED_AT)
+        VALUES
+            (#{errorLog.fingerprint}, #{errorLog.level}, #{errorLog.errorCode}, #{errorLog.title},
+             #{errorLog.message}, #{errorLog.exceptionType}, #{errorLog.stackTrace},
+             #{errorLog.serviceName}, #{errorLog.taskId}, #{errorLog.scenarioId}, #{errorLog.traceId},
+             #{errorLog.contextJson}, 1, #{errorLog.firstOccurredAt}, #{errorLog.lastOccurredAt},
+             #{errorLog.createdAt}, #{errorLog.updatedAt})
+    </update>
+
+    <update id="updateExisting">
+        UPDATE ERROR_LOG
+        SET LEVEL = #{errorLog.level},
+            ERROR_CODE = #{errorLog.errorCode},
+            TITLE = #{errorLog.title},
+            MESSAGE = #{errorLog.message},
+            EXCEPTION_TYPE = #{errorLog.exceptionType},
+            STACK_TRACE = #{errorLog.stackTrace},
+            SERVICE_NAME = #{errorLog.serviceName},
+            TASK_ID = #{errorLog.taskId},
+            SCENARIO_ID = #{errorLog.scenarioId},
+            TRACE_ID = #{errorLog.traceId},
+            CONTEXT_JSON = #{errorLog.contextJson},
+            OCCURRENCE_COUNT = OCCURRENCE_COUNT + 1,
+            LAST_OCCURRED_AT = #{errorLog.lastOccurredAt},
+            UPDATED_AT = #{errorLog.updatedAt}
+        WHERE FINGERPRINT = #{errorLog.fingerprint}
+    </update>
+</mapper>
