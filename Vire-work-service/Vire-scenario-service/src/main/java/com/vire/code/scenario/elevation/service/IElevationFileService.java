@@ -2,6 +2,7 @@ package com.vire.code.scenario.elevation.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.vire.code.scenario.elevation.entity.form.ElevationFileAssociateRequest;
+import com.vire.code.scenario.elevation.entity.form.ElevationFileDisassociateRequest;
 import com.vire.code.scenario.elevation.entity.form.ElevationFilePageRequest;
 import com.vire.code.scenario.elevation.entity.vo.ElevationFileVO;
 import org.springframework.web.multipart.MultipartFile;
@@ -14,5 +15,7 @@ public interface IElevationFileService {
 
     void associate(ElevationFileAssociateRequest request);
 
-    void delete(Long id, String scenarioEditId);
+    void disassociate(Long id, ElevationFileDisassociateRequest request);
+
+    void delete(Long id);
 }

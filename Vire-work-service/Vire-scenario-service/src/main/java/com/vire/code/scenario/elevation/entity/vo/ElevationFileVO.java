@@ -7,6 +7,8 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Data
 @ApiModel("高程文件信息")
@@ -32,6 +34,9 @@ public class ElevationFileVO {
 
     @ApiModelProperty("关联的场景名称")
     private String scenarioName;
+
+    @ApiModelProperty("关联场景列表")
+    private List<ElevationScenarioInfoVO> scenarios = new ArrayList<>();
 
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     @ApiModelProperty("创建时间")

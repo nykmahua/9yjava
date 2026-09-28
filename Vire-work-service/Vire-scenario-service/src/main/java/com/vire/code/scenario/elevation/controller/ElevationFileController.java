@@ -3,6 +3,7 @@ package com.vire.code.scenario.elevation.controller;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.scenario.elevation.entity.form.ElevationFileAssociateRequest;
+import com.vire.code.scenario.elevation.entity.form.ElevationFileDisassociateRequest;
 import com.vire.code.scenario.elevation.entity.form.ElevationFilePageRequest;
 import com.vire.code.scenario.elevation.entity.vo.ElevationFileVO;
 import com.vire.code.scenario.elevation.service.IElevationFileService;
@@ -16,7 +17,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
@@ -51,13 +51,20 @@ public class ElevationFileController {
         return Result.success();
     }
 
+    @ApiOperation("解除高程文件与当前场景的关联")
+    @DeleteMapping("/{id}/association")
+    public Result<Void> disassociate(
+            @ApiParam(value = "高程文件ID", required = true) @PathVariable Long id,
+            @Validated @RequestBody ElevationFileDisassociateRequest request) {
+        elevationFileService.disassociate(id, request);
+        return Result.success();
+    }
+
     @ApiOperation("删除高程文件")
     @DeleteMapping("/{id}")
     public Result<Void> delete(
-            @ApiParam(value = "高程文件ID", required = true) @PathVariable Long id,
-            @ApiParam("已关联场景时传入当前场景编辑ID")
-            @RequestParam(required = false) String scenarioEditId) {
-        elevationFileService.delete(id, scenarioEditId);
+            @ApiParam(value = "高程文件ID", required = true) @PathVariable Long id) {
+        elevationFileService.delete(id);
         return Result.success();
     }
 }

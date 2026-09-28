@@ -6,10 +6,12 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.elevation.entity.form.ElevationFileAssociateRequest;
+import com.vire.code.scenario.elevation.entity.form.ElevationFileDisassociateRequest;
 import com.vire.code.scenario.elevation.entity.form.ElevationFilePageRequest;
 import com.vire.code.scenario.elevation.entity.model.ElevationFile;
 import com.vire.code.scenario.elevation.entity.model.ElevationScenarioRelation;
 import com.vire.code.scenario.elevation.entity.vo.ElevationFileVO;
+import com.vire.code.scenario.elevation.entity.vo.ElevationScenarioInfoVO;
 import com.vire.code.scenario.elevation.mapper.ElevationFileMapper;
 import com.vire.code.scenario.elevation.mapper.ElevationScenarioRelationMapper;
 import com.vire.code.scenario.elevation.service.IElevationFileService;
@@ -35,9 +37,14 @@ import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -120,8 +127,53 @@ public class ElevationFileServiceImpl extends ServiceImpl<ElevationFileMapper, E
 
         String keyword = StringUtils.trimToNull(request.getKeyword());
         Page<ElevationFileVO> result = baseMapper.selectElevationPage(queryPage, keyword);
-        result.getRecords().forEach(item -> item.setFilePath(
-                resourceLocator.toClientPath(resourceLocator.resolveStoragePath(item.getStoragePath()))));
+        List<ElevationFileVO> records = result.getRecords();
+        if (records.isEmpty()) {
+            return result;
+        }
+
+        List<Long> fileIds = records.stream()
+                .map(ElevationFileVO::getId)
+                .collect(Collectors.toList());
+        List<ElevationScenarioRelation> relations = relationMapper.selectList(
+                Wrappers.<ElevationScenarioRelation>lambdaQuery()
+                        .in(ElevationScenarioRelation::getElevationFileId, fileIds)
+                        .orderByAsc(ElevationScenarioRelation::getCreatedTime)
+                        .orderByAsc(ElevationScenarioRelation::getId));
+        List<Long> scenarioIds = relations.stream()
+                .map(ElevationScenarioRelation::getScenarioId)
+                .distinct()
+                .collect(Collectors.toList());
+        Map<Long, Scenario> scenarios = scenarioIds.isEmpty()
+                ? Collections.emptyMap()
+                : scenarioService.listByIds(scenarioIds).stream()
+                .collect(Collectors.toMap(Scenario::getId, scenario -> scenario));
+        Map<Long, List<ElevationScenarioInfoVO>> scenarioMap = new LinkedHashMap<>();
+        for (ElevationScenarioRelation relation : relations) {
+            Scenario scenario = scenarios.get(relation.getScenarioId());
+            if (scenario == null) {
+                continue;
+            }
+            ElevationScenarioInfoVO scenarioInfo = new ElevationScenarioInfoVO();
+            scenarioInfo.setScenarioId(relation.getScenarioId());
+            scenarioInfo.setScenarioName(scenario.getScenarioName());
+            scenarioMap.computeIfAbsent(relation.getElevationFileId(), key -> new ArrayList<>())
+                    .add(scenarioInfo);
+        }
+
+        records.forEach(item -> {
+            item.setFilePath(resourceLocator.toClientPath(
+                    resourceLocator.resolveStoragePath(item.getStoragePath())));
+            List<ElevationScenarioInfoVO> associatedScenarios = scenarioMap.getOrDefault(
+                    item.getId(), Collections.emptyList());
+            item.setScenarios(associatedScenarios);
+            item.setAssociated(associatedScenarios.isEmpty() ? 0 : 1);
+            if (!associatedScenarios.isEmpty()) {
+                ElevationScenarioInfoVO firstScenario = associatedScenarios.get(0);
+                item.setScenarioId(firstScenario.getScenarioId());
+                item.setScenarioName(firstScenario.getScenarioName());
+            }
+        });
         return result;
     }
 
@@ -136,26 +188,17 @@ public class ElevationFileServiceImpl extends ServiceImpl<ElevationFileMapper, E
 
         validateOpenedScenario(request.getScenarioEditId(), request.getScenarioId());
 
-        ElevationScenarioRelation relationByFile = relationMapper.selectOne(
-                Wrappers.<ElevationScenarioRelation>lambdaQuery()
-                        .eq(ElevationScenarioRelation::getElevationFileId, elevationFile.getId()));
-        if (relationByFile != null && !request.getScenarioId().equals(relationByFile.getScenarioId())) {
-            throw new ServiceException("该高程文件已关联其他场景，暂不支持直接更换关联场景");
-        }
-
         ElevationScenarioRelation relationByScenario = relationMapper.selectOne(
                 Wrappers.<ElevationScenarioRelation>lambdaQuery()
                         .eq(ElevationScenarioRelation::getScenarioId, request.getScenarioId()));
-        if (relationByScenario != null
-                && !elevationFile.getId().equals(relationByScenario.getElevationFileId())) {
-            relationMapper.deleteById(relationByScenario.getId());
-        }
-
-        if (relationByFile == null) {
+        if (relationByScenario == null) {
             ElevationScenarioRelation relation = new ElevationScenarioRelation();
             relation.setElevationFileId(elevationFile.getId());
             relation.setScenarioId(request.getScenarioId());
             relationMapper.insert(relation);
+        } else if (!elevationFile.getId().equals(relationByScenario.getElevationFileId())) {
+            relationByScenario.setElevationFileId(elevationFile.getId());
+            relationMapper.updateById(relationByScenario);
         }
 
         Path elevationDirectory = resourceLocator.resolveStoragePath(elevationFile.getStoragePath());
@@ -169,47 +212,65 @@ public class ElevationFileServiceImpl extends ServiceImpl<ElevationFileMapper, E
 
     @Transactional(rollbackFor = Exception.class)
     @Override
-    public void delete(Long id, String scenarioEditId) {
+    public void disassociate(Long id, ElevationFileDisassociateRequest request) {
         ElevationFile elevationFile = requireElevationFile(id);
+        Scenario scenario = scenarioService.getById(request.getScenarioId());
+        if (scenario == null || Integer.valueOf(1).equals(scenario.getIsDelete())) {
+            throw new ServiceException("解绑场景不存在");
+        }
+        validateOpenedScenario(request.getScenarioEditId(), request.getScenarioId());
+
         ElevationScenarioRelation relation = relationMapper.selectOne(
                 Wrappers.<ElevationScenarioRelation>lambdaQuery()
-                        .eq(ElevationScenarioRelation::getElevationFileId, id));
+                        .eq(ElevationScenarioRelation::getElevationFileId, id)
+                        .eq(ElevationScenarioRelation::getScenarioId, request.getScenarioId()));
+        if (relation == null) {
+            throw new ServiceException("高程文件未关联当前场景");
+        }
 
-        String expectedPath = null;
-        if (relation != null) {
-            if (StringUtils.isBlank(scenarioEditId)) {
-                throw new ServiceException("已关联场景的高程文件删除时必须传入scenarioEditId");
+        String expectedPath = resourceLocator.toClientPath(
+                resourceLocator.resolveStoragePath(elevationFile.getStoragePath()));
+        boolean scriptCleared = false;
+        try {
+            scenarioService.clearTerrainPath(request.getScenarioEditId(), expectedPath);
+            scriptCleared = true;
+            broadcastStartupFileUpdate(request.getScenarioEditId());
+            if (relationMapper.deleteById(relation.getId()) == 0) {
+                throw new ServiceException("解除高程文件关联失败");
             }
-            validateOpenedScenario(scenarioEditId, relation.getScenarioId());
-            expectedPath = resourceLocator.toClientPath(
-                    resourceLocator.resolveStoragePath(elevationFile.getStoragePath()));
+        } catch (RuntimeException exception) {
+            if (scriptCleared) {
+                try {
+                    scenarioService.setTerrainPath(request.getScenarioEditId(), expectedPath);
+                    broadcastStartupFileUpdate(request.getScenarioEditId());
+                } catch (RuntimeException restoreException) {
+                    log.error("解绑高程文件失败后恢复场景脚本失败", restoreException);
+                }
+            }
+            throw exception;
+        }
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public void delete(Long id) {
+        ElevationFile elevationFile = requireElevationFile(id);
+        long relationCount = relationMapper.selectCount(
+                Wrappers.<ElevationScenarioRelation>lambdaQuery()
+                        .eq(ElevationScenarioRelation::getElevationFileId, id));
+        if (relationCount > 0) {
+            throw new ServiceException("该高程文件仍被场景使用，请先解除所有场景关联");
         }
 
         Path elevationDirectory = resourceLocator.resolveStoragePath(elevationFile.getStoragePath());
         Path stagedDirectory = stageDirectoryForDeletion(elevationDirectory);
-        boolean scriptCleared = false;
         try {
-            if (relation != null) {
-                scenarioService.clearTerrainPath(scenarioEditId, expectedPath);
-                scriptCleared = true;
-                broadcastStartupFileUpdate(scenarioEditId);
-                relationMapper.deleteById(relation.getId());
-            }
-
             if (baseMapper.deleteById(id) == 0) {
-                throw new ServiceException("高程文件删除失败");
+                throw new ServiceException("删除高程文件失败");
             }
             deleteDirectory(stagedDirectory);
         } catch (RuntimeException exception) {
             restoreStagedDirectory(stagedDirectory, elevationDirectory);
-            if (scriptCleared) {
-                try {
-                    scenarioService.setTerrainPath(scenarioEditId, expectedPath);
-                    broadcastStartupFileUpdate(scenarioEditId);
-                } catch (RuntimeException restoreException) {
-                    log.error("高程文件删除失败后恢复场景脚本失败", restoreException);
-                }
-            }
             throw exception;
         }
     }
@@ -244,6 +305,7 @@ public class ElevationFileServiceImpl extends ServiceImpl<ElevationFileMapper, E
         vo.setFilePath(resourceLocator.toClientPath(
                 resourceLocator.resolveStoragePath(elevationFile.getStoragePath())));
         vo.setAssociated(0);
+        vo.setScenarios(new ArrayList<>());
         vo.setCreatedTime(elevationFile.getCreatedTime());
         return vo;
     }
