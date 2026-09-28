@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.vire.code.scenario.elevation.mapper.ElevationFileMapper">
+
+    <select id="selectElevationPage" resultType="com.vire.code.scenario.elevation.entity.vo.ElevationFileVO">
+        SELECT f.ID             AS id,
+               f.FILE_NAME      AS fileName,
+               f.STORAGE_PATH   AS storagePath,
+               f.CREATED_TIME   AS createdTime,
+               CASE WHEN r.ID IS NULL THEN 0 ELSE 1 END AS associated,
+               r.SCENARIO_ID    AS scenarioId,
+               s.SCENARIO_NAME  AS scenarioName
+        FROM SXD_ELEVATION_FILE f
+                 LEFT JOIN SXD_ELEVATION_SCENARIO_RELATION r ON r.ELEVATION_FILE_ID = f.ID
+                 LEFT JOIN SXD_SCENARIO s ON s.ID = r.SCENARIO_ID
+        <where>
+            <if test="keyword != null and keyword != ''">
+                LOWER(f.FILE_NAME) LIKE concat('%', LOWER(#{keyword}), '%')
+            </if>
+        </where>
+        ORDER BY f.CREATED_TIME DESC, f.ID DESC
+    </select>
+
+</mapper>

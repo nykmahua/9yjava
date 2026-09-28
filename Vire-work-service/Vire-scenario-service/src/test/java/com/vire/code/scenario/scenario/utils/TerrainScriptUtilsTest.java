@@ -58,4 +58,28 @@ class TerrainScriptUtilsTest {
     void shouldReturnEmptyPathWhenTerrainBlockIsMissing() {
         Assertions.assertEquals("", TerrainScriptUtils.getGeotiffPath("end_time 4 h"));
     }
+
+    @Test
+    void shouldRemoveEmptyTerrainBlock() {
+        String script = "random_seed_time\r\n\r\n"
+                + "terrain\r\n   geotiff D:\\terr\\duoge\r\nend_terrain";
+
+        String result = TerrainScriptUtils.removeGeotiffPath(script);
+
+        Assertions.assertEquals("random_seed_time\r\n", result);
+    }
+
+    @Test
+    void shouldKeepOtherTerrainSettingsWhenRemovingGeotiff() {
+        String script = "terrain\n"
+                + "   geotiff D:\\terr\\duoge\n"
+                + "   other_setting keep\n"
+                + "end_terrain";
+
+        String result = TerrainScriptUtils.removeGeotiffPath(script);
+
+        Assertions.assertEquals(
+                "terrain\n   other_setting keep\nend_terrain",
+                result);
+    }
 }

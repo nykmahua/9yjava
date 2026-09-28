@@ -17,6 +17,15 @@ public final class TerrainScriptUtils {
     private static final Pattern GEOTIFF_PATH_PATTERN = Pattern.compile(
             "(?m)^[\\t ]*geotiff(?:[\\t ]+([^\\r\\n]*))?[\\t ]*(?=\\r?$)");
 
+    private static final Pattern GEOTIFF_REMOVE_PATTERN = Pattern.compile(
+            "(?m)^[\\t ]*geotiff(?:[\\t ]+[^\\r\\n]*)?[\\t ]*(?:\\r\\n|\\n|\\r)?");
+
+    private static final Pattern TERRAIN_START_LINE_PATTERN = Pattern.compile(
+            "(?m)^[\\t ]*terrain[\\t ]*(?:\\r\\n|\\n|\\r)?");
+
+    private static final Pattern TERRAIN_END_LINE_PATTERN = Pattern.compile(
+            "(?m)^[\\t ]*end_terrain[\\t ]*(?=\\r?$)");
+
     private TerrainScriptUtils() {
     }
 
@@ -65,6 +74,46 @@ public final class TerrainScriptUtils {
             return "";
         }
         return geotiffMatcher.group(1).trim();
+    }
+
+    /**
+     * 删除地形块中的高程文件路径。地形块没有其他配置时一并删除空地形块。
+     */
+    public static String removeGeotiffPath(String script) {
+        if (script == null || script.isEmpty()) {
+            return script == null ? "" : script;
+        }
+
+        Matcher terrainMatcher = TERRAIN_BLOCK_PATTERN.matcher(script);
+        if (!terrainMatcher.find()) {
+            return script;
+        }
+
+        String terrainBlock = terrainMatcher.group();
+        Matcher geotiffMatcher = GEOTIFF_REMOVE_PATTERN.matcher(terrainBlock);
+        if (!geotiffMatcher.find()) {
+            return script;
+        }
+
+        String updatedTerrainBlock = geotiffMatcher.replaceFirst("");
+        String remainingSettings = TERRAIN_START_LINE_PATTERN.matcher(updatedTerrainBlock).replaceFirst("");
+        remainingSettings = TERRAIN_END_LINE_PATTERN.matcher(remainingSettings).replaceFirst("");
+        if (!remainingSettings.trim().isEmpty()) {
+            return script.substring(0, terrainMatcher.start())
+                    + updatedTerrainBlock
+                    + script.substring(terrainMatcher.end());
+        }
+
+        String before = script.substring(0, terrainMatcher.start());
+        String after = script.substring(terrainMatcher.end());
+        String lineSeparator = detectLineSeparator(script);
+        if (after.startsWith(lineSeparator)) {
+            after = after.substring(lineSeparator.length());
+        }
+        if (after.isEmpty() && before.endsWith(lineSeparator + lineSeparator)) {
+            before = before.substring(0, before.length() - lineSeparator.length());
+        }
+        return before + after;
     }
 
     private static String appendTerrainBlock(String script, String path) {

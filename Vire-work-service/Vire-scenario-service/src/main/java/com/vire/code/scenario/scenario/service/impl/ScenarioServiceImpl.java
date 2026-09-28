@@ -1543,6 +1543,31 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         return TerrainScriptUtils.getGeotiffPath(content);
     }
 
+    @Override
+    public void clearTerrainPath(String scenarioEditId, String expectedGeotiffPath) {
+        ScenarioCacheUtil.OpenScenarioInfo cacheInfo = ScenarioCacheUtil.getCacheInfoAndValidate(scenarioEditId);
+        synchronized (cacheInfo) {
+            String startupFile = cacheInfo.getStartUpFile();
+            String content = getFileContent(scenarioEditId, startupFile);
+            String currentPath = TerrainScriptUtils.getGeotiffPath(content);
+            if (StringUtils.isBlank(currentPath)) {
+                return;
+            }
+            if (!normalizeTerrainPath(currentPath).equalsIgnoreCase(normalizeTerrainPath(expectedGeotiffPath))) {
+                throw new ServiceException("启动文件中的高程路径与待删除文件不一致");
+            }
+
+            String updatedContent = TerrainScriptUtils.removeGeotiffPath(content);
+            String result = ScenarioNativeUtil.getInstance().EditFile(
+                    cacheInfo.getNativeId(), startupFile, updatedContent);
+            LibResultUtil.validate(result);
+        }
+    }
+
+    private String normalizeTerrainPath(String path) {
+        return StringUtils.trimToEmpty(path).replace('\\', '/');
+    }
+
     /**
      * 加载并缓存信息
      *
