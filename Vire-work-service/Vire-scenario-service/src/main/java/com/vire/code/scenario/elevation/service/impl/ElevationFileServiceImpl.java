@@ -167,11 +167,14 @@ public class ElevationFileServiceImpl extends ServiceImpl<ElevationFileMapper, E
             List<ElevationScenarioInfoVO> associatedScenarios = scenarioMap.getOrDefault(
                     item.getId(), Collections.emptyList());
             item.setScenarios(associatedScenarios);
-            item.setAssociated(associatedScenarios.isEmpty() ? 0 : 1);
-            if (!associatedScenarios.isEmpty()) {
-                ElevationScenarioInfoVO firstScenario = associatedScenarios.get(0);
-                item.setScenarioId(firstScenario.getScenarioId());
-                item.setScenarioName(firstScenario.getScenarioName());
+            ElevationScenarioInfoVO currentScenario = associatedScenarios.stream()
+                    .filter(scenario -> request.getScenarioId().equals(scenario.getScenarioId()))
+                    .findFirst()
+                    .orElse(null);
+            item.setAssociated(currentScenario == null ? 0 : 1);
+            if (currentScenario != null) {
+                item.setScenarioId(currentScenario.getScenarioId());
+                item.setScenarioName(currentScenario.getScenarioName());
             }
         });
         return result;

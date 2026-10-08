@@ -40,7 +40,7 @@ public class ElevationFileController {
 
     @ApiOperation("分页查询高程文件列表")
     @PostMapping("/page")
-    public Result<Page<ElevationFileVO>> page(@RequestBody ElevationFilePageRequest request) {
+    public Result<Page<ElevationFileVO>> page(@Validated @RequestBody ElevationFilePageRequest request) {
         return Result.success(elevationFileService.page(request));
     }
 
