@@ -50,6 +50,7 @@ public class WebPluginServiceImpl extends ServiceImpl<WebPluginMapper, WebPlugin
     public List<WebPluginVO> listEnabled() {
         return convertList(list(Wrappers.<WebPlugin>lambdaQuery()
                 .eq(WebPlugin::getEnabled, 1)
+                .eq(WebPlugin::getVisible, 1)
                 .orderByAsc(WebPlugin::getCreatedTime)));
     }
 
@@ -91,6 +92,7 @@ public class WebPluginServiceImpl extends ServiceImpl<WebPluginMapper, WebPlugin
             plugin.setFileType(fileType);
             plugin.setFileId(uploadedFile.getId());
             plugin.setEnabled(0);
+            plugin.setVisible(1);
             save(plugin);
             return BeanUtil.toBean(plugin, WebPluginVO.class);
         } catch (RuntimeException exception) {
@@ -109,6 +111,20 @@ public class WebPluginServiceImpl extends ServiceImpl<WebPluginMapper, WebPlugin
     public void enable(Long id) {
         WebPlugin plugin = validateExist(id);
         plugin.setEnabled(1);
+        plugin.setVisible(1);
+        updateById(plugin);
+    }
+
+    @Override
+    public void updateVisible(Long id, Integer visible) {
+        if (visible == null || (visible != 0 && visible != 1)) {
+            throw new ServiceException("显示状态参数错误");
+        }
+        WebPlugin plugin = validateExist(id);
+        if (!Integer.valueOf(1).equals(plugin.getEnabled())) {
+            throw new ServiceException("请先加载插件");
+        }
+        plugin.setVisible(visible);
         updateById(plugin);
     }
 

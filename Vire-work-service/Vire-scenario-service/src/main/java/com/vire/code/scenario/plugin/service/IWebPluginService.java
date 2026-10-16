@@ -20,6 +20,8 @@ public interface IWebPluginService extends IService<WebPlugin> {
 
     void enable(Long id);
 
+    void updateVisible(Long id, Integer visible);
+
     void delete(Long id);
 
     String getContent(Long id);
