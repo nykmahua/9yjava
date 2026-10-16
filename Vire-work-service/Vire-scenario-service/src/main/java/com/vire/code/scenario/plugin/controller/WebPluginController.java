@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.bind.annotation.PutMapping;
 
 import javax.annotation.Resource;
 import javax.validation.Valid;
@@ -57,14 +56,6 @@ public class WebPluginController {
     @HasPermission(permission = PermissionConstants.PLUGIN_UPLOAD)
     public Result<?> enable(@PathVariable Long id) {
         webPluginService.enable(id);
-        return Result.success();
-    }
-
-    @PutMapping("/{id}/visible/{visible}")
-    @ApiOperation("修改网页插件显示状态")
-    @HasPermission(permission = PermissionConstants.PLUGIN_UPLOAD)
-    public Result<?> updateVisible(@PathVariable Long id, @PathVariable Integer visible) {
-        webPluginService.updateVisible(id, visible);
         return Result.success();
     }
 

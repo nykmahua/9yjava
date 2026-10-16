@@ -40,8 +40,4 @@ public class WebPlugin extends BaseEntity {
     @ApiModelProperty("是否加载")
     @TableField("ENABLED")
     private Integer enabled;
-
-    @ApiModelProperty("是否显示")
-    @TableField("VISIBLE")
-    private Integer visible;
 }

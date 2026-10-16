@@ -29,9 +29,6 @@ public class WebPluginVO {
     @ApiModelProperty("是否加载")
     private Integer enabled;
 
-    @ApiModelProperty("是否显示")
-    private Integer visible;
-
     @ApiModelProperty("创建时间")
     private LocalDateTime createdTime;
 }
