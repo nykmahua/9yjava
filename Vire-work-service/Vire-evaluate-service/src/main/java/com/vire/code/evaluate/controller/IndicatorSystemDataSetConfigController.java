@@ -87,14 +87,22 @@ public class IndicatorSystemDataSetConfigController {
 
     @PostMapping("/export-word")
     @ApiOperation(value = "导出word")
-    public void exportWord(@RequestParam(value = "recordId") Integer recordId, @RequestParam(value = "files") MultipartFile[] files,HttpServletResponse response) throws Exception {
-        configService.exportWord(recordId,files,response);
+    public void exportWord(@RequestParam(value = "recordId") Integer recordId,
+                           @RequestParam(value = "files") MultipartFile[] files,
+                           @RequestParam(value = "locale", defaultValue = "zh-CN") String locale,
+                           @RequestParam(value = "translations", defaultValue = "{}") String translations,
+                           HttpServletResponse response) throws Exception {
+        configService.exportWord(recordId, files, locale, translations, response);
     }
 
     @PostMapping("/export-pdf")
     @ApiOperation(value = "导出PDF")
-    public void exportPDF(@RequestParam(value = "recordId") Integer recordId, @RequestParam(value = "files") MultipartFile[] files,HttpServletResponse response) throws Exception {
-        configService.exportPDF(recordId,files,response);
+    public void exportPDF(@RequestParam(value = "recordId") Integer recordId,
+                          @RequestParam(value = "files") MultipartFile[] files,
+                          @RequestParam(value = "locale", defaultValue = "zh-CN") String locale,
+                          @RequestParam(value = "translations", defaultValue = "{}") String translations,
+                          HttpServletResponse response) throws Exception {
+        configService.exportPDF(recordId, files, locale, translations, response);
     }
 
 }

@@ -72,15 +72,27 @@ public interface IIndicatorSystemDataSetConfigService extends IService<Indicator
      * 导出 Word
      * @param recordId 任务记录 ID
      * @param files 文件
+     * @param locale 报告语言
+     * @param translations 报告文字翻译映射
      * @param response 响应
      */
-    void exportWord(Integer recordId, MultipartFile[] files, HttpServletResponse response) throws Exception;
+    void exportWord(Integer recordId,
+                    MultipartFile[] files,
+                    String locale,
+                    String translations,
+                    HttpServletResponse response) throws Exception;
 
     /**
      * 导出PDF
      * @param recordId 任务记录 ID
      * @param files 文件
+     * @param locale 报告语言
+     * @param translations 报告文字翻译映射
      * @param response 响应
      */
-    void exportPDF(Integer recordId, MultipartFile[] files, HttpServletResponse response) throws Exception;
+    void exportPDF(Integer recordId,
+                   MultipartFile[] files,
+                   String locale,
+                   String translations,
+                   HttpServletResponse response) throws Exception;
 }

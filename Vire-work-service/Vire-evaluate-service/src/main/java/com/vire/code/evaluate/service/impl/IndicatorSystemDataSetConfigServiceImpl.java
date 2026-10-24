@@ -35,6 +35,11 @@ import com.vire.code.evaluate.utils.TreeNodeUtil;
 import com.vire.code.exception.ServiceException;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
+import org.apache.poi.xwpf.usermodel.XWPFParagraph;
+import org.apache.poi.xwpf.usermodel.XWPFRun;
+import org.apache.poi.xwpf.usermodel.XWPFTable;
+import org.apache.poi.xwpf.usermodel.XWPFTableCell;
+import org.apache.poi.xwpf.usermodel.XWPFTableRow;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -47,8 +52,12 @@ import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.InputStream;
 import java.time.LocalDateTime;
+import java.time.Month;
+import java.time.format.TextStyle;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * <p>
@@ -62,6 +71,7 @@ import java.util.stream.Collectors;
 @Transactional(rollbackFor = Exception.class)
 public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<IndicatorSystemDataSetConfigMapper, IndicatorSystemDataSetConfig> implements IIndicatorSystemDataSetConfigService {
     public static final Logger LOGGER = LoggerFactory.getLogger(IndicatorSystemDataSetConfigServiceImpl.class);
+    private static final Pattern REPORT_DATE_PATTERN = Pattern.compile("^(\\d{4})年(\\d{1,2})月$");
 
     @Autowired
     private IDataSetInfoService dataSetInfoService;
@@ -509,32 +519,59 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
     }
 
     @Override
-    public void exportWord(Integer recordId,MultipartFile[] files, HttpServletResponse response) throws Exception {
-        Map<String, Object> paramMap = buildParamMap(recordId);
-        Map<Integer,List<Map<String,Object>>> tableDataMap = buildTableDataMap(recordId);
+    public void exportWord(Integer recordId,
+                           MultipartFile[] files,
+                           String locale,
+                           String translations,
+                           HttpServletResponse response) throws Exception {
+        String reportLocale = normalizeReportLocale(locale);
+        Map<String, String> translationMap = parseReportTranslations(translations);
+        Map<String, Object> paramMap = buildParamMap(recordId, reportLocale, translationMap);
+        Map<Integer,List<Map<String,Object>>> tableDataMap = buildTableDataMap(recordId, reportLocale, translationMap);
         Map<String,List<String>> captionImageMap = buildCaptionImageListMap(files);
+        String fileName = translateReportText("效能评估", reportLocale, translationMap) + ".docx";
 
-        WordExportUtil.exportWordWithCaptionImageLists(response,"/templates/word/evaluation_task.docx","效能评估.docx",paramMap,tableDataMap,captionImageMap,null);
+        WordExportUtil.exportWordWithCaptionImageLists(
+                response,
+                "/templates/word/evaluation_task.docx",
+                fileName,
+                paramMap,
+                tableDataMap,
+                captionImageMap,
+                document -> translateReportDocument(document, reportLocale, translationMap));
     }
 
-    private Map<Integer, List<Map<String, Object>>> buildTableDataMap(Integer recordId) {
+    private Map<Integer, List<Map<String, Object>>> buildTableDataMap(Integer recordId,
+                                                                      String locale,
+                                                                      Map<String, String> translations) {
         List<TreeNode<IndicatorEvaluationRecordVo>> treeNodes = indicatorEvaluationRecordService.treeByRecordId(recordId, null, null, null);
         Map<Integer,List<Map<String,Object>>> tableDataMap = new HashMap<>();
-        List<Map<String,Object>> tableList = fillTableList(treeNodes);
+        List<Map<String,Object>> tableList = fillTableList(treeNodes, locale, translations);
         tableDataMap.put(1,tableList);
         return tableDataMap;
     }
 
     @Override
-    public void exportPDF(Integer recordId, MultipartFile[] files, HttpServletResponse response) throws Exception {
-        Map<String, Object> paramMap = buildParamMap(recordId);
-        Map<Integer,List<Map<String,Object>>> tableDataMap = buildTableDataMap(recordId);
+    public void exportPDF(Integer recordId,
+                          MultipartFile[] files,
+                          String locale,
+                          String translations,
+                          HttpServletResponse response) throws Exception {
+        String reportLocale = normalizeReportLocale(locale);
+        Map<String, String> translationMap = parseReportTranslations(translations);
+        Map<String, Object> paramMap = buildParamMap(recordId, reportLocale, translationMap);
+        Map<Integer,List<Map<String,Object>>> tableDataMap = buildTableDataMap(recordId, reportLocale, translationMap);
         Map<String,List<String>> captionImageMap = buildCaptionImageListMap(files);
-        XWPFDocument doc = WordExportUtil.buildXWPFDocumentWithCaptionImageLists("/templates/word/evaluation_task.docx",paramMap,tableDataMap,captionImageMap);
-        PDFUtils.exportPDF("效能评估.pdf",doc,response);
+        XWPFDocument doc = WordExportUtil.buildXWPFDocumentWithCaptionImageLists(
+                "/templates/word/evaluation_task.docx",
+                paramMap,
+                tableDataMap,
+                captionImageMap);
+        translateReportDocument(doc, reportLocale, translationMap);
+        PDFUtils.exportPDF(translateReportText("效能评估", reportLocale, translationMap) + ".pdf",doc,response);
     }
 
-    private Map<String,Object> buildParamMap(Integer recordId) {
+    private Map<String,Object> buildParamMap(Integer recordId, String locale, Map<String, String> translations) {
         EvaluationRecordVo recordVo = recordService.getRecordVOById(recordId);
         if (ObjectUtil.isNull(recordVo)) {
             throw new ServiceException("记录为空");
@@ -543,14 +580,24 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
         Map<String,Object> paramMap = new HashMap<>();
         paramMap.put("year", String.valueOf(DateUtils.getCurrentYear()));
         paramMap.put("month", String.valueOf(DateUtils.getCurrentMonth()));
-        paramMap.put("taskName",recordVo.getIndicatorSystemName());
-        paramMap.put("recordDataName",recordVo.getRecordDataName());
-        paramMap.put("scenarioName",recordVo.getScenarioName());
-        paramMap.put("indicatorSystemName",recordVo.getIndicatorSystemName());
-        paramMap.put("type",recordVo.getType());
-        paramMap.put("runUserName",recordVo.getRunUserName());
+        paramMap.put("taskName", translateReportText(recordVo.getIndicatorSystemName(), locale, translations));
+        paramMap.put("recordDataName", translateReportText(recordVo.getRecordDataName(), locale, translations));
+        paramMap.put("scenarioName", translateReportText(recordVo.getScenarioName(), locale, translations));
+        paramMap.put("indicatorSystemName", translateReportText(recordVo.getIndicatorSystemName(), locale, translations));
+        paramMap.put("type", translateReportText(getEvaluationTypeName(recordVo.getType()), locale, translations));
+        paramMap.put("runUserName", translateReportText(recordVo.getRunUserName(), locale, translations));
         paramMap.put("recordTime",recordVo.getRecordTime());
         return paramMap;
+    }
+
+    private String getEvaluationTypeName(Integer type) {
+        if (Objects.equals(type, 0)) {
+            return "实时评估";
+        }
+        if (Objects.equals(type, 1)) {
+            return "事后评估";
+        }
+        return "定时评估";
     }
 
     /**
@@ -602,16 +649,21 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
         }
     }
 
-    private List<Map<String,Object>> fillTableList(List<TreeNode<IndicatorEvaluationRecordVo>> treeNodes) {
+    private List<Map<String,Object>> fillTableList(List<TreeNode<IndicatorEvaluationRecordVo>> treeNodes,
+                                                   String locale,
+                                                   Map<String, String> translations) {
         if (CollUtils.isEmpty(treeNodes)) {
             return Collections.emptyList();
         }
         List<Map<String,Object>> result = new ArrayList<>();
-        doFillTableList(result,treeNodes);
+        doFillTableList(result, treeNodes, locale, translations);
         return result;
     }
 
-    private void doFillTableList(List<Map<String,Object>> result, List<TreeNode<IndicatorEvaluationRecordVo>> treeNodes) {
+    private void doFillTableList(List<Map<String,Object>> result,
+                                 List<TreeNode<IndicatorEvaluationRecordVo>> treeNodes,
+                                 String locale,
+                                 Map<String, String> translations) {
         if (CollUtils.isEmpty(treeNodes)) {
             return;
         }
@@ -620,14 +672,121 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
             tableMap = new HashMap<>();
 
             IndicatorEvaluationRecordVo nodeValue = treeNode.getNodeValue();
-            tableMap.put("name",nodeValue.getIndicatorNodeName());
+            tableMap.put("name", translateReportText(nodeValue.getIndicatorNodeName(), locale, translations));
             tableMap.put("level",nodeValue.getIndicatorLevel());
             tableMap.put("evaluateValue",nodeValue.getEvaluateValue());
             tableMap.put("aimValue",nodeValue.getAimValue());
-            tableMap.put("result",nodeValue.getResultLevelStr());
+            tableMap.put("result", translateReportText(nodeValue.getResultLevelStr(), locale, translations));
             result.add(tableMap);
 
-            doFillTableList(result,treeNode.getChildren());
+            doFillTableList(result, treeNode.getChildren(), locale, translations);
+        }
+    }
+
+    private String normalizeReportLocale(String locale) {
+        return "en-US".equals(locale) || "ru-RU".equals(locale) ? locale : "zh-CN";
+    }
+
+    private Map<String, String> parseReportTranslations(String translations) {
+        if (StringUtils.isBlank(translations)) {
+            return Collections.emptyMap();
+        }
+        try {
+            ObjectMapper mapper = new ObjectMapper();
+            return mapper.readValue(
+                    translations,
+                    TypeFactory.defaultInstance().constructMapType(LinkedHashMap.class, String.class, String.class));
+        } catch (JsonProcessingException exception) {
+            throw new ServiceException("报告翻译参数错误");
+        }
+    }
+
+    private String translateReportText(Object value, String locale, Map<String, String> translations) {
+        if (ObjectUtil.isNull(value)) {
+            return "";
+        }
+        String sourceText = String.valueOf(value);
+        if ("zh-CN".equals(locale)) {
+            return sourceText;
+        }
+        String translatedText = translations.get(sourceText);
+        if (StringUtils.isNotBlank(translatedText)) {
+            return translatedText;
+        }
+        String normalizedSourceText = sourceText.replaceAll("\\s+", "");
+        for (Map.Entry<String, String> entry : translations.entrySet()) {
+            if (entry.getKey().replaceAll("\\s+", "").equals(normalizedSourceText)
+                    && StringUtils.isNotBlank(entry.getValue())) {
+                return entry.getValue();
+            }
+        }
+        return sourceText;
+    }
+
+    private String translateReportDate(String text, String locale) {
+        if ("zh-CN".equals(locale)) {
+            return text;
+        }
+        Matcher matcher = REPORT_DATE_PATTERN.matcher(text.trim());
+        if (!matcher.matches()) {
+            return text;
+        }
+        int monthValue = Integer.parseInt(matcher.group(2));
+        Locale targetLocale = Locale.forLanguageTag(locale);
+        String monthName = Month.of(monthValue).getDisplayName(TextStyle.FULL_STANDALONE, targetLocale);
+        return "ru-RU".equals(locale)
+                ? monthName + " " + matcher.group(1) + " г."
+                : monthName + " " + matcher.group(1);
+    }
+
+    private void translateReportDocument(XWPFDocument document, String locale, Map<String, String> translations) {
+        if ("zh-CN".equals(locale)) {
+            return;
+        }
+        for (XWPFParagraph paragraph : document.getParagraphs()) {
+            translateReportParagraph(paragraph, locale, translations);
+        }
+        for (XWPFTable table : document.getTables()) {
+            for (XWPFTableRow row : table.getRows()) {
+                for (XWPFTableCell cell : row.getTableCells()) {
+                    for (XWPFParagraph paragraph : cell.getParagraphs()) {
+                        translateReportParagraph(paragraph, locale, translations);
+                    }
+                }
+            }
+        }
+    }
+
+    private void translateReportParagraph(XWPFParagraph paragraph,
+                                          String locale,
+                                          Map<String, String> translations) {
+        String sourceText = paragraph.getText();
+        if (StringUtils.isBlank(sourceText)) {
+            return;
+        }
+        String translatedText = translateReportText(sourceText, locale, translations);
+        if (translatedText.equals(sourceText)) {
+            translatedText = translateReportDate(sourceText, locale);
+        }
+        if (translatedText.equals(sourceText)) {
+            return;
+        }
+        List<XWPFRun> runs = paragraph.getRuns();
+        if (CollUtils.isEmpty(runs)) {
+            paragraph.createRun().setText(translatedText);
+            return;
+        }
+        replaceReportRunText(runs.get(0), translatedText);
+        for (int index = 1; index < runs.size(); index++) {
+            replaceReportRunText(runs.get(index), "");
+        }
+    }
+
+    private void replaceReportRunText(XWPFRun run, String text) {
+        if (run.getCTR().sizeOfTArray() == 0) {
+            run.setText(text);
+        } else {
+            run.setText(text, 0);
         }
     }
 
