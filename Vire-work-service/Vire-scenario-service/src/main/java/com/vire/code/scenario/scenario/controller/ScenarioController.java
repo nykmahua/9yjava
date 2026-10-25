@@ -13,6 +13,7 @@ import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.config.CustomerLockExecutor;
+import com.vire.code.scenario.elevation.utils.ProductResourceLocator;
 import com.vire.code.scenario.module.utils.JsonObjectUtil;
 import com.vire.code.scenario.scenario.consts.Constants;
 import com.vire.code.scenario.scenario.entity.dto.ScenarioConfig;
@@ -52,6 +53,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -78,6 +81,9 @@ public class ScenarioController {
 
     @Autowired
     private IScenarioViewService scenarioViewService;
+
+    @Autowired
+    private ProductResourceLocator productResourceLocator;
 
     /**
      * 多个id查询想定
@@ -479,7 +485,15 @@ public class ScenarioController {
     @ApiOperation(value = "保存高程文件路径", notes = "将高程文件路径写入当前启动脚本的terrain配置")
     @PostMapping("/terrain-path")
     public Result<String> setTerrainPath(@Validated @RequestBody TerrainPathSetRequest request) {
-        scenarioService.setTerrainPath(request.getScenarioEditId(), request.getGeotiffPath());
+        String geotiffPath = request.getGeotiffPath();
+        if (!geotiffPath.contains("/") && !geotiffPath.contains("\\")) {
+            Path terrainDirectory = productResourceLocator.resolveStoragePath("gisTif/" + geotiffPath);
+            if (!Files.isDirectory(terrainDirectory)) {
+                throw new ServiceException("高程文件夹不存在：" + geotiffPath);
+            }
+            geotiffPath = productResourceLocator.toClientPath(terrainDirectory);
+        }
+        scenarioService.setTerrainPath(request.getScenarioEditId(), geotiffPath);
 
         String startupFile = ScenarioCacheUtil.getStartUpCache(request.getScenarioEditId());
         ScenarioEditWs.broadcastEvent(ScenarioEditWs.Event.of(
