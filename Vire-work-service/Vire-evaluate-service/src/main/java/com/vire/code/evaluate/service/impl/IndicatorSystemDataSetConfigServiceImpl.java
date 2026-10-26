@@ -72,6 +72,8 @@ import java.util.regex.Pattern;
 public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<IndicatorSystemDataSetConfigMapper, IndicatorSystemDataSetConfig> implements IIndicatorSystemDataSetConfigService {
     public static final Logger LOGGER = LoggerFactory.getLogger(IndicatorSystemDataSetConfigServiceImpl.class);
     private static final Pattern REPORT_DATE_PATTERN = Pattern.compile("^(\\d{4})年(\\d{1,2})月$");
+    private static final Pattern INVALID_REPORT_FILE_NAME_PATTERN = Pattern.compile("[\\\\/:*?\"<>|\\p{Cntrl}]");
+    private static final Pattern TRAILING_REPORT_FILE_NAME_PATTERN = Pattern.compile("[.\\s]+$");
 
     @Autowired
     private IDataSetInfoService dataSetInfoService;
@@ -529,7 +531,7 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
         Map<String, Object> paramMap = buildParamMap(recordId, reportLocale, translationMap);
         Map<Integer,List<Map<String,Object>>> tableDataMap = buildTableDataMap(recordId, reportLocale, translationMap);
         Map<String,List<String>> captionImageMap = buildCaptionImageListMap(files);
-        String fileName = translateReportText("效能评估", reportLocale, translationMap) + ".docx";
+        String fileName = buildReportFileName(paramMap, reportLocale, translationMap, ".docx");
 
         WordExportUtil.exportWordWithCaptionImageLists(
                 response,
@@ -568,7 +570,24 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
                 tableDataMap,
                 captionImageMap);
         translateReportDocument(doc, reportLocale, translationMap);
-        PDFUtils.exportPDF(translateReportText("效能评估", reportLocale, translationMap) + ".pdf",doc,response);
+        PDFUtils.exportPDF(buildReportFileName(paramMap, reportLocale, translationMap, ".pdf"),doc,response);
+    }
+
+    private String buildReportFileName(Map<String, Object> paramMap,
+                                       String locale,
+                                       Map<String, String> translations,
+                                       String extension) {
+        String fileName = sanitizeReportFileName(Objects.toString(paramMap.get("recordDataName"), ""));
+        if (StringUtils.isBlank(fileName)) {
+            fileName = sanitizeReportFileName(translateReportText("效能评估", locale, translations));
+        }
+        return StringUtils.defaultIfBlank(fileName, "report") + extension;
+    }
+
+    private String sanitizeReportFileName(String fileName) {
+        String sanitizedFileName = INVALID_REPORT_FILE_NAME_PATTERN.matcher(StringUtils.trimToEmpty(fileName))
+                .replaceAll("_");
+        return TRAILING_REPORT_FILE_NAME_PATTERN.matcher(sanitizedFileName).replaceAll("");
     }
 
     private Map<String,Object> buildParamMap(Integer recordId, String locale, Map<String, String> translations) {
