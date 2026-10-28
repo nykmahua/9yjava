@@ -159,16 +159,16 @@ public interface MinioFeignClient {
     /**
      * 批量id查询文件信息
      */
-    @GetMapping(value = "/minio-file-common/fileInfo")
+    @PostMapping(value = "/minio-file-common/fileInfo")
     Result<JsonNode> infos(@RequestBody MinioFileInfoGetRequest request);
 
     /**
      * 批量id查询文件信息
      */
-    @GetMapping(value = "/minio-file-common/fileInfo")
+    @PostMapping(value = "/minio-file-common/fileInfo")
     Result<List<MinioFileCommonVo>> infos2(@RequestBody MinioFileInfoGetRequest request);
 
-    /**
+    /**PostMapping
      * 批量根据id获取url
      */
     @Deprecated

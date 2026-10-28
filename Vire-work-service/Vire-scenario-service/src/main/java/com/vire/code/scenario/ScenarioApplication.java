@@ -32,7 +32,8 @@ import java.util.Objects;
         "com.vire.code.scenario.version.mapper",
         "com.vire.code.scenario.plugin.mapper",
         "com.vire.code.scenario.scenario.weapon.mapper",
-        "com.vire.code.scenario.experiment.mapper"
+        "com.vire.code.scenario.experiment.mapper",
+        "com.vire.code.scenario.elevation.mapper"
 })
 @SpringBootApplication(exclude = DefaultMetaObjectHandler.class)
 @EnableScheduling
