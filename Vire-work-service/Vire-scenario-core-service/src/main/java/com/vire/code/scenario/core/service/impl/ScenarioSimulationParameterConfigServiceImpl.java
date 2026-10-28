@@ -27,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -201,9 +202,10 @@ public class ScenarioSimulationParameterConfigServiceImpl extends ServiceImpl<Sc
         if (ObjectUtil.isNotNull(simulationParameterConfig) && StrUtils.isNotBlank(simulationParameterConfig.getGeneralConfig())) {
             jsonObject = JSONObject.parse(simulationParameterConfig.getGeneralConfig());
         }
+        LocalDateTime currentDateTime = LocalDateTime.now();
 
         // 开始时间
-        String defaultValue = getGeneralSettingDefaultValue(jsonObject, GeneralSettingFieldEnum.START_DATE);
+        String defaultValue = getGeneralSettingDefaultValue(jsonObject, GeneralSettingFieldEnum.START_DATE, currentDateTime);
         String[] date = StrUtils.splitValidate(defaultValue, "-", 3);
         generalSetting.setStartYear(Integer.valueOf(date[0]));
         generalSetting.setStartEpochYear(Integer.valueOf(date[0]));
@@ -212,7 +214,7 @@ public class ScenarioSimulationParameterConfigServiceImpl extends ServiceImpl<Sc
         generalSetting.setStartDay(Integer.valueOf(date[2]));
         generalSetting.setStartEpochDay(Integer.valueOf(date[2]));
 
-        defaultValue = getGeneralSettingDefaultValue(jsonObject, GeneralSettingFieldEnum.START_TIME);
+        defaultValue = getGeneralSettingDefaultValue(jsonObject, GeneralSettingFieldEnum.START_TIME, currentDateTime);
         if (defaultValue.contains("T")) {
             defaultValue = defaultValue.replace("T", "");
         }
@@ -329,11 +331,11 @@ public class ScenarioSimulationParameterConfigServiceImpl extends ServiceImpl<Sc
     }
 
     private String getGeneralSettingDefaultValue(JSONObject jsonObject, GeneralSettingFieldEnum generalSettingFieldEnum) {
-        String defaultValue = generalSettingFieldEnum.getDefaultValue().toString();
-        if (jsonObject.containsKey(generalSettingFieldEnum.getFieldName())) {
-            defaultValue = jsonObject.get(generalSettingFieldEnum.getFieldName()).toString();
-        }
-        return defaultValue;
+        return getGeneralSettingDefaultValue(jsonObject, generalSettingFieldEnum, LocalDateTime.now());
+    }
+
+    private String getGeneralSettingDefaultValue(JSONObject jsonObject, GeneralSettingFieldEnum generalSettingFieldEnum, LocalDateTime currentDateTime) {
+        return generalSettingFieldEnum.getValueOrDefault(jsonObject, currentDateTime).toString();
     }
 
     private LambdaQueryWrapper<ScenarioSimulationParameterConfig> buildLambdaQueryWrapper(Long scenarioId) {

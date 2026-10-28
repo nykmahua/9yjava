@@ -35,6 +35,7 @@ import org.springframework.stereotype.Component;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -392,24 +393,19 @@ public class GenerateScriptV2Utils {
 
     private String buildGeneralConfigScript(String generalConfig) {
         StringBuilder sb = new StringBuilder();
-        if (StrUtils.isBlank(generalConfig)) {
-            sb.append("end_time 1 h");
-            return sb.toString();
+        JSONObject jsonObject = new JSONObject();
+        if (StrUtils.isNotBlank(generalConfig)) {
+            jsonObject = JSONObject.parse(generalConfig);
         }
-        JSONObject jsonObject = JSONObject.parse(generalConfig);
+        LocalDateTime currentDateTime = LocalDateTime.now();
 
-        String value;
-        if (jsonObject.containsKey(GeneralSettingFieldEnum.START_DATE.getFieldName())) {
-            value = jsonObject.get(GeneralSettingFieldEnum.START_DATE.getFieldName()).toString();
-            String[] split = StrUtils.splitValidate(value, "-", 3);
-            String month = DateUtils.getMonthDisplayName(Integer.valueOf(split[1]));
-            sb.append("start_date").append(CommConstants.BLANK_SPACE).append(month).append(CommConstants.BLANK_SPACE).append(split[2]).append(CommConstants.BLANK_SPACE).append(split[0]).append(System.lineSeparator());
-        }
+        String value = GeneralSettingFieldEnum.START_DATE.getValueOrDefault(jsonObject, currentDateTime).toString();
+        String[] split = StrUtils.splitValidate(value, "-", 3);
+        String month = DateUtils.getMonthDisplayName(Integer.valueOf(split[1]));
+        sb.append("start_date").append(CommConstants.BLANK_SPACE).append(month).append(CommConstants.BLANK_SPACE).append(split[2]).append(CommConstants.BLANK_SPACE).append(split[0]).append(System.lineSeparator());
 
-        if (jsonObject.containsKey(GeneralSettingFieldEnum.START_TIME.getFieldName())) {
-            value = jsonObject.get(GeneralSettingFieldEnum.START_TIME.getFieldName()).toString();
-            sb.append("start_time").append(CommConstants.BLANK_SPACE).append(value).append(System.lineSeparator());
-        }
+        value = GeneralSettingFieldEnum.START_TIME.getValueOrDefault(jsonObject, currentDateTime).toString();
+        sb.append("start_time").append(CommConstants.BLANK_SPACE).append(value).append(System.lineSeparator());
 
         if (jsonObject.containsKey(GeneralSettingFieldEnum.END_TIME.getFieldName())) {
             value = jsonObject.get(GeneralSettingFieldEnum.END_TIME.getFieldName()).toString();
