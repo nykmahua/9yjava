@@ -2542,13 +2542,15 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
 
         File libraryIncludeFile = new File(projectDir, Constants.SCENARIO_LINK_LIB_DIR_NAME);
-        List<String> writeLines = new ArrayList<>();
+        Set<String> writeLines = new LinkedHashSet<>();
         if (libraryIncludeFile.exists()) {
             try (InputStream input = Files.newInputStream(libraryIncludeFile.toPath())) {
                 List<String> lines = IOUtils.readLines(input, StandardCharsets.UTF_8);
                 for (String line : lines) {
-                    if (StringUtils.contains(line, "include_once")) {
-                        writeLines.add(line);
+                    String includeLine = StringUtils.trim(line);
+                    if (StringUtils.startsWith(includeLine, "include_once ")
+                            && !isModelLibrarySetupInclude(includeLine)) {
+                        writeLines.add(includeLine);
                     }
                 }
             } catch (IOException e) {
@@ -2583,6 +2585,11 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         }
 
         return fileContentMap;
+    }
+
+    private boolean isModelLibrarySetupInclude(String includeLine) {
+        String normalizedLine = StringUtils.replace(includeLine, "\\", "/");
+        return StringUtils.endsWithIgnoreCase(normalizedLine, "/setup.txt");
     }
 
     private void updateScenarioMinioFile(Long fileId, Map<String, String> fileContentMap) {
