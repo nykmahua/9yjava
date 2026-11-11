@@ -620,19 +620,29 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
     }
 
     /**
-     * 兼容旧的四图协议和新的多指标协议。
-     * 图片顺序为 N 张统计图、N 张差距图、1 张灵敏度图、1 张任务结构图。
+     * 兼容旧版报告图片协议和带折线统计图的新版协议。
+     * 旧版顺序为 N 张统计图、N 张差距图、1 张灵敏度图、1 张任务结构图；
+     * 新版在差距图后增加 1 张折线统计图。
      */
     private Map<String, List<String>> buildCaptionImageListMap(MultipartFile[] files) throws IOException {
-        if (ObjectUtil.isNull(files) || files.length < 4 || (files.length - 2) % 2 != 0) {
+        if (ObjectUtil.isNull(files) || files.length < 4) {
             throw new ServiceException("文件参数错误");
         }
-        int analysisImageCount = (files.length - 2) / 2;
+        boolean hasLineStatistics = files.length >= 5 && (files.length - 3) % 2 == 0;
+        int trailingImageCount = hasLineStatistics ? 3 : 2;
+        if ((files.length - trailingImageCount) % 2 != 0) {
+            throw new ServiceException("文件参数错误");
+        }
+        int analysisImageCount = (files.length - trailingImageCount) / 2;
+        int trailingImageIndex = analysisImageCount * 2;
         Map<String,List<String>> captionImageMap = new LinkedHashMap<>();
         captionImageMap.put("统计分析",uploadTempFiles(files,0,analysisImageCount));
         captionImageMap.put("能力差距分析",uploadTempFiles(files,analysisImageCount,analysisImageCount * 2));
-        captionImageMap.put("能力灵敏度分析",Collections.singletonList(FileUtils.uploadTemp(files[analysisImageCount * 2])));
-        captionImageMap.put("任务结构视图",Collections.singletonList(FileUtils.uploadTemp(files[analysisImageCount * 2 + 1])));
+        if (hasLineStatistics) {
+            captionImageMap.put("折线统计",Collections.singletonList(FileUtils.uploadTemp(files[trailingImageIndex++])));
+        }
+        captionImageMap.put("能力灵敏度分析",Collections.singletonList(FileUtils.uploadTemp(files[trailingImageIndex++])));
+        captionImageMap.put("任务结构视图",Collections.singletonList(FileUtils.uploadTemp(files[trailingImageIndex])));
         return captionImageMap;
     }
 
