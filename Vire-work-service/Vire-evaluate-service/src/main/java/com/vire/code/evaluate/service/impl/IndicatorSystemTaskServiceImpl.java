@@ -25,6 +25,7 @@ import com.vire.code.evaluate.mapper.IndicatorSystemTaskMapper;
 import com.vire.code.evaluate.service.*;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.utils.BaseUtils;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,6 +46,7 @@ import java.util.stream.Collectors;
  * @author xuek@vire.cn
  * @date 2026-07-23 17:48:45
  */
+@Slf4j
 @Service
 public class IndicatorSystemTaskServiceImpl extends ServiceImpl<IndicatorSystemTaskMapper, IndicatorSystemTask> implements IIndicatorSystemTaskService {
 
@@ -248,16 +250,24 @@ public class IndicatorSystemTaskServiceImpl extends ServiceImpl<IndicatorSystemT
 
     private JSONObject buildItemMap(List<DataItemInfoVo> dataItems) {
         JSONObject itemMap = new JSONObject();
+        Map<String, String> standardHeaderMap = CsvItemMappingEnum.getHeaderItemMap();
         dataItems.forEach(dataItem -> {
+            String itemName = dataItem.getName();
+            String normalizedItemName = BaseUtils.isEmpty(itemName) ? itemName : itemName.trim();
+            String standardHeaderName = standardHeaderMap.get(normalizedItemName);
             String headerName = dataItem.getEnglishName();
+            if (BaseUtils.isNotEmpty(standardHeaderName)) {
+                if (BaseUtils.isNotEmpty(headerName) && !standardHeaderName.equalsIgnoreCase(headerName.trim())) {
+                    log.warn("评估数据项字段映射不一致，数据项id：{}，名称：{}，数据库字段：{}，使用标准字段：{}",
+                            dataItem.getId(), itemName, headerName, standardHeaderName);
+                }
+                headerName = standardHeaderName;
+            }
             if (BaseUtils.isEmpty(headerName)) {
-                String itemName = dataItem.getName();
                 if (BaseUtils.isNotEmpty(itemName) && itemName.contains("发现目标数量")) {
                     headerName = "findTargetNum";
                 } else if (BaseUtils.isNotEmpty(itemName) && itemName.contains("目标总数量")) {
                     headerName = "targetCount";
-                } else {
-                    headerName = CsvItemMappingEnum.getHeaderItemMap().get(itemName);
                 }
             }
             if (BaseUtils.isNotEmpty(headerName)) {

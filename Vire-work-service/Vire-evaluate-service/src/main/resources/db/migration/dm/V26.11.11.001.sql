@@ -1,0 +1,3 @@
+UPDATE EE_DATA_ITEM_INFO
+SET ENGLISH_NAME = 'GlideBrakingScore'
+WHERE NAME = '滑降前未点击刹车增';
