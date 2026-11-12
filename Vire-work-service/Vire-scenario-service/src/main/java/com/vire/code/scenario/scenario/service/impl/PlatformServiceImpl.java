@@ -631,9 +631,7 @@ public class PlatformServiceImpl implements IPlatformService {
      */
     @Override
     public void editPlatOrTypeComponent(EditPlatOrTypeComponentPara para) {
-        if (para.getComponent() != null
-                && ("comm".equalsIgnoreCase(para.getComponent().getComponentType())
-                || "通信".equals(para.getComponent().getComponentType()))) {
+        if (shouldUseCommunicationTemplate(para.getComponent())) {
             editCommunicationComponent(para);
             return;
         }
@@ -641,6 +639,24 @@ public class PlatformServiceImpl implements IPlatformService {
         String res = ScenarioNativeUtil.getInstance().EditPlatOrTypeComponent417(
                 ScenarioCacheUtil.getNativeId(para.getScenarioEditId()), JacksonUtil.toJsonStr(para));
         LibResultUtil.validate(res);
+    }
+
+    private boolean shouldUseCommunicationTemplate(EditPlatOrTypeComponentPara.Component component) {
+        if (component == null
+                || !("comm".equalsIgnoreCase(component.getComponentType())
+                || "通信".equals(component.getComponentType()))
+                || CollectionUtils.isEmpty(component.getParamList())) {
+            return false;
+        }
+
+        // 模板只处理链路参数或关闭通信，角度等普通属性必须保留原来的增量更新方式。
+        boolean onlyLinkParameters = component.getParamList().stream().allMatch(param -> param != null
+                && ("on".equalsIgnoreCase(param.getName())
+                || "power".equalsIgnoreCase(param.getName())
+                || "frequency".equalsIgnoreCase(param.getName())
+                || "bandwidth".equalsIgnoreCase(param.getName())));
+        return onlyLinkParameters && (!isCommunicationEnabled(component)
+                || component.getParamList().stream().anyMatch(param -> !"on".equalsIgnoreCase(param.getName())));
     }
 
     private void editCommunicationComponent(EditPlatOrTypeComponentPara para) {
