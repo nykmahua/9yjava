@@ -1,0 +1,106 @@
+[
+  {
+    "id": "4",
+    "name": "珠海机场",
+    "nameEn": "Zhuhai Jinwan Airport",
+    "iataCode": "ZUH",
+    "terrainDirectory": "zuh",
+    "image": "/scenario-service/uav-airport/images/airport-4.png",
+    "points": [
+      {
+        "id": "4-1",
+        "name": "点位1",
+        "longitude": 113.3652034,
+        "latitude": 21.9958839,
+        "altitude": 5,
+        "altitudeReference": "msl",
+        "heading": 44,
+        "groundStation": {
+          "longitude": 113.3645057,
+          "latitude": 21.9965086,
+          "heading": 44,
+          "altitude": 5,
+          "altitudeReference": "msl"
+        },
+        "imagePosition": {
+          "x": 40.9048,
+          "y": 72.2821
+        },
+        "pointNo": 1
+      },
+      {
+        "id": "4-2",
+        "name": "点位2",
+        "longitude": 113.3898837,
+        "latitude": 22.0192669,
+        "altitude": 5,
+        "altitudeReference": "msl",
+        "heading": 224,
+        "groundStation": {
+          "longitude": 113.3891859,
+          "latitude": 22.0198916,
+          "heading": 224,
+          "altitude": 5,
+          "altitudeReference": "msl"
+        },
+        "imagePosition": {
+          "x": 71.4314,
+          "y": 16.8242
+        },
+        "pointNo": 2
+      }
+    ]
+  },
+  {
+    "id": "5",
+    "name": "达茂旗机场",
+    "nameEn": "Damaoqi Airport",
+    "iataCode": "DMQ",
+    "terrainDirectory": "dmq",
+    "image": "/scenario-service/uav-airport/images/airport-5.png",
+    "points": [
+      {
+        "id": "5-1",
+        "name": "点位1",
+        "longitude": 110.305856,
+        "latitude": 41.657411,
+        "altitude": 1419.5,
+        "altitudeReference": "msl",
+        "heading": 90,
+        "groundStation": {
+          "longitude": 110.305856,
+          "latitude": 41.6583103,
+          "heading": 90,
+          "altitude": 1419.5,
+          "altitudeReference": "msl"
+        },
+        "imagePosition": {
+          "x": 37,
+          "y": 53
+        },
+        "pointNo": 1
+      },
+      {
+        "id": "5-2",
+        "name": "点位2",
+        "longitude": 110.320112,
+        "latitude": 41.657213,
+        "altitude": 1412,
+        "altitudeReference": "msl",
+        "heading": 270,
+        "groundStation": {
+          "longitude": 110.320112,
+          "latitude": 41.6581123,
+          "heading": 270,
+          "altitude": 1412,
+          "altitudeReference": "msl"
+        },
+        "imagePosition": {
+          "x": 85,
+          "y": 55
+        },
+        "pointNo": 2
+      }
+    ]
+  }
+]
