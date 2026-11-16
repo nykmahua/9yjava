@@ -2026,6 +2026,9 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         if (scenario == null) {
             throw new ServiceException("想定不存在");
         }
+        if (StringUtils.isBlank(type)) {
+            type = "txt";
+        }
         // 是否处于编辑状态
         boolean isEdit = !(StringUtils.isEmpty(scenarioEditId) || "undefined".equals(scenarioEditId));
         List<ScenarioLibraryLink> linkList = scenarioLibraryLinkMapper.getByScenarioId(scenarioId);
@@ -2036,7 +2039,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         List<String> linkLibraryList = linkList.stream().map(ScenarioLibraryLink::getLibraryPath).distinct().collect(Collectors.toList());
         if (!isEdit) {
             if (linkList.isEmpty()) {
-                if (type == null || type.equals("txt")) {
+                if ("txt".equals(type) && StringUtils.isBlank(scenario.getCoverUrl())) {
                     CommonUtil.setHeaderFileName(response, scenario.getScenarioName() + ".zip");
                     Long fileId = scenario.getFileId();
                     if (fileId == null) {
@@ -2075,6 +2078,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         try {
             // 进行转换
             dstDir = ScenarioFormatTransferUtil.exportTo(srcDir, type, startupFile, linkLibraryList);
+            writeScenarioCoverForExport(scenario, dstDir, startupFile);
 
             CommonUtil.setHeaderFileName(response, scenario.getScenarioName() + ".zip");
             ParallelUtil.zip(outputStream, StandardCharsets.UTF_8, true, pathName -> true, new File(dstDir));
@@ -2163,6 +2167,7 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         try {
             String startupFile = scenario.getUsedStartTxt();
             dstDir = ScenarioFormatTransferUtil.exportTo(srcDir, type, startupFile, linkLibraryList);
+            writeScenarioCoverForExport(scenario, dstDir, startupFile);
 
             String scenarioName = scenario.getScenarioName();
             OutputStream output = Files.newOutputStream(Paths.get(dir, scenarioName + ".zip"));
@@ -2172,6 +2177,25 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
         } finally {
             ScenarioCacheUtil.safeCleanCache(srcDir);
             ScenarioCacheUtil.safeCleanCache(dstDir);
+        }
+    }
+
+    private void writeScenarioCoverForExport(Scenario scenario, String scenarioDir, String startupFile) {
+        String coverUrl = scenario.getCoverUrl();
+        if (StringUtils.isBlank(coverUrl)) {
+            return;
+        }
+
+        String[] coverPath = StringUtils.removeStart(coverUrl, "/").split("/", 2);
+        if (coverPath.length != 2 || StringUtils.isBlank(coverPath[0]) || StringUtils.isBlank(coverPath[1])) {
+            throw new ServiceException("想定封面地址无效");
+        }
+        try (InputStream input = xMinioClient.get(coverPath[0], coverPath[1])) {
+            ScenarioUtil.writeExportCover(Paths.get(scenarioDir), FilenameUtils.getName(coverPath[1]),
+                    IOUtils.toByteArray(input), scenario.getScenarioName(), startupFile);
+        } catch (IOException | RuntimeException e) {
+            log.error("导出想定封面失败，想定id:{}，封面:{}", scenario.getId(), coverUrl, e);
+            throw new ServiceException("导出想定封面失败，请检查封面文件是否存在");
         }
     }
 

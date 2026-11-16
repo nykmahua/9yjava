@@ -37,6 +37,8 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * 想定zip包解析工具
@@ -143,10 +145,11 @@ public class ScenarioUtil {
 
     private static void handlerImage(Map<String, Object> map,String name,ZipFile zipFile) throws IOException {
         String imageStr;
-        if (!map.containsKey("image") || (imageStr = map.get("image").toString()) == null) {
+        if (!map.containsKey("image") || StringUtils.isBlank(imageStr = map.get("image").toString())) {
             return;
         }
-        String[] images = imageStr.split(Constants.SCENARIO_RST_TAG_SPLIT);
+        String[] images = Arrays.stream(imageStr.split(Constants.SCENARIO_RST_TAG_SPLIT))
+                .filter(StringUtils::isNotBlank).toArray(String[]::new);
 
         Map<String,byte[]> imageMap = new HashMap<>();
         for (int i = 0; i < images.length; i++) {
@@ -154,11 +157,15 @@ public class ScenarioUtil {
             String imagePath = images[i];
             String coverName = imagePath.substring(imagePath.lastIndexOf('/') + 1);
             //读取图片
-            String rstDir = name.substring(0, name.lastIndexOf("/"));
-            String splitCh = !rstDir.endsWith("/") && !rstDir.startsWith("/") ? "/" : "";
-            ZipArchiveEntry coverImageEntry = zipFile.getEntry(rstDir + splitCh + imagePath);
-            InputStream coverImageIs = zipFile.getInputStream(coverImageEntry);
-            byte[] imageByte = IOUtils.toByteArray(coverImageIs);
+            String rstDir = name.substring(0, name.lastIndexOf("/") + 1);
+            ZipArchiveEntry coverImageEntry = zipFile.getEntry(rstDir + imagePath);
+            if (coverImageEntry == null) {
+                throw new ServiceException("压缩包缺少图片：" + imagePath);
+            }
+            byte[] imageByte;
+            try (InputStream coverImageIs = zipFile.getInputStream(coverImageEntry)) {
+                imageByte = IOUtils.toByteArray(coverImageIs);
+            }
 
             if (i == 0) {
                 map.put(COVER_NAME, coverName);
@@ -336,6 +343,73 @@ public class ScenarioUtil {
         private String startup;
         private String summary;
         private byte[] cover;
+    }
+
+    /**
+     * 将当前封面及相对路径写入导出目录，导入时沿用rst图片解析逻辑。
+     */
+    public static void writeExportCover(Path scenarioDir, String coverName, byte[] cover,
+                                        String scenarioName, String startupFile) throws IOException {
+        List<Path> rstFiles;
+        try (Stream<Path> paths = Files.walk(scenarioDir)) {
+            rstFiles = paths.filter(Files::isRegularFile)
+                    .filter(path -> path.toString().endsWith(".rst"))
+                    .collect(Collectors.toList());
+        }
+
+        Path rstPath = rstFiles.isEmpty() ? null : rstFiles.get(0);
+        for (Path candidate : rstFiles) {
+            try (InputStream input = Files.newInputStream(candidate)) {
+                if (StringUtils.isNotBlank((String) readToMap(input).get("title"))) {
+                    rstPath = candidate;
+                    break;
+                }
+            }
+        }
+        if (rstPath == null) {
+            rstPath = scenarioDir.resolve("doc/scenario.rst");
+            FileUtils.writeStringToFile(rstPath.toFile(),
+                    ".. |title| replace:: " + scenarioName + "\n.. |startup| replace:: " + ensureNotNull(startupFile) + "\n",
+                    StandardCharsets.UTF_8);
+        }
+
+        String imagePath = "images/" + coverName;
+        FileUtils.writeByteArrayToFile(rstPath.getParent().resolve(imagePath).toFile(), cover);
+        List<String> lines = Files.readAllLines(rstPath, StandardCharsets.UTF_8);
+        Pattern pattern = Pattern.compile(LINE_REGEX2);
+        boolean hasImage = false;
+        boolean hasTitle = false;
+        for (int i = 0; i < lines.size(); i++) {
+            Matcher matcher = pattern.matcher(lines.get(i));
+            if (!matcher.find()) {
+                continue;
+            }
+            String key = matcher.group(2);
+            String value = matcher.group(3);
+            if ("image".equals(key)) {
+                List<String> images = Arrays.stream(value.split(Constants.SCENARIO_RST_TAG_SPLIT))
+                        .filter(StringUtils::isNotBlank).collect(Collectors.toList());
+                if (images.isEmpty()) {
+                    images.add(imagePath);
+                } else {
+                    images.set(0, imagePath);
+                }
+                lines.set(i, matcher.replaceFirst(Matcher.quoteReplacement(matcher.group(1) + String.join(",", images))));
+                hasImage = true;
+            } else if ("title".equals(key)) {
+                if (StringUtils.isBlank(value)) {
+                    lines.set(i, matcher.replaceFirst(Matcher.quoteReplacement(matcher.group(1) + scenarioName)));
+                }
+                hasTitle = true;
+            }
+        }
+        if (!hasImage) {
+            lines.add(".. |image| replace:: " + imagePath);
+        }
+        if (!hasTitle) {
+            lines.add(".. |title| replace:: " + scenarioName);
+        }
+        FileUtils.writeStringToFile(rstPath.toFile(), String.join("\n", lines) + "\n", StandardCharsets.UTF_8);
     }
 
     public static void createScenarioInfoFromTemplate(String dir, ScenarioInfo scenarioInfo) {
