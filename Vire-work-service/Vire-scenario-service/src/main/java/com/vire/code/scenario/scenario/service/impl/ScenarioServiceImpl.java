@@ -421,7 +421,11 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
     @Transactional(rollbackFor = Exception.class)
     @Override
     public void updateFile(String scenarioEditId, Map<String, String> txtData) {
-        txtData.forEach((k, v) -> ScenarioNativeUtil.getInstance().EditFile(ScenarioCacheUtil.getNativeId(scenarioEditId), k, v));
+        int nativeId = ScenarioCacheUtil.getNativeId(scenarioEditId);
+        txtData.forEach((path, content) -> {
+            String result = ScenarioNativeUtil.getInstance().EditFile(nativeId, path, content);
+            LibResultUtil.validate(result);
+        });
     }
 
     @Transactional(rollbackFor = Exception.class)
