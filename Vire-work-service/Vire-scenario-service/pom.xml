@@ -198,6 +198,8 @@
                 <configuration>
                     <encoding>UTF-8</encoding>
                     <nonFilteredFileExtensions>
+                        <!-- 机场初始化图片按原始字节打包，避免资源过滤影响内容校验。 -->
+                        <nonFilteredFileExtension>png</nonFilteredFileExtension>
                         <nonFilteredFileExtension>exe</nonFilteredFileExtension>
                         <nonFilteredFileExtension>dll</nonFilteredFileExtension>
                         <nonFilteredFileExtension>so</nonFilteredFileExtension>

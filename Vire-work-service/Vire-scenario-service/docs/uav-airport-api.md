@@ -61,7 +61,11 @@
 
 新建机场接受上传返回的 `scenario-image/...`、`/scenario-image/...` 或前端代理 `/minioFile/scenario-image/...`，数据库统一保存不含代理前缀的永久对象路径，查询返回 `/minioFile/scenario-image/...`，前端直接用于 img。兼容用户已保存的其他 MinIO 桶代理图片和永久 HTTP(S) 图片地址；拒绝保存带签名参数的临时 URL。
 
-旧机场的两张图片已实际迁移到 MinIO，服务不再提供 classpath 图片接口，也不再打包运行时机场图片。当前干净底图只作为独立迁移工具输入保留在仓库 `scripts/uav-airport/images/`，不依赖前端源码。首次部署时，在原建表迁移之后运行该工具，详见仓库 `scripts/uav-airport/README.md`。没有修改已执行的历史建表 SQL。
+两张干净底图位于 `src/main/resources/init/uav-airport/`，会作为初始化资料随 scenario-service JAR 打包。服务在建表迁移完成后的启动任务中，自动将仍使用旧图片地址的机场 4、5 上传到 MinIO。上传和内容校验全部成功后，才在事务内条件更新 IMAGE；不创建机场、不读写点位、不覆盖已迁移或用户自定义图片。没有修改历史建表 SQL。
+
+图片只用于首次初始化，不提供 classpath 图片接口，页面始终从 MinIO 代理读取。部署新环境只需新的服务 JAR 和现有环境配置，不再需要携带 scripts/uav-airport 或前端图片文件。数据库、MinIO 和现有 scenario-image 公开读策略仍须正常可用。首次初始化失败会明确终止启动并保留原图片地址，修复配置后重启可安全重试；已完成初始化的环境启动时直接跳过，不访问 MinIO。
+
+保留的独立迁移工具 `scripts/uav-airport/` 仅用于手工维护、快照备份，不是自动初始化的运行依赖，可单独归档。
 
 ## 数据库迁移
 
@@ -86,4 +90,6 @@
 
 2026-11-17 已实际上传两张图片并通过 MinIO 下载、匿名 HTTP 及前端 30020 端口 /minioFile 代理校验，条件更新真实 DM 库中两条 IMAGE。迁移前后所有点位行和机场其他字段完全一致。完整快照和报告位于 E:/vire9yjava/migration-backups/uav-airport-images-20261117，未进入 Git。
 
-当前运行的旧服务未停止或重启。它已支持 scenario-image 对象路径，其调用的实际 MinIO proxyUrl 接口返回正确代理地址，两张代理图片均匿名 HTTP 200 且 SHA-256 一致。直接请求旧服务机场列表/详情因未携带登录凭据返回 401，未冒充成功登录接口验证。本次统一入库存储及移除旧图片接口的代码需部署新包并重启 scenario-service 后生效，已迁移图片本身现在即可通过代理访问。
+当前运行的旧服务未停止或重启。现有库图片已完成 MinIO 迁移，本次新增自动初始化对当前库直接跳过。新环境需部署包含初始化逻辑和两张初始化图片的新 JAR 后启动服务，无需手工运行迁移脚本。没有执行整库编译或整包构建；5 项初始化专项测试通过，包含仅从临时 JAR 读取图片、首次上传、重复启动跳过、自定义图片保护、失败不改库及事务回滚。
+
+已对当前真实 DM 库执行新初始化组件的跳过检查，未访问 MinIO，机场与点位全表逐项一致，点位 SHA-256 仍为 `86b28d27a3ee33bfc3351db33539871ef86443444fa54f0ef5c92d1116b90c15`。核对报告位于 `E:/vire9yjava/migration-backups/uav-airport-images-20261117/automatic-startup-skip-1794886984829.json`。
