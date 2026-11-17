@@ -39,6 +39,13 @@ public class UavAirportController {
         return Result.success(service.create(form));
     }
 
+    @DeleteMapping("/{id}")
+    @ApiOperation("删除机场及其部署点位")
+    public Result<Void> delete(@PathVariable("id") String id) {
+        service.delete(id);
+        return Result.success();
+    }
+
     @PutMapping("/{id}/points")
     @ApiOperation("事务保存机场全部点位，未提交的点位删除")
     public Result<UavAirportVO> savePoints(@PathVariable("id") String id, @RequestBody UavAirportPointsForm form) {

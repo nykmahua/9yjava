@@ -111,6 +111,37 @@ class UavAirportServiceIntegrationTest {
     }
 
     @Test
+    void deletingAirportThroughHttpRemovesOnlyItsOwnPointsAndCanBeRetried() throws Exception {
+        UavAirportVO airport = createAirport();
+        UavAirportVO another = createAirport();
+        save(airport.getId(), point(1), point(2));
+        String otherPointId = save(another.getId(), point(1)).getPoints().get(0).getId();
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(new UavAirportController(service)).build();
+
+        String endpoint = "/uav-airport/" + airport.getId();
+        mvc.perform(delete(endpoint)).andExpect(status().isOk());
+        mvc.perform(delete(endpoint)).andExpect(status().isOk());
+
+        assertNull(airportMapper.selectById(airport.getId()));
+        assertEquals(0, new JdbcTemplate(dataSource).queryForObject(
+                "SELECT COUNT(*) FROM SXD_UAV_AIRPORT_POINT WHERE AIRPORT_ID = ?", Integer.class, airport.getId()));
+        assertEquals(otherPointId, service.get(another.getId()).getPoints().get(0).getId());
+        assertThrows(ServiceException.class, () -> save(airport.getId(), point(1)));
+    }
+
+    @Test
+    void failedAirportDeleteRestoresItsPoints() {
+        UavAirportVO airport = createAirport();
+        String pointId = save(airport.getId(), point(1)).getPoints().get(0).getId();
+        UavAirportMapper failingMapper = mock(UavAirportMapper.class, delegatesTo(airportMapper));
+        doReturn(0).when(failingMapper).deleteById(airport.getId());
+
+        assertThrows(ServiceException.class,
+                () -> transactionalService(failingMapper, pointMapper).delete(airport.getId()));
+        assertEquals(pointId, service.get(airport.getId()).getPoints().get(0).getId());
+    }
+
+    @Test
     void failedInsertRollsBackDeletionAndEarlierInserts() {
         UavAirportVO airport = createAirport();
         String originalId = save(airport.getId(), point(1)).getPoints().get(0).getId();
@@ -223,7 +254,11 @@ class UavAirportServiceIntegrationTest {
     }
 
     private UavAirportService transactionalService(UavAirportPointMapper points) {
-        UavAirportService target = new UavAirportService(airportMapper, points);
+        return transactionalService(airportMapper, points);
+    }
+
+    private UavAirportService transactionalService(UavAirportMapper airports, UavAirportPointMapper points) {
+        UavAirportService target = new UavAirportService(airports, points);
         ProxyFactory proxy = new ProxyFactory(target);
         proxy.setProxyTargetClass(true);
         proxy.addAdvice(new TransactionInterceptor(new DataSourceTransactionManager(dataSource),

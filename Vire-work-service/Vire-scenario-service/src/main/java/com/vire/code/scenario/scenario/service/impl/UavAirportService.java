@@ -67,6 +67,18 @@ public class UavAirportService {
     }
 
     @Transactional(rollbackFor = Exception.class)
+    public void delete(String id) {
+        // 与点位保存使用同一把数据库行锁，避免删除期间又插入点位。
+        if (airportMapper.selectForUpdate(id) == null) {
+            return;
+        }
+        pointMapper.delete(new QueryWrapper<UavAirportPoint>().eq("AIRPORT_ID", id));
+        if (airportMapper.deleteById(id) != 1) {
+            throw new ServiceException("删除机场失败");
+        }
+    }
+
+    @Transactional(rollbackFor = Exception.class)
     public UavAirportVO savePoints(String id, UavAirportPointsForm form) {
         if (form == null || form.getPoints() == null) {
             throw invalid("points必须提供，清空点位请传空数组");
