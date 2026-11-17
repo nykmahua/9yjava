@@ -14,6 +14,7 @@ import com.vire.code.base.feign.ScenarioFeignClient;
 import com.vire.code.base.feign.entity.model.ReplayRecord;
 import com.vire.code.base.feign.entity.model.WorkoutLog;
 import com.vire.code.base.utils.LoginUtil;
+import com.vire.code.base.utils.UserDataAccessUtil;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.evaluate.consts.enums.CsvItemMappingEnum;
 import com.vire.code.evaluate.entity.form.*;
@@ -71,6 +72,7 @@ public class IndicatorSystemTaskServiceImpl extends ServiceImpl<IndicatorSystemT
     @Override
     public Page<IndicatorSystemTaskVO> selectPage(Page<IndicatorSystemTask> page,IndicatorSystemTaskSearchRequest searchRequest) {
         LambdaQueryWrapper<IndicatorSystemTask> queryWrapper = Wrappers.<IndicatorSystemTask>lambdaQuery()
+                .eq(IndicatorSystemTask::getUserId, UserDataAccessUtil.currentUserId())
                 .like(BaseUtils.isNotEmpty(searchRequest.getKeyword()), IndicatorSystemTask::getName, searchRequest.getKeyword());
         Page<IndicatorSystemTask> indicatorSystemTaskPage = page(page,queryWrapper);
 
@@ -163,7 +165,8 @@ public class IndicatorSystemTaskServiceImpl extends ServiceImpl<IndicatorSystemT
 
     @Override
     public List<IndicatorSystemTaskVO> list(IndicatorSystemTaskSearchRequest searchRequest) {
-        LambdaQueryWrapper<IndicatorSystemTask> queryWrapper = Wrappers.<IndicatorSystemTask>lambdaQuery();
+        LambdaQueryWrapper<IndicatorSystemTask> queryWrapper = Wrappers.<IndicatorSystemTask>lambdaQuery()
+                .eq(IndicatorSystemTask::getUserId, UserDataAccessUtil.currentUserId());
         List<IndicatorSystemTask> indicatorSystemTaskList = list(queryWrapper);
         return BeanUtil.copyToList(indicatorSystemTaskList,IndicatorSystemTaskVO.class);
     }
@@ -301,6 +304,7 @@ public class IndicatorSystemTaskServiceImpl extends ServiceImpl<IndicatorSystemT
         if (ObjectUtil.isNull(indicatorSystemTask)) {
             throw new ServiceException("教员评估任务表不存在");
         }
+        UserDataAccessUtil.requireOwner(indicatorSystemTask.getUserId(), "评估任务");
         return indicatorSystemTask;
     }
 
@@ -335,6 +339,8 @@ public class IndicatorSystemTaskServiceImpl extends ServiceImpl<IndicatorSystemT
         if (BaseUtils.isEmpty(systemTasks)) {
             return;
         }
+        // 整批校验完成后才删除配置和任务，避免混入其他教员数据时部分删除。
+        systemTasks.forEach(task -> UserDataAccessUtil.requireOwner(task.getUserId(), "评估任务"));
         systemTasks.stream()
                 .map(IndicatorSystemTask::getInfoId)
                 .filter(ObjectUtil::isNotNull)

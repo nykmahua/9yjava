@@ -21,4 +21,7 @@ public class WorkoutLogSearchRequest {
 
     @ApiModelProperty(value = "想定id",required = true)
     private Long scenarioId;
+
+    @ApiModelProperty(value = "回放记录ID")
+    private Long recordId;
 }

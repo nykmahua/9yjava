@@ -14,6 +14,7 @@ import com.vire.code.base.feign.entity.model.WorkoutLog;
 import com.vire.code.base.feign.entity.vo.MinioFileCommonVo;
 import com.vire.code.base.utils.CommonUtil;
 import com.vire.code.base.utils.LoginUtil;
+import com.vire.code.base.utils.UserDataAccessUtil;
 import com.vire.code.base.utils.ResultHandleUtil;
 import com.vire.code.evaluate.entity.archive.TrainingEvaluationArchive;
 import com.vire.code.evaluate.entity.form.IndicatorSystemDataSetConfigSaveForm;
@@ -142,6 +143,7 @@ public class TrainingEvaluationArchiveServiceImpl implements ITrainingEvaluation
             throw new ServiceException("部分训练评估记录不存在，请刷新列表后重试");
         }
         List<IndicatorSystemTask> tasks = taskIds.stream().map(taskMap::get).collect(Collectors.toList());
+        tasks.forEach(task -> UserDataAccessUtil.requireOwner(task.getUserId(), "评估任务"));
         boolean missingReference = tasks.stream().anyMatch(task -> task.getSystemId() == null
                 || task.getRecordId() == null || task.getInfoId() == null);
         if (missingReference) {

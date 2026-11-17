@@ -2215,6 +2215,10 @@ public class ReplayRecordServiceImpl extends ServiceImpl<ReplayRecordMapper, Rep
     @Override
     public Long getEvaDataFileId(Long replayId) {
         ReplayRecord byId = getById(replayId);
+        if (byId == null || !Integer.valueOf(0).equals(byId.getIsDelete())) {
+            throw new ServiceException("回放记录不存在");
+        }
+        UserDataAccessUtil.requireOwner(byId.getUserId(), "训练回放记录");
         List<ReplayFileInfoDto> replayFiles = JSON.parseArray(byId.getFileList(), ReplayFileInfoDto.class);
 
         for (ReplayFileInfoDto replayFile : replayFiles) {

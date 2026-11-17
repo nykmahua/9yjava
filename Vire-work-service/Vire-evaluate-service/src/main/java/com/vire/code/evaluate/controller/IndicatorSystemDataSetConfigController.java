@@ -5,6 +5,7 @@ import com.vire.code.evaluate.entity.vo.IndicatorSystemDataSetConfigVo;
 import com.vire.code.evaluate.entity.form.IndicatorSystemDataSetConfigSaveForm;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.evaluate.service.IIndicatorSystemDataSetConfigService;
+import com.vire.code.evaluate.service.impl.TrainingEvaluationAccess;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.apache.commons.lang3.ObjectUtils;
@@ -29,6 +30,9 @@ import java.util.List;
 @Api(tags = "任务配置", value = "任务配置")
 @RequestMapping("/task-config")
 public class IndicatorSystemDataSetConfigController {
+
+    @Autowired
+    private TrainingEvaluationAccess trainingEvaluationAccess;
 
     @Autowired
     private IIndicatorSystemDataSetConfigService configService;
@@ -72,6 +76,7 @@ public class IndicatorSystemDataSetConfigController {
         if (ObjectUtils.isEmpty(ids)) {
             return Result.fail("请检查参数");
         }
+        ids.forEach(trainingEvaluationAccess::requireConfigAccess);
         for (Integer id : ids) {
             configService.removeById(id);
         }

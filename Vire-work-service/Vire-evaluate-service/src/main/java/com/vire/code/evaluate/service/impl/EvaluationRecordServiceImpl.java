@@ -22,6 +22,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -39,10 +40,15 @@ public class EvaluationRecordServiceImpl extends ServiceImpl<EvaluationRecordMap
     @Autowired
     private IIndicatorSystemDataSetConfigService configService;
 
+    @Autowired
+    private TrainingEvaluationAccess trainingEvaluationAccess;
+
     @Override
     public List<EvaluationRecordVo> listAll(String key) {
+        Set<Integer> excludedConfigIds = trainingEvaluationAccess.otherTeachersConfigIds();
         //按记录时间倒序
         LambdaQueryWrapper<EvaluationRecord> wrapper = new LambdaQueryWrapper<EvaluationRecord>()
+                .notIn(!excludedConfigIds.isEmpty(), EvaluationRecord::getConfigId, excludedConfigIds)
                 .orderByDesc(EvaluationRecord::getRecordTime);
         //查询所有的评估结果记录
         List<EvaluationRecord> list = list(wrapper);
@@ -96,6 +102,7 @@ public class EvaluationRecordServiceImpl extends ServiceImpl<EvaluationRecordMap
             return null;
         }
         Integer configId = evaluationRecord.getConfigId();
+        trainingEvaluationAccess.requireConfigAccess(configId);
         List<Integer> configIds = new ArrayList<>();
         configIds.add(configId);
 

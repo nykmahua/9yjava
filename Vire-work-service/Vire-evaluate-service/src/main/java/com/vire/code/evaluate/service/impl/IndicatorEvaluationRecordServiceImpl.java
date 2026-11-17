@@ -93,6 +93,9 @@ public class IndicatorEvaluationRecordServiceImpl extends ServiceImpl<IndicatorE
     @Autowired
     private IDataSetInfoService dataSetInfoService;
 
+    @Autowired
+    private TrainingEvaluationAccess trainingEvaluationAccess;
+
     @Override
     public List<TreeNode<IndicatorEvaluationRecordVo>> treeByRecordId(Integer recordId, String level, Integer resultLevel, String key) {
         List<IndicatorEvaluationRecordVo> records = listByRecordId(recordId, level, resultLevel, key);
@@ -103,6 +106,7 @@ public class IndicatorEvaluationRecordServiceImpl extends ServiceImpl<IndicatorE
 
     @Override
     public void exportXml(Integer recordId, HttpServletResponse response) {
+        trainingEvaluationAccess.requireResultAccess(recordId);
         EvaluationRecord evaluationRecord = recordService.getById(recordId);
         if (Objects.isNull(evaluationRecord)) {
             throw new ServiceException("未找到指定记录");
@@ -288,6 +292,7 @@ public class IndicatorEvaluationRecordServiceImpl extends ServiceImpl<IndicatorE
 
     @Override
     public List<IndicatorEvaluationRecordVo> listByRecordId(Integer recordId, String level, Integer resultLevel, String key) {
+        trainingEvaluationAccess.requireResultAccess(recordId);
         if (StringUtils.isEmpty(level)) {
             level = Constants.DEFAULT_LEVEL_FILTER;
         }
@@ -337,6 +342,7 @@ public class IndicatorEvaluationRecordServiceImpl extends ServiceImpl<IndicatorE
 
     @Override
     public EvaluationDataListVo getItemData(Integer configId, Integer nodeId, Integer dataItemId) {
+        trainingEvaluationAccess.requireConfigAccess(configId);
         IndicatorSystemDataSetConfig config = configService.getById(configId);
         if (config == null) {
             throw new EeServiceException("配置不存在");

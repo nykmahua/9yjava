@@ -9,7 +9,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.feign.InnerUserFeign;
 import com.vire.code.base.feign.entity.form.EvaluationReplayImportRequest;
-import com.vire.code.base.utils.LoginUtil;
+import com.vire.code.base.utils.UserDataAccessUtil;
 import com.vire.code.base.utils.PageConvertUtil;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.scenario.entity.form.WorkoutLogDeleteRequest;
@@ -27,7 +27,6 @@ import com.vire.code.scenario.scenario.service.IGroupService;
 import com.vire.code.scenario.scenario.service.IReplayRecordService;
 import com.vire.code.scenario.scenario.service.IScenarioService;
 import com.vire.code.scenario.scenario.service.IWorkoutLogService;
-import com.vire.code.utils.BaseUtils;
 import dm.jdbc.util.StringUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -38,7 +37,7 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -73,7 +72,14 @@ public class WorkoutLogServiceImpl extends ServiceImpl<WorkoutLogMapper, Workout
     private SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
     @Override
     public Page<WorkoutLogVO> selectPage(Page<WorkoutLog> page,WorkoutLogSearchRequest searchRequest) {
-        LambdaQueryWrapper<WorkoutLog> queryWrapper = Wrappers.<WorkoutLog>lambdaQuery();
+        List<String> uniqueIds = ownedReplayRecords(searchRequest).stream()
+                .map(ReplayRecord::getUniqueId).filter(id -> id != null && !id.isEmpty())
+                .distinct().collect(Collectors.toList());
+        if (uniqueIds.isEmpty()) {
+            return PageConvertUtil.convert(new Page<WorkoutLog>(page.getCurrent(), page.getSize()), WorkoutLogVO.class);
+        }
+        LambdaQueryWrapper<WorkoutLog> queryWrapper = Wrappers.<WorkoutLog>lambdaQuery()
+                .in(WorkoutLog::getUniqueId, uniqueIds);
         Page<WorkoutLog> workoutLogPage = page(page,queryWrapper);
         return PageConvertUtil.convert(workoutLogPage,WorkoutLogVO.class);
     }
@@ -82,13 +88,15 @@ public class WorkoutLogServiceImpl extends ServiceImpl<WorkoutLogMapper, Workout
     public List<WorkoutLogVO> list(WorkoutLogSearchRequest searchRequest) {
 
         // 根据想定id查询回访信息
-        List<ReplayRecord> list = replayRecordService.list(new QueryWrapper<ReplayRecord>().lambda().eq(BaseUtils.isNotEmpty(searchRequest.getScenarioId()), ReplayRecord::getSourceId, searchRequest.getScenarioId()));
+        List<ReplayRecord> list = ownedReplayRecords(searchRequest);
 
         if(list == null || list.isEmpty() ){
             return new ArrayList<>();
         }
         // 根据 回放唯一标识查询数据
-        List<String> uniqueIds = list.stream().map(ele -> StringUtil.isNotEmpty(ele.getUniqueId())?ele.getUniqueId():"").collect(Collectors.toList());
+        List<String> uniqueIds = list.stream().map(ReplayRecord::getUniqueId)
+                .filter(StringUtil::isNotEmpty).distinct().collect(Collectors.toList());
+        if (uniqueIds.isEmpty()) return Collections.emptyList();
         // 提取想定id
         List<Long> scenarioIds = list.stream().map(ReplayRecord::getSourceId).collect(Collectors.toList());
 
@@ -101,7 +109,8 @@ public class WorkoutLogServiceImpl extends ServiceImpl<WorkoutLogMapper, Workout
         Map<Long, Long> scenarioIdAndGroupIdMap = scenarioList.stream().collect(Collectors.toMap(Scenario::getId, Scenario::getGroupId));
 
         // 回放信息查询数据
-        Map<String, ReplayRecord> replayInfoMap = list.stream().filter(ele -> StringUtil.isNotEmpty(ele.getUniqueId())).collect(Collectors.toMap(ReplayRecord::getUniqueId,ele -> ele));
+        Map<String, ReplayRecord> replayInfoMap = list.stream().filter(ele -> StringUtil.isNotEmpty(ele.getUniqueId()))
+                .collect(Collectors.toMap(ReplayRecord::getUniqueId, ele -> ele, (first, second) -> first));
         // 查询操作人员信息
         List<WorkoutLog> workoutLogList = this.list(new QueryWrapper<WorkoutLog>().lambda().in(WorkoutLog::getUniqueId, uniqueIds));
         List<WorkoutLogVO> resList = BeanUtil.copyToList(workoutLogList, WorkoutLogVO.class);
@@ -140,6 +149,32 @@ public class WorkoutLogServiceImpl extends ServiceImpl<WorkoutLogMapper, Workout
         return resList;
     }
 
+    private LambdaQueryWrapper<ReplayRecord> ownedReplays() {
+        return Wrappers.<ReplayRecord>lambdaQuery()
+                .eq(ReplayRecord::getUserId, UserDataAccessUtil.currentUserId())
+                .eq(ReplayRecord::getIsDelete, 0);
+    }
+
+    private List<ReplayRecord> ownedReplayRecords(WorkoutLogSearchRequest searchRequest) {
+        return replayRecordService.list(ownedReplays()
+                .eq(searchRequest.getScenarioId() != null, ReplayRecord::getSourceId, searchRequest.getScenarioId())
+                .eq(searchRequest.getRecordId() != null, ReplayRecord::getId, searchRequest.getRecordId()));
+    }
+
+    @Override
+    public List<WorkoutLog> listByUniqueIds(List<String> uniqueIds) {
+        if (uniqueIds == null || uniqueIds.isEmpty()) return Collections.emptyList();
+        List<String> requestedIds = uniqueIds.stream().filter(StringUtil::isNotEmpty)
+                .distinct().collect(Collectors.toList());
+        if (requestedIds.isEmpty()) return Collections.emptyList();
+        List<String> ownedIds = replayRecordService.list(ownedReplays()
+                .in(ReplayRecord::getUniqueId, requestedIds)).stream()
+                .map(ReplayRecord::getUniqueId)
+                .distinct().collect(Collectors.toList());
+        if (ownedIds.isEmpty()) return Collections.emptyList();
+        return list(Wrappers.<WorkoutLog>lambdaQuery().in(WorkoutLog::getUniqueId, ownedIds));
+    }
+
     @Override
     public WorkoutLogInfoVO getInfo(Long id) {
         WorkoutLog workoutLog = validateExist(id);
@@ -149,14 +184,10 @@ public class WorkoutLogServiceImpl extends ServiceImpl<WorkoutLogMapper, Workout
     @Override
     public Long create(WorkoutLogSaveRequest request) {
         WorkoutLog workoutLog = BeanUtil.toBean(request,WorkoutLog.class);
-        // 获取用户id
-        Long userId = LoginUtil.currentUserId();
-        // 对用户id进行判断
-        if(userId != null && userId != 0){
-            // 获取用户名称
-            Map<Long, String> data = userFeign.userNameMap(Arrays.asList(userId)).getData();
-            workoutLog.setTeacher(data.get(userId));
-        }
+        Long userId = UserDataAccessUtil.currentUserId();
+        // 获取当前用户名称作为教员显示名。
+        Map<Long, String> data = userFeign.userNameMap(Collections.singletonList(userId)).getData();
+        workoutLog.setTeacher(data.get(userId));
 
         save(workoutLog);
         return workoutLog.getId();
@@ -181,21 +212,28 @@ public class WorkoutLogServiceImpl extends ServiceImpl<WorkoutLogMapper, Workout
         if (ObjectUtil.isNull(workoutLog)) {
             throw new ServiceException("训练记录不存在");
         }
+        if (workoutLog.getUniqueId() == null || workoutLog.getUniqueId().isEmpty()
+                || replayRecordService.count(ownedReplays()
+                .eq(ReplayRecord::getUniqueId, workoutLog.getUniqueId())) == 0) {
+            throw new ServiceException("无权访问其他用户的训练记录");
+        }
         return workoutLog;
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void delete(Long id) {
-        WorkoutLog byId = this.getById(id);
+        WorkoutLog byId = validateExist(id);
 
-        replayRecordService.remove(new QueryWrapper<ReplayRecord>().lambda().eq(ReplayRecord::getUniqueId,byId.getUniqueId()));
+        replayRecordService.remove(ownedReplays().eq(ReplayRecord::getUniqueId, byId.getUniqueId()));
         removeById(id);
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void deleteBatch(WorkoutLogDeleteRequest request) {
         List<Long> idList = request.getIdList();
+        idList.forEach(this::validateExist);
         removeByIds(idList);
     }
 
@@ -256,6 +294,7 @@ public class WorkoutLogServiceImpl extends ServiceImpl<WorkoutLogMapper, Workout
         if (replayRecord == null) {
             return;
         }
+        UserDataAccessUtil.requireOwner(replayRecord.getUserId(), "训练回放记录");
         remove(new QueryWrapper<WorkoutLog>().lambda()
                 .eq(WorkoutLog::getUniqueId, replayRecord.getUniqueId()));
         replayRecordService.removeById(replayId);

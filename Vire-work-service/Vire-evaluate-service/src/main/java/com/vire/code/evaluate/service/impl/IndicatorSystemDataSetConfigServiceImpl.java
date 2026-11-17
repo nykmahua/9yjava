@@ -98,8 +98,12 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
     @Autowired
     private MinioFeignClient minioFeignClient;
 
+    @Autowired
+    private TrainingEvaluationAccess trainingEvaluationAccess;
+
     @Override
     public Integer runConfigTaskAfter(Integer configId) {
+        trainingEvaluationAccess.requireConfigAccess(configId);
         //查询运行配置的体系
         IndicatorSystemDataSetConfig config = getById(configId);
         if (config == null) {
@@ -154,6 +158,7 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Integer saveConfig(IndicatorSystemDataSetConfigSaveForm form) {
+        trainingEvaluationAccess.requireConfigAccess(form.getId());
         // 1.处理信息集实体类
         DataSetInfo dataSetInfo = handlerDataSetInfo(form.getDataSource(),form.getTaskName(),form.getDataSetId());
         // 2.关联数据
@@ -278,7 +283,10 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
 
     @Override
     public ResultPage<IndicatorSystemDataSetConfigVo> listAll(Long current, Long size) {
-        List<IndicatorSystemDataSetConfig> list = list();
+        Set<Integer> excludedConfigIds = trainingEvaluationAccess.otherTeachersConfigIds();
+        List<IndicatorSystemDataSetConfig> list = lambdaQuery()
+                .notIn(!excludedConfigIds.isEmpty(), IndicatorSystemDataSetConfig::getId, excludedConfigIds)
+                .list();
 
         Collections.reverse(list);
 
@@ -356,6 +364,7 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
     @Override
     @Transactional(rollbackFor = Exception.class)
     public IndicatorSystemDataSetConfig copy(Integer id) {
+        trainingEvaluationAccess.requireConfigAccess(id);
         IndicatorSystemDataSetConfig config = getById(id);
         // 查询数据集数据
         DataSetInfo dataSetInfo = dataSetInfoService.getById(config.getDataSetId());
@@ -495,6 +504,7 @@ public class IndicatorSystemDataSetConfigServiceImpl extends ServiceImpl<Indicat
 
     @Override
     public boolean del(Integer id) {
+        trainingEvaluationAccess.requireConfigAccess(id);
         IndicatorSystemDataSetConfig config = getById(id);
         // 查询指标体系信息并保存
         IndicatorSystem indicatorSystemById = systemService.getById(config.getIndicatorSystemId());

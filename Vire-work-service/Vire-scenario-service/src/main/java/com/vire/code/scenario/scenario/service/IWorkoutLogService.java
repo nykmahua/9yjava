@@ -27,6 +27,8 @@ public interface IWorkoutLogService extends IService<WorkoutLog> {
 
     List<WorkoutLogVO> list(WorkoutLogSearchRequest searchRequest);
 
+    List<WorkoutLog> listByUniqueIds(List<String> uniqueIds);
+
     WorkoutLogInfoVO getInfo(Long id);
 
     Long create(WorkoutLogSaveRequest request);

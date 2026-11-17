@@ -2,8 +2,10 @@ package com.vire.code.scenario.scenario.controller;
 
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.date.StopWatch;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.vire.code.base.entity.vo.ResultPage;
 import com.vire.code.base.utils.LoginUtil;
+import com.vire.code.base.utils.UserDataAccessUtil;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.module.entity.vo.KillChainList;
@@ -47,6 +49,7 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -478,7 +481,13 @@ public class ReplayRecordController {
 
     @PostMapping("/getReplayRecordByIds")
     Result<List<ReplayRecord>> getReplayRecordByIds(@RequestBody List<Long> replayIds) {
-        return Result.success(replayRecordService.listByIds(replayIds));
+        if (replayIds.isEmpty()) {
+            return Result.success(Collections.emptyList());
+        }
+        return Result.success(replayRecordService.list(Wrappers.<ReplayRecord>lambdaQuery()
+                .in(ReplayRecord::getId, replayIds)
+                .eq(ReplayRecord::getUserId, UserDataAccessUtil.currentUserId())
+                .eq(ReplayRecord::getIsDelete, 0)));
     }
 
 
