@@ -419,7 +419,7 @@ public class GenerateScriptV2Utils {
             sb.append(System.lineSeparator());
         } else {
             // 不包含默认
-            sb.append("end_time 1 h");
+            sb.append("end_time ").append(GeneralSettingFieldEnum.END_TIME.getDefaultValue()).append(System.lineSeparator());
         }
         // 启用仿真线程
         if (jsonObject.containsKey(GeneralSettingFieldEnum.MULTI_THREAD.getFieldName())) {
@@ -773,7 +773,7 @@ public class GenerateScriptV2Utils {
             sb.append(eventScript);
         } else {
             // 事件为空时默认添加仿真时长
-            sb.append("end_time 1 h").append(System.lineSeparator());
+            sb.append("end_time ").append(GeneralSettingFieldEnum.END_TIME.getDefaultValue()).append(System.lineSeparator());
         }
 
         // 环境

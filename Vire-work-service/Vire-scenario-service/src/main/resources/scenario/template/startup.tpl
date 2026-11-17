@@ -4,4 +4,4 @@ event_pipe
    use_preset full
 end_event_pipe
 
-end_time 1 h
+end_time 8760 h

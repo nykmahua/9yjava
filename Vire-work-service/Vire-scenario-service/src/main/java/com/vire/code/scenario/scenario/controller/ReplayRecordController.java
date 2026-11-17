@@ -18,6 +18,7 @@ import com.vire.code.scenario.scenario.entity.vo.CollectDataGetResponse;
 import com.vire.code.scenario.scenario.entity.vo.ReplayRecordSourceInfoVo;
 import com.vire.code.scenario.scenario.entity.vo.ReplayRecordVo;
 import com.vire.code.scenario.scenario.service.IReplayRecordService;
+import com.vire.code.scenario.scenario.service.impl.ReplayDurationService;
 import com.vire.code.scenario.scenario.utils.networkreplay.NetworkComm;
 import com.vire.code.scenario.scenario.utils.networkreplay.NetworkTypology;
 import com.vire.code.user_auth_starter.annotation.NoLogin;
@@ -67,6 +68,22 @@ public class ReplayRecordController {
 
     @Autowired
     private IReplayRecordService replayRecordService;
+
+    @Autowired
+    private ReplayDurationService replayDurationService;
+
+    @ApiOperation(value = "保存本次仿真的设定时长和实际时长")
+    @PostMapping("/duration")
+    public Result<?> saveDuration(@RequestBody @Validated ReplayDurationSaveForm form) {
+        replayDurationService.save(form);
+        return Result.success();
+    }
+
+    @ApiOperation(value = "查询回放对应的仿真时长")
+    @GetMapping("/duration")
+    public Result<ReplayDurationService.Duration> getDuration(@RequestParam Long replayId) {
+        return Result.success(replayDurationService.findByReplayId(replayId));
+    }
 
     public static void main(String[] args) throws IOException {
         StopWatch stopWatch = new StopWatch();
