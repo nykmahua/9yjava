@@ -1708,11 +1708,13 @@ public class ScenarioServiceImpl extends ServiceImpl<ScenarioMapper, Scenario> i
             // 如果该想定已经被打开，直接获取该想定打开的缓存ID，页面后续直接使用该ID来进行交互
             scenarioEditId = scenarioEditCache.getScenarioEditId();
             ScenarioCacheUtil.OpenScenarioInfo cacheInfo = ScenarioCacheUtil.getCacheInfo(scenarioEditId);
-            String localPath = cacheInfo.getLocalPath();
-            File cacheDir = new File(localPath);
-            if (cacheDir.exists()) {
-                cacheInfo.addUser(LoginUtil.currentUserId());
-                cacheExists = true;
+            // 连接断开时可能已清除内存缓存，数据库记录尚未删除，此时按无缓存重新打开
+            if (cacheInfo != null && StringUtils.isNotBlank(cacheInfo.getLocalPath())) {
+                File cacheDir = new File(cacheInfo.getLocalPath());
+                if (cacheDir.isDirectory()) {
+                    cacheInfo.addUser(LoginUtil.currentUserId());
+                    cacheExists = true;
+                }
             }
         }
 
