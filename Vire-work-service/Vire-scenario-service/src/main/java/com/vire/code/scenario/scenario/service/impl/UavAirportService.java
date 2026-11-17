@@ -1,8 +1,6 @@
 package com.vire.code.scenario.scenario.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.vire.code.base.feign.MinioFeignClient;
-import com.vire.code.entity.vo.Result;
 import com.vire.code.enums.SystemErrorType;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.scenario.entity.form.UavAirportForm;
@@ -22,16 +20,12 @@ import java.util.stream.Collectors;
 
 @Service
 public class UavAirportService {
-    private static final String BUILTIN_IMAGE_PREFIX = "/scenario-service/uav-airport/images/";
     private final UavAirportMapper airportMapper;
     private final UavAirportPointMapper pointMapper;
-    private final MinioFeignClient minioFeignClient;
 
-    public UavAirportService(UavAirportMapper airportMapper, UavAirportPointMapper pointMapper,
-                             MinioFeignClient minioFeignClient) {
+    public UavAirportService(UavAirportMapper airportMapper, UavAirportPointMapper pointMapper) {
         this.airportMapper = airportMapper;
         this.pointMapper = pointMapper;
-        this.minioFeignClient = minioFeignClient;
     }
 
     @Transactional(readOnly = true)
@@ -63,7 +57,7 @@ public class UavAirportService {
         airport.setId(UUID.randomUUID().toString());
         airport.setName(requiredText(form.getName(), 200, "机场中文名"));
         airport.setNameEn(requiredText(form.getNameEn(), 200, "机场英文名"));
-        airport.setImage(requiredText(form.getImage(), 2000, "机场图片"));
+        airport.setImage(storedImage(requiredText(form.getImage(), 2000, "机场图片")));
         airport.setIataCode(optionalText(form.getIataCode(), 20, "IATA代码"));
         airport.setTerrainDirectory(optionalText(form.getTerrainDirectory(), 200, "地形目录"));
         // 在入库前验证上传路径能够转换成浏览器URL，失败时不留下半条机场数据。
@@ -229,32 +223,48 @@ public class UavAirportService {
     }
 
     private String imageUrl(String image) {
-        if ((BUILTIN_IMAGE_PREFIX + "airport-4.png").equals(image)
-                || (BUILTIN_IMAGE_PREFIX + "airport-5.png").equals(image)) {
-            return image;
+        String stored = storedImage(image);
+        if (stored.startsWith("scenario-image/")) {
+            return "/minioFile/" + stored;
         }
-        if (image.startsWith("/minioFile/") && !image.contains("..") && !image.contains("\\")
-                && !image.contains("\r") && !image.contains("\n")) {
+        return stored;
+    }
+
+    private String storedImage(String image) {
+        if (image == null || image.contains("..") || image.contains("\\")
+                || image.contains("\r") || image.contains("\n")) {
+            throw invalid("机场图片路径不合法");
+        }
+        String objectPath = image;
+        if (objectPath.startsWith("/minioFile/")) {
+            objectPath = objectPath.substring("/minioFile/".length());
+        } else if (objectPath.startsWith("/scenario-image/")) {
+            objectPath = objectPath.substring(1);
+        }
+        if (objectPath.startsWith("scenario-image/") && objectPath.length() > "scenario-image/".length()
+                && !objectPath.contains("?") && !objectPath.contains("#")) {
+            return objectPath;
+        }
+        // 兼容已保存的其他MinIO桶代理图片，不改变用户自定义图片地址。
+        if (image.startsWith("/minioFile/") && objectPath.contains("/")
+                && !objectPath.endsWith("/") && !image.contains("?") && !image.contains("#")) {
             return image;
         }
         try {
             URI uri = URI.create(image);
             if (("http".equalsIgnoreCase(uri.getScheme()) || "https".equalsIgnoreCase(uri.getScheme()))
                     && uri.getHost() != null) {
+                String query = uri.getRawQuery();
+                if (query != null && (query.toLowerCase(Locale.ROOT).contains("x-amz-")
+                        || query.toLowerCase(Locale.ROOT).contains("signature="))) {
+                    throw invalid("机场图片不能保存临时签名URL，请使用上传接口返回的永久对象路径");
+                }
                 return image;
             }
         } catch (IllegalArgumentException e) {
             throw invalid("机场图片URL格式错误");
         }
-        // 兼容现有/scenario/uploadImage返回的scenario-image存储路径。
-        if (!image.startsWith("scenario-image/") && !image.startsWith("/scenario-image/")) {
-            throw invalid("机场图片必须是HTTP(S)地址、内置图片或上传接口返回的图片路径");
-        }
-        Result<String> proxy = minioFeignClient.getProxyUrl(image);
-        if (proxy == null || proxy.isFail() || proxy.getData() == null || proxy.getData().trim().isEmpty()) {
-            throw new ServiceException("获取机场图片访问地址失败");
-        }
-        return proxy.getData();
+        throw invalid("机场图片必须是永久HTTP(S)地址或scenario-image对象路径；旧机场请先执行图片迁移工具");
     }
 
     private ServiceException invalid(String message) {

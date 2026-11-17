@@ -4,7 +4,6 @@ import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.extension.spring.MybatisSqlSessionFactoryBean;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.vire.code.base.feign.MinioFeignClient;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.scenario.controller.UavAirportController;
 import com.vire.code.scenario.scenario.entity.form.UavAirportForm;
@@ -25,8 +24,6 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.AnnotationTransactionAttributeSource;
 import org.springframework.transaction.interceptor.TransactionInterceptor;
 
-import java.nio.file.Files;
-import java.nio.file.Paths;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
@@ -175,7 +172,7 @@ class UavAirportServiceIntegrationTest {
     }
 
     @Test
-    void httpContractReturnsArraysFullAirportAndExactBuiltinImageBytes() throws Exception {
+    void httpContractReturnsArraysFullAirportAndPermanentImageAddress() throws Exception {
         MockMvc mvc = MockMvcBuilders.standaloneSetup(new UavAirportController(service)).build();
         ObjectMapper json = new ObjectMapper();
         String body = mvc.perform(post("/uav-airport").contentType("application/json")
@@ -187,6 +184,8 @@ class UavAirportServiceIntegrationTest {
         assertTrue(created.get("id").isTextual());
         assertTrue(created.get("points").isArray());
         assertEquals("/minioFile/scenario-image/test.png", created.get("image").asText());
+        assertEquals("scenario-image/test.png", new JdbcTemplate(dataSource).queryForObject(
+                "SELECT IMAGE FROM SXD_UAV_AIRPORT WHERE ID=?", String.class, id));
         String saved = mvc.perform(put("/uav-airport/" + id + "/points").contentType("application/json")
                         .content(json.writeValueAsString(form(point(1)))))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
@@ -197,16 +196,34 @@ class UavAirportServiceIntegrationTest {
         mvc.perform(get("/uav-airport/" + id)).andExpect(status().isOk());
         String list = mvc.perform(get("/uav-airport")).andReturn().getResponse().getContentAsString();
         assertTrue(json.readTree(list).get("data").isArray());
-        for (String file : Arrays.asList("airport-4.png", "airport-5.png")) {
-            byte[] served = mvc.perform(get("/uav-airport/images/" + file)).andExpect(status().isOk())
-                    .andReturn().getResponse().getContentAsByteArray();
-            assertArrayEquals(Files.readAllBytes(Paths.get("src/main/resources/uav-airport", file)), served);
-        }
+        // 图片由MinIO公开代理提供，服务不再提供classpath图片接口。
+        mvc.perform(get("/uav-airport/images/airport-4.png")).andExpect(status().isNotFound());
         mvc.perform(get("/uav-airport/images/airport-1.png")).andExpect(status().isNotFound());
+        UavAirportForm imageForm = new UavAirportForm();
+        imageForm.setName("图片存储测试");
+        imageForm.setNameEn("Image Storage Test");
+        for (String path : Arrays.asList("scenario-image/test.png", "/scenario-image/test.png",
+                "/minioFile/scenario-image/test.png")) {
+            imageForm.setImage(path);
+            UavAirportVO airport = service.create(imageForm);
+            createdIds.add(airport.getId());
+            assertEquals("/minioFile/scenario-image/test.png", airport.getImage());
+            assertEquals("scenario-image/test.png", new JdbcTemplate(dataSource).queryForObject(
+                    "SELECT IMAGE FROM SXD_UAV_AIRPORT WHERE ID=?", String.class, airport.getId()));
+        }
+        imageForm.setImage("/minioFile/custom-bucket/custom.png");
+        UavAirportVO custom = service.create(imageForm);
+        createdIds.add(custom.getId());
+        assertEquals(imageForm.getImage(), service.get(custom.getId()).getImage());
+        for (String path : Arrays.asList("https://example.com/image.png?X-Amz-Signature=temporary",
+                "/scenario-service/uav-airport/images/airport-4.png")) {
+            imageForm.setImage(path);
+            assertThrows(ServiceException.class, () -> service.create(imageForm));
+        }
     }
 
     private UavAirportService transactionalService(UavAirportPointMapper points) {
-        UavAirportService target = new UavAirportService(airportMapper, points, mock(MinioFeignClient.class));
+        UavAirportService target = new UavAirportService(airportMapper, points);
         ProxyFactory proxy = new ProxyFactory(target);
         proxy.setProxyTargetClass(true);
         proxy.addAdvice(new TransactionInterceptor(new DataSourceTransactionManager(dataSource),
@@ -218,7 +235,7 @@ class UavAirportServiceIntegrationTest {
         UavAirportForm form = new UavAirportForm();
         form.setName("自动测试机场");
         form.setNameEn("Integration Test");
-        form.setImage("/scenario-service/uav-airport/images/airport-4.png");
+        form.setImage("scenario-image/test.png");
         UavAirportVO airport = service.create(form);
         createdIds.add(airport.getId());
         return airport;

@@ -7,11 +7,6 @@ import com.vire.code.scenario.scenario.entity.vo.UavAirportVO;
 import com.vire.code.scenario.scenario.service.impl.UavAirportService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -50,13 +45,4 @@ public class UavAirportController {
         return Result.success(service.savePoints(id, form));
     }
 
-    @GetMapping(value = "/images/{fileName:.+}", produces = MediaType.IMAGE_PNG_VALUE)
-    @ApiOperation("读取内置机场图片")
-    public ResponseEntity<Resource> image(@PathVariable("fileName") String fileName) {
-        if (!"airport-4.png".equals(fileName) && !"airport-5.png".equals(fileName)) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-        }
-        Resource resource = new ClassPathResource("uav-airport/" + fileName);
-        return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).body(resource);
-    }
 }
