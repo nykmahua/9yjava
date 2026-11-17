@@ -38,7 +38,7 @@ public interface IGroupService extends IService<Group> {
      *
      * @param groupId
      */
-    void deleteById(Long userId, Long groupId);
+    void deleteById(Long userId, Long groupId, String password);
 
     /**
      * 删除项目组下所有想定

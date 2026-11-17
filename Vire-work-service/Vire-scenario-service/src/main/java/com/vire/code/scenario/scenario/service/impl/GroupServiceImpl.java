@@ -7,11 +7,13 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.vire.code.base.constants.CommonConstants;
 import com.vire.code.base.constants.RecycleEnum;
+import com.vire.code.base.entity.form.CurrentPasswordVerifyForm;
 import com.vire.code.base.entity.req.RecycleAddForm;
 import com.vire.code.base.feign.InnerUserFeign;
 import com.vire.code.base.utils.LockUtils;
 import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.base.utils.ResultHandleUtil;
+import com.vire.code.entity.vo.Result;
 import com.vire.code.enums.SystemErrorType;
 import com.vire.code.exception.ServiceException;
 import com.vire.code.scenario.common.service.IRecycleService;
@@ -170,13 +172,16 @@ public class GroupServiceImpl extends ServiceImpl<GroupMapper, Group> implements
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void deleteById(Long userId, Long groupId) {
+    public void deleteById(Long userId, Long groupId, String password) {
+        Group group = requireActiveGroup(groupId);
+        checkPersonalGroupOperation(group, password);
+
         Group update = new Group();
         update.setId(groupId);
         update.setIsDelete(CommonConstants.TRUE);
         updateById(update);
 
-        deleteAllInGroup(userId, groupId);
+        deleteScenariosInGroup(userId, group);
     }
 
     /**
@@ -191,6 +196,11 @@ public class GroupServiceImpl extends ServiceImpl<GroupMapper, Group> implements
         if (Objects.isNull(group)) {
             throw new ServiceException("想定或案例库不存在");
         }
+        deleteScenariosInGroup(userId, group);
+    }
+
+    private void deleteScenariosInGroup(Long userId, Group group) {
+        Long groupId = group.getId();
         Integer isCase = group.getIsCase();
         int type;
         if (Constants.IS_CASE_YES.equals(isCase)) {
@@ -227,10 +237,8 @@ public class GroupServiceImpl extends ServiceImpl<GroupMapper, Group> implements
 
     @Override
     public void editGroup(GroupEditForm form) {
-        Group originGroup = getById(form.getId());
-        if (Objects.isNull(originGroup)) {
-            throw new ServiceException("项目库或案例库不存在");
-        }
+        Group originGroup = requireActiveGroup(form.getId());
+        checkPersonalGroupOperation(originGroup, form.getPassword());
 
         Long userId = LoginUtil.currentUserId();
         checkDuplicate(userId, form.getName(), form.getId(), originGroup.getIsCase());
@@ -240,10 +248,53 @@ public class GroupServiceImpl extends ServiceImpl<GroupMapper, Group> implements
             group.setName(null);
         }
         if (group.getName() == null && group.getRemark() == null) {
-            log.info("没有更改分组任何内容,{}", form);
+            log.info("没有更改分组任何内容, id:{}", form.getId());
             return;
         }
         updateById(group);
+    }
+
+    private Group requireActiveGroup(Long groupId) {
+        if (groupId == null || groupId <= 0) {
+            throw new ServiceException("项目库或案例库不存在");
+        }
+        Group group = getById(groupId);
+        if (group == null || CommonConstants.TRUE.equals(group.getIsDelete())) {
+            throw new ServiceException("项目库或案例库不存在");
+        }
+        return group;
+    }
+
+    private void checkPersonalGroupOperation(Group group, String password) {
+        // 案例库继续沿用现有业务，个人项目的权限和密码判断以数据库记录为准。
+        if (Constants.IS_CASE_YES.equals(group.getIsCase())) {
+            return;
+        }
+        Long userId = LoginUtil.currentUserId();
+        if (userId == null || userId <= 0 || !Objects.equals(userId, group.getCreateBy())) {
+            throw new ServiceException("仅项目拥有者可以操作");
+        }
+        if ("全部".equals(group.getName()) || "我的项目".equals(group.getName())) {
+            throw new ServiceException("默认项目标签不能修改或删除");
+        }
+        if (StringUtils.isBlank(password)) {
+            throw new ServiceException("请输入当前登录用户密码");
+        }
+        CurrentPasswordVerifyForm form = new CurrentPasswordVerifyForm();
+        form.setPassword(password);
+        Result<Boolean> result;
+        try {
+            result = innerUserFeign.verifyCurrentPassword(form);
+        } catch (Exception e) {
+            // Feign异常可能包含请求内容，不打印异常或密码表单。
+            throw new ServiceException("密码校验失败，请稍后重试");
+        }
+        if (result == null || result.isFail()) {
+            throw new ServiceException("密码校验失败，请稍后重试");
+        }
+        if (!Boolean.TRUE.equals(result.getData())) {
+            throw new ServiceException("密码错误");
+        }
     }
 
     @Override

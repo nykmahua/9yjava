@@ -1,5 +1,6 @@
 package com.vire.code.user.controller;
 
+import com.vire.code.base.entity.form.CurrentPasswordVerifyForm;
 import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.user.constants.CommonConstants;
@@ -56,6 +57,12 @@ public class UserController {
     public Result<UserInfoResp> currentUserInfo() {
         Long userId = LoginUtil.currentUserId();
         return Result.success(userInfoService.userInfo(userId));
+    }
+
+    @ApiOperation(value = "核对当前登录用户密码，不修改登录状态")
+    @PostMapping("/verifyCurrentPassword")
+    public Result<Boolean> verifyCurrentPassword(@RequestBody CurrentPasswordVerifyForm form) {
+        return Result.success(userInfoService.verifyCurrentPassword(form.getPassword()));
     }
 
     /**

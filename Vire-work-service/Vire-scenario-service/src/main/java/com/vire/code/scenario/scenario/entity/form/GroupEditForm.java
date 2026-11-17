@@ -2,6 +2,7 @@ package com.vire.code.scenario.scenario.entity.form;
 
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
+import lombok.ToString;
 import org.hibernate.validator.constraints.Length;
 
 import javax.validation.constraints.NotNull;
@@ -23,4 +24,8 @@ public class GroupEditForm {
     @ApiModelProperty(value = "项目描述")
     @Length(max = 300, message = "描述最长为300个字符")
     private String remark;
+
+    @ApiModelProperty(value = "个人项目操作必传，当前登录用户密码，UTF-8后Base64编码")
+    @ToString.Exclude
+    private String password;
 }

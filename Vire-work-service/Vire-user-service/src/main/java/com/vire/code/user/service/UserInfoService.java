@@ -171,6 +171,20 @@ public class UserInfoService extends ServiceImpl<UserMapper, User> {
         return userInfoResp;
     }
 
+    public boolean verifyCurrentPassword(String password) {
+        Long userId = LoginUtil.currentUserId();
+        if (userId == null || userId <= 0) {
+            throw new ServiceException(AuthErrorType.USER_INVALID, "用户未登录");
+        }
+        if (!StringUtils.hasText(password)) {
+            throw new ServiceException("请输入当前登录用户密码");
+        }
+        isValidUser(userId);
+        User user = getUserWithException(userId);
+        // 登录接口直接对Base64编码后的密码计算摘要，此处保持一致，不重新登录或刷新会话。
+        return Objects.equals(PwdUtil.md5Password(password), user.getPassword());
+    }
+
     public void updateUserPassword(Long userId, UserPasswordUpdateReq req) {
         User user = getUserWithException(userId);
         // 新旧密码判断

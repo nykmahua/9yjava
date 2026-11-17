@@ -1,6 +1,7 @@
 package com.vire.code.scenario.scenario.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.vire.code.base.entity.form.CurrentPasswordVerifyForm;
 import com.vire.code.base.utils.LoginUtil;
 import com.vire.code.entity.vo.Result;
 import com.vire.code.scenario.scenario.consts.Constants;
@@ -55,7 +56,7 @@ public class GroupController {
         return saveGroup(form);
     }
 
-    @ApiOperation(value = "编辑想定库分组", notes = "编辑想定库分组，除id外，其他字段非必传，但至少需要传一个字段进行修改")
+    @ApiOperation(value = "编辑想定库分组", notes = "个人项目仅拥有者可编辑，需在JSON请求体中提供当前登录用户密码；name、remark至少修改一项")
     @PostMapping("/edit")
     public Result<String> editGroup(@RequestBody @Validated GroupEditForm form) {
         groupService.editGroup(form);
@@ -71,8 +72,9 @@ public class GroupController {
 
     @ApiOperation(value = "删除想定库")
     @DeleteMapping("/delete")
-    public Result<String> deleteById(@RequestParam("id") Long id) {
-        groupService.deleteById(LoginUtil.currentUserId(), id);
+    public Result<String> deleteById(@RequestParam("id") Long id,
+                                   @RequestBody(required = false) CurrentPasswordVerifyForm form) {
+        groupService.deleteById(LoginUtil.currentUserId(), id, form == null ? null : form.getPassword());
         return Result.success("删除成功");
     }
 

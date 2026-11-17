@@ -1,6 +1,7 @@
 package com.vire.code.base.feign;
 
 import com.vire.code.base.config.FeignInterceptor;
+import com.vire.code.base.entity.form.CurrentPasswordVerifyForm;
 import com.vire.code.base.entity.vo.UserInfoDto;
 import com.vire.code.base.feign.entity.para.ExistPermissionReq;
 import com.vire.code.entity.vo.Result;
@@ -21,6 +22,9 @@ import java.util.Map;
         contextId = "innerUserFeign",
         configuration = FeignInterceptor.class)
 public interface InnerUserFeign {
+
+    @PostMapping("/userInfo/verifyCurrentPassword")
+    Result<Boolean> verifyCurrentPassword(@RequestBody CurrentPasswordVerifyForm form);
 
     @GetMapping("/api/userInfo/isValidUser")
     Result<Boolean> isValidUser(@RequestParam("userId") Long userId);
